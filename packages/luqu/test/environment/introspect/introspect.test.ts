@@ -101,3 +101,38 @@ it('keeps an owned resource until the schema has been read, then releases it', a
   await luqu.bind('db', owned).introspect('db', { dir });
   expect(order).toEqual(['read', 'release']);
 });
+
+it('does not prepare an isolated binding, so the migration runs once on the shared database', async () => {
+  const calls: string[] = [];
+  const isolated = {
+    kind: 'fake',
+    config: {},
+    inputs: {},
+    provider: {
+      kind: 'fake',
+      ownership: 'owned' as const,
+      outputs: ['url'],
+      acquire: async () => ({
+        outputs: { url: 'fake://db' },
+        ready: async () => {},
+        release: async () => {},
+      }),
+    },
+    schema: source,
+    isolation: {
+      prepare: async (outputs: Readonly<Record<string, string>>) => {
+        calls.push('prepare');
+        return { outputs, release: async () => {} };
+      },
+      fork: async (outputs: Readonly<Record<string, string>>) => ({
+        outputs,
+        release: async () => {},
+      }),
+    },
+  };
+  const lq = luqu.bind('db', isolated, { isolate: 'test' });
+  expect((await lq.introspect('db', { dir })).schema).toEqual(schema);
+  expect(calls).toEqual([]);
+  await (await lq.host(['db'])).close();
+  expect(calls).toEqual(['prepare']);
+});

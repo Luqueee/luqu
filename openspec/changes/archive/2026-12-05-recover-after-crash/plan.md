@@ -15,7 +15,7 @@ Two layers, because a single one always has a hole:
 
 Checked by hand before writing this plan (Docker 29, `testcontainers/ryuk:0.14.0`, the image the Testcontainers engine already pulls): a container labelled `luqu.session=X`, the Ryuk container with `docker.sock` mounted and a client that connected to its port 8080 and sent `label=luqu.session=X\r\n` (Ryuk answered `ACK`). After `kill -9` on the client the container was removed after 4 s (3 s reconnection timeout) and the reaper removed itself.
 
-Decisions to approve:
+Decisions:
 
 1. **A reaper for the Docker CLI and API engines.** One reaper container per Luqu process, started on the first `run`, with the image `testcontainers/ryuk:0.14.0` pinned. The engine registers the session's label with it **before** starting the first container of that session, so there is no window. The Testcontainers engine already has Ryuk; a conformance check proves it for all three engines.
 2. **If the reaper cannot start, the session fails**, with the reason (usually the Docker socket path). `docker({ reaper: false })` opts out where the socket cannot be mounted; then only the safety net applies. Alternative: start without it and warn. The first is stricter, which is what "never left alive" asks for.

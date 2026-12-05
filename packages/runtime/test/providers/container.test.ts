@@ -44,6 +44,7 @@ function fake(options: { published?: Record<number, number>; exits?: number[] } 
       };
       return running;
     },
+    build: async () => 'built',
     listByLabel: async () => [],
     list: async () => [],
     removeAll: async () => {},

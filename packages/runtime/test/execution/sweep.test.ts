@@ -29,6 +29,7 @@ function platform(list: () => Promise<readonly { id: string; value: string }[]>,
   return {
     capability: 'containers' as const,
     run: () => Promise.reject(new Error('unused')),
+    build: async () => 'built',
     listByLabel: async () => [],
     list,
     removeAll: async (ids: readonly string[]) => void events.push(`remove ${ids.join()}`),

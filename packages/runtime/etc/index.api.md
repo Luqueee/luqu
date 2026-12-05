@@ -5,6 +5,37 @@
 ## Exports
 
 ````text
+/** Where an image comes from when the project builds it instead of pulling it. */
+export interface BuildSpec {
+    /** Directory sent to the builder; the Dockerfile and what it copies are inside it. */
+    readonly context: string;
+    /** Dockerfile path, relative to `context`; defaults to `Dockerfile`. */
+    readonly dockerfile?: string;
+    /** Stage of a multi-stage Dockerfile to build; defaults to the last one. */
+    readonly target?: string;
+    /** Build arguments (`ARG`). */
+    readonly args?: Readonly<Record<string, string>>;
+}
+
+/**
+ * The image reference for a build: the same options give the same reference, so the builder's
+ * layer cache applies from one session to the next.
+ *
+ * @param spec - The build; `context` should be an absolute path, so the reference does not depend on where Luqu runs.
+ * @returns A local reference such as `luqu-build:3f2a9c0e1b7d4a58`.
+ */
+export declare function imageTag(spec: BuildSpec): string;
+
+/**
+ * The error of a failed build, with the end of the builder's output, which is where the failing
+ * step is.
+ *
+ * @param tag - The reference that was being built.
+ * @param output - What the builder printed.
+ * @param cause - The underlying error, if there is one.
+ */
+export declare function buildFailure(tag: string, output: string, cause?: unknown): Error;
+
 /**
  * The checks every {@link ContainerRuntime} must pass: labels, random and pinned ports, exec,
  * idempotent removal and leaving nothing behind when a run is aborted.
@@ -89,6 +120,15 @@ export interface ContainerRuntime {
     run(spec: ContainerSpec, options: {
         readonly signal: AbortSignal;
     }): Promise<RunningContainer>;
+    /**
+     * Builds the image of a Dockerfile and returns the reference to run. The reference is the same
+     * for the same options (see `imageTag`), so a build whose context did not change is cached.
+     *
+     * @throws With the end of the builder's output when the build fails.
+     */
+    build(spec: BuildSpec, options: {
+        readonly signal: AbortSignal;
+    }): Promise<string>;
     /** Lists container IDs matching the exact label, including stopped containers. */
     listByLabel(label: {
         readonly key: string;

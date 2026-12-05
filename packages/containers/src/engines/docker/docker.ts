@@ -64,6 +64,7 @@ export function docker(options: DockerOptions = {}): ContainerPlugin {
       await guard();
       return runtime.run({ ...spec, labels: { ...spec.labels, [processLabel]: id } }, abort);
     },
+    build: (spec, abort) => runtime.build(spec, abort),
     list: (key) => runtime.list(key),
     removeAll: (ids, abort) => runtime.removeAll(ids, abort),
     listByLabel: (label) => runtime.listByLabel(label),

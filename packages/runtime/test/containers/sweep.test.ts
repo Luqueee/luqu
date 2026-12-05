@@ -7,6 +7,7 @@ import type { ContainerRuntime } from '../../src/containers';
 function runtimeWith(labelled: readonly { id: string; value: string }[], removed: string[]) {
   const runtime: ContainerRuntime = {
     run: () => Promise.reject(new Error('unused')),
+    build: async () => 'built',
     listByLabel: async () => [],
     list: async () => labelled,
     removeAll: async (ids) => void removed.push(...ids),

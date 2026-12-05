@@ -1,3 +1,5 @@
+export { buildFailure, imageTag } from './build';
+export type { BuildSpec } from './build';
 export { runContainerConformance } from './conformance';
 export { currentOwner, formatOwner, ownerLabel } from './owner';
 export { reapOrphans } from './sweep';

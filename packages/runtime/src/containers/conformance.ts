@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { connect, createServer, type Server } from 'node:net';
 import { Effect, Result, Schedule } from 'effect';
+import { buildCheck } from './conformance-build';
 import { abortCheck, neverPullCheck } from './conformance-failures';
 import type {
   ContainerConformanceCheck,
@@ -239,5 +240,6 @@ export function runContainerConformance(
     abortCheck(runtime, image),
     pinnedCheck(runtime, image),
     neverPullCheck(runtime),
+    buildCheck(runtime, image),
   ];
 }

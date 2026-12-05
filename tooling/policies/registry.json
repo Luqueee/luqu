@@ -320,7 +320,8 @@
         "@luqu/discovery/route",
         "@luqu/discovery/selection",
         "@luqu/discovery/fingerprint",
-        "@luqu/contracts/assembly"
+        "@luqu/contracts/assembly",
+        "@luqu/discovery/sources"
       ]
     },
     {

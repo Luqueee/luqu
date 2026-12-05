@@ -6,7 +6,7 @@ import { Effect, Schema } from 'effect';
 import { loadProject } from '../../project';
 import { fastifyFingerprint } from './cache/fingerprint';
 import { FastifySourceError } from './errors';
-import type { FastifySourceConfig, FastifySourceOptions } from './model';
+import type { FastifySourceOptions } from './model';
 import { portable } from './portable';
 import { selectRoute } from './routes';
 
@@ -52,15 +52,17 @@ const sourceSchema = Schema.Struct({
   ),
 });
 const decode = Schema.decodeUnknownSync(sourceSchema, { onExcessProperty: 'error' });
-export const fastifySourceAdapter = defineSourceAdapter<FastifySourceConfig, PortableHttpContract>({
-  kind: 'fastify',
-  version: '1',
-  decode,
-  discover: (input, context) =>
-    fastifySourceImporter.load({
-      root: resolve(context.cwd, input.root),
-      entry: input.entry,
-      operations: input.operations,
-    }),
-  fingerprint: (input, context) => fastifyFingerprint(input, context.cwd),
-});
+export const fastifySourceAdapter = defineSourceAdapter<FastifySourceOptions, PortableHttpContract>(
+  {
+    kind: 'fastify',
+    version: '1',
+    decode,
+    discover: (input, context) =>
+      fastifySourceImporter.load({
+        root: resolve(context.cwd, input.root),
+        entry: input.entry,
+        operations: input.operations,
+      }),
+    fingerprint: (input, context) => fastifyFingerprint(input, context.cwd),
+  },
+);

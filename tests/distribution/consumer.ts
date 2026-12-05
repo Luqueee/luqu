@@ -36,14 +36,11 @@ import type {
 } from '@luqu/discovery';
 import type { OperationSelection, validateSelections, sha256, treeDigest } from '@luqu/discovery';
 import type {
-  ExpressSourceConfig as CoreExpressConfig,
   ExpressSourceOptions as CoreExpressOptions,
-  FastifySourceConfig as CoreFastifyConfig,
   FastifySourceOptions as CoreFastifyOptions,
-  FiberSourceConfig as CoreFiberConfig,
   FiberSourceOptions as CoreFiberOptions,
-  GinSourceConfig as CoreGinConfig,
   GinSourceOptions as CoreGinOptions,
+  GoSourceOptions,
 } from '@luqu/discovery';
 import type { assembleHttpContract, ContractAssemblyError } from '@luqu/contracts';
 import type { DiscoveredSchema, DiscoveredParameter, DiscoveredOperation } from '@luqu/contracts';
@@ -51,7 +48,6 @@ import type { validateHttpOperations, HttpOperationRules } from '@luqu/contracts
 import type {
   fiberSourceImporter,
   fiberSourceAdapter,
-  FiberSourceConfig,
   resolveGoAnalyzer,
   FiberSourceOptions,
   FiberSourceError,
@@ -59,12 +55,10 @@ import type {
 import type {
   expressSourceImporter,
   expressSourceAdapter,
-  ExpressSourceConfig,
   ExpressSourceOptions,
   ExpressSourceError,
   fastifySourceImporter,
   fastifySourceAdapter,
-  FastifySourceConfig,
   FastifySourceOptions,
   FastifySourceError,
 } from '@luqu/discovery-ts';
@@ -130,9 +124,6 @@ export type SourceAdapterExports = [
   typeof fiberSourceAdapter,
   typeof expressSourceAdapter,
   typeof fastifySourceAdapter,
-  FiberSourceConfig,
-  ExpressSourceConfig,
-  FastifySourceConfig,
 ];
 export type ServiceContract = Assert<
   Equal<ReturnType<typeof generateServiceContract>, Promise<string>>
@@ -152,14 +143,11 @@ export type FastifyOptions = Assert<
 >;
 /** The parser packages re-export the shapes that live in `@luqu/discovery`. */
 export type SourceShapes = [
-  Assert<Equal<CoreExpressConfig, ExpressSourceConfig>>,
   Assert<Equal<CoreExpressOptions, ExpressSourceOptions>>,
-  Assert<Equal<CoreFastifyConfig, FastifySourceConfig>>,
   Assert<Equal<CoreFastifyOptions, FastifySourceOptions>>,
-  Assert<Equal<CoreFiberConfig, FiberSourceConfig>>,
   Assert<Equal<CoreFiberOptions, FiberSourceOptions>>,
-  Assert<Equal<CoreGinConfig, LuquSources['gin']>>,
-  CoreGinOptions,
+  Assert<Equal<CoreGinOptions, LuquSources['gin']>>,
+  GoSourceOptions,
 ];
 export type DiscoveryErrors = FiberSourceError | ExpressSourceError | FastifySourceError;
 

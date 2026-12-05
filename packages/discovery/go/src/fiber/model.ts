@@ -1,1 +1,1 @@
-export type { FiberSourceConfig, FiberSourceOptions } from '@luqu/discovery';
+export type { FiberSourceOptions } from '@luqu/discovery';

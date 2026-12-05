@@ -1,1 +1,1 @@
-export type { GinSourceConfig, GinSourceOptions } from '@luqu/discovery';
+export type { GinSourceOptions } from '@luqu/discovery';

@@ -7,12 +7,9 @@ export { httpMethods, validateSelections } from './selection';
 export type { DiscoveryMethod, OperationSelection } from './selection';
 export { sha256, treeDigest } from './fingerprint';
 export type {
-  ExpressSourceConfig,
   ExpressSourceOptions,
-  FastifySourceConfig,
   FastifySourceOptions,
-  FiberSourceConfig,
   FiberSourceOptions,
-  GinSourceConfig,
   GinSourceOptions,
+  GoSourceOptions,
 } from './sources';

@@ -13,7 +13,7 @@ import { Effect, Schema } from 'effect';
 import { defineSourceAdapter, httpMethods } from '@luqu/discovery';
 import type { ContractImporter, ImportResult } from '@luqu/discovery';
 import { FiberSourceError } from './errors';
-import type { FiberSourceConfig, FiberSourceOptions } from './model';
+import type { FiberSourceOptions } from './model';
 
 async function importFiberSource(
   input: FiberSourceOptions,
@@ -77,7 +77,7 @@ const decodeFiberSource = Schema.decodeUnknownSync(fiberSourceSchema, {
   onExcessProperty: 'error',
 });
 
-export const fiberSourceAdapter = defineSourceAdapter<FiberSourceConfig, PortableHttpContract>({
+export const fiberSourceAdapter = defineSourceAdapter<FiberSourceOptions, PortableHttpContract>({
   kind: 'fiber',
   version: '1',
   decode: decodeFiberSource,

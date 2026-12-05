@@ -5,11 +5,7 @@
 ## Exports
 
 ```text
-export type { FiberSourceConfig } from './fiber/index.js';
-
 export type { FiberSourceOptions } from './fiber/index.js';
-
-export type { GinSourceConfig } from './gin/index.js';
 
 export type { GinSourceOptions } from './gin/index.js';
 
@@ -24,7 +20,7 @@ export declare const fiberSourceImporter: {
     version: string;
     sourceFormat: string;
     requiredCapabilities: string[];
-    load: (options: FiberSourceOptions) => Promise<{
+    load: (options: import("@luqu/discovery").GoSourceOptions) => Promise<{
         contract: PortableHttpContract;
         diagnostics: never[];
     }>;
@@ -43,7 +39,7 @@ export declare const ginSourceImporter: {
     version: string;
     sourceFormat: string;
     requiredCapabilities: string[];
-    load: (options: GinSourceOptions) => Promise<{
+    load: (options: import("@luqu/discovery").GoSourceOptions) => Promise<{
         contract: PortableHttpContract;
         diagnostics: never[];
     }>;

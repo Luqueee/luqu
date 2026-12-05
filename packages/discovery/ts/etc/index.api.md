@@ -5,11 +5,7 @@
 ## Exports
 
 ```text
-export type { ExpressSourceConfig } from './frameworks/index.js';
-
 export type { ExpressSourceOptions } from './frameworks/index.js';
-
-export type { FastifySourceConfig } from './frameworks/index.js';
 
 export type { FastifySourceOptions } from './frameworks/index.js';
 

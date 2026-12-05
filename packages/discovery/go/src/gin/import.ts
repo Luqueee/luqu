@@ -13,7 +13,7 @@ import { Effect, Schema } from 'effect';
 import { defineSourceAdapter, httpMethods } from '@luqu/discovery';
 import type { ContractImporter, ImportResult } from '@luqu/discovery';
 import { GinSourceError } from './errors';
-import type { GinSourceConfig, GinSourceOptions } from './model';
+import type { GinSourceOptions } from './model';
 
 async function importGinSource(
   input: GinSourceOptions,
@@ -77,7 +77,7 @@ const decodeGinSource = Schema.decodeUnknownSync(ginSourceSchema, {
   onExcessProperty: 'error',
 });
 
-export const ginSourceAdapter = defineSourceAdapter<GinSourceConfig, PortableHttpContract>({
+export const ginSourceAdapter = defineSourceAdapter<GinSourceOptions, PortableHttpContract>({
   kind: 'gin',
   version: '1',
   decode: decodeGinSource,

@@ -66,10 +66,10 @@ export interface Generated<Client> {
 export declare function generated<Client>(value: ManifestService): Generated<Client>;
 
 export interface LuquSources {
-    readonly express: ExpressSourceConfig;
-    readonly fastify: FastifySourceConfig;
-    readonly fiber: FiberSourceConfig;
-    readonly gin: GinSourceConfig;
+    readonly express: ExpressSourceOptions;
+    readonly fastify: FastifySourceOptions;
+    readonly fiber: FiberSourceOptions;
+    readonly gin: GinSourceOptions;
 }
 
 /** Options of `Luqu.introspect`. */

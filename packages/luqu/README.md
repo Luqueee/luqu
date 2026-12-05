@@ -34,8 +34,11 @@ hand-written file.
 Use `lq.test(vitest)` from `luqu/vitest` to declare tests, then run `luqu test`; pass file paths or name filters (`luqu test checkout.test.ts`) to run only those. `luqu test --only=api` hosts only `api` and what it depends on; a test that needs another resource fails with `missing_resource`.
 
 The command reports with levels (`Starting resources`, `Ready: db, api`, `Wrote ...`), as plain text without a terminal or with `NO_COLOR`; an error prints its message only, and `luqu --verbose <command>` adds the stack and causes.
-Services start once per session and must print `LUQU_READY http://127.0.0.1:<port>`
-on stdout. Luqu does not own arbitrary process descendants.
+Services start once per session. The server prints `LUQU_READY http://127.0.0.1:<port>` on
+stdout, or the command or `env` holds `{port}` and Luqu hands over a free port, in any language
+(`service({ command: ['uvicorn', 'app:app', '--port', '{port}'], ready: ... })`). A worker with no
+port uses `ready: { type: 'started' }`. Each service runs in its own process group and release
+stops the whole group; Luqu does not own processes that left it.
 
 Third-party frameworks can attach an `adapters` array to the default export with
 `Object.assign`. Use `defineSourceAdapter` from `@luqu/discovery` to validate,

@@ -231,27 +231,39 @@ export declare function plan(environment: Environment): readonly (readonly strin
  */
 export declare function select(environment: Environment, names: readonly string[]): Environment;
 
+/** Readiness for a service that never listens, such as a background worker. */
+export interface StartedReady {
+    readonly type: 'started';
+    /** How long the process must stay alive to count as ready; defaults to 1000 ms. */
+    readonly settleMs?: number;
+}
+
 export interface ServiceOptions {
-    /** Executable and arguments; no shell is involved. */
+    /**
+     * Executable and arguments; no shell is involved. Every `{port}` is replaced by a free loopback
+     * port chosen for this run, and then the process does not need to announce one.
+     */
     readonly command: readonly string[];
     /** Working directory; defaults to the current one. */
     readonly cwd?: string;
-    /** Environment of the process; values may be references to other resources. */
+    /** Environment of the process; values may be references to other resources, and `{port}` is replaced as in `command`. */
     readonly env?: Readonly<Record<string, string | Ref>>;
-    /** Probe the announced URL; timeout defaults to 30 seconds. */
-    readonly ready: Exclude<Ready, {
-        type: 'exec';
-    }>;
+    /** Probe the announced or given URL (30 seconds by default), or `started` for a process with no port. */
+    readonly ready: PortReady | StartedReady;
 }
 
 /**
- * A local HTTP process that Luqu starts for the session and stops afterwards.
+ * A local process that Luqu starts for the session and stops afterwards, together with the
+ * processes it started (it runs in its own process group).
  *
- * The process picks its own port and prints `LUQU_READY http://127.0.0.1:<port>` on stdout; Luqu
- * then runs the readiness probe and exposes the base URL as the `url` output.
+ * Either the process picks its own port and prints `LUQU_READY http://127.0.0.1:<port>` on stdout,
+ * or Luqu picks a free loopback port and puts it where `{port}` appears in `command` or `env`.
+ * Luqu then runs the readiness probe and exposes the base URL as the `url` output. With
+ * `ready: { type: 'started' }` the process has no port and no `url`.
  *
  * @param options - Command, working directory, environment and readiness.
- * @returns A resource with the output `url`. Put references in `env` to start after other resources.
+ * @returns A resource with the output `url`, or none with `started`. Put references in `env` to
+ * start after other resources.
  * @example
  * ```ts
  * service({
@@ -260,9 +272,19 @@ export interface ServiceOptions {
  *   env: { DATABASE_URL: ref(db, 'url') },
  *   ready: { type: 'http', path: '/health' },
  * });
+ * service({
+ *   command: ['uvicorn', 'app:app', '--port', '{port}'],
+ *   ready: { type: 'http', path: '/health' },
+ * });
  * ```
  */
-export declare function service(options: ServiceOptions): Resource<{
+export declare function service(options: ServiceOptions & {
+    readonly ready: StartedReady;
+}): Resource<Record<string, never>, ProcessConfig>;
+
+export declare function service(options: ServiceOptions & {
+    readonly ready: PortReady;
+}): Resource<{
     url: string;
 }, ProcessConfig>;
 
@@ -746,17 +768,20 @@ export interface SchemaSource {
 ## Referenced, not exported
 
 ```text
-/** How to start a local HTTP process and when it counts as ready. */
+/** Readiness for a service that announces or is given a loopback port. */
+export type PortReady = Exclude<Ready, {
+    type: 'exec';
+}>;
+
+/** How to start a local process and when it counts as ready. */
 export interface ProcessConfig {
     /** Working directory. */
     readonly cwd: string;
     /** Executable and arguments; no shell is involved. */
     readonly command: readonly string[];
     readonly env?: Readonly<Record<string, string>>;
-    /** Probe after the process prints `LUQU_READY <url>`; defaults to a 30 second timeout. */
-    readonly ready: Exclude<Ready, {
-        type: 'exec';
-    }>;
+    /** Probe after the process prints `LUQU_READY <url>` or is given `{port}`; 30 second timeout by default. */
+    readonly ready: PortReady | StartedReady;
 }
 
 type ValueOf<C extends ColumnSchema> = {

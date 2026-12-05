@@ -128,9 +128,9 @@ $ luqu clean
 
 **Tests:** the conformance suite gains a check that kills a child process holding a labelled container and expects it gone within a deadline, for the CLI, API and Testcontainers engines; `watch` rejects when Ryuk does not answer `ACK`; a session fails with a clear message when the reaper cannot start and does not with `reaper: false`; by hand, `kill -9` on a `luqu test` that holds Postgres, with `docker ps` before and after.
 
-- [ ] 1.1 `binds` in `ContainerSpec` and in both Docker engines; `dockerSocket()`.
-- [ ] 1.2 `startReaper`, the `reaper` option of `docker()`, and its use before the first container (API reports and registry, with approval).
-- [ ] 1.3 The kill conformance check for the three engines and the manual `kill -9` check.
+- [x] 1.1 `binds` in `ContainerSpec` and in both Docker engines; `dockerSocket()`.
+- [x] 1.2 `startReaper`, the `reaper` option of `docker()`, and its use before the first container (API reports and registry, with approval).
+- [x] 1.3 The kill conformance check for the three engines and the manual `kill -9` check.
 
 ## Phase 2: the safety net
 

@@ -15,6 +15,10 @@ export interface ContainerSpec {
   readonly hostPorts?: Readonly<Record<number, number>>;
   /** Overrides the image command. */
   readonly command?: readonly string[];
+  /** Paths of the host to mount, keyed by host path, with the path each gets inside the container. */
+  readonly binds?: Readonly<Record<string, string>>;
+  /** Removes the container as soon as it exits, which is what lets a short-lived helper leave nothing behind. */
+  readonly autoRemove?: boolean;
   /** Labels set on the container; they let leftovers be found and removed later. */
   readonly labels: Readonly<Record<string, string>>;
 }

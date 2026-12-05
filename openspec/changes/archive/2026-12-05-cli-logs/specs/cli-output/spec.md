@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Describe how the `luqu` command reports what it does: readable messages for the developer, plain text where a person is not watching. This capability is proposed; none of it is implemented yet.
+Describe how the `luqu` command reports what it does: readable messages for the developer, plain text where a person is not watching.
 
 ## ADDED Requirements
 
 ### Requirement: One readable report for every command
 
-The `luqu` command SHALL write its own messages through one logger with the levels start, success, info, warn and error, each with its own icon or label and color on a terminal, and without a timestamp. Messages of `luqu test`, `generate`, `introspect` and `compose` SHALL use it. Output of the test runner, of the migration command and of the user's code SHALL NOT change. This describes a proposed change, not implemented behavior.
+The `luqu` command SHALL write its own messages through one logger with the levels start, success, info, warn and error, each with its own icon or label and color on a terminal, and without a timestamp. Messages of `luqu test`, `generate`, `introspect` and `compose` SHALL use it. Output of the test runner, of the migration command and of the user's code SHALL NOT change.
 
 #### Scenario: Starting and finishing resources
 

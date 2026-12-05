@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { waitForKept } from './kept';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { compose, renderInfra } from '@luqu/compose';
@@ -116,6 +117,7 @@ async function runLuqu(
       provide: { luquOutputs: host.outputs },
     });
   } finally {
+    await waitForKept(host, options.signal);
     await host.close();
   }
 }

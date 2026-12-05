@@ -95,6 +95,16 @@ export interface Fork {
   readonly outputs: Readonly<Record<string, string>>;
   /** Removes the copy; called when the scope closes, even if a test failed. */
   release(options: { readonly signal: AbortSignal }): Promise<void>;
+  /**
+   * On a copy: describes how to reach it (a connection URL, say), without any I/O. Called instead
+   * of `release` when its scope failed and the binding asked for `keep`.
+   */
+  keep?(): string;
+  /**
+   * On what `prepare` returned: describes every copy that still exists, such as the ones kept
+   * after a failure, so the host can list them before it releases the session.
+   */
+  kept?(): Promise<readonly string[]>;
 }
 
 /**
@@ -105,6 +115,8 @@ export interface Fork {
  * process that runs the tests, from the outputs `prepare` returned, so those must be plain strings.
  */
 export interface Isolation {
+  /** Whether copies offer `keep`; required by `bind(..., { keep })`. */
+  readonly keeps?: true;
   /**
    * Gets the resource ready to be copied, once per session, and returns the outputs every fork
    * starts from (the shared outputs plus whatever the copies need).
@@ -150,6 +162,8 @@ export interface Resource<
   readonly isolation?: Isolation;
   /** Set by `bind(..., { isolate })`: the scope that gets its own copy. */
   readonly isolate?: IsolationScope;
+  /** Set by `bind(..., { keep })`: keep the copy of a scope that failed instead of removing it. */
+  readonly keep?: 'on-failure';
 }
 
 /** A reference to an output of a resource object (see {@link ref}). */

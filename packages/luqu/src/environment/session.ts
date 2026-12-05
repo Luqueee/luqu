@@ -1,11 +1,12 @@
 import { LuquError, select, withSession } from '@luqu/runtime';
-import type { Capabilities, Environment } from '@luqu/runtime';
+import type { Capabilities, Environment, Session } from '@luqu/runtime';
 import { Data, Effect, Exit, Result, Scope } from 'effect';
 import type { SessionOutputs } from './bindings';
-import type { Bindings, Names, SessionScope } from './bindings';
+import type { Bindings, CloseOptions, Names, SessionScope } from './bindings';
 
 export interface Acquired {
   readonly outputs: SessionOutputs;
+  readonly kept: () => Promise<readonly string[]>;
   release(): Promise<void>;
 }
 
@@ -57,6 +58,7 @@ export function attach(
     );
   return {
     outputs: Object.fromEntries(Object.entries(outputs).filter(([name]) => needed.includes(name))),
+    kept: async () => [],
     release: async () => {},
   };
 }
@@ -68,7 +70,8 @@ export async function acquire(
   options: { readonly capabilities: Capabilities; readonly signal?: AbortSignal },
 ): Promise<Acquired> {
   const wanted = select(environment, roots);
-  if (Object.keys(wanted).length === 0) return { outputs: {}, release: async () => {} };
+  if (Object.keys(wanted).length === 0)
+    return { outputs: {}, kept: async () => [], release: async () => {} };
   return runAcquire(wanted, options);
 }
 
@@ -76,7 +79,7 @@ async function runAcquire(
   wanted: Environment,
   options: { readonly capabilities: Capabilities; readonly signal?: AbortSignal },
 ): Promise<Acquired> {
-  const ready = deferred<SessionOutputs>();
+  const ready = deferred<Session>();
   const held = deferred<void>();
   let releaseError: unknown;
   let releaseFailed = false;
@@ -85,7 +88,7 @@ async function runAcquire(
     const finished = withSession(
       wanted,
       async (session) => {
-        ready.resolve(session.outputs);
+        ready.resolve(session);
         await held.promise;
       },
       { capabilities: options.capabilities, ...(options.signal ? { signal: options.signal } : {}) },
@@ -105,12 +108,13 @@ async function runAcquire(
         ),
       ),
     );
-    const outputs = yield* attempt(() => ready.promise).pipe(
+    const session = yield* attempt(() => ready.promise).pipe(
       Effect.onExit((exit) => (Exit.isFailure(exit) ? Scope.close(scope, Exit.void) : Effect.void)),
     );
     let closed: Promise<void> | undefined;
     return {
-      outputs,
+      outputs: session.outputs,
+      kept: () => session.kept(),
       release: () =>
         (closed ??= (async () => {
           await Effect.runPromise(Scope.close(scope, Exit.void));
@@ -221,6 +225,8 @@ export async function startScopes<
 export interface Lifetime {
   readonly scope: Scope.Closeable;
   readonly errors: unknown[];
+  /** Set when the scope closes as failed. */
+  failed?: CloseOptions;
 }
 
 export function own<A>(

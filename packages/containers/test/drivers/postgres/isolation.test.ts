@@ -148,3 +148,32 @@ describe('fork', () => {
     ).rejects.toMatchObject({ code: 'missing_output' });
   });
 });
+
+describe('keep', () => {
+  const prepared = { url: server, template: 'luqu_aaaabbbbccccdddd_template' };
+
+  it('declares that its copies can be kept and says where a copy is, without touching it', async () => {
+    healthy();
+    const isolation = postgresIsolation();
+    expect(isolation.keeps).toBe(true);
+    const copy = await isolation.fork(prepared, { scope: 'test', signal: context.signal });
+    state.query.mockClear();
+    expect(database(copy.keep?.())).toBe(database(copy.outputs['url']));
+    expect(new URL(copy.keep?.() ?? '').password).toBe('secret');
+    expect(state.query).not.toHaveBeenCalled();
+  });
+
+  it('lists the copies that remain, never the template', async () => {
+    healthy();
+    const live = await postgresIsolation().prepare({ url: server }, context);
+    state.query.mockImplementation(async (sql: string, values?: string[]) => ({
+      rows: sql.includes('starts_with')
+        ? [{ datname: 'luqu_aaaabbbbccccdddd_abc' }].filter(
+            () => values?.[1] === 'luqu_aaaabbbbccccdddd_template',
+          )
+        : [],
+    }));
+    const urls = await live.kept?.();
+    expect(urls?.map(database)).toEqual(['luqu_aaaabbbbccccdddd_abc']);
+  });
+});

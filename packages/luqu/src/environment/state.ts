@@ -23,6 +23,7 @@ export interface ResourceEntry {
   readonly timeoutMs?: number;
   /** A private copy of the resource per scope of this kind; see `Resource.isolate`. */
   readonly isolate?: IsolationScope;
+  readonly keep?: 'on-failure';
   readonly source?: ServiceSource;
   readonly openapi?: string;
 }
@@ -49,31 +50,38 @@ export function invoke(fn: unknown, argument: unknown): unknown {
   return result;
 }
 
-function checkSource(options?: { readonly source?: ServiceSource; readonly openapi?: string }) {
+type Settings = Pick<ResourceEntry, 'timeoutMs' | 'isolate' | 'keep' | 'source' | 'openapi'>;
+
+function checkSource(options?: Settings) {
   if (options?.openapi !== undefined && options.source === undefined)
     throw new LuquError('invalid_binding', 'OpenAPI output requires a source');
+  if (options?.keep !== undefined && options.isolate === undefined)
+    throw new LuquError(
+      'invalid_binding',
+      '`keep` needs `isolate`: only a private copy can be kept',
+    );
 }
 
-function settings(
-  options?: Pick<ResourceEntry, 'timeoutMs' | 'isolate' | 'source' | 'openapi'>,
-): Pick<ResourceEntry, 'timeoutMs' | 'isolate' | 'source' | 'openapi'> {
+type OwnSettings = Pick<Settings, 'timeoutMs' | 'isolate' | 'keep'>;
+
+/** What the resource itself carries: the part of the binding options the runtime reads. */
+function ownSettings(options?: Settings): OwnSettings {
   return {
     ...(options?.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
     ...(options?.isolate === undefined ? {} : { isolate: options.isolate }),
+    ...(options?.keep === undefined ? {} : { keep: options.keep }),
+  };
+}
+
+function settings(options?: Settings): Settings {
+  return {
+    ...ownSettings(options),
     ...(options?.source === undefined ? {} : { source: options.source }),
     ...(options?.openapi === undefined ? {} : { openapi: options.openapi }),
   };
 }
 
-export function fromDefinition(
-  definition: unknown,
-  options?: ClientOptions & {
-    readonly timeoutMs?: number;
-    readonly isolate?: IsolationScope;
-    readonly source?: ServiceSource;
-    readonly openapi?: string;
-  },
-): Entry {
+export function fromDefinition(definition: unknown, options?: ClientOptions & Settings): Entry {
   checkSource(options);
   const client = clientOf(options);
   const build =
@@ -88,16 +96,8 @@ export function fromDefinition(
   };
 }
 
-export function keepClient(
-  entry: ResourceEntry,
-): Pick<ResourceEntry, 'client' | 'timeoutMs' | 'isolate' | 'source' | 'openapi'> {
-  return {
-    ...(entry.client ? { client: entry.client } : {}),
-    ...(entry.timeoutMs === undefined ? {} : { timeoutMs: entry.timeoutMs }),
-    ...(entry.isolate === undefined ? {} : { isolate: entry.isolate }),
-    ...(entry.source === undefined ? {} : { source: entry.source }),
-    ...(entry.openapi === undefined ? {} : { openapi: entry.openapi }),
-  };
+export function keepClient(entry: ResourceEntry): Pick<ResourceEntry, 'client'> & Settings {
+  return { ...(entry.client ? { client: entry.client } : {}), ...settings(entry) };
 }
 
 export function check(
@@ -163,6 +163,7 @@ export function environment(state: State): Environment {
   const handles: Record<string, Handle> = {};
   const result: Record<string, Resource> = {};
   const replaced = new Map<object, string>();
+  let copied = false;
   for (const [name, entry] of state.entries) {
     if (entry.kind !== 'resource') continue;
     const built = entry.build({ ...handles });
@@ -172,22 +173,13 @@ export function environment(state: State): Environment {
         `Binding "${name}" is a resource but its factory returned something else; pass { scope } to bind a value`,
       );
     replaced.set(built, name);
-    result[name] =
-      entry.timeoutMs === undefined && entry.isolate === undefined
-        ? built
-        : {
-            ...built,
-            ...(entry.timeoutMs === undefined ? {} : { timeoutMs: entry.timeoutMs }),
-            ...(entry.isolate === undefined ? {} : { isolate: entry.isolate }),
-          };
+    const own = ownSettings(entry);
+    const carries = Object.keys(own).length > 0;
+    copied ||= carries;
+    result[name] = carries ? { ...built, ...own } : built;
     handles[name] = handle(name);
   }
-  if (
-    [...state.entries.values()].some(
-      (entry) =>
-        entry.kind === 'resource' && (entry.timeoutMs !== undefined || entry.isolate !== undefined),
-    )
-  ) {
+  if (copied) {
     for (const [name, resource] of Object.entries(result)) {
       result[name] = { ...resource, inputs: repoint(resource.inputs, replaced) };
     }

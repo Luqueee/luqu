@@ -11,8 +11,8 @@ const lq = luqu
     postgres({
       migrate: [process.execPath, fileURLToPath(new URL('./migrate.ts', import.meta.url))],
     }),
-    // Every test gets its own copy of the migrated database, removed when the test ends.
-    { isolate: 'test' },
+    // Every test gets its own copy of the migrated database, removed when the test ends; the copy of a failed test is kept.
+    { isolate: 'test', keep: 'on-failure' },
   );
 
 export default lq;

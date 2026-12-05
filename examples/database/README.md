@@ -29,6 +29,6 @@ test('reads persisted state', { needs: ['db'] }, async ({ db }) => {
 
 The client has `get(table, key)`, `find(table, where?)` and `count(table, where?)`: equality filters, no writes. A row that no longer matches the schema fails with a message that says to run `luqu introspect` again. `migrate` runs during `luqu introspect`, and on the template of every isolated binding; without `isolate`, apply your migrations to the test database yourself (a `value` of the `session` scope, or your migration tool in the test setup).
 
-**3. Isolate each test.** `isolate: 'test'` in `luqu.config.ts` gives every test its own copy of the migrated database, so `isolation.test.ts` can write a row in one test and find none in the next. `luqu test` runs `migrate` once on a template and copies it per test; see `@luqu/containers`.
+**3. Isolate each test.** `isolate: 'test'` in `luqu.config.ts` gives every test its own copy of the migrated database, so `isolation.test.ts` can write a row in one test and find none in the next. `luqu test` runs `migrate` once on a template and copies it per test; see `@luqu/containers`. With `keep: 'on-failure'` the copy of a failed test stays: `luqu test` lists it and waits for Enter so you can connect to it.
 
 The config of step 1 has no `schema` yet because the file does not exist until step 1 has run; this folder keeps that form so the example can run from a clean checkout.

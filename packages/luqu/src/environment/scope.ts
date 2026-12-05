@@ -1,11 +1,12 @@
 import { Effect, Exit, Result, Scope } from 'effect';
 import { LuquError } from '@luqu/runtime';
+import { disposeOf, forkTimeoutMs, settle } from './clients';
 import { acquire, attach, attempt, closeLifetime, own, run, SessionError } from './session';
 import type { Lifetime } from './session';
 import { closure, environment, rank } from './state';
 import type { State, ValueEntry } from './state';
 import type { Environment, Resource } from '@luqu/runtime';
-import type { ScopeKind, StartOptions } from './bindings';
+import type { CloseOptions, ScopeKind, StartOptions } from './bindings';
 
 type Values = Map<string, unknown>;
 
@@ -16,17 +17,8 @@ export interface Open {
   readonly all: Values;
   readonly names: readonly string[];
   readonly children: Set<Open>;
-  close(): Promise<void>;
-}
-
-async function disposeOf(value: unknown): Promise<void> {
-  if (typeof value !== 'object' || value === null) return;
-  for (const key of [Symbol.asyncDispose, Symbol.dispose]) {
-    if (!(key in value)) continue;
-    const method: unknown = Reflect.get(value, key);
-    if (typeof method === 'function') await Reflect.apply(method, value, []);
-    return;
-  }
+  fail(options: CloseOptions): void;
+  close(options?: CloseOptions): Promise<void>;
 }
 
 function build(name: string, entry: ValueEntry, all: Values, lifetime: Lifetime) {
@@ -72,7 +64,12 @@ function assemble(parts: Parts): Open {
     all: parts.all,
     names: parts.names,
     children,
-    close() {
+    fail(options) {
+      parts.lifetime.failed = options;
+      parts.parent?.fail(options);
+    },
+    close(options) {
+      if (options?.failed) open.fail(options);
       closed ??= run(
         Effect.gen(function* () {
           parts.parent?.children.delete(open);
@@ -128,8 +125,6 @@ function withClients(
   });
 }
 
-const forkCleanupMs = 30_000;
-
 /** Whether a scope of `kind` opened in `parent` is where an `isolate` binding gets its copy. */
 function forksHere(isolate: 'suite' | 'test', kind: ScopeKind, parent?: Open): boolean {
   return isolate === kind || (kind === 'test' && parent?.kind === 'session');
@@ -152,10 +147,10 @@ function forkOne(parts: Parts, name: string, resource: Resource) {
       attempt(() =>
         isolation.fork(shared, {
           scope: isolate,
-          signal: AbortSignal.timeout(resource.timeoutMs ?? forkCleanupMs * 2),
+          signal: AbortSignal.timeout(resource.timeoutMs ?? forkTimeoutMs),
         }),
       ),
-      (value) => value.release({ signal: AbortSignal.timeout(forkCleanupMs) }),
+      (value) => settle(name, value, lifetime.failed, entry.keep !== undefined),
     );
     const client = clientFactory
       ? yield* own(

@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { Resource } from '../resources';
+import type { Fork, Resource } from '../resources';
 
 interface Context<E> {
   readonly session: string;
@@ -7,6 +7,7 @@ interface Context<E> {
   readonly releaseSignal: () => AbortSignal;
   readonly failure: (phase: 'ready' | 'release', cause: unknown) => E;
   readonly collect: (error: E) => void;
+  readonly register: (prepared: Fork) => void;
 }
 
 /**
@@ -30,5 +31,16 @@ export function prepareIsolated<E>(
         try: () => prepared.release({ signal: context.releaseSignal() }),
         catch: (cause) => context.failure('release', cause),
       }).pipe(Effect.catch((error) => Effect.sync(() => context.collect(error)))),
-  ).pipe(Effect.map((prepared) => prepared.outputs));
+  ).pipe(
+    Effect.tap((prepared) => Effect.sync(() => context.register(prepared))),
+    Effect.map((prepared) => prepared.outputs),
+  );
+}
+
+/** What the prepared resources say still exists: kept copies, and leftovers of dead workers. */
+export async function keptBy(prepared: readonly Fork[]): Promise<readonly string[]> {
+  const lists = await Promise.all(
+    prepared.map((item) => (item.kept ? item.kept() : Promise.resolve([]))),
+  );
+  return lists.flat();
 }

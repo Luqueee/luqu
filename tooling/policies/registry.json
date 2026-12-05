@@ -866,6 +866,7 @@
     "vitest",
     "dockerode",
     "testcontainers",
-    "pg"
+    "pg",
+    "consola"
   ]
 }

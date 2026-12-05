@@ -1,3 +1,4 @@
+import { log } from './log';
 import {
   checkProjects,
   composeInfra,
@@ -7,7 +8,7 @@ import {
 } from './commands';
 
 const usage =
-  'Usage: luqu <generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]>';
+  'Usage: luqu [--verbose] <generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]>';
 const runners = ['vitest', 'node:test'] as const;
 const runnerFlag = '--runner=';
 const onlyFlag = '--only=';
@@ -76,16 +77,16 @@ function parse(args: readonly string[]) {
 async function generate(options: Parameters<typeof generateProjects>[0], check: boolean) {
   if (!check) {
     const generated = await generateProjects(options);
-    if (generated.length === 0) console.log('Nothing to generate: this config has no sources');
-    for (const { files } of generated) console.log(`Generated ${files.join(', ')}`);
+    if (generated.length === 0) log.info('Nothing to generate: this config has no sources');
+    for (const { files } of generated) log.success(`Generated ${files.join(', ')}`);
     return;
   }
   const checked = await checkProjects(options);
-  if (checked.length === 0) console.log('Nothing to generate: this config has no sources');
+  if (checked.length === 0) log.info('Nothing to generate: this config has no sources');
   const stale = checked.flatMap(({ stale: files }) => files);
   if (stale.length)
     throw new Error(`Generated files are out of date: ${stale.join(', ')}. Run luqu generate.`);
-  for (const { project: name } of checked) console.log(`Up to date: ${name}`);
+  for (const { project: name } of checked) log.success(`Up to date: ${name}`);
 }
 
 export async function main(args: readonly string[], signal: AbortSignal): Promise<void> {

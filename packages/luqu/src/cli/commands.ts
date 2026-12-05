@@ -1,12 +1,13 @@
 import { spawn } from 'node:child_process';
-import { waitForKept } from './kept';
+import { createInterface } from 'node:readline/promises';
+import { log } from './log';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { compose, renderInfra } from '@luqu/compose';
 import { startVitest } from 'vitest/node';
 import { projects } from './load';
 import { prepareBinding } from './prepare';
-import type { Bindings, Luqu } from '../environment';
+import type { Bindings, Host, Luqu } from '../environment';
 
 /** Options shared by every command: the same defaults as running `luqu` in a shell. */
 export interface CommandOptions {
@@ -93,6 +94,22 @@ function runNodeTest(
 }
 
 /**
+ * Lists the databases that isolated bindings kept after failed tests and, in an interactive
+ * terminal, waits for Enter, so the developer can connect before the session is released.
+ */
+export async function waitForKept(host: Pick<Host, 'kept'>, signal: AbortSignal): Promise<void> {
+  const kept = await host.kept().catch(() => []);
+  if (kept.length === 0) return;
+  log.warn(`Kept after failed tests:\n${kept.map((url) => `  ${url}`).join('\n')}`);
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return;
+  const lines = createInterface({ input: process.stdin, output: process.stderr });
+  await lines
+    .question('Press Enter to remove them and finish... ', { signal })
+    .catch(() => {})
+    .finally(() => lines.close());
+}
+
+/**
  * Runs the tests of a `luqu` project: acquires every resource once, in this process, and hands
  * their outputs to the test processes, which attach with `Luqu.test`.
  */
@@ -106,7 +123,9 @@ async function runLuqu(
     readonly signal: AbortSignal;
   },
 ): Promise<void> {
+  log.start('Starting resources');
   const host = await luqu.host(options.only, { signal: options.signal });
+  log.success(`Ready: ${Object.keys(host.outputs).join(', ') || 'no resources'}`);
   try {
     if (options.runner === 'node:test')
       return await runNodeTest(options.cwd, options.files, host.outputs, options.signal);
@@ -149,7 +168,7 @@ export async function introspectProject(
     signal,
   });
   if (stale) throw new Error(`${path} is out of date. Run luqu introspect ${options.name}.`);
-  console.log(`${options.check ? 'Up to date' : 'Wrote'} ${path}`);
+  log.success(`${options.check ? 'Up to date' : 'Wrote'} ${path}`);
 }
 
 /**
@@ -169,10 +188,10 @@ export async function composeInfra(options: {
     const current = await readFile(path, 'utf8').catch(() => undefined);
     if (current !== text)
       throw new Error(`${path} is out of date. Run luqu compose ${options.name} <file>.`);
-    console.log(`Up to date ${path}`);
+    log.success(`Up to date ${path}`);
     return;
   }
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, text);
-  console.log(`Wrote ${path}`);
+  log.success(`Wrote ${path}`);
 }

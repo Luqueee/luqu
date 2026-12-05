@@ -129,27 +129,15 @@
     },
     {
       "name": "luqu",
-      "profile": "cli",
+      "profile": "facade",
       "path": "packages/luqu",
-      "dependencies": [
-        "@luqu/contracts",
-        "@luqu/discovery",
-        "@luqu/discovery-go",
-        "@luqu/discovery-ts",
-        "@luqu/codegen",
-        "@luqu/http",
-        "@luqu/runtime",
-        "@luqu/compose"
-      ],
+      "dependencies": ["@luqu/contracts", "@luqu/discovery", "@luqu/http", "@luqu/runtime"],
       "entryPoints": [
         "packages/luqu/src/index.ts",
-        "packages/luqu/src/cli/index.ts",
         "packages/luqu/src/vitest/index.ts",
         "packages/luqu/src/node-test/index.ts"
       ],
       "modules": [
-        "luqu/cli",
-        "luqu/cli/cache",
         "luqu/config",
         "luqu/client-manifest",
         "luqu/vitest",
@@ -165,6 +153,27 @@
         "luqu/environment/core/isolation",
         "luqu/environment/core/scopes",
         "luqu/environment/runner"
+      ]
+    },
+    {
+      "name": "@luqu/cli",
+      "profile": "cli",
+      "path": "packages/cli",
+      "dependencies": [
+        "@luqu/codegen",
+        "@luqu/compose",
+        "@luqu/contracts",
+        "@luqu/discovery",
+        "@luqu/discovery-go",
+        "@luqu/discovery-ts",
+        "luqu"
+      ],
+      "entryPoints": ["packages/cli/src/index.ts"],
+      "modules": [
+        "@luqu/cli/commands",
+        "@luqu/cli/report",
+        "@luqu/cli/project",
+        "@luqu/cli/project/cache"
       ]
     },
     {
@@ -547,6 +556,53 @@
       "effectExecution": true
     },
     {
+      "id": "@luqu/cli/commands",
+      "package": "@luqu/cli",
+      "path": "packages/cli/src/commands",
+      "entryPoints": ["packages/cli/src/commands/index.ts"],
+      "allowedModules": [
+        "@luqu/cli/project",
+        "@luqu/cli/report",
+        "@luqu/compose/importer",
+        "@luqu/compose/infra",
+        "luqu/environment",
+        "luqu/environment/types"
+      ]
+    },
+    {
+      "id": "@luqu/cli/report",
+      "package": "@luqu/cli",
+      "path": "packages/cli/src/report",
+      "entryPoints": ["packages/cli/src/report/index.ts"],
+      "allowedModules": ["luqu/environment", "luqu/environment/types"]
+    },
+    {
+      "id": "@luqu/cli/project",
+      "package": "@luqu/cli",
+      "path": "packages/cli/src/project",
+      "entryPoints": ["packages/cli/src/project/index.ts"],
+      "allowedModules": [
+        "@luqu/contracts/http",
+        "@luqu/discovery/adapter",
+        "@luqu/discovery-go/fiber",
+        "@luqu/discovery-go/gin",
+        "@luqu/discovery-ts/frameworks/express",
+        "@luqu/discovery-ts/frameworks/fastify",
+        "@luqu/codegen/generation/http",
+        "@luqu/cli/project/cache",
+        "luqu/environment",
+        "luqu/config",
+        "luqu/environment/types"
+      ]
+    },
+    {
+      "id": "@luqu/cli/project/cache",
+      "package": "@luqu/cli",
+      "path": "packages/cli/src/project/cache",
+      "entryPoints": ["packages/cli/src/project/cache/index.ts"],
+      "allowedModules": ["@luqu/contracts/http", "@luqu/discovery/adapter"]
+    },
+    {
       "id": "luqu/config",
       "package": "luqu",
       "path": "packages/luqu/src/config",
@@ -696,34 +752,6 @@
       "path": "packages/luqu/src/node-test",
       "entryPoints": ["packages/luqu/src/node-test/index.ts"],
       "allowedModules": ["luqu/environment"]
-    },
-    {
-      "id": "luqu/cli",
-      "package": "luqu",
-      "path": "packages/luqu/src/cli",
-      "entryPoints": ["packages/luqu/src/cli/index.ts"],
-      "allowedModules": [
-        "@luqu/contracts/http",
-        "@luqu/discovery/adapter",
-        "@luqu/discovery-go/fiber",
-        "@luqu/discovery-go/gin",
-        "@luqu/discovery-ts/frameworks/express",
-        "@luqu/codegen/generation/http",
-        "@luqu/runtime/processes",
-        "luqu/config",
-        "luqu/cli/cache",
-        "@luqu/discovery-ts/frameworks/fastify",
-        "luqu/environment",
-        "@luqu/compose/importer",
-        "@luqu/compose/infra"
-      ]
-    },
-    {
-      "id": "luqu/cli/cache",
-      "package": "luqu",
-      "path": "packages/luqu/src/cli/cache",
-      "entryPoints": ["packages/luqu/src/cli/cache/index.ts"],
-      "allowedModules": ["@luqu/contracts/http", "@luqu/discovery/adapter", "luqu/config"]
     },
     {
       "id": "tooling/architecture/validation",

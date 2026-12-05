@@ -1,10 +1,16 @@
-# Public API: luqu/cli
+# Public API: @luqu/cli
 
 <!-- Changes require maintainer review. -->
 
 ## Exports
 
 ```text
+/** Discovers source-backed bindings and writes their generated contracts. */
+export declare function generateProjects(options?: CommandOptions): Promise<readonly GeneratedProject[]>;
+
+/** Compares generated files with a fresh generation without writing anything (`luqu generate --check`). */
+export declare function checkProjects(options?: CommandOptions): Promise<readonly CheckedProject[]>;
+
 /** Options shared by every command: the same defaults as running `luqu` in a shell. */
 export interface CommandOptions {
     /** Project directory holding `luqu.config.ts`; defaults to the working directory. */
@@ -31,12 +37,6 @@ export interface CheckedProject {
     /** Project-relative paths that are missing or differ from a fresh generation. */
     readonly stale: readonly string[];
 }
-
-/** Discovers source-backed bindings and writes their generated contracts. */
-export declare function generateProjects(options?: CommandOptions): Promise<readonly GeneratedProject[]>;
-
-/** Compares generated files with a fresh generation without writing anything (`luqu generate --check`). */
-export declare function checkProjects(options?: CommandOptions): Promise<readonly CheckedProject[]>;
 
 /** Acquires the project's resources and runs its tests. */
 export declare function testProjects(options?: CommandOptions): Promise<void>;

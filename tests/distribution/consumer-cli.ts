@@ -5,7 +5,7 @@ import type {
   CheckedProject,
   CommandOptions,
   GeneratedProject,
-} from 'luqu/cli';
+} from '@luqu/cli';
 import type {
   Fork,
   Isolation,

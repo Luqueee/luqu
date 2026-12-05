@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { join, resolve } from 'node:path';
 import { distributionPackages, goAnalyzerDistribution, packageClosure } from '../workspaces';
 import { checkConsumerCoverage } from './consumer-coverage';
 
@@ -42,11 +42,11 @@ function checkImportGraph(graph: string): void {
   console.log(`Cold import graph: ${modules.size} distinct resolved modules`);
 }
 
-/** The library's declarations must not name a parser package: only the command needs those. */
+/** The library's declarations must not name a parser package: only `@luqu/cli` needs those. */
 function checkDeclarations(isolated: string): void {
   const dist = join(isolated, 'node_modules', 'luqu', 'dist');
-  const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter(
-    (file) => file.endsWith('.d.ts') && !file.startsWith(`cli${sep}`),
+  const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((file) =>
+    file.endsWith('.d.ts'),
   );
   for (const file of files)
     if (/@luqu\/discovery-/.test(readFileSync(join(dist, file), 'utf8')))
@@ -129,6 +129,7 @@ try {
       '--no-fund',
       '--save-exact',
       'ajv@8.17.1',
+      'vitest@5.1.2',
       '@types/node@26.6.11',
       ...archives.map((item) => item.path),
       binaryArchive,

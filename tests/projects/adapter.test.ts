@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, expect, it } from 'vitest';
+import { scratch } from './scratch';
 
 const workspace = fileURLToPath(new URL('../../', import.meta.url));
-const cli = join(workspace, 'packages/luqu/dist/cli/bin.js');
+const cli = join(workspace, 'packages/cli/dist/commands/bin.js');
 let root = '';
 afterEach(async () => {
   if (root) await rm(root, { recursive: true, force: true });
@@ -17,7 +18,7 @@ async function configure(
   fingerprint: string | undefined,
   duplicate = false,
 ): Promise<void> {
-  root = await mkdtemp(join(workspace, '.luqu-adapter-'));
+  root = scratch('.luqu-adapter-');
   await writeFile(
     join(root, 'luqu.config.ts'),
     `

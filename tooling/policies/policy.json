@@ -59,7 +59,7 @@
       "apiReports": "when-exported"
     },
     "facade": {
-      "allowedProfiles": ["foundation", "contracts", "engine"],
+      "allowedProfiles": ["foundation", "contracts", "engine", "adapter"],
       "tests": "when-applicable",
       "typeTests": "when-applicable",
       "apiReports": "when-exported"

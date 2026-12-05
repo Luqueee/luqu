@@ -1,11 +1,12 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { scratch } from '../scratch';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
-const cli = join(workspace, 'packages/luqu/dist/cli/bin.js');
+const cli = join(workspace, 'packages/cli/dist/commands/bin.js');
 const fixture = fileURLToPath(new URL('./fiber-services/', import.meta.url));
 const app = fileURLToPath(new URL('./fiber-app/', import.meta.url));
 let root = '';
@@ -21,7 +22,7 @@ function buildGo(cwd: string, binary: string, target: string): void {
 
 beforeAll(() => {
   goBin = join(execFileSync('go', ['env', 'GOROOT'], { encoding: 'utf8' }).trim(), 'bin');
-  root = mkdtempSync(join(workspace, '.luqu-methods-fiber-'));
+  root = scratch('.luqu-methods-fiber-');
   buildGo(
     join(workspace, 'packages/discovery/go/analyzer'),
     join(root, 'analyzer'),

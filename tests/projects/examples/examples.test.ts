@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
-const cli = `${workspace}packages/luqu/dist/cli/bin.js`;
+const cli = `${workspace}packages/cli/dist/commands/bin.js`;
 
 // `containers` needs Docker, so it is run by hand; the others must keep working as documented.
 it.each([

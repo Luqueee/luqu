@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { log } from './log';
+import { log } from '../report';
 import { main } from './main';
 
 const controller = new AbortController();

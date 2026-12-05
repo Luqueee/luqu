@@ -1,16 +1,17 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { scratch } from '../scratch';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
-const cli = join(workspace, 'packages/luqu/dist/cli/bin.js');
+const cli = join(workspace, 'packages/cli/dist/commands/bin.js');
 const fixture = fileURLToPath(new URL('./services/', import.meta.url));
 let root = '';
 
 beforeAll(() => {
-  root = mkdtempSync(join(workspace, '.luqu-methods-'));
+  root = scratch('.luqu-methods-');
   for (const file of ['app.mjs', 'server.mjs', 'resource.test.ts'])
     copyFileSync(join(fixture, `${file}.txt`), join(root, file));
 });

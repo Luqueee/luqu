@@ -1,14 +1,24 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "composite": true, "rootDir": "src", "outDir": "dist", "types": ["node"] },
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["node"]
+  },
   "include": ["src/**/*.ts"],
   "references": [
-    { "path": "../contracts" },
-    { "path": "../codegen" },
-    { "path": "../runtime" },
-    { "path": "../discovery/go" },
-    { "path": "../discovery/ts" },
-    { "path": "../adapters/http" },
-    { "path": "../adapters/compose" }
+    {
+      "path": "../contracts"
+    },
+    {
+      "path": "../discovery/core"
+    },
+    {
+      "path": "../runtime"
+    },
+    {
+      "path": "../adapters/http"
+    }
   ]
 }

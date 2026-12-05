@@ -24,7 +24,7 @@ export default luqu.bind(
 );
 ```
 
-Run `luqu generate` to write `.luqu/api/contract.ts`; import its `contract` and
+Install `@luqu/cli` to get the `luqu` command. Run `luqu generate` to write `.luqu/api/contract.ts`; import its `contract` and
 pass it to `bind` alongside `source` to give tests a typed client. `luqu generate
 --check` reports missing or stale contracts and OpenAPI documents without writing.
 Commit generated contracts and OpenAPI documents, but not `.luqu/*/source-*.json`

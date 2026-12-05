@@ -2,67 +2,105 @@
 
 ## Scope and decisions
 
-Today a clean exit, a failed test and Ctrl+C all release what a session created. A hard kill (`kill -9`, the OOM killer, a CI runner that vanishes, a crashed laptop) does not: the containers keep running with their published ports, and nothing ever removes them. They are already labelled `luqu.session` and `luqu.resource`, but the label only names a session that no longer exists, so nobody can tell a leftover from a container of a run in progress.
+Today a clean exit, a failed test and Ctrl+C all release what a session created. A hard kill (`kill -9`, the OOM killer, a CI runner that vanishes) does not: the containers keep running with their published ports, and nothing ever removes them. The goal is that **no container a session started stays alive after the process that owns it is gone**, however it died.
 
 ```text
-luqu test  --kill -9-->  container luqu.session=7f3a… keeps running, and the next run cannot tell it is dead
+luqu test  --kill -9-->  container luqu.session=7f3a… keeps running, forever
 ```
 
-The goal: the next Luqu run on the same machine removes what dead runs left, and a command does it on request. No daemon, no sidecar container.
+Two layers, because a single one always has a hole:
+
+- **A reaper (primary).** A small container that watches a TCP connection from the Luqu process. When the process dies the operating system closes the connection and the reaper removes what the session started, within seconds, even if nobody runs Luqu again. This is how Testcontainers' Ryuk works, and the Testcontainers engine already has it.
+- **A sweep at session start (safety net).** If the reaper itself was killed, could not start, or was turned off, the next session (or `luqu clean`) removes the containers whose owner process is gone.
+
+Checked by hand before writing this plan (Docker 29, `testcontainers/ryuk:0.14.0`, the image the Testcontainers engine already pulls): a container labelled `luqu.session=X`, the Ryuk container with `docker.sock` mounted and a client that connected to its port 8080 and sent `label=luqu.session=X\r\n` (Ryuk answered `ACK`). After `kill -9` on the client the container was removed after 4 s (3 s reconnection timeout) and the reaper removed itself.
 
 Decisions to approve:
 
-1. **Ownership label.** Every container carries `luqu.owner=<host>:<pid>:<started>`, written once per session. `started` is the start time of the process (the field that tells a live pid from a reused one). A container is a leftover only when its owner is on this host, the pid is gone or its start time differs. Anything else is left alone: another host, no `luqu.owner` (a container from before this change), a live owner, or a start time that cannot be read.
-2. **Sweep at session start, not a reaper container.** `withSession` removes the leftovers before it acquires anything, ignoring failures like the database sweep does. A Ryuk-style container (testcontainers' reaper) also cleans when no one runs Luqu again, but needs the Docker socket mounted into it, a pulled image and a connection to keep alive; the `testcontainers` engine already has it, and the Docker CLI and API engines would not. Alternative if you prefer it: a reaper for those engines too.
-3. **Port.** `ContainerRuntime` gains two methods: `list(key)` returns the id and value of every container carrying that label, running or not, and `removeAll(ids, { signal })` removes them, skipping those already gone. The conformance suite and the three engines implement them.
-4. **`luqu clean`.** The same sweep as a command, reporting what it removed, so a developer can run it by hand or in CI after a cancelled job.
-5. **No new option.** The sweep is always on; a failure never fails the session. If someone needs to turn it off, that is a later change.
+1. **A reaper for the Docker CLI and API engines.** One reaper container per Luqu process, started on the first `run`, with the image `testcontainers/ryuk:0.14.0` pinned. The engine registers the session's label with it **before** starting the first container of that session, so there is no window. The Testcontainers engine already has Ryuk; a conformance check proves it for all three engines.
+2. **If the reaper cannot start, the session fails**, with the reason (usually the Docker socket path). `docker({ reaper: false })` opts out where the socket cannot be mounted; then only the safety net applies. Alternative: start without it and warn. The first is stricter, which is what "never left alive" asks for.
+3. **The safety net.** Every container carries `luqu.owner=<host>:<pid>:<started>`; a session removes, before acquiring anything, those whose owner is on this host and is provably gone (pid missing or a different start time). Never a container of another host, without the label, with a live owner or an unreadable start time. A failure of the sweep never fails the session.
+4. **Port changes.** `ContainerSpec` gains `binds` (host path to container path; the reaper needs the socket), and `ContainerRuntime` gains `list(key)` and `removeAll(ids)` for the sweep. The conformance suite and the three engines implement them.
+5. **`luqu clean`.** The sweep on request, reporting how many containers it removed.
+
+What "never" cannot cover, said plainly: if the Docker daemon or the machine dies, containers die with it (nothing is left running); a hung but alive Luqu process is not a crash and keeps its containers; Docker itself killing the reaper leaves the safety net to clean up at the next run.
 
 Out of scope (each with its reason):
 
 - **Child services.** `service()` processes survive a hard kill of their parent. Killing them later means trusting a pid and a start time to hit the right process group, which is riskier than removing a container by label; the README already says Luqu does not own arbitrary descendants. A follow-up can record them in a journal.
 - **Databases on an external server.** An isolated copy `luqu_<session>_*` on a server Luqu did not start is dropped by the sweep of its own session; after a crash it stays until dropped by hand. Databases inside a container die with it, which is the usual case.
-- **Another host or a remote Docker.** Containers owned by another host are never touched.
-- **Containers from before this change** have no `luqu.owner` and are never touched.
+- **Another host or a remote Docker** for the sweep: containers owned by another host are never touched.
 
 ## Target
 
 ```ts
-// @luqu/runtime/containers
-export interface ContainerRuntime {
-  run(spec: ContainerSpec, options: { readonly signal: AbortSignal }): Promise<RunningContainer>;
-  listByLabel(label: { readonly key: string; readonly value: string }): Promise<readonly string[]>;
-  /** Containers, running or not, that carry the label `key`, with the value it has on each. */
-  list(key: string): Promise<readonly { readonly id: string; readonly value: string }[]>;
-  /** Removes the containers; an id that is already gone is not an error. */
-  removeAll(ids: readonly string[], options: { readonly signal: AbortSignal }): Promise<void>;
+// @luqu/containers: one reaper per process, shared by the Docker CLI and API engines
+export interface Reaper {
+  /** Asks the reaper to remove every container that carries this label once this process is gone. */
+  watch(label: { readonly key: string; readonly value: string }): Promise<void>;
+}
+
+export async function startReaper(
+  runtime: ContainerRuntime,
+  options: { readonly socket: string; readonly signal: AbortSignal },
+): Promise<Reaper> {
+  const container = await runtime.run(
+    {
+      image: 'testcontainers/ryuk:0.14.0',
+      ports: [8080],
+      binds: { [options.socket]: '/var/run/docker.sock' },
+      env: { RYUK_RECONNECTION_TIMEOUT: '3s' },
+      labels: {},
+    },
+    { signal: options.signal },
+  );
+  const connection = net.connect(container.ports[8080], container.host); // closing it, by dying or not, arms the reaper
+  const reply = once(connection, 'data');
+  return {
+    async watch({ key, value }) {
+      connection.write(`label=${key}=${value}\r\n`);
+      if (String(await reply) !== 'ACK\n')
+        throw new Error('The reaper did not acknowledge the label');
+    },
+  };
 }
 ```
 
 ```ts
-// @luqu/runtime/execution: who owns a session, and whether that owner is still alive
-export interface Owner {
-  readonly host: string;
-  readonly pid: number;
-  readonly started: string;
+// docker(): the reaper is asked before the first container of a session exists
+export function docker(options: { readonly reaper?: boolean } = {}): ContainerPlugin {
+  const runtime = createRuntime();
+  let reaper: Promise<Reaper> | undefined;
+  return {
+    capability: 'containers',
+    async run(spec, run) {
+      if (options.reaper !== false) {
+        reaper ??= startReaper(runtime, {
+          socket: dockerSocket(),
+          signal: AbortSignal.timeout(60_000),
+        });
+        await (
+          await reaper
+        ).watch({ key: 'luqu.session', value: spec.labels['luqu.session'] ?? '' });
+      }
+      return runtime.run(spec, run);
+    },
+    listByLabel: (label) => runtime.listByLabel(label),
+    list: (key) => runtime.list(key),
+    removeAll: (ids, remove) => runtime.removeAll(ids, remove),
+  };
 }
-export function currentOwner(): Owner;
-export function formatOwner(owner: Owner): string; // `host:pid:started`
-export function parseOwner(value: string): Owner | undefined;
-/** `false` only when the owner is on this host and provably gone; anything unknown counts as alive. */
-export function isGone(owner: Owner): boolean;
 ```
 
 ```ts
-// the sweep: what a dead run left behind
+// the safety net, @luqu/runtime
 export async function reapOrphans(
   runtime: ContainerRuntime,
   options: { readonly signal: AbortSignal },
-): Promise<readonly string[]> {
-  const labelled = await runtime.list('luqu.owner');
-  const orphans = labelled.filter(({ value }) => {
+) {
+  const orphans = (await runtime.list('luqu.owner')).filter(({ value }) => {
     const owner = parseOwner(value);
-    return owner !== undefined && isGone(owner);
+    return owner !== undefined && isGone(owner); // false when anything is unknown
   });
   await runtime.removeAll(
     orphans.map(({ id }) => id),
@@ -72,40 +110,35 @@ export async function reapOrphans(
 }
 ```
 
-```ts
-// withSession, before acquiring anything
-const containers = options.capabilities?.containers;
-if (containers)
-  await reapOrphans(containers, { signal: AbortSignal.timeout(10_000) }).catch(() => {});
-```
-
 ```text
 $ luqu clean
 ✔ Removed 2 containers left by runs that ended without cleaning up
 ```
 
-`started` comes from `/proc/<pid>/stat` on Linux and from `ps -o lstart= -p <pid>` elsewhere; if neither answers, `isGone` is `false`, so nothing is removed on a guess.
+`dockerSocket()` reads `DOCKER_HOST` and the active Docker context, and falls back to `/var/run/docker.sock`; `started` for the owner comes from `/proc/<pid>/stat` on Linux and `ps -o lstart= -p <pid>` elsewhere.
 
 ## Risks
 
-- **A wrong "gone" verdict removes a live container.** That is why the verdict needs the same host, a pid that does not exist or a different start time, and the label written by this version. The unit tests cover a reused pid and an owner on another host.
-- **A slow Docker daemon delays every session.** The sweep has a 10 s deadline and its failure is ignored; it costs one `list` call when there is nothing to remove.
-- **Two engines share one Docker daemon with different hosts** (a VM, a remote `DOCKER_HOST`): the host in the label keeps them apart.
+- **Mounting the Docker socket into a container gives that container control of the daemon.** Ryuk is the same image the Testcontainers engine already runs for everyone who uses it, pinned by version. `reaper: false` is the opt-out.
+- **The socket path differs** (Docker Desktop, rootless, Podman). If the path cannot be found the session fails with a message naming `DOCKER_HOST` and the opt-out.
+- **A second container per process** and a pull of the Ryuk image the first time (about 10 MB); a few hundred milliseconds when the image is present.
+- **A wrong "gone" verdict in the sweep removes a live container.** The verdict needs the same host, a missing pid or a different start time, and the label of this version; the unit tests cover a reused pid and another host.
 
-## Phase 1: ownership and the port
+## Phase 1: the reaper
 
-**Tests:** `parseOwner` and `formatOwner` round-trip; `isGone` for this very process, a pid that does not exist, a reused pid (a different start time), another host and an unreadable start time; the conformance suite for `list` and `removeAll` against the Docker CLI, the Docker API and testcontainers.
+**Tests:** the conformance suite gains a check that kills a child process holding a labelled container and expects it gone within a deadline, for the CLI, API and Testcontainers engines; `watch` rejects when Ryuk does not answer `ACK`; a session fails with a clear message when the reaper cannot start and does not with `reaper: false`; by hand, `kill -9` on a `luqu test` that holds Postgres, with `docker ps` before and after.
 
-- [ ] 1.1 `Owner`, `currentOwner`, `formatOwner`, `parseOwner` and `isGone` in `@luqu/runtime`, with their tests.
-- [ ] 1.2 `luqu.owner` label next to `luqu.session` in the container provider.
-- [ ] 1.3 `list` and `removeAll` in the port, the three engines and the conformance suite (API reports and registry, with approval).
+- [ ] 1.1 `binds` in `ContainerSpec` and in both Docker engines; `dockerSocket()`.
+- [ ] 1.2 `startReaper`, the `reaper` option of `docker()`, and its use before the first container (API reports and registry, with approval).
+- [ ] 1.3 The kill conformance check for the three engines and the manual `kill -9` check.
 
-## Phase 2: the sweep
+## Phase 2: the safety net
 
-**Tests:** a container labelled with a dead owner is removed at the next session start and one labelled with this process is not; a failing `list` does not fail the session; a real kill, checked by hand with `kill -9` on a run that holds a Postgres container, and `docker ps` before and after.
+**Tests:** `parseOwner` and `formatOwner` round-trip; `isGone` for this process, a missing pid, a reused pid, another host and an unreadable start time; a container labelled with a dead owner is removed at the next session start and one with this process is not; a failing `list` does not fail the session.
 
-- [ ] 2.1 `reapOrphans` and its call in `withSession`.
-- [ ] 2.2 Tests and the manual `kill -9` check against Docker.
+- [ ] 2.1 `Owner`, `currentOwner`, `formatOwner`, `parseOwner`, `isGone` and the `luqu.owner` label.
+- [ ] 2.2 `list` and `removeAll` in the port, the three engines and the conformance suite.
+- [ ] 2.3 `reapOrphans` and its call in `withSession`.
 
 ## Phase 3: `luqu clean`
 

@@ -4,7 +4,7 @@ import { LuquError, external, ref } from '@luqu/runtime';
 import type { Isolation, Resource } from '@luqu/runtime';
 import { http } from '@luqu/http';
 import { describe, expect, it } from 'vitest';
-import { luqu } from '../../src/environment';
+import { luqu } from '../../../src/environment';
 
 type Outputs = { url: string };
 

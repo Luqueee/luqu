@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { Data, Effect, Result } from 'effect';
 import { plan } from '../graph';
 import { LuquError, refTarget } from '../resources';
-import type { Capabilities, Environment, Lease, Resource } from '../resources';
+import type { Capabilities, Environment, Fork, Lease, Resource } from '../resources';
 import { ResourceError } from './errors';
-import { prepareIsolated } from './isolation';
+import { keptBy, prepareIsolated } from './isolation';
 import type { Session, SessionOptions } from './model';
 import { race } from './race';
 
@@ -36,6 +36,7 @@ interface State {
   readonly outputs: Record<string, Outputs>;
   readonly failures: Promise<never>[];
   readonly cleanup: ResourceFailure[];
+  readonly prepared: Fork[];
   cleanupSignal?: AbortSignal;
   readonly id: string;
   readonly controller: AbortController;
@@ -105,6 +106,7 @@ function acquire(id: string, state: State) {
       releaseSignal: () => state.cleanupSignal ?? AbortSignal.timeout(state.cleanupTimeoutMs),
       failure: (step, cause) => new ResourceFailure({ id, phase: step, cause }),
       collect: (error) => state.cleanup.push(error),
+      register: (prepared) => state.prepared.push(prepared),
     });
   }).pipe(
     (effect) =>
@@ -144,7 +146,9 @@ async function run<T>(
     yield* Effect.try({ try: () => state.signal.throwIfAborted(), catch: (error) => error });
     return yield* race(
       [
-        Promise.resolve().then(() => use({ id: state.id, outputs: state.outputs })),
+        Promise.resolve().then(() =>
+          use({ id: state.id, outputs: state.outputs, kept: () => keptBy(state.prepared) }),
+        ),
         ...state.failures,
       ],
       state.signal,
@@ -241,6 +245,7 @@ export async function withSession<T>(
     ),
     outputs: {},
     cleanup: [],
+    prepared: [],
     failures: [],
     id: randomUUID(),
     signal,

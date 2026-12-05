@@ -1,4 +1,4 @@
-import { Effect, Result } from 'effect';
+import { Effect, Exit, Result } from 'effect';
 import { openScopes } from './session';
 import type {
   Bindings,
@@ -66,6 +66,7 @@ interface Attachable<B extends Bindings> {
 async function runScoped<B extends Bindings, N extends Names<B>>(
   open: () => Promise<Scope<B, N>>,
   fn: (values: Scope<B, N>['values']) => unknown,
+  name: string,
 ) {
   let cleanupError: unknown;
   let cleanupFailed = false;
@@ -73,8 +74,11 @@ async function runScoped<B extends Bindings, N extends Names<B>>(
     Effect.gen(function* () {
       const scope = yield* Effect.acquireRelease(
         Effect.tryPromise({ try: open, catch: (error) => error }),
-        (owned) =>
-          Effect.tryPromise({ try: () => owned.close(), catch: (error) => error }).pipe(
+        (owned, exit) =>
+          Effect.tryPromise({
+            try: () => owned.close({ failed: Exit.isFailure(exit), name }),
+            catch: (error) => error,
+          }).pipe(
             Effect.catch((error) =>
               Effect.sync(() => {
                 cleanupFailed = true;
@@ -122,7 +126,9 @@ export function createTest<B extends Bindings, O extends object>(
     (run: RunnerTest<O>): LuquRegister<B, O> =>
     (name, options, fn) => {
       for (const binding of options.needs) wanted.add(binding);
-      run(name, options, () => runScoped(async () => (await open()).suite.test(options.needs), fn));
+      run(name, options, () =>
+        runScoped(async () => (await open()).suite.test(options.needs), fn, name),
+      );
     };
   return Object.assign(register(runner.test), {
     skip: register(runner.test.skip),

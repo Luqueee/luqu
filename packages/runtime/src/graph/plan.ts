@@ -9,7 +9,9 @@ function checkIsolated(environment: Environment): void {
       ? 'this kind of resource cannot isolate itself'
       : resource.provider.ownership === 'borrowed'
         ? 'it is borrowed and Luqu must not create anything on it'
-        : undefined;
+        : resource.keep && !resource.isolation.keeps
+          ? 'its copies cannot be kept'
+          : undefined;
     if (why)
       throw new LuquError('isolation_unsupported', `Resource "${id}" cannot be isolated: ${why}`);
   }

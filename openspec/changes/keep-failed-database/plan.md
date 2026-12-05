@@ -24,15 +24,15 @@ Out of scope: always-keep, other databases, keeping the template, a `luqu` comma
 
 **Tests:** with a fake resource: failed test skips `release` and reports; passing test releases; suite kept when any test failed; `keep` without `isolate` and without port rejected; `kept()` lists what remains; `close({ failed })` on manual scopes.
 
-- [ ] 1.1 `keep` option, planning errors and the port in `@luqu/runtime` and `luqu`.
-- [ ] 1.2 `close({ failed })`, the test wrapper and keeping a failed copy.
-- [ ] 1.3 `Session.kept()` and `Host.kept()`.
-- [ ] 1.4 Tests with the fake resource; API reports (approval).
+- [x] 1.1 `keep` option, planning errors and the port in `@luqu/runtime` and `luqu`.
+- [x] 1.2 `close({ failed })`, the test wrapper and keeping a failed copy.
+- [x] 1.3 `Session.kept()` and `Host.kept()`.
+- [x] 1.4 Tests with the fake resource; API reports (approval).
 
 ## Phase 2: PostgreSQL and `luqu test`
 
 **Tests:** unit tests with a fake `pg`; `luqu test` against a real Postgres with a failing test (kept, listed, then removed), a passing one and a non-interactive run, run by hand.
 
-- [ ] 2.1 `keep` and `kept` in `postgresIsolation`: the kept database is not dropped by the copy's release but still by the final sweep, after the wait.
-- [ ] 2.2 `luqu test` lists kept databases and waits for Enter on a TTY.
-- [ ] 2.3 Example, README of `@luqu/containers` and run `verify:checks`, the examples and Docker scenarios.
+- [x] 2.1 `keep` and `kept` in `postgresIsolation`: the kept database is not dropped by the copy's release but still by the final sweep, after the wait.
+- [x] 2.2 `luqu test` lists kept databases and waits for Enter on a TTY.
+- [x] 2.3 Example, README of `@luqu/containers` and run `verify:checks`, the examples and Docker scenarios.

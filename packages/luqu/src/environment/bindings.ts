@@ -121,12 +121,22 @@ export interface StartOptions {
   readonly outputs?: SessionOutputs;
 }
 
+/** What `Scope.close` accepts. */
+export interface CloseOptions {
+  /** The code that used the scope failed: bindings declared with `keep: 'on-failure'` keep their data. */
+  readonly failed?: boolean;
+  /** What to call the failed test in the report of what was kept. */
+  readonly name?: string;
+}
+
 /** Resources acquired by a process on behalf of others; see `Luqu.host`. */
 export interface Host extends AsyncDisposable {
   /** What to hand to the processes that run the tests, as `StartOptions.outputs`. */
   readonly outputs: SessionOutputs;
   /** Releases the resources, in reverse order. Calling it again returns the same result. */
   close(): Promise<void>;
+  /** Describes the isolated copies that still exist, such as the ones kept after a failed test. */
+  kept(): Promise<readonly string[]>;
 }
 
 /** The values of the requested names `N`, typed per binding. */
@@ -159,8 +169,10 @@ export interface Scope<B extends Bindings, N extends string> extends AsyncDispos
   /**
    * Closes the open scopes inside this one, then releases what this one opened, in reverse order.
    * Calling it again returns the same result. If several cleanups fail, the errors are aggregated.
+   *
+   * @param options - `failed: true` keeps the data of bindings declared with `keep: 'on-failure'`.
    */
-  close(): Promise<void>;
+  close(options?: CloseOptions): Promise<void>;
 }
 
 /** The longest-lived scope, opened with `Luqu.session`: one per run. */

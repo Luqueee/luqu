@@ -170,6 +170,8 @@ export interface Host extends AsyncDisposable {
     readonly outputs: SessionOutputs;
     /** Releases the resources, in reverse order. Calling it again returns the same result. */
     close(): Promise<void>;
+    /** Describes the isolated copies that still exist, such as the ones kept after a failed test. */
+    kept(): Promise<readonly string[]>;
 }
 
 /** The values of the requested names `N`, typed per binding. */
@@ -190,8 +192,10 @@ export interface Scope<B extends Bindings, N extends string> extends AsyncDispos
     /**
      * Closes the open scopes inside this one, then releases what this one opened, in reverse order.
      * Calling it again returns the same result. If several cleanups fail, the errors are aggregated.
+     *
+     * @param options - `failed: true` keeps the data of bindings declared with `keep: 'on-failure'`.
      */
-    close(): Promise<void>;
+    close(options?: CloseOptions): Promise<void>;
 }
 
 /** The longest-lived scope, opened with `Luqu.session`: one per run. */
@@ -324,7 +328,8 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
      * a session opens, so keep it a pure description.
      * @param options - Optional deadline for acquiring the resource and waiting for readiness, and
      * `isolate: 'test' | 'suite'` to give each test, or each test file, a private copy of a resource that
-     * holds data (for example a PostgreSQL database); `with` keeps both.
+     * holds data (for example a PostgreSQL database), and `keep: 'on-failure'` (needs `isolate`) to leave the
+     * copy of a failed test in place and report where it is; `with` keeps all of them.
      * @returns A new `Luqu` that knows the name and the resource's outputs.
      * @throws If the name is already bound; redefine it in a child with `Luqu.with`. Using the binding
      * later fails with `isolation_unsupported` if the resource cannot isolate itself, is borrowed, or
@@ -537,6 +542,14 @@ type Visible<S extends ScopeKind> = S extends 'session' ? 'session' : S extends 
 /** The outputs a resource exposes. */
 export type OutputsOf<R> = R extends Resource<infer O> ? O : never;
 
+/** What `Scope.close` accepts. */
+export interface CloseOptions {
+    /** The code that used the scope failed: bindings declared with `keep: 'on-failure'` keep their data. */
+    readonly failed?: boolean;
+    /** What to call the failed test in the report of what was kept. */
+    readonly name?: string;
+}
+
 /** What `Luqu.with` accepts: a new definition for any name already bound. */
 export type Overrides<B extends Bindings> = {
     readonly [K in Names<B>]?: B[K] extends ResourceBinding<Record<string, string>> ? Resource | ((handles: Handles<B>) => Resource) : (values: Values<B>) => unknown;
@@ -560,6 +573,7 @@ type SourceOptions = {
 export type BindingOptions = SourceOptions & {
     readonly timeoutMs?: number;
     readonly isolate?: IsolationScope;
+    readonly keep?: 'on-failure';
 };
 
 export type SourceBinding = {

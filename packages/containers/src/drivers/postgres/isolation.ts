@@ -47,6 +47,17 @@ async function sweep(server: string, prefix: string, signal: AbortSignal): Promi
   });
 }
 
+/** The URLs of the copies that still exist: the ones kept after a failure, or left by a dead worker. */
+async function remaining(server: string, prefix: string, template: string): Promise<string[]> {
+  return withAdmin(server, AbortSignal.timeout(30_000), async (client) => {
+    const found = await client.query<{ datname: string }>(
+      'SELECT datname FROM pg_database WHERE starts_with(datname, $1) AND datname <> $2 ORDER BY datname',
+      [prefix, template],
+    );
+    return found.rows.map(({ datname }) => urlOf(server, datname));
+  });
+}
+
 async function create(client: Client, name: string, template?: string): Promise<void> {
   try {
     await client.query(
@@ -75,6 +86,7 @@ async function create(client: Client, name: string, template?: string): Promise<
  */
 export function postgresIsolation(command?: readonly string[]): Isolation {
   return {
+    keeps: true,
     async prepare(outputs, { session, signal }) {
       const server = url(outputs);
       const prefix = `luqu_${tag(session)}_`;
@@ -92,6 +104,7 @@ export function postgresIsolation(command?: readonly string[]): Isolation {
       return {
         outputs: { ...outputs, template },
         release: ({ signal: cleanup }) => sweep(server, prefix, cleanup),
+        kept: () => remaining(server, prefix, template),
       };
     },
     async fork(outputs, { signal }) {
@@ -107,6 +120,7 @@ export function postgresIsolation(command?: readonly string[]): Isolation {
       const shared = Object.entries(outputs).filter(([key]) => key !== 'template');
       return {
         outputs: { ...Object.fromEntries(shared), url: urlOf(server, name) },
+        keep: () => urlOf(server, name),
         release: ({ signal: cleanup }) =>
           withAdmin(server, cleanup, async (client) => {
             await client.query(`DROP DATABASE IF EXISTS ${quote(name)} WITH (FORCE)`);

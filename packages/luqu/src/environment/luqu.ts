@@ -3,9 +3,8 @@ import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import { LuquError } from '@luqu/runtime';
 import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
-import { openChild, openSession } from './scope';
+import { openChild, openSession, type Open } from './scope';
 import { acquire, startScopes } from './session';
-import type { Open } from './scope';
 import type { ClientOptions, Generated } from './clients';
 import {
   check,
@@ -22,6 +21,7 @@ import {
 import type {
   Bindings,
   ClientBinding,
+  CloseOptions,
   Handles,
   Host,
   Names,
@@ -36,8 +36,7 @@ import type {
   SessionScope,
 } from './bindings';
 import type { BindingOptions, Luqu, SourceBinding } from './model';
-import { introspectWithHost } from './introspect';
-import type { IntrospectOptions, IntrospectResult } from './introspect';
+import { introspectWithHost, type IntrospectOptions, type IntrospectResult } from './introspect';
 import { createTest } from './runner';
 import type { LuquTest, Runner } from './runner';
 
@@ -67,7 +66,7 @@ function plain(open: Open): object {
     ...(open.kind === 'test'
       ? {}
       : { test: async (names: readonly string[]) => plain(await openChild(open, 'test', names)) }),
-    close: () => open.close(),
+    close: (options?: CloseOptions) => open.close(options),
     [Symbol.asyncDispose]: () => open.close(),
   };
 }
@@ -226,7 +225,7 @@ class Root<B extends Bindings> implements Luqu<B> {
     });
     let closed: Promise<void> | undefined;
     const close = () => (closed ??= acquired.release());
-    return { outputs: acquired.outputs, close, [Symbol.asyncDispose]: close };
+    return { outputs: acquired.outputs, kept: acquired.kept, close, [Symbol.asyncDispose]: close };
   }
 
   session<const N extends readonly Names<B>[]>(

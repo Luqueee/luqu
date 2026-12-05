@@ -6,6 +6,8 @@ export interface Session {
   readonly id: string;
   /** The outputs of every resource, by resource name. */
   readonly outputs: Readonly<Record<string, Record<string, string>>>;
+  /** Describes the isolated copies that still exist, such as the ones kept after a failed test. */
+  kept(): Promise<readonly string[]>;
 }
 
 export interface SessionOptions {

@@ -32,6 +32,7 @@ type SourceOptions =
 export type BindingOptions = SourceOptions & {
   readonly timeoutMs?: number;
   readonly isolate?: IsolationScope;
+  readonly keep?: 'on-failure';
 };
 export type SourceBinding = { readonly source: ServiceSource; readonly openapi?: string };
 
@@ -89,7 +90,8 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * a session opens, so keep it a pure description.
    * @param options - Optional deadline for acquiring the resource and waiting for readiness, and
    * `isolate: 'test' | 'suite'` to give each test, or each test file, a private copy of a resource that
-   * holds data (for example a PostgreSQL database); `with` keeps both.
+   * holds data (for example a PostgreSQL database), and `keep: 'on-failure'` (needs `isolate`) to leave the
+   * copy of a failed test in place and report where it is; `with` keeps all of them.
    * @returns A new `Luqu` that knows the name and the resource's outputs.
    * @throws If the name is already bound; redefine it in a child with `Luqu.with`. Using the binding
    * later fails with `isolation_unsupported` if the resource cannot isolate itself, is borrowed, or

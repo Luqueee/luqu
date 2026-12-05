@@ -78,6 +78,29 @@ function withContainer<A>(
   });
 }
 
+function listedWithValue(
+  runtime: ContainerRuntime,
+  label: { readonly key: string; readonly value: string },
+  container: string,
+) {
+  return Effect.gen(function* () {
+    const labelled = yield* Effect.tryPromise({
+      try: () => runtime.list(label.key),
+      catch: (error) => error,
+    });
+    if (!labelled.some(({ id, value }) => id === container && value === label.value))
+      yield* Effect.fail(new Error('Container was not listed with its label value'));
+  });
+}
+
+/** Removing a container that is already gone is not an error. */
+function removeAgain(runtime: ContainerRuntime, id: string) {
+  return Effect.tryPromise({
+    try: () => runtime.removeAll([id], { signal: AbortSignal.timeout(30_000) }),
+    catch: (error) => error,
+  });
+}
+
 function lifecycleCheck(runtime: ContainerRuntime, image: string): ContainerConformanceCheck {
   return {
     name: 'ports, labels, exec and idempotent removal',
@@ -105,6 +128,7 @@ function lifecycleCheck(runtime: ContainerRuntime, image: string): ContainerConf
               });
               if (!listed.includes(container.id))
                 return yield* Effect.fail(new Error('Container label was not applied'));
+              yield* listedWithValue(runtime, label, container.id);
               const result = yield* Effect.tryPromise({
                 try: () => container.exec(['sh', '-c', 'printf conformance; exit 7'], { signal }),
                 catch: (error) => error,
@@ -120,6 +144,7 @@ function lifecycleCheck(runtime: ContainerRuntime, image: string): ContainerConf
           catch: (error) => error,
         });
         if (listed.includes(id)) yield* Effect.fail(new Error('Container was not removed'));
+        yield* removeAgain(runtime, id);
       });
       const outcome = await Effect.runPromise(Effect.result(program));
       if (Result.isFailure(outcome)) throw outcome.failure;

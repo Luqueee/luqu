@@ -34,6 +34,17 @@ function fake(
         },
       };
     },
+    async list(key) {
+      return options.ignoreLabels
+        ? []
+        : [...containers].map(([id, value]) => ({
+            id,
+            value: key === 'luqu.conformance' ? value : '',
+          }));
+    },
+    async removeAll(ids) {
+      for (const id of ids) containers.delete(id);
+    },
     async listByLabel(label) {
       return options.ignoreLabels
         ? []

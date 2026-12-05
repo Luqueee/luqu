@@ -87,6 +87,23 @@ export function createRuntime(load: () => Promise<DockerClient>): ContainerRunti
       signal.throwIfAborted();
       return run(await load(), spec, signal);
     },
+    async list(key) {
+      const client = await load();
+      try {
+        return await client.list(key);
+      } catch (cause) {
+        throw new Error('Docker list failed', { cause });
+      }
+    },
+    async removeAll(ids, { signal }) {
+      signal.throwIfAborted();
+      const client = await load();
+      try {
+        await Promise.all(ids.map((id) => client.remove(id)));
+      } catch (cause) {
+        throw new Error('Docker remove failed', { cause });
+      }
+    },
     async listByLabel(label) {
       const client = await load();
       try {

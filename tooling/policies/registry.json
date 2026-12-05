@@ -545,7 +545,11 @@
       "package": "@luqu/runtime",
       "path": "packages/runtime/src/execution",
       "entryPoints": ["packages/runtime/src/execution/index.ts"],
-      "allowedModules": ["@luqu/runtime/resources", "@luqu/runtime/graph"],
+      "allowedModules": [
+        "@luqu/runtime/resources",
+        "@luqu/runtime/graph",
+        "@luqu/runtime/containers"
+      ],
       "effectExecution": true
     },
     {

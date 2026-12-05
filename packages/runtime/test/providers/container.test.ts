@@ -45,6 +45,8 @@ function fake(options: { published?: Record<number, number>; exits?: number[] } 
       return running;
     },
     listByLabel: async () => [],
+    list: async () => [],
+    removeAll: async () => {},
   };
   return { runtime, specs, removed };
 }
@@ -75,7 +77,11 @@ describe('container', () => {
       ports: [5432],
       env: { POSTGRES_PASSWORD: 'secret' },
     });
-    expect(Object.keys(specs[0]?.labels ?? {})).toEqual(['luqu.session', 'luqu.resource']);
+    expect(Object.keys(specs[0]?.labels ?? {})).toEqual([
+      'luqu.session',
+      'luqu.resource',
+      'luqu.owner',
+    ]);
     expect(removed).toEqual(['c1']);
   });
 

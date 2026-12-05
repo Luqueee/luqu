@@ -12,23 +12,27 @@ async function find(lib: TestcontainersLibrary, label: string) {
   return { dockerode, ids: found.map((item) => item.Id) };
 }
 
+type Dockerode = Awaited<
+  ReturnType<TestcontainersLibrary['getContainerRuntimeClient']>
+>['container']['dockerode'];
+
+async function removeById(dockerode: Dockerode, id: string): Promise<void> {
+  try {
+    await dockerode.getContainer(id).remove({ force: true, v: true });
+  } catch (error) {
+    if (!(
+      typeof error === 'object' &&
+      error !== null &&
+      'statusCode' in error &&
+      error.statusCode === 404
+    ))
+      throw error;
+  }
+}
+
 async function removeRun(lib: TestcontainersLibrary, run: string): Promise<void> {
   const { dockerode, ids } = await find(lib, `${run}=1`);
-  await Promise.all(
-    ids.map(async (id) => {
-      try {
-        await dockerode.getContainer(id).remove({ force: true, v: true });
-      } catch (error) {
-        if (!(
-          typeof error === 'object' &&
-          error !== null &&
-          'statusCode' in error &&
-          error.statusCode === 404
-        ))
-          throw error;
-      }
-    }),
-  );
+  await Promise.all(ids.map((id) => removeById(dockerode, id)));
 }
 
 /** Rejects with the signal reason as soon as it aborts, without abandoning `work`. */
@@ -152,6 +156,16 @@ export function createRuntime(load: () => Promise<TestcontainersLibrary>): Conta
       validateHostPorts(spec);
       signal.throwIfAborted();
       return start(await load(), spec, signal);
+    },
+    async list(key) {
+      const { dockerode } = (await (await load()).getContainerRuntimeClient()).container;
+      const found = await dockerode.listContainers({ all: true, filters: { label: [key] } });
+      return found.map((item) => ({ id: item.Id, value: item.Labels[key] ?? '' }));
+    },
+    async removeAll(ids, { signal }) {
+      signal.throwIfAborted();
+      const { dockerode } = (await (await load()).getContainerRuntimeClient()).container;
+      await Promise.all(ids.map((id) => removeById(dockerode, id)));
     },
     async listByLabel({ key, value }) {
       return (await find(await load(), `${key}=${value}`)).ids;

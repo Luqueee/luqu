@@ -1,4 +1,5 @@
 import { Effect, Result } from 'effect';
+import { currentOwner, formatOwner, ownerLabel } from '../containers';
 import type { ContainerRuntime, ContainerSpec, RunningContainer } from '../containers';
 import type { Lease, Provider, Ref, Resource } from '../resources';
 import { httpReady, tcpOpen, waitUntil } from './readiness';
@@ -176,7 +177,11 @@ function provider(
             ? { hostPorts: { [port]: hostPort } }
             : {}),
           ...(command ? { command } : {}),
-          labels: { 'luqu.session': context.session, 'luqu.resource': context.id },
+          labels: {
+            'luqu.session': context.session,
+            'luqu.resource': context.id,
+            [ownerLabel]: formatOwner(await currentOwner()),
+          },
         },
         options,
         context.signal,

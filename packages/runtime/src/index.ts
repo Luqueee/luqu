@@ -33,7 +33,7 @@ export type {
 export { CycleError, plan, select } from './graph';
 export { ResourceError, withSession } from './execution';
 export type { Session, SessionOptions } from './execution';
-export { runContainerConformance, validateHostPorts } from './containers';
+export { reapOrphans, runContainerConformance, validateHostPorts } from './containers';
 export type {
   ContainerConformanceCheck,
   ContainerConformanceOptions,

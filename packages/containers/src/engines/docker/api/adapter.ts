@@ -81,9 +81,29 @@ async function mappedPorts(docker: Dockerode, id: string, ports: readonly number
   return result;
 }
 
+function listing(docker: Dockerode): Pick<DockerClient, 'list' | 'listByLabel'> {
+  return {
+    async list(key) {
+      const containers = await docker.listContainers({ all: true, filters: { label: [key] } });
+      return containers.map((container) => ({
+        id: container.Id,
+        value: container.Labels[key] ?? '',
+      }));
+    },
+    async listByLabel(label) {
+      const containers = await docker.listContainers({
+        all: true,
+        filters: { label: [`${label.key}=${label.value}`] },
+      });
+      return containers.map((container) => container.Id);
+    },
+  };
+}
+
 export function adapt(docker: Dockerode): DockerClient {
   return {
     ...images(docker),
+    ...listing(docker),
     async create(spec, name) {
       return (await docker.createContainer(options(spec, name))).id;
     },
@@ -116,13 +136,6 @@ export function adapt(docker: Dockerode): DockerClient {
       } catch (error) {
         if (!status(error, 404) && !status(error, 409)) throw error;
       }
-    },
-    async listByLabel(label) {
-      const containers = await docker.listContainers({
-        all: true,
-        filters: { label: [`${label.key}=${label.value}`] },
-      });
-      return containers.map((container) => container.Id);
     },
   };
 }

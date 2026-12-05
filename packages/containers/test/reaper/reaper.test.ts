@@ -40,6 +40,8 @@ function runtimeFor(port: number, run: (spec: ContainerSpec) => void, removed: s
       };
     },
     listByLabel: async () => [],
+    list: async () => [],
+    removeAll: async () => {},
   };
   return runtime;
 }

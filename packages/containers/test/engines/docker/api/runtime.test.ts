@@ -21,6 +21,7 @@ function fake() {
     exec: vi.fn(async () => ({ exitCode: 7, stdout: 'hello' })),
     logs: vi.fn(async () => 'logs'),
     remove: vi.fn(async () => {}),
+    list: vi.fn(async () => [{ id: 'id', value: 'v' }]),
     listByLabel: vi.fn(async () => ['id']),
   } satisfies DockerClient;
 }

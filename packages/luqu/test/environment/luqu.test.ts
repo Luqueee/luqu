@@ -60,6 +60,8 @@ function fakePlatform(runs: string[]): ContainerPlugin {
       };
     },
     listByLabel: async () => [],
+    list: async () => [],
+    removeAll: async () => {},
   };
 }
 

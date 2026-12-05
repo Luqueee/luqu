@@ -101,6 +101,27 @@ export function createCliRuntime(options: CliRuntimeOptions = {}): ContainerRunt
   const binary = options.binary ?? 'docker';
   return {
     run: (spec, { signal }) => run(binary, spec, signal),
+    async list(key) {
+      const output = await checked(binary, [
+        'ps',
+        '-a',
+        '--filter',
+        `label=${key}`,
+        '--format',
+        `{{.ID}}\t{{.Label "${key}"}}`,
+        '--no-trunc',
+      ]);
+      return output
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => {
+          const [id = '', ...value] = line.split('\t');
+          return { id, value: value.join('\t') };
+        });
+    },
+    async removeAll(ids, { signal }) {
+      await Promise.all(ids.map((id) => remove(binary, id, signal)));
+    },
     async listByLabel(label) {
       const output = await checked(binary, [
         'ps',

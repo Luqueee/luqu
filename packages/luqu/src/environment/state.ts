@@ -195,6 +195,19 @@ export function environment(state: State): Environment {
   return result;
 }
 
+/**
+ * The same state without `isolate`, to read the shared resource as introspection does: a template
+ * and its migration would be wasted work.
+ */
+export function withoutIsolation(state: State): State {
+  const entries = [...state.entries].map(([name, entry]): [string, Entry] => {
+    if (entry.kind !== 'resource' || entry.isolate === undefined) return [name, entry];
+    const { isolate: _isolate, ...shared } = entry;
+    return [name, shared];
+  });
+  return { ...state, entries: new Map(entries) };
+}
+
 export interface Closure {
   /** Resources to acquire; the runtime adds whatever they reference. */
   readonly resources: readonly string[];

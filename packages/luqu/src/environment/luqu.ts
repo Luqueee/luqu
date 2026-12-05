@@ -3,11 +3,10 @@ import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import { LuquError } from '@luqu/runtime';
 import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
-import type { Generated } from './clients';
 import { openChild, openSession } from './scope';
 import { acquire, startScopes } from './session';
 import type { Open } from './scope';
-import type { ClientOptions } from './clients';
+import type { ClientOptions, Generated } from './clients';
 import {
   check,
   fromDefinition,
@@ -17,6 +16,7 @@ import {
   environment,
   isResource,
   withSource,
+  withoutIsolation,
   type State,
 } from './state';
 import type {
@@ -245,8 +245,9 @@ class Root<B extends Bindings> implements Luqu<B> {
     const source = environment(this.#state)[name]?.schema;
     if (!source)
       throw new LuquError('missing_schema', `"${name}" is not a resource that offers a schema`);
+    const shared = new Root(withoutIsolation(this.#state));
     return introspectWithHost(source, { name, ...options }, () =>
-      this.host([name], options.signal ? { signal: options.signal } : {}),
+      shared.host([name], options.signal ? { signal: options.signal } : {}),
     );
   }
 }

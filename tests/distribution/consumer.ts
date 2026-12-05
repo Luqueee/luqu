@@ -35,13 +35,19 @@ import type {
   DiscoveryMethod,
 } from '@luqu/discovery';
 import type { OperationSelection, validateSelections, sha256, treeDigest } from '@luqu/discovery';
+import type {
+  ExpressSourceOptions as CoreExpressOptions,
+  FastifySourceOptions as CoreFastifyOptions,
+  FiberSourceOptions as CoreFiberOptions,
+  GinSourceOptions as CoreGinOptions,
+  GoSourceOptions,
+} from '@luqu/discovery';
 import type { assembleHttpContract, ContractAssemblyError } from '@luqu/contracts';
 import type { DiscoveredSchema, DiscoveredParameter, DiscoveredOperation } from '@luqu/contracts';
 import type { validateHttpOperations, HttpOperationRules } from '@luqu/contracts';
 import type {
   fiberSourceImporter,
   fiberSourceAdapter,
-  FiberSourceConfig,
   resolveGoAnalyzer,
   FiberSourceOptions,
   FiberSourceError,
@@ -49,12 +55,10 @@ import type {
 import type {
   expressSourceImporter,
   expressSourceAdapter,
-  ExpressSourceConfig,
   ExpressSourceOptions,
   ExpressSourceError,
   fastifySourceImporter,
   fastifySourceAdapter,
-  FastifySourceConfig,
   FastifySourceOptions,
   FastifySourceError,
 } from '@luqu/discovery-ts';
@@ -120,9 +124,6 @@ export type SourceAdapterExports = [
   typeof fiberSourceAdapter,
   typeof expressSourceAdapter,
   typeof fastifySourceAdapter,
-  FiberSourceConfig,
-  ExpressSourceConfig,
-  FastifySourceConfig,
 ];
 export type ServiceContract = Assert<
   Equal<ReturnType<typeof generateServiceContract>, Promise<string>>
@@ -140,6 +141,14 @@ export type ExpressOptions = Assert<
 export type FastifyOptions = Assert<
   Equal<Parameters<typeof fastifySourceImporter.load>[0], FastifySourceOptions>
 >;
+/** The parser packages re-export the shapes that live in `@luqu/discovery`. */
+export type SourceShapes = [
+  Assert<Equal<CoreExpressOptions, ExpressSourceOptions>>,
+  Assert<Equal<CoreFastifyOptions, FastifySourceOptions>>,
+  Assert<Equal<CoreFiberOptions, FiberSourceOptions>>,
+  Assert<Equal<CoreGinOptions, LuquSources['gin']>>,
+  GoSourceOptions,
+];
 export type DiscoveryErrors = FiberSourceError | ExpressSourceError | FastifySourceError;
 
 export type CodegenPublicFunctions = [

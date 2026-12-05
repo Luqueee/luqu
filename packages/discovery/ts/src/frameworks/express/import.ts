@@ -11,13 +11,7 @@ import {
 } from '@luqu/discovery';
 import type { ContractImporter, ImportResult } from '@luqu/discovery';
 import { ExpressSourceError, sourceError } from './errors';
-import type {
-  ExpressProject,
-  ExpressSchema,
-  ExpressRoute,
-  ExpressSourceConfig,
-  ExpressSourceOptions,
-} from './model';
+import type { ExpressProject, ExpressSchema, ExpressRoute, ExpressSourceOptions } from './model';
 import { loadProject } from '../../project';
 import { selectRoute } from './routes';
 import { analyzeWire } from './wire';
@@ -165,15 +159,17 @@ const decodeExpressSource = Schema.decodeUnknownSync(expressSourceSchema, {
   onExcessProperty: 'error',
 });
 
-export const expressSourceAdapter = defineSourceAdapter<ExpressSourceConfig, PortableHttpContract>({
-  kind: 'express',
-  version: '1',
-  decode: decodeExpressSource,
-  discover: (input, context) =>
-    expressSourceImporter.load({
-      root: resolve(context.cwd, input.root),
-      entry: input.entry,
-      operation: input.operation,
-    }),
-  fingerprint: (input, context) => expressFingerprint(input, context.cwd),
-});
+export const expressSourceAdapter = defineSourceAdapter<ExpressSourceOptions, PortableHttpContract>(
+  {
+    kind: 'express',
+    version: '1',
+    decode: decodeExpressSource,
+    discover: (input, context) =>
+      expressSourceImporter.load({
+        root: resolve(context.cwd, input.root),
+        entry: input.entry,
+        operation: input.operation,
+      }),
+    fingerprint: (input, context) => expressFingerprint(input, context.cwd),
+  },
+);

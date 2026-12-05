@@ -154,8 +154,8 @@ Out of scope: renaming `luqu` itself, splitting `@luqu/runtime` or `@luqu/contai
 
 ## Phase 1: decouple the types (no new package)
 
-- [ ] 1.1 `LuquSources` empty and extensible in `luqu`; discovery packages augment it; `luqu` stops importing them.
-- [ ] 1.2 A distribution test that the declarations of `luqu` reference no discovery package.
+- [x] 1.1 The source shapes (`Express`, `Fastify`, `Fiber`, `Gin`) move to `@luqu/discovery` (foundation, no dependencies) and the parser packages re-export them; `luqu` imports types only from `@luqu/discovery`. Module augmentation from the parser packages is not possible: they are `adapter` profile and cannot depend on `luqu`. `LuquSources` stays an interface that users extend.
+- [x] 1.2 A distribution check that the declarations of `luqu` reference no discovery package.
 
 ## Phase 2: the command
 

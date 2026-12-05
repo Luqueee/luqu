@@ -5,6 +5,10 @@
 ## Exports
 
 ```text
+export type { FiberSourceOptions } from './fiber/index.js';
+
+export type { GinSourceOptions } from './gin/index.js';
+
 export declare class FiberSourceError extends Error {
     readonly code: string;
     readonly name = "FiberSourceError";
@@ -16,27 +20,13 @@ export declare const fiberSourceImporter: {
     version: string;
     sourceFormat: string;
     requiredCapabilities: string[];
-    load: (options: FiberSourceOptions) => Promise<{
+    load: (options: import("@luqu/discovery").GoSourceOptions) => Promise<{
         contract: PortableHttpContract;
         diagnostics: never[];
     }>;
 };
 
 export declare const fiberSourceAdapter: import("@luqu/discovery").SourceAdapter<PortableHttpContract>;
-
-export interface FiberSourceOptions {
-    readonly root: string;
-    readonly analyzer?: string;
-    readonly operations: readonly {
-        readonly id: string;
-        readonly path: string;
-        readonly method?: DiscoveryMethod;
-    }[];
-}
-
-export interface FiberSourceConfig extends FiberSourceOptions {
-    readonly kind: 'fiber';
-}
 
 export declare class GinSourceError extends Error {
     readonly code: string;
@@ -49,27 +39,13 @@ export declare const ginSourceImporter: {
     version: string;
     sourceFormat: string;
     requiredCapabilities: string[];
-    load: (options: GinSourceOptions) => Promise<{
+    load: (options: import("@luqu/discovery").GoSourceOptions) => Promise<{
         contract: PortableHttpContract;
         diagnostics: never[];
     }>;
 };
 
 export declare const ginSourceAdapter: import("@luqu/discovery").SourceAdapter<PortableHttpContract>;
-
-export interface GinSourceOptions {
-    readonly root: string;
-    readonly analyzer?: string;
-    readonly operations: readonly {
-        readonly id: string;
-        readonly path: string;
-        readonly method?: DiscoveryMethod;
-    }[];
-}
-
-export interface GinSourceConfig extends GinSourceOptions {
-    readonly kind: 'gin';
-}
 
 /** Resolve the installed platform helper, or use an explicit absolute executable path. */
 export declare function resolveGoAnalyzer(analyzer?: string): string;

@@ -5,12 +5,13 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { distributionPackages, goAnalyzerDistribution, packageClosure } from '../workspaces';
 import { checkConsumerCoverage } from './consumer-coverage';
 
@@ -39,6 +40,18 @@ function checkImportGraph(graph: string): void {
     }
   }
   console.log(`Cold import graph: ${modules.size} distinct resolved modules`);
+}
+
+/** The library's declarations must not name a parser package: only the command needs those. */
+function checkDeclarations(isolated: string): void {
+  const dist = join(isolated, 'node_modules', 'luqu', 'dist');
+  const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter(
+    (file) => file.endsWith('.d.ts') && !file.startsWith(`cli${sep}`),
+  );
+  for (const file of files)
+    if (/@luqu\/discovery-/.test(readFileSync(join(dist, file), 'utf8')))
+      throw new Error(`luqu/dist/${file} references a discovery package`);
+  console.log(`Declarations: ${files.length} files free of parser packages`);
 }
 
 const temp = mkdtempSync(join(tmpdir(), 'luqu-distribution-'));
@@ -102,6 +115,7 @@ try {
       stdio: 'inherit',
     });
     checkImportGraph(graph);
+    checkDeclarations(isolated);
   } finally {
     rmSync(isolated, { recursive: true, force: true });
   }

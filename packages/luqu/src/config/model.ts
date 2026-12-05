@@ -1,11 +1,15 @@
-import type { FiberSourceConfig, GinSourceConfig } from '@luqu/discovery-go';
-import type { ExpressSourceConfig, FastifySourceConfig } from '@luqu/discovery-ts';
+import type {
+  ExpressSourceOptions,
+  FastifySourceOptions,
+  FiberSourceOptions,
+  GinSourceOptions,
+} from '@luqu/discovery';
 
 export interface LuquSources {
-  readonly express: ExpressSourceConfig;
-  readonly fastify: FastifySourceConfig;
-  readonly fiber: FiberSourceConfig;
-  readonly gin: GinSourceConfig;
+  readonly express: ExpressSourceOptions;
+  readonly fastify: FastifySourceOptions;
+  readonly fiber: FiberSourceOptions;
+  readonly gin: GinSourceOptions;
 }
 
 export type ServiceSource = {

@@ -6,3 +6,10 @@ export type { RoutePattern } from './route';
 export { httpMethods, validateSelections } from './selection';
 export type { DiscoveryMethod, OperationSelection } from './selection';
 export { sha256, treeDigest } from './fingerprint';
+export type {
+  ExpressSourceOptions,
+  FastifySourceOptions,
+  FiberSourceOptions,
+  GinSourceOptions,
+  GoSourceOptions,
+} from './sources';

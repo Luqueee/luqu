@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256, treeDigest } from '@luqu/discovery';
-import type { FastifySourceConfig } from '../model';
+import type { FastifySourceOptions } from '../model';
 
 function inspectSource(_name: string, text: string): void {
   if (
@@ -13,7 +13,7 @@ function inspectSource(_name: string, text: string): void {
     throw new Error('Unsupported source input');
 }
 export async function fastifyFingerprint(
-  input: FastifySourceConfig,
+  input: FastifySourceOptions,
   cwd: string,
 ): Promise<string | undefined> {
   try {

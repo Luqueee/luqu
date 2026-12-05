@@ -1,5 +1,5 @@
 export { container } from './container';
-export type { Address, ContainerOptions, ContainerOutputs } from './container';
+export type { Address, ContainerOptions, ContainerOutputs } from './container-options';
 export { external } from './external';
 export { httpReady, tcpOpen, waitUntil } from './readiness';
 export type { Ready } from './readiness';

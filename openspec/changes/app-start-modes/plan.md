@@ -127,5 +127,5 @@ export interface ContainerOptions {
 
 **Tests:** exactly one of `image` and `build`; a build failure leaves no container; the type test and a runtime test that bind a container with `contract` and `source` and get `{ url, client }`.
 
-- [ ] 3.1 `build` in `container()` and its provider.
-- [ ] 3.2 The container-with-contract test, README and an example; `verify:checks` and the Docker examples.
+- [x] 3.1 `build` in `container()` and its provider.
+- [x] 3.2 The container-with-contract test, README and an example; `verify:checks` and the Docker examples.

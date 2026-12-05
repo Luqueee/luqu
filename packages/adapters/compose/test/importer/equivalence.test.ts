@@ -9,7 +9,7 @@ interface Plan {
   readonly env: Readonly<Record<string, string>>;
 }
 
-const fromCode = ({ image, port, env }: ContainerOptions): Plan => ({
+const fromCode = ({ image = '', port, env }: ContainerOptions): Plan => ({
   image,
   ports: port === undefined ? [] : [port],
   env: Object.fromEntries(

@@ -334,28 +334,23 @@ export interface Address {
     readonly port: number;
 }
 
-export interface ContainerOptions<Extra extends string = string> {
+/**
+ * What a container resource runs: an image that exists, or one the project builds from its own
+ * Dockerfile; exactly one of `image` and `build`.
+ */
+export type ContainerOptions<Extra extends string = string> = ContainerCommon<Extra> & ({
     /** Image reference, pulled when it is not present. */
     readonly image: string;
-    /** Image pull policy; defaults to `missing`. */
-    readonly pull?: ContainerSpec['pull'];
-    /** Container port to publish on 127.0.0.1; it becomes the `port` and `address` outputs. */
-    readonly port?: number;
+    readonly build?: never;
+} | {
     /**
-     * Host port for `port`; requires `port` to be set.
-     *
-     * @remarks Pinned ports collide when sessions run together; random ports avoid this.
+     * Builds the image from a Dockerfile before the container starts (see `BuildSpec`); a
+     * relative `context` is resolved against the working directory. The build is not part of
+     * the readiness timeout.
      */
-    readonly hostPort?: number;
-    /** Environment of the container; values may be references to other resources. */
-    readonly env?: Readonly<Record<string, string | Ref>>;
-    /** Overrides the image command. */
-    readonly command?: readonly string[];
-    /** Readiness probe; defaults to TCP with a 30 second timeout. */
-    readonly ready?: Ready;
-    /** Extra outputs derived from the published address, such as a connection URL. */
-    readonly expose?: Readonly<Record<Extra, (address: Address) => string>>;
-}
+    readonly build: BuildSpec;
+    readonly image?: never;
+});
 
 /** The outputs of a container resource: the built-in ones plus the keys of `expose`. */
 export type ContainerOutputs<Extra extends string = string> = {
@@ -377,9 +372,10 @@ export type ContainerOutputs<Extra extends string = string> = {
  * labelled with `luqu.session` and `luqu.resource`, and removed even when the session fails.
  *
  * @typeParam Extra - Names of the extra outputs declared in `expose`.
- * @param options - Image, published port, environment, readiness and derived outputs.
+ * @param options - Image or Dockerfile build, published port, environment, readiness and derived outputs.
  * @returns A resource with the outputs `host`, `port`, `address` and one per `expose` key.
- * @throws If an `expose` key is reserved or `hostPort` is set without `port`.
+ * @throws If an `expose` key is reserved, `hostPort` is set without `port`, or not exactly one of
+ * `image` and `build` is given.
  * @remarks Pinned host ports collide across concurrent sessions; the default random port does not.
  * @example
  * ```ts
@@ -389,6 +385,8 @@ export type ContainerOutputs<Extra extends string = string> = {
  *   ready: { type: 'exec', command: ['redis-cli', 'ping'] },
  *   expose: { url: ({ host, port }) => `redis://${host}:${port}` },
  * });
+ * // The project's own application, built from its Dockerfile:
+ * container({ build: { context: '.' }, port: 3000, ready: { type: 'http', path: '/health' } });
  * ```
  */
 export declare function container<const Extra extends string = never>(options: ContainerOptions<Extra>): Resource<ContainerOutputs<Extra>>;
@@ -822,6 +820,27 @@ export interface ProcessConfig {
     readonly env?: Readonly<Record<string, string>>;
     /** Probe after the process prints `LUQU_READY <url>` or is given `{port}`; 30 second timeout by default. */
     readonly ready: PortReady | StartedReady;
+}
+
+interface ContainerCommon<Extra extends string> {
+    /** Image pull policy for `image`; defaults to `missing`. Not allowed with `build`. */
+    readonly pull?: ContainerSpec['pull'];
+    /** Container port to publish on 127.0.0.1; it becomes the `port` and `address` outputs. */
+    readonly port?: number;
+    /**
+     * Host port for `port`; requires `port` to be set.
+     *
+     * @remarks Pinned ports collide when sessions run together; random ports avoid this.
+     */
+    readonly hostPort?: number;
+    /** Environment of the container; values may be references to other resources. */
+    readonly env?: Readonly<Record<string, string | Ref>>;
+    /** Overrides the image command. */
+    readonly command?: readonly string[];
+    /** Readiness probe; defaults to TCP with a 30 second timeout. */
+    readonly ready?: Ready;
+    /** Extra outputs derived from the published address, such as a connection URL. */
+    readonly expose?: Readonly<Record<Extra, (address: Address) => string>>;
 }
 
 type ValueOf<C extends ColumnSchema> = {

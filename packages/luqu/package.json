@@ -39,6 +39,7 @@
     "@luqu/runtime": "workspace:*",
     "@standard-schema/spec": "1.1.0",
     "ajv": "8.17.1",
+    "consola": "3.4.2",
     "effect": "4.2.0",
     "vite": "8.4.1",
     "vitest": "5.1.2"

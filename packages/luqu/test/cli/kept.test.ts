@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { waitForKept } from '../../src/cli/kept';
+import { log } from '../../src/cli/log';
+import { waitForKept } from '../../src/cli/commands';
 
 let reported: string[] = [];
 beforeEach(() => {
   reported = [];
-  vi.spyOn(console, 'error').mockImplementation((message: string) => void reported.push(message));
+  vi.spyOn(log, 'warn').mockImplementation((message: string) => void reported.push(message));
 });
 afterEach(() => vi.restoreAllMocks());
 

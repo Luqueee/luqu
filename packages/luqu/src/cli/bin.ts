@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { log } from './log';
 import { main } from './main';
 
 const controller = new AbortController();
@@ -7,10 +8,15 @@ function interrupt(): void {
 }
 process.once('SIGINT', interrupt);
 process.once('SIGTERM', interrupt);
+const verbose = process.argv.includes('--verbose');
 try {
-  await main(process.argv.slice(2), controller.signal);
+  await main(
+    process.argv.slice(2).filter((argument) => argument !== '--verbose'),
+    controller.signal,
+  );
 } catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
+  // The stack and causes only help whoever develops Luqu or a plugin: they come with --verbose.
+  log.error(verbose || !(error instanceof Error) ? error : error.message);
   process.exitCode = controller.signal.aborted ? 130 : 1;
 } finally {
   process.off('SIGINT', interrupt);

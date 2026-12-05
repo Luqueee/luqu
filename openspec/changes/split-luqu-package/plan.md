@@ -1,0 +1,164 @@
+# Plan
+
+## Diagnosis
+
+`luqu` is four things in one package (`packages/luqu/src`): the library (`environment/`), the command (`cli/`, `config/`), the typed-client runtime (`client-manifest/`) and two runner integrations (`vitest/`, `node-test/`). It has 14 dependencies, including `vite`, `vitest`, the Go and TypeScript analyzers, the generator and the Compose importer, although a project that only declares an environment needs `effect` and the runtime. The coupling that forces this is small:
+
+- `environment/` imports `config/` for one type, `ServiceSource`, which in turn imports the configuration types of every discovery package (`config/model.ts`).
+- `cli/` imports `environment/`, never the reverse.
+- `vitest/` and `node-test/` import only `environment/` and their runner.
+
+## Target
+
+```text
+luqu             library: environment/, client-manifest/, empty LuquSources
+                 deps: effect, @luqu/runtime, @luqu/contracts, @luqu/http, ajv, @standard-schema/spec
+                 optional peers: vitest (for luqu/vitest)
+@luqu/cli        bin `luqu`: generate, introspect, compose, test
+                 deps: luqu, vite, consola, @luqu/discovery(-go|-ts), @luqu/codegen, @luqu/compose
+                 optional peer: vitest
+```
+
+The runner integrations stay as subpaths of `luqu` (`luqu/vitest`, `luqu/node-test`): about 40 lines each, with the runner as an optional peer they pull nothing in, and a package apiece would cost a registration, an API report and a version for no benefit. They become packages of their own if more runners appear.
+
+Inside `luqu`, the directories follow a dependency order, so no module depends on one above it and the directory limits (10 entries, 250 lines) stop forcing homeless helpers:
+
+```text
+packages/luqu/src/
+  index.ts                     the public barrel
+  environment/
+    index.ts  luqu.ts  model.ts  bindings.ts      the object and its public types
+    core/                      the parts, in dependency order (each one a registered module)
+      lifetime/                Lifetime, own, closeLifetime, attempt/run, disposeOf     (leaf)
+      state/                   entries, check, environment(), closure, binding settings
+      hosting/                 acquire, attach, Host, startScopes                       (runtime only)
+      isolation/               which scope forks, the fork itself, keep or remove       (lifetime)
+      scopes/                  Open, openSession, openChild, values                     (all of the above)
+    clients/  introspect/  runner/                the integrations around the core
+  client-manifest/
+  vitest/  node-test/
+packages/cli/src/
+  index.ts  bin.ts
+  commands/                    generate, test, introspect, compose
+  report/                      the logger and the list of kept databases
+  config/                      loading the project's config and its source adapters
+```
+
+### File layout
+
+```text
+packages/luqu/src/
+  index.ts
+  config/        source.ts index.ts                   LuquSources (empty) and ServiceSource
+  client-manifest/  vitest/  node-test/               unchanged
+  environment/
+    index.ts  luqu.ts                                 the Root class
+    types/       bindings.ts model.ts runner.ts index.ts        leaf: public types only
+    core/
+      lifetime/  lifetime.ts effect.ts dispose.ts index.ts
+      state/     entries.ts settings.ts declare.ts environment.ts closure.ts index.ts
+      hosting/   acquire.ts attach.ts scopes.ts index.ts
+      isolation/ fork.ts settle.ts index.ts
+      scopes/    open.ts session.ts child.ts values.ts index.ts
+    clients/  introspect/  runner/                    the integrations around the core
+packages/cli/src/
+  index.ts  bin.ts
+  commands/  generate.ts test.ts introspect.ts compose.ts parse.ts index.ts
+  report/    log.ts kept.ts index.ts
+  project/   load.ts prepare.ts openapi.ts cache/
+```
+
+Where today's files go: `bindings.ts`, `model.ts` and the types of `runner.ts` to `types/`; `createTest` and `runScoped` to `runner/create.ts`; `Lifetime`, `own`, `closeLifetime`, `attempt`, `run`, `SessionError` and `disposeOf` to `core/lifetime/`; `acquire`, `attach`, `openScopes`, `startScopes` to `core/hosting/`; `state.ts` split into entries, settings, declaration, environment and closure under `core/state/`; `forksHere`, `fork`, `settle` to `core/isolation/`; `scope.ts` split into `Open`/`assemble`, `openSession`, `openChild` and the value builders under `core/scopes/`. Dependency order, so nothing imports from a layer above it:
+
+```text
+types <- lifetime <- hosting
+types <- state
+lifetime <- isolation <- scopes <- (state, hosting)
+clients, introspect: leaves;  luqu.ts and runner/ use all of them
+```
+
+`types/` is a leaf because every core module imports the public types: they cannot stay in the parent directory without a module cycle. Names are kebab-case and avoid the forbidden catch-all directory names; the deepest path is `environment/core/lifetime` (depth 3 of 4).
+
+Code that changes for a user:
+
+```jsonc
+// package.json of a project
+{
+  "devDependencies": { "luqu": "...", "@luqu/cli": "...", "@luqu/vitest": "..." },
+}
+```
+
+```ts
+// luqu.config.ts: unchanged
+import { luqu } from 'luqu';
+export default luqu.use(docker()).bind('db', postgres());
+
+// test.ts: only the import moves
+import { vitest } from '@luqu/vitest'; // was 'luqu/vitest'
+export const test = lq.test(vitest);
+```
+
+```ts
+// luqu: packages/luqu/src/config/model.ts — open, empty
+export interface LuquSources {}
+export type ServiceSource = {
+  readonly [K in keyof LuquSources]: { readonly kind: K } & LuquSources[K];
+}[keyof LuquSources];
+
+// @luqu/discovery-ts: adds its kinds without luqu depending on it
+declare module 'luqu' {
+  interface LuquSources {
+    express: ExpressSourceConfig;
+    fastify: FastifySourceConfig;
+  }
+}
+```
+
+```jsonc
+// packages/cli/package.json (new)
+{
+  "name": "@luqu/cli",
+  "bin": { "luqu": "./dist/bin.js" },
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "dependencies": {
+    "luqu": "workspace:*",
+    "vite": "8.4.1",
+    "consola": "3.4.2",
+    "@luqu/discovery": "workspace:*",
+  },
+  "peerDependencies": { "vitest": "^5.1.2" },
+  "peerDependenciesMeta": { "vitest": { "optional": true } },
+}
+```
+
+Decisions to approve:
+
+1. **Two packages:** `luqu` (library, with the runner subpaths) and `@luqu/cli`. Alternative: four, with `@luqu/vitest` and `@luqu/node-test` apart.
+2. **Module augmentation** for `LuquSources`, so the library does not import discovery packages.
+3. **`vitest` is an optional peer** of both, loaded only when used.
+4. **Clean cut:** `luqu/cli` disappears, with no alias or deprecation, because nobody uses the library yet. `luqu/vitest` and `luqu/node-test` stay.
+5. **Internal organization (phase 0):** the `core/` layout above, with five new registered modules and no change of behavior. It is the part that costs the most registry review and what removes the current pain; it can also go first and alone.
+6. **Registry and tooling:** new modules and the `@luqu/cli` package in `tooling/policies/registry.json`, new API reports, distribution smoke tests and examples updated, with approval and the diff at each phase.
+
+Risks: module augmentation depends on the declaration files being loaded (a project that imports a discovery package gets its kinds; one that does not, does not); the generated `.d.ts` of `luqu` must not reference removed packages (checked by a distribution test); the registry rewrite is the largest single diff.
+
+Phase 0 changes nothing observable; the public API reports must come out identical.
+
+Out of scope: renaming `luqu` itself, splitting `@luqu/runtime` or `@luqu/containers`, publishing.
+
+## Phase 0: organize `luqu` internally (no package change)
+
+- [ ] 0.1 `core/lifetime` and `core/hosting` (leaves): move `Lifetime`, `own`, `closeLifetime`, `attempt`, `run`, `disposeOf` and `acquire`, `attach`, `startScopes` out of `scope.ts` and `session.ts`.
+- [ ] 0.2 `core/state` and `core/isolation`: split `state.ts`; move `forksHere`, `fork`, `settle` out of `scope.ts` and `clients/lifecycle.ts`.
+- [ ] 0.3 `core/scopes`; move `introspect` and `runner` helpers to their own homes; registry entries (approval) and identical API reports.
+
+## Phase 1: decouple the types (no new package)
+
+- [ ] 1.1 `LuquSources` empty and extensible in `luqu`; discovery packages augment it; `luqu` stops importing them.
+- [ ] 1.2 A distribution test that the declarations of `luqu` reference no discovery package.
+
+## Phase 2: the command
+
+- [ ] 2.1 `@luqu/cli` with `bin`, `commands/`, `report/` and `config/`; `vitest` as an optional peer.
+- [ ] 2.2 `luqu` drops `vite`, `vitest` (as a dependency), discovery, codegen, compose and consola.
+- [ ] 2.3 Examples, `tests/projects`, distribution smoke and docs updated; `verify:checks`, the examples and `test:distribution`.

@@ -109,7 +109,7 @@ Step 3 (done): `luqu` is exported by the `luqu` package with `ref`, `handle`, `c
 - A duplicate name or capability is a composition error at runtime; the types do not reject it. A failure of a service after `start` returned is reported when the scope is disposed.
 - `await using` needs TypeScript 5.2 or later and a `lib` that includes `esnext.disposable`; the workspace `tsconfig.base.json` now declares it.
 - Type cost, measured with chains of a resource and a value per step: 61 bindings add about 0.13 s to a check, 121 about 0.35 s. Not a blocker.
-- Not yet: handing the session outputs to a worker (step 4) and resources with `suite` or `test` scope.
+- Not yet: resources with their own `suite` or `test` scope (a service per file). Data isolation per test or file is covered by `bind(..., { isolate })` for resources that can copy themselves, such as `postgres()`.
 
 Refinements made before any user depended on the API:
 

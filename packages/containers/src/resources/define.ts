@@ -5,6 +5,7 @@ import type {
   ContainerOutputs,
   DatabaseClient,
   DatabaseSchema,
+  Isolation,
   Ref,
   Ready,
   Resource,
@@ -70,6 +71,13 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
     outputs: Readonly<Record<string, string>>,
     options: { readonly signal: AbortSignal },
   ): Promise<DatabaseSchema>;
+  /**
+   * Gives each test or test file a private copy of the resource, for `bind(..., { isolate })`.
+   *
+   * @param migrate - The migration command of the build, run once on the template of the session.
+   * @returns The isolation port of the resource.
+   */
+  isolation?(migrate: readonly string[] | undefined): Isolation;
   /**
    * Opens typed read access to the acquired resource.
    *
@@ -145,7 +153,8 @@ export function defineContainerResource<Options, const Extra extends string>(
 ): ContainerResourceFactory<Options, Extra> {
   const make = (options?: Options & ContainerOverrides) => {
     const own = spec.build(options);
-    const resource = container(compose(spec, options ?? {}, own));
+    const base = container(compose(spec, options ?? {}, own));
+    const resource = spec.isolation ? { ...base, isolation: spec.isolation(own.migrate) } : base;
     if (!spec.introspect) return resource;
     return {
       ...resource,

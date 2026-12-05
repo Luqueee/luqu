@@ -63,6 +63,12 @@ postgres({
 
 Defaults of `postgres()`: image `postgres:17`, user `postgres`, database `app`, password `luqu` (the container only listens on 127.0.0.1 and lives for one session).
 
+### Isolating data per test
+
+`bind('db', postgres({ migrate: [...] }), { isolate: 'test' })` (or `'suite'`, one database per test file) gives each test a private copy of the database: the test sees the same `url` and `client` as always, pointed at its own database, which is dropped when the test ends. Luqu migrates a template once per session with your `migrate` command (it gets the template in `DATABASE_URL`) and copies it for each test; without `migrate` the copies start empty. It needs `pg`, PostgreSQL 13 or later and a role that can create databases (the default one can).
+
+Limits: a service that Luqu starts with `ref(db, 'url')` keeps using the shared database, so binding that resource fails with `isolation_unsupported`, and so does isolating a borrowed `external` database. Many workers with large pools can exhaust the server's `max_connections` (100 by default). A database is dropped when its test ends, so a failure leaves nothing to inspect.
+
 ### Adding a technology
 
 A technology is one file in `src/resources/<category>/`, written with `defineContainerResource` and exported from `src/resources/index.ts`. It declares `name`, `defaultImage` (tag pinned, never `latest`), `defaultPort`, `outputs` and a pure `build` that returns its environment, readiness probe and output functions. The catalog test runs `checkResourceSpec` on every resource, so a new one is checked without writing a test for the rules; add only a test of its own behavior. Third parties can write a resource outside this repository with the same contract and the same check.

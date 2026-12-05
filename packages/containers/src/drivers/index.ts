@@ -1,1 +1,1 @@
-export { introspectPostgres, postgresClient } from './postgres';
+export { introspectPostgres, postgresClient, postgresIsolation } from './postgres';

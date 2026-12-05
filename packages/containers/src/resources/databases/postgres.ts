@@ -1,4 +1,4 @@
-import { introspectPostgres, postgresClient } from '../../drivers';
+import { introspectPostgres, postgresClient, postgresIsolation } from '../../drivers';
 import { defineContainerResource } from '../define';
 
 /** Options specific to PostgreSQL. */
@@ -36,6 +36,7 @@ export const postgres = defineContainerResource({
   outputs: ['url'],
   introspect: introspectPostgres,
   client: postgresClient,
+  isolation: postgresIsolation,
   build: (options: PostgresOptions = {}) => {
     const { database = 'app', user = 'postgres', password = 'luqu' } = options;
     const [u, p, d] = [user, password, database].map(encodeURIComponent);

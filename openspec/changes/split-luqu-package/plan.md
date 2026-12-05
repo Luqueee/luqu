@@ -44,6 +44,41 @@ packages/cli/src/
   config/                      loading the project's config and its source adapters
 ```
 
+### File layout
+
+```text
+packages/luqu/src/
+  index.ts
+  config/        source.ts index.ts                   LuquSources (empty) and ServiceSource
+  client-manifest/  vitest/  node-test/               unchanged
+  environment/
+    index.ts  luqu.ts                                 the Root class
+    types/       bindings.ts model.ts runner.ts index.ts        leaf: public types only
+    core/
+      lifetime/  lifetime.ts effect.ts dispose.ts index.ts
+      state/     entries.ts settings.ts declare.ts environment.ts closure.ts index.ts
+      hosting/   acquire.ts attach.ts scopes.ts index.ts
+      isolation/ fork.ts settle.ts index.ts
+      scopes/    open.ts session.ts child.ts values.ts index.ts
+    clients/  introspect/  runner/                    the integrations around the core
+packages/cli/src/
+  index.ts  bin.ts
+  commands/  generate.ts test.ts introspect.ts compose.ts parse.ts index.ts
+  report/    log.ts kept.ts index.ts
+  project/   load.ts prepare.ts openapi.ts cache/
+```
+
+Where today's files go: `bindings.ts`, `model.ts` and the types of `runner.ts` to `types/`; `createTest` and `runScoped` to `runner/create.ts`; `Lifetime`, `own`, `closeLifetime`, `attempt`, `run`, `SessionError` and `disposeOf` to `core/lifetime/`; `acquire`, `attach`, `openScopes`, `startScopes` to `core/hosting/`; `state.ts` split into entries, settings, declaration, environment and closure under `core/state/`; `forksHere`, `fork`, `settle` to `core/isolation/`; `scope.ts` split into `Open`/`assemble`, `openSession`, `openChild` and the value builders under `core/scopes/`. Dependency order, so nothing imports from a layer above it:
+
+```text
+types <- lifetime <- hosting
+types <- state
+lifetime <- isolation <- scopes <- (state, hosting)
+clients, introspect: leaves;  luqu.ts and runner/ use all of them
+```
+
+`types/` is a leaf because every core module imports the public types: they cannot stay in the parent directory without a module cycle. Names are kebab-case and avoid the forbidden catch-all directory names; the deepest path is `environment/core/lifetime` (depth 3 of 4).
+
 Code that changes for a user:
 
 ```jsonc

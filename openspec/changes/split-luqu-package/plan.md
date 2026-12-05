@@ -148,9 +148,9 @@ Out of scope: renaming `luqu` itself, splitting `@luqu/runtime` or `@luqu/contai
 
 ## Phase 0: organize `luqu` internally (no package change)
 
-- [ ] 0.1 `core/lifetime` and `core/hosting` (leaves): move `Lifetime`, `own`, `closeLifetime`, `attempt`, `run`, `disposeOf` and `acquire`, `attach`, `startScopes` out of `scope.ts` and `session.ts`.
-- [ ] 0.2 `core/state` and `core/isolation`: split `state.ts`; move `forksHere`, `fork`, `settle` out of `scope.ts` and `clients/lifecycle.ts`.
-- [ ] 0.3 `core/scopes`; move `introspect` and `runner` helpers to their own homes; registry entries (approval) and identical API reports.
+- [x] 0.1 `core/lifetime` and `core/hosting` (leaves): move `Lifetime`, `own`, `closeLifetime`, `attempt`, `run`, `disposeOf` and `acquire`, `attach`, `startScopes` out of `scope.ts` and `session.ts`.
+- [x] 0.2 `core/state` and `core/isolation`: split `state.ts`; move `forksHere`, `fork`, `settle` out of `scope.ts` and `clients/lifecycle.ts`.
+- [x] 0.3 `core/scopes` (and `core/index.ts`, a registered module because a module's parent directory must be registered); move `introspect` and `runner` helpers to their own homes; registry entries (approval) and identical API reports.
 
 ## Phase 1: decouple the types (no new package)
 

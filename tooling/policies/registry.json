@@ -155,7 +155,15 @@
         "luqu/node-test",
         "luqu/environment",
         "luqu/environment/introspect",
-        "luqu/environment/clients"
+        "luqu/environment/clients",
+        "luqu/environment/types",
+        "luqu/environment/core",
+        "luqu/environment/core/lifetime",
+        "luqu/environment/core/state",
+        "luqu/environment/core/hosting",
+        "luqu/environment/core/isolation",
+        "luqu/environment/core/scopes",
+        "luqu/environment/runner"
       ]
     },
     {
@@ -588,6 +596,101 @@
       ]
     },
     {
+      "id": "luqu/environment/types",
+      "package": "luqu",
+      "path": "packages/luqu/src/environment/types",
+      "entryPoints": ["packages/luqu/src/environment/types/index.ts"],
+      "allowedModules": [
+        "luqu/config",
+        "luqu/environment/clients",
+        "luqu/environment/introspect",
+        "@luqu/runtime/resources",
+        "@luqu/http/client",
+        "@luqu/contracts/http"
+      ]
+    },
+    {
+      "id": "luqu/environment/core",
+      "package": "luqu",
+      "path": "packages/luqu/src/environment/core",
+      "entryPoints": ["packages/luqu/src/environment/core/index.ts"],
+      "allowedModules": [
+        "luqu/environment/core/hosting",
+        "luqu/environment/core/scopes",
+        "luqu/environment/core/state"
+      ]
+    },
+    {
+      "id": "luqu/environment/core/lifetime",
+      "package": "luqu",
+      "path": "packages/luqu/src/environment/core/lifetime",
+      "entryPoints": ["packages/luqu/src/environment/core/lifetime/index.ts"],
+      "allowedModules": ["luqu/environment/types"],
+      "effectExecution": true
+    },
+    {
+      "id": "luqu/environment/core/state",
+      "package": "luqu",
+      "path": "packages/luqu/src/environment/core/state",
+      "entryPoints": ["packages/luqu/src/environment/core/state/index.ts"],
+      "allowedModules": [
+        "luqu/config",
+        "luqu/environment/clients",
+        "luqu/environment/types",
+        "@luqu/runtime/resources"
+      ]
+    },
+    {
+      "id": "luqu/environment/core/hosting",
+      "package": "luqu",
+      "path": "packages/luqu/src/environment/core/hosting",
+      "entryPoints": ["packages/luqu/src/environment/core/hosting/index.ts"],
+      "allowedModules": [
+        "luqu/environment/core/lifetime",
+        "luqu/environment/types",
+        "@luqu/runtime/resources",
+        "@luqu/runtime/graph",
+        "@luqu/runtime/execution"
+      ],
+      "effectExecution": true
+    },
+    {
+      "id": "luqu/environment/core/isolation",
+      "package": "luqu",
+      "path": "packages/luqu/src/environment/core/isolation",
+      "entryPoints": ["packages/luqu/src/environment/core/isolation/index.ts"],
+      "allowedModules": [
+        "luqu/environment/core/lifetime",
+        "luqu/environment/core/state",
+        "luqu/environment/types",
+        "@luqu/runtime/resources"
+      ],
+      "effectExecution": true
+    },
+    {
+      "id": "luqu/environment/core/scopes",
+      "package": "luqu",
+      "path": "packages/luqu/src/environment/core/scopes",
+      "entryPoints": ["packages/luqu/src/environment/core/scopes/index.ts"],
+      "allowedModules": [
+        "luqu/environment/core/hosting",
+        "luqu/environment/core/isolation",
+        "luqu/environment/core/lifetime",
+        "luqu/environment/core/state",
+        "luqu/environment/types",
+        "@luqu/runtime/resources"
+      ],
+      "effectExecution": true
+    },
+    {
+      "id": "luqu/environment/runner",
+      "package": "luqu",
+      "path": "packages/luqu/src/environment/runner",
+      "entryPoints": ["packages/luqu/src/environment/runner/index.ts"],
+      "allowedModules": ["luqu/environment/core", "luqu/environment/types"],
+      "effectExecution": true
+    },
+    {
       "id": "luqu/node-test",
       "package": "luqu",
       "path": "packages/luqu/src/node-test",
@@ -826,18 +929,13 @@
       "allowedModules": [
         "luqu/environment/introspect",
         "luqu/environment/clients",
-        "@luqu/runtime/execution",
-        "@luqu/runtime/graph",
+        "luqu/environment/types",
+        "luqu/environment/runner",
         "@luqu/runtime/resources",
-        "@luqu/runtime/containers",
-        "@luqu/runtime/providers",
-        "@luqu/runtime/processes",
         "@luqu/http/client",
-        "@luqu/http/request",
-        "@luqu/http/response",
-        "@luqu/http/validation",
         "@luqu/contracts/http",
-        "luqu/config"
+        "luqu/config",
+        "luqu/environment/core"
       ],
       "effectExecution": true
     }

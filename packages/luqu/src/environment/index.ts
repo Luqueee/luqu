@@ -5,8 +5,14 @@ export type {
   CloseOptions,
   Handles,
   Host,
+  Luqu,
+  LuquRegister,
+  LuquTest,
+  LuquTestOptions,
   Names,
   ResourceBinding,
+  Runner,
+  RunnerTest,
   Scope,
   SessionScope,
   SuiteScope,
@@ -18,6 +24,4 @@ export type {
   ValueOf,
   ValueOptions,
   Values,
-} from './bindings';
-export type { Luqu } from './model';
-export type { LuquRegister, LuquTest, LuquTestOptions, Runner, RunnerTest } from './runner';
+} from './types';

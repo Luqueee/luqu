@@ -3,8 +3,8 @@ import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import { LuquError } from '@luqu/runtime';
 import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
-import { openChild, openSession, type Open } from './scope';
-import { acquire, startScopes } from './session';
+import { acquire, startScopes } from './core';
+import { openChild, openSession, type Open } from './core';
 import type { ClientOptions, Generated } from './clients';
 import {
   check,
@@ -17,7 +17,7 @@ import {
   withSource,
   withoutIsolation,
   type State,
-} from './state';
+} from './core';
 import type {
   Bindings,
   ClientBinding,
@@ -34,11 +34,11 @@ import type {
   ValueOptions,
   Values,
   SessionScope,
-} from './bindings';
-import type { BindingOptions, Luqu, SourceBinding } from './model';
+} from './types';
+import type { BindingOptions, Luqu, SourceBinding } from './types';
 import { introspectWithHost, type IntrospectOptions, type IntrospectResult } from './introspect';
 import { createTest } from './runner';
-import type { LuquTest, Runner } from './runner';
+import type { LuquTest, Runner } from './types';
 
 function nested(session: Open, names: readonly string[]) {
   return Effect.gen(function* () {

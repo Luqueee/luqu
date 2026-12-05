@@ -22,7 +22,7 @@ The `luqu` package SHALL contain what a project's `luqu.config.ts` and tests imp
 
 ### Requirement: The command is its own package
 
-The `luqu` executable and its commands (`generate`, `introspect`, `compose`, `test`) SHALL live in `@luqu/cli`, which depends on `luqu`, the discovery packages, the code generator, the Compose importer, `vite` and the logger. `vitest` SHALL be an optional peer of `@luqu/cli`, loaded only when the Vitest runner is used. Installing `@luqu/cli` SHALL provide the `luqu` binary.
+The `luqu` executable, its commands (`generate`, `introspect`, `compose`, `test`) SHALL live in `@luqu/cli`, which depends on `luqu`, the discovery packages, the code generator, the Compose importer, `vite` and the logger. `vitest` SHALL be an optional peer of `@luqu/cli`, loaded only when the Vitest runner is used. Installing `@luqu/cli` SHALL provide the `luqu` binary.
 
 #### Scenario: Running the command
 
@@ -34,14 +34,19 @@ The `luqu` executable and its commands (`generate`, `introspect`, `compose`, `te
 - **WHEN** `luqu test --runner=node:test` runs in a project where `vitest` is not installed
 - **THEN** it runs the tests and does not try to load `vitest`
 
-### Requirement: One package per test runner
+### Requirement: Runner integrations are subpaths of the library
 
-Each runner integration SHALL be its own package depending only on `luqu` and its runner: `@luqu/vitest` (runner as an optional peer `vitest`) and `@luqu/node-test`. Their imports replace `luqu/vitest` and `luqu/node-test`, which SHALL NOT remain as aliases.
+`luqu/vitest` and `luqu/node-test` SHALL remain subpaths of `luqu`, each loading its runner only when imported, with `vitest` declared as an optional peer dependency of `luqu`. A project that does not use a runner SHALL NOT need it installed.
 
 #### Scenario: Declaring tests with Vitest
 
-- **WHEN** a test file imports `vitest` from `@luqu/vitest` and calls `lq.test(vitest)`
-- **THEN** it works as `luqu/vitest` did
+- **WHEN** a test file imports `vitest` from `luqu/vitest` and calls `lq.test(vitest)`
+- **THEN** it works as before
+
+#### Scenario: A project without Vitest
+
+- **WHEN** a project that does not install `vitest` imports `luqu`
+- **THEN** it imports without error and without resolving `vitest`
 
 ### Requirement: Source configuration is extended, not imported
 

@@ -4,6 +4,7 @@ import type {
   Environment,
   Handle,
   Importer,
+  IsolationScope,
   Plugin,
   Ref,
   Resource,
@@ -20,6 +21,8 @@ export interface ResourceEntry {
   /** Adds `client` to what the test receives for this resource, built from its outputs. */
   readonly client?: ClientFactory;
   readonly timeoutMs?: number;
+  /** A private copy of the resource per scope of this kind; see `Resource.isolate`. */
+  readonly isolate?: IsolationScope;
   readonly source?: ServiceSource;
   readonly openapi?: string;
 }
@@ -51,10 +54,22 @@ function checkSource(options?: { readonly source?: ServiceSource; readonly opena
     throw new LuquError('invalid_binding', 'OpenAPI output requires a source');
 }
 
+function settings(
+  options?: Pick<ResourceEntry, 'timeoutMs' | 'isolate' | 'source' | 'openapi'>,
+): Pick<ResourceEntry, 'timeoutMs' | 'isolate' | 'source' | 'openapi'> {
+  return {
+    ...(options?.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+    ...(options?.isolate === undefined ? {} : { isolate: options.isolate }),
+    ...(options?.source === undefined ? {} : { source: options.source }),
+    ...(options?.openapi === undefined ? {} : { openapi: options.openapi }),
+  };
+}
+
 export function fromDefinition(
   definition: unknown,
   options?: ClientOptions & {
     readonly timeoutMs?: number;
+    readonly isolate?: IsolationScope;
     readonly source?: ServiceSource;
     readonly openapi?: string;
   },
@@ -69,18 +84,17 @@ export function fromDefinition(
     kind: 'resource',
     build,
     ...(client ? { client } : {}),
-    ...(options?.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
-    ...(options?.source === undefined ? {} : { source: options.source }),
-    ...(options?.openapi === undefined ? {} : { openapi: options.openapi }),
+    ...settings(options),
   };
 }
 
 export function keepClient(
   entry: ResourceEntry,
-): Pick<ResourceEntry, 'client' | 'timeoutMs' | 'source' | 'openapi'> {
+): Pick<ResourceEntry, 'client' | 'timeoutMs' | 'isolate' | 'source' | 'openapi'> {
   return {
     ...(entry.client ? { client: entry.client } : {}),
     ...(entry.timeoutMs === undefined ? {} : { timeoutMs: entry.timeoutMs }),
+    ...(entry.isolate === undefined ? {} : { isolate: entry.isolate }),
     ...(entry.source === undefined ? {} : { source: entry.source }),
     ...(entry.openapi === undefined ? {} : { openapi: entry.openapi }),
   };
@@ -103,6 +117,11 @@ export function check(
       throw new LuquError(
         'unknown_binding',
         `Binding "${name}" needs "${need}", which is not bound before it`,
+      );
+    if (entry.kind === 'resource' && entry.isolate && rank[entry.isolate] > rank[scope])
+      throw new LuquError(
+        'scope_violation',
+        `Binding "${name}" (${scope}) cannot need "${need}": it is isolated per ${entry.isolate}, so it changes ${entry.isolate === 'test' ? 'for every test' : 'for every test file'}`,
       );
     if (entry.kind === 'value' && rank[entry.scope] > rank[scope])
       throw new LuquError(
@@ -153,12 +172,20 @@ export function environment(state: State): Environment {
         `Binding "${name}" is a resource but its factory returned something else; pass { scope } to bind a value`,
       );
     replaced.set(built, name);
-    result[name] = entry.timeoutMs === undefined ? built : { ...built, timeoutMs: entry.timeoutMs };
+    result[name] =
+      entry.timeoutMs === undefined && entry.isolate === undefined
+        ? built
+        : {
+            ...built,
+            ...(entry.timeoutMs === undefined ? {} : { timeoutMs: entry.timeoutMs }),
+            ...(entry.isolate === undefined ? {} : { isolate: entry.isolate }),
+          };
     handles[name] = handle(name);
   }
   if (
     [...state.entries.values()].some(
-      (entry) => entry.kind === 'resource' && entry.timeoutMs !== undefined,
+      (entry) =>
+        entry.kind === 'resource' && (entry.timeoutMs !== undefined || entry.isolate !== undefined),
     )
   ) {
     for (const [name, resource] of Object.entries(result)) {

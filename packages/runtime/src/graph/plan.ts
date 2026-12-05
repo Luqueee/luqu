@@ -1,8 +1,22 @@
-import { refTarget } from '../resources';
+import { LuquError, refTarget } from '../resources';
 import type { Environment } from '../resources';
 import { CycleError } from './errors';
 
+function checkIsolated(environment: Environment): void {
+  for (const [id, resource] of Object.entries(environment)) {
+    if (resource.isolate === undefined) continue;
+    const why = !resource.isolation
+      ? 'this kind of resource cannot isolate itself'
+      : resource.provider.ownership === 'borrowed'
+        ? 'it is borrowed and Luqu must not create anything on it'
+        : undefined;
+    if (why)
+      throw new LuquError('isolation_unsupported', `Resource "${id}" cannot be isolated: ${why}`);
+  }
+}
+
 function dependencies(environment: Environment): Map<string, string[]> {
+  checkIsolated(environment);
   const ids = new Map<object, string>(
     Object.entries(environment).map(([id, resource]) => [resource, id]),
   );
@@ -19,6 +33,11 @@ function dependencies(environment: Environment): Map<string, string[]> {
       const dependency = environment[target];
       if (!dependency || !dependency.provider.outputs.includes(input.output))
         throw new Error(`Resource ${id} references unknown output ${target}.${input.output}`);
+      if (dependency.isolate !== undefined)
+        throw new LuquError(
+          'isolation_unsupported',
+          `Resource "${id}" uses "${target}", which is isolated per ${dependency.isolate}: a running resource would keep using the shared one while the test uses its private copy`,
+        );
       deps.push(target);
     }
     result.set(id, deps);

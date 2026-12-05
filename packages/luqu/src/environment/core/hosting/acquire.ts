@@ -1,0 +1,86 @@
+import { select, withSession } from '@luqu/runtime';
+import type { Capabilities, Environment, Session } from '@luqu/runtime';
+import { Effect, Exit, Scope } from 'effect';
+import { attempt, run } from '../lifetime';
+import type { SessionOutputs } from '../../types';
+
+export interface Acquired {
+  readonly outputs: SessionOutputs;
+  readonly kept: () => Promise<readonly string[]>;
+  release(): Promise<void>;
+}
+
+export function deferred<T>() {
+  const settle = { resolve: (_value: T) => {}, reject: (_error: unknown) => {} };
+  const promise = new Promise<T>((resolve, reject) => {
+    settle.resolve = resolve;
+    settle.reject = reject;
+  });
+  return {
+    promise,
+    resolve: (value: T) => settle.resolve(value),
+    reject: (error: unknown) => settle.reject(error),
+  };
+}
+
+/** Holds a session open until `release`, so a scope can outlive a callback. */
+export async function acquire(
+  environment: Environment,
+  roots: readonly string[],
+  options: { readonly capabilities: Capabilities; readonly signal?: AbortSignal },
+): Promise<Acquired> {
+  const wanted = select(environment, roots);
+  if (Object.keys(wanted).length === 0)
+    return { outputs: {}, kept: async () => [], release: async () => {} };
+  return runAcquire(wanted, options);
+}
+
+export async function runAcquire(
+  wanted: Environment,
+  options: { readonly capabilities: Capabilities; readonly signal?: AbortSignal },
+): Promise<Acquired> {
+  const ready = deferred<Session>();
+  const held = deferred<void>();
+  let releaseError: unknown;
+  let releaseFailed = false;
+  const program = Effect.gen(function* () {
+    const scope = yield* Scope.make();
+    const finished = withSession(
+      wanted,
+      async (session) => {
+        ready.resolve(session);
+        await held.promise;
+      },
+      { capabilities: options.capabilities, ...(options.signal ? { signal: options.signal } : {}) },
+    );
+    finished.catch(ready.reject);
+    yield* Scope.addFinalizer(
+      scope,
+      attempt(async () => {
+        held.resolve(undefined);
+        await finished;
+      }).pipe(
+        Effect.catch((error) =>
+          Effect.sync(() => {
+            releaseFailed = true;
+            releaseError = error.cause;
+          }),
+        ),
+      ),
+    );
+    const session = yield* attempt(() => ready.promise).pipe(
+      Effect.onExit((exit) => (Exit.isFailure(exit) ? Scope.close(scope, Exit.void) : Effect.void)),
+    );
+    let closed: Promise<void> | undefined;
+    return {
+      outputs: session.outputs,
+      kept: () => session.kept(),
+      release: () =>
+        (closed ??= (async () => {
+          await Effect.runPromise(Scope.close(scope, Exit.void));
+          if (releaseFailed) throw releaseError;
+        })()),
+    };
+  });
+  return run(program, options.signal);
+}

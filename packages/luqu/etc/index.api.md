@@ -72,6 +72,41 @@ export interface LuquSources {
     readonly gin: GinSourceConfig;
 }
 
+/** Options of `Luqu.introspect`. */
+export interface IntrospectOptions {
+    /** Directory that holds the generated files; the schema goes to `<dir>/<name>/schema.ts`. */
+    readonly dir: string;
+    /** Compare with the file on disk instead of writing it; see {@link IntrospectResult.stale}. */
+    readonly check?: boolean;
+    /** Directory the migration command runs in; defaults to the working directory. */
+    readonly cwd?: string;
+    /** Cancels the run and releases the database. */
+    readonly signal?: AbortSignal;
+}
+
+/** What `Luqu.introspect` reports. */
+export interface IntrospectResult {
+    /** The generated file: written, or compared with when `check` was set. */
+    readonly path: string;
+    /** What was read from the database. */
+    readonly schema: DatabaseSchema;
+    /** The file is missing or differs from the schema; with `check` nothing was written. */
+    readonly stale: boolean;
+}
+
+/**
+ * The immutable root of a Luqu project. Start from it, add capabilities with `use`, resources with
+ * `bind`, values with `value`, and run them with `start` or `scope`.
+ *
+ * @example
+ * ```ts
+ * import { luqu } from 'luqu';
+ *
+ * export default luqu.use(docker()).bind('db', postgres());
+ * ```
+ */
+export declare const luqu: Luqu;
+
 /**
  * How long a binding lives.
  *
@@ -238,41 +273,6 @@ export interface SuiteScope<B extends Bindings, N extends string> extends Scope<
      */
     test<const M extends readonly Names<B>[]>(names: M): Promise<Scope<B, M[number]>>;
 }
-
-/** Options of `Luqu.introspect`. */
-export interface IntrospectOptions {
-    /** Directory that holds the generated files; the schema goes to `<dir>/<name>/schema.ts`. */
-    readonly dir: string;
-    /** Compare with the file on disk instead of writing it; see {@link IntrospectResult.stale}. */
-    readonly check?: boolean;
-    /** Directory the migration command runs in; defaults to the working directory. */
-    readonly cwd?: string;
-    /** Cancels the run and releases the database. */
-    readonly signal?: AbortSignal;
-}
-
-/** What `Luqu.introspect` reports. */
-export interface IntrospectResult {
-    /** The generated file: written, or compared with when `check` was set. */
-    readonly path: string;
-    /** What was read from the database. */
-    readonly schema: DatabaseSchema;
-    /** The file is missing or differs from the schema; with `check` nothing was written. */
-    readonly stale: boolean;
-}
-
-/**
- * The immutable root of a Luqu project. Start from it, add capabilities with `use`, resources with
- * `bind`, values with `value`, and run them with `start` or `scope`.
- *
- * @example
- * ```ts
- * import { luqu } from 'luqu';
- *
- * export default luqu.use(docker()).bind('db', postgres());
- * ```
- */
-export declare const luqu: Luqu;
 
 /**
  * An immutable project description: capabilities, resources and values, composed by name.

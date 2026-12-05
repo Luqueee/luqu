@@ -1,0 +1,85 @@
+import { LuquError } from '@luqu/runtime';
+import type { Importer, Plugin } from '@luqu/runtime';
+import { clientOf } from '../../clients';
+import type { ClientOptions } from '../../clients';
+import type { ScopeKind } from '../../types';
+import { rank } from './entries';
+import type { Entry, State } from './entries';
+import { checkSource, settings } from './settings';
+import type { Settings } from './settings';
+
+export function invoke(fn: unknown, argument: unknown): unknown {
+  if (typeof fn !== 'function') throw new TypeError('Expected a function');
+  const result: unknown = Reflect.apply(fn, undefined, [argument]);
+  return result;
+}
+
+export function fromDefinition(definition: unknown, options?: ClientOptions & Settings): Entry {
+  checkSource(options);
+  const client = clientOf(options);
+  const build =
+    typeof definition === 'function'
+      ? (handles: unknown) => invoke(definition, handles)
+      : () => definition;
+  return {
+    kind: 'resource',
+    build,
+    ...(client ? { client } : {}),
+    ...settings(options),
+  };
+}
+
+export function check(
+  state: State,
+  name: string,
+  scope: ScopeKind,
+  needs: readonly string[],
+): void {
+  if (state.entries.has(name))
+    throw new LuquError(
+      'name_taken',
+      `Binding "${name}" already exists in this scope; redefine it with with()`,
+    );
+  for (const need of needs) {
+    const entry = state.entries.get(need);
+    if (!entry)
+      throw new LuquError(
+        'unknown_binding',
+        `Binding "${name}" needs "${need}", which is not bound before it`,
+      );
+    if (entry.kind === 'resource' && entry.isolate && rank[entry.isolate] > rank[scope])
+      throw new LuquError(
+        'scope_violation',
+        `Binding "${name}" (${scope}) cannot need "${need}": it is isolated per ${entry.isolate}, so it changes ${entry.isolate === 'test' ? 'for every test' : 'for every test file'}`,
+      );
+    if (entry.kind === 'value' && rank[entry.scope] > rank[scope])
+      throw new LuquError(
+        'scope_violation',
+        `Binding "${name}" (${scope}) cannot need "${need}" (${entry.scope}): it lives shorter`,
+      );
+  }
+}
+
+/**
+ * Registers a container plugin, or binds every resource of an importer under its own name; a
+ * capability or a name that is already registered is an error.
+ */
+export function withSource(state: State, source: Plugin | Importer): State {
+  if (!('resources' in source)) {
+    const { capabilities } = state;
+    if (Object.hasOwn(capabilities, source.capability))
+      throw new LuquError(
+        'capability_registered',
+        `Capability "${source.capability}" is already registered in this scope`,
+      );
+    return { ...state, capabilities: { ...capabilities, [source.capability]: source } };
+  }
+  const importer = source;
+  const entries = new Map(state.entries);
+  for (const [name, resource] of Object.entries(importer.resources)) {
+    if (entries.has(name))
+      throw new LuquError('name_taken', `Cannot import "${name}": it is already bound`);
+    entries.set(name, { kind: 'resource', build: () => resource });
+  }
+  return { ...state, entries };
+}

@@ -8,8 +8,8 @@ import type {
 } from '@luqu/runtime';
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
-import type { ServiceSource } from '../config';
-import type { Generated } from './clients';
+import type { ServiceSource } from '../../config';
+import type { Generated } from '../clients';
 import type {
   Bindings,
   ClientBinding,

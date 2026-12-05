@@ -1,11 +1,11 @@
 import { log } from '../report';
 import { composeInfra } from './compose';
 import { checkProjects, generateProjects } from './generate';
-import { introspectProject } from './introspect';
+import { cleanProjects, introspectProject } from './maintenance';
 import { testProjects } from './test';
 
 const usage =
-  'Usage: luqu [--verbose] <generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]>';
+  'Usage: luqu [--verbose] <generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]|clean>';
 
 const runners = ['vitest', 'node:test'] as const;
 
@@ -19,6 +19,7 @@ const accepts = {
   test: { check: false, runner: true, only: true, names: [0, Infinity] },
   introspect: { check: true, runner: false, names: [1, 1] },
   compose: { check: true, runner: false, names: [2, Infinity] },
+  clean: { check: false, runner: false, names: [0, 0] },
 } as const;
 
 function isCommand(value: string | undefined): value is keyof typeof accepts {
@@ -92,6 +93,10 @@ async function generate(options: Parameters<typeof generateProjects>[0], check: 
 
 export async function main(args: readonly string[], signal: AbortSignal): Promise<void> {
   const { command, check, project, runner, only, files } = parse(args);
+  if (command === 'clean') {
+    await cleanProjects({ signal });
+    return;
+  }
   if (command === 'compose') return composeInfra({ name: project ?? '', files, check });
   if (command === 'introspect') return introspectProject({ signal, name: project ?? '', check });
   const options = {

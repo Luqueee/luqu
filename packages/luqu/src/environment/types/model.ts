@@ -19,6 +19,7 @@ import type {
   Overrides,
   ResourceBinding,
   ScopeKind,
+  StartOptions,
   ValueBinding,
   ValueOptions,
   Values,
@@ -217,4 +218,13 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
   with(overrides: Overrides<B>, options?: { readonly plugins?: readonly Plugin[] }): Luqu<B>;
   /** Returns the discovery sources declared on resource bindings. */
   sources(): Readonly<Record<string, SourceBinding>>;
+  /**
+   * Removes the containers that earlier runs left behind and whose process no longer exists; the
+   * same sweep a session does when it starts (`luqu clean`).
+   *
+   * @param options - `signal`: cancels the sweep; by default it gives up after 30 s.
+   * @returns The ids of the containers it removed.
+   * @throws If no container platform is registered with `use`.
+   */
+  clean(options?: Pick<StartOptions, 'signal'>): Promise<readonly string[]>;
 }

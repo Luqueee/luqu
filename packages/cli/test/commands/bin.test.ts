@@ -33,3 +33,9 @@ it('still rejects a wrong command with the usage, which mentions --verbose', () 
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('Usage: luqu [--verbose]');
 });
+
+it('takes no arguments for clean', () => {
+  const result = run('clean', 'extra');
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Usage: luqu [--verbose]');
+});

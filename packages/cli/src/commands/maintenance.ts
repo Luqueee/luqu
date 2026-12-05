@@ -20,3 +20,20 @@ export async function introspectProject(
   if (stale) throw new Error(`${path} is out of date. Run luqu introspect ${options.name}.`);
   log.success(`${options.check ? 'Up to date' : 'Wrote'} ${path}`);
 }
+
+/**
+ * Removes the containers that runs that ended without cleaning up left behind (`luqu clean`) and
+ * says how many.
+ *
+ * @returns The ids of the containers it removed.
+ */
+export async function cleanProjects(options: CommandOptions = {}): Promise<readonly string[]> {
+  const { luqu, signal } = await context(options);
+  const removed = await luqu.clean({ signal });
+  log.success(
+    removed.length === 0
+      ? 'Nothing to remove'
+      : `Removed ${removed.length} container(s) left by runs that ended without cleaning up`,
+  );
+  return removed;
+}

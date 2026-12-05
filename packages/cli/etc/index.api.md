@@ -11,6 +11,14 @@ export declare function generateProjects(options?: CommandOptions): Promise<read
 /** Compares generated files with a fresh generation without writing anything (`luqu generate --check`). */
 export declare function checkProjects(options?: CommandOptions): Promise<readonly CheckedProject[]>;
 
+/**
+ * Removes the containers that runs that ended without cleaning up left behind (`luqu clean`) and
+ * says how many.
+ *
+ * @returns The ids of the containers it removed.
+ */
+export declare function cleanProjects(options?: CommandOptions): Promise<readonly string[]>;
+
 /** Options shared by every command: the same defaults as running `luqu` in a shell. */
 export interface CommandOptions {
     /** Project directory holding `luqu.config.ts`; defaults to the working directory. */

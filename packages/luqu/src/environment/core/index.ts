@@ -1,5 +1,5 @@
 export { acquire, openScopes, startScopes } from './hosting';
-export { openChild, openSession } from './scopes';
+export { hostState, openChild, openSession } from './scopes';
 export type { Open } from './scopes';
 export {
   check,

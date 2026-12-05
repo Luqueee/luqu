@@ -1,9 +1,9 @@
 import { Effect } from 'effect';
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
-import { LuquError } from '@luqu/runtime';
+import { LuquError, reapOrphans } from '@luqu/runtime';
 import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
-import { acquire, startScopes } from './core';
+import { hostState, startScopes } from './core';
 import { openChild, openSession, type Open } from './core';
 import type { ClientOptions, Generated } from './clients';
 import {
@@ -11,7 +11,6 @@ import {
   fromDefinition,
   invoke,
   keepClient,
-  closure,
   environment,
   isResource,
   withSource,
@@ -210,22 +209,8 @@ class Root<B extends Bindings> implements Luqu<B> {
     );
   }
 
-  async host(
-    names?: readonly Names<B>[],
-    options: Pick<StartOptions, 'signal'> = {},
-  ): Promise<Host> {
-    const { entries, capabilities } = this.#state;
-    const roots =
-      names === undefined
-        ? [...entries].filter(([, entry]) => entry.kind === 'resource').map(([name]) => name)
-        : closure(this.#state, names).resources;
-    const acquired = await acquire(environment(this.#state), roots, {
-      capabilities,
-      ...(options.signal ? { signal: options.signal } : {}),
-    });
-    let closed: Promise<void> | undefined;
-    const close = () => (closed ??= acquired.release());
-    return { outputs: acquired.outputs, kept: acquired.kept, close, [Symbol.asyncDispose]: close };
+  host(names?: readonly Names<B>[], options: Pick<StartOptions, 'signal'> = {}): Promise<Host> {
+    return hostState(this.#state, names, options);
   }
 
   session<const N extends readonly Names<B>[]>(
@@ -238,6 +223,16 @@ class Root<B extends Bindings> implements Luqu<B> {
 
   test<O extends object>(runner: Runner<O>): LuquTest<B, O> {
     return createTest(this, runner);
+  }
+
+  async clean(options: Pick<StartOptions, 'signal'> = {}): Promise<readonly string[]> {
+    const { containers } = this.#state.capabilities;
+    if (!containers)
+      throw new LuquError(
+        'missing_capability',
+        'No container platform is registered: luqu.use(docker())',
+      );
+    return reapOrphans(containers, { signal: options.signal ?? AbortSignal.timeout(30_000) });
   }
 
   async introspect(name: Names<B>, options: IntrospectOptions): Promise<IntrospectResult> {

@@ -144,5 +144,5 @@ $ luqu clean
 
 **Tests:** the command removes what is left and says how many; with nothing left it says so; an engine that cannot list reports the error.
 
-- [ ] 3.1 `luqu clean` in `@luqu/cli` (usage text, parse, command and README).
-- [ ] 3.2 Tests, examples and `verify:checks`.
+- [x] 3.1 `luqu clean` in `@luqu/cli` (usage text, parse, command and README).
+- [x] 3.2 Tests, examples and `verify:checks`.

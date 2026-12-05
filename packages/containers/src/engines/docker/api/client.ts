@@ -1,8 +1,10 @@
-import type { ContainerSpec } from '@luqu/runtime';
+import type { BuildSpec, ContainerSpec } from '@luqu/runtime';
 
 export interface DockerClient {
   imageExists(image: string): Promise<boolean>;
   pull(image: string, signal: AbortSignal): Promise<void>;
+  /** Builds the context (a build that fails rejects with the end of its output) under `tag`. */
+  build(spec: BuildSpec, tag: string, signal: AbortSignal): Promise<void>;
   create(spec: ContainerSpec, name: string): Promise<string>;
   start(id: string): Promise<void>;
   ports(id: string, ports: readonly number[]): Promise<Readonly<Record<number, number>>>;

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { ContainerRuntime, ContainerSpec, RunningContainer } from '@luqu/runtime';
-import { validateHostPorts } from '@luqu/runtime';
+import { resolve as resolvePath } from 'node:path';
+import type { BuildSpec, ContainerRuntime, ContainerSpec, RunningContainer } from '@luqu/runtime';
+import { imageTag, validateHostPorts } from '@luqu/runtime';
+import { buildWithClient } from '../../../build';
 import type { StartedTestContainer } from 'testcontainers';
 import type { TestcontainersLibrary } from './model';
 import { loopbackContainer } from './adapter';
@@ -149,6 +151,19 @@ function runError(cause: unknown, spec: ContainerSpec, pinned: number[]): Error 
   return new Error(message, { cause: safeCause(cause, spec) });
 }
 
+async function build(lib: TestcontainersLibrary, spec: BuildSpec, signal: AbortSignal) {
+  const context = resolvePath(spec.context);
+  const tag = imageTag({ ...spec, context });
+  const { dockerode } = (await lib.getContainerRuntimeClient()).container;
+  // Built under its own name and renamed, so a failed rebuild cannot leave the previous image under `tag`.
+  const [repo = '', version = ''] = tag.split(':');
+  const attempt = `${repo}:${version}-${randomUUID().slice(0, 8)}`;
+  await buildWithClient(dockerode, { ...spec, context }, attempt, signal);
+  await dockerode.getImage(attempt).tag({ repo, tag: version });
+  await dockerode.getImage(attempt).remove();
+  return tag;
+}
+
 /** Builds the runtime over a loader, so the library is only touched on the first operation. */
 export function createRuntime(load: () => Promise<TestcontainersLibrary>): ContainerRuntime {
   return {
@@ -156,6 +171,10 @@ export function createRuntime(load: () => Promise<TestcontainersLibrary>): Conta
       validateHostPorts(spec);
       signal.throwIfAborted();
       return start(await load(), spec, signal);
+    },
+    async build(spec, { signal }) {
+      signal.throwIfAborted();
+      return build(await load(), spec, signal);
     },
     async list(key) {
       const { dockerode } = (await (await load()).getContainerRuntimeClient()).container;

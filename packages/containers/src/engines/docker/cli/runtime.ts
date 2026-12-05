@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import type { ContainerRuntime, ContainerSpec, RunningContainer } from '@luqu/runtime';
-import { validateHostPorts } from '@luqu/runtime';
+import { resolve } from 'node:path';
+import type { BuildSpec, ContainerRuntime, ContainerSpec, RunningContainer } from '@luqu/runtime';
+import { buildFailure, imageTag, validateHostPorts } from '@luqu/runtime';
 import { checked, command } from './adapter';
 
 export interface CliRuntimeOptions {
@@ -97,10 +98,25 @@ async function run(
   }
 }
 
+async function build(binary: string, spec: BuildSpec, signal: AbortSignal): Promise<string> {
+  signal.throwIfAborted();
+  const context = resolve(spec.context);
+  const tag = imageTag({ ...spec, context });
+  const args = ['build', '--progress=plain', '-t', tag];
+  if (spec.dockerfile !== undefined) args.push('-f', resolve(context, spec.dockerfile));
+  if (spec.target !== undefined) args.push('--target', spec.target);
+  args.push(...flags('--build-arg', spec.args, '='), context);
+  const result = await command(binary, args, signal);
+  if (signal.aborted) throw signal.reason;
+  if (result.code !== 0) throw buildFailure(tag, `${result.stdout}\n${result.stderr}`);
+  return tag;
+}
+
 export function createCliRuntime(options: CliRuntimeOptions = {}): ContainerRuntime {
   const binary = options.binary ?? 'docker';
   return {
     run: (spec, { signal }) => run(binary, spec, signal),
+    build: (spec, { signal }) => build(binary, spec, signal),
     async list(key) {
       const output = await checked(binary, [
         'ps',

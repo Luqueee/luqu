@@ -119,9 +119,9 @@ export interface ContainerOptions {
 
 **Tests:** the conformance suite builds a tiny context, runs it and checks `.dockerignore` for the CLI, API and Testcontainers engines; a failing build reports the end of its output; the same options give the same reference; by hand, a second build reuses the cache.
 
-- [ ] 2.1 `BuildSpec` and `ContainerRuntime.build` in the port and the conformance suite.
-- [ ] 2.2 The CLI, API and Testcontainers implementations, and `docker()`.
-- [ ] 2.3 API reports and registry with approval.
+- [x] 2.1 `BuildSpec` and `ContainerRuntime.build` in the port and the conformance suite.
+- [x] 2.2 The CLI, API and Testcontainers implementations, and `docker()`.
+- [x] 2.3 API reports and registry with approval.
 
 ## Phase 3: `container({ build })` and the typed client
 

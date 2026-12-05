@@ -1,3 +1,4 @@
+import type { BuildSpec } from './build';
 /** What to run: one container, described independently of the platform that runs it. */
 export interface ContainerSpec {
   readonly image: string;
@@ -68,6 +69,13 @@ export interface ContainerRuntime {
    * @throws If the container cannot be started; the container is removed first.
    */
   run(spec: ContainerSpec, options: { readonly signal: AbortSignal }): Promise<RunningContainer>;
+  /**
+   * Builds the image of a Dockerfile and returns the reference to run. The reference is the same
+   * for the same options (see `imageTag`), so a build whose context did not change is cached.
+   *
+   * @throws With the end of the builder's output when the build fails.
+   */
+  build(spec: BuildSpec, options: { readonly signal: AbortSignal }): Promise<string>;
   /** Lists container IDs matching the exact label, including stopped containers. */
   listByLabel(label: { readonly key: string; readonly value: string }): Promise<readonly string[]>;
   /** Lists the containers that carry the label `key`, stopped ones included, with its value on each. */

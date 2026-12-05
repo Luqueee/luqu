@@ -1,4 +1,6 @@
 import { createServer } from 'node:net';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runContainerConformance } from '../../src/containers';
 import type { ContainerRuntime } from '../../src/containers';
@@ -10,7 +12,8 @@ function fake(
   const containers = new Map<string, string>();
   return {
     async run(spec, { signal }) {
-      if (spec.pull === 'never') throw new Error(`Image ${spec.image} is missing`);
+      if (spec.pull === 'never' && spec.image !== 'luqu-build:fake')
+        throw new Error(`Image ${spec.image} is missing`);
       const id = 'container';
       const label = spec.labels['luqu.conformance'] ?? '';
       containers.set(id, label);
@@ -23,7 +26,9 @@ function fake(
         id,
         host: '127.0.0.1',
         ports: { 8080: options.ignorePinned ? port : (spec.hostPorts?.[8080] ?? port) },
-        async exec() {
+        async exec(command) {
+          if (command[0] === 'find')
+            return { exitCode: 0, stdout: '/ctx/Dockerfile\n/ctx/keep.txt\n/ctx/sub/keep.txt\n' };
           return { exitCode: 7, stdout: 'conformance' };
         },
         async logs() {
@@ -33,6 +38,11 @@ function fake(
           containers.delete(id);
         },
       };
+    },
+    async build({ context }) {
+      if ((await readFile(join(context, 'Dockerfile'), 'utf8')).includes('exit 1'))
+        throw new Error('Docker build failed\nluqu-build-marker');
+      return 'luqu-build:fake';
     },
     async list(key) {
       return options.ignoreLabels

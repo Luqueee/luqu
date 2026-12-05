@@ -1,5 +1,6 @@
 import type Dockerode from 'dockerode';
 import type { ContainerSpec } from '@luqu/runtime';
+import { buildWithClient } from '../../../build';
 import type { DockerClient } from './client';
 import { collect, demux } from './streams';
 
@@ -70,6 +71,10 @@ function images(docker: Dockerode): Pick<DockerClient, 'imageExists' | 'pull'> {
   };
 }
 
+function builds(docker: Dockerode): Pick<DockerClient, 'build'> {
+  return { build: (spec, tag, signal) => buildWithClient(docker, spec, tag, signal) };
+}
+
 async function mappedPorts(docker: Dockerode, id: string, ports: readonly number[]) {
   const info = await docker.getContainer(id).inspect();
   const result: Record<number, number> = {};
@@ -104,6 +109,7 @@ export function adapt(docker: Dockerode): DockerClient {
   return {
     ...images(docker),
     ...listing(docker),
+    ...builds(docker),
     async create(spec, name) {
       return (await docker.createContainer(options(spec, name))).id;
     },

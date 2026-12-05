@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { resolve } from 'node:path';
 import type { ContainerRuntime, ContainerSpec, RunningContainer } from '@luqu/runtime';
-import { validateHostPorts } from '@luqu/runtime';
+import { imageTag, validateHostPorts } from '@luqu/runtime';
 import type { DockerClient } from './client';
 
 function running(
@@ -86,6 +87,13 @@ export function createRuntime(load: () => Promise<DockerClient>): ContainerRunti
     async run(spec, { signal }) {
       signal.throwIfAborted();
       return run(await load(), spec, signal);
+    },
+    async build(spec, { signal }) {
+      signal.throwIfAborted();
+      const context = resolve(spec.context);
+      const tag = imageTag({ ...spec, context });
+      await (await load()).build({ ...spec, context }, tag, signal);
+      return tag;
     },
     async list(key) {
       const client = await load();

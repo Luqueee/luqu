@@ -33,8 +33,15 @@ export type {
 export { CycleError, plan, select } from './graph';
 export { ResourceError, withSession } from './execution';
 export type { Session, SessionOptions } from './execution';
-export { reapOrphans, runContainerConformance, validateHostPorts } from './containers';
+export {
+  buildFailure,
+  imageTag,
+  reapOrphans,
+  runContainerConformance,
+  validateHostPorts,
+} from './containers';
 export type {
+  BuildSpec,
   ContainerConformanceCheck,
   ContainerConformanceOptions,
   ContainerPlugin,

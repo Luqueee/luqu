@@ -21,6 +21,7 @@ async function start(options?: Parameters<typeof postgres>[0]) {
         remove: async () => {},
       };
     },
+    build: async () => 'built',
     listByLabel: async () => [],
     list: async () => [],
     removeAll: async () => {},

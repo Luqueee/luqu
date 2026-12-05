@@ -39,6 +39,7 @@ function runtimeFor(port: number, run: (spec: ContainerSpec) => void, removed: s
         remove: async () => void removed.push('reaper'),
       };
     },
+    build: async () => 'built',
     listByLabel: async () => [],
     list: async () => [],
     removeAll: async () => {},

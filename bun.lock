@@ -5,6 +5,7 @@
     "": {
       "name": "luquu-workspace",
       "devDependencies": {
+        "@balena/dockerignore": "1.0.2",
         "@effect/vitest": "4.2.0",
         "@fission-ai/openspec": "2.3.0",
         "@luqu/cli": "workspace:*",
@@ -110,11 +111,13 @@
         "@luqu/runtime": "workspace:*",
       },
       "peerDependencies": {
+        "@balena/dockerignore": "^1.0.2",
         "dockerode": "^5.0.1",
         "pg": "^8.23.1",
         "testcontainers": "12.2.2",
       },
       "optionalPeers": [
+        "@balena/dockerignore",
         "dockerode",
         "pg",
         "testcontainers",

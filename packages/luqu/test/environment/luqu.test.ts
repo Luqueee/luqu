@@ -59,6 +59,7 @@ function fakePlatform(runs: string[]): ContainerPlugin {
         remove: async () => {},
       };
     },
+    build: async () => 'built',
     listByLabel: async () => [],
     list: async () => [],
     removeAll: async () => {},

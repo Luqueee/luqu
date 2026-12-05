@@ -107,6 +107,7 @@ import type {
   ServiceOptions,
   Session,
   SessionOptions,
+  StartedReady,
 } from '@luqu/runtime';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
@@ -160,18 +161,14 @@ export type RuntimeExports = [
   [typeof imageTag, typeof buildFailure, BuildSpec],
   [AcquireContext, Address, BindingRef, Capabilities, ContainerOptions, ContainerOutputs],
   [Handle, ResourceRef],
-  ServiceOptions,
+  ServiceOptions & { readonly ready: StartedReady },
   ContainerConformanceCheck,
   ContainerConformanceOptions,
   ContainerSpec,
   CycleError,
   Lease<{ url: string }>,
   Provider<unknown, { url: string }>,
-  Ref,
-  Resource,
-  ResourceError,
-  RunningContainer,
-  Session,
+  [Ref, Resource, ResourceError, RunningContainer, Session],
 ];
 export const environment: Same<Parameters<typeof plan>[0], Environment> = true;
 export const sessionOptions: Same<
@@ -218,7 +215,6 @@ export const redisOptions: Same<
   Parameters<typeof redis>[0],
   (RedisOptions & ContainerOverrides) | undefined
 > = true;
-
 type Db = { readonly db: ResourceBinding<{ url: string }> };
 export type FacadeExports = [
   typeof luqu,
@@ -244,7 +240,6 @@ export type FacadeExports = [
   Values<Db>,
 ];
 export const facadeResources: Same<typeof facadeExternal, typeof external> = true;
-
 export type VitestExports = [
   typeof vitest,
   typeof nodeTest,

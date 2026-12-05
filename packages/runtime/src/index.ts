@@ -1,5 +1,5 @@
 export { service } from './processes';
-export type { ServiceOptions } from './processes';
+export type { ServiceOptions, StartedReady } from './processes';
 export { container, external } from './providers';
 export type { Address, ContainerOptions, ContainerOutputs, Ready } from './providers';
 export { LuquError, handle, isRow, ref } from './resources';

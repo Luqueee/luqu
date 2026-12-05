@@ -33,7 +33,7 @@ The runtime SHALL start direct child commands in their own process group and lea
 #### Scenario: A descendant keeps the output open
 
 - **WHEN** a service is released while a process it started still holds its output open
-- **THEN** the release stops the group and returns within a bounded time instead of waiting for that output to close
+- **THEN** the release stops the group and closes the output, so the descendant cannot keep the Luqu process from exiting
 
 #### Scenario: A launcher starts the real server
 

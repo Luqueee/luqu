@@ -5,6 +5,14 @@
 ## Exports
 
 ```text
+export type { ExpressSourceConfig } from './frameworks/index.js';
+
+export type { ExpressSourceOptions } from './frameworks/index.js';
+
+export type { FastifySourceConfig } from './frameworks/index.js';
+
+export type { FastifySourceOptions } from './frameworks/index.js';
+
 export declare class ExpressSourceError extends Error {
     readonly code: string;
     readonly name = "ExpressSourceError";
@@ -24,20 +32,6 @@ export declare const expressSourceImporter: {
 
 export declare const expressSourceAdapter: import("@luqu/discovery").SourceAdapter<PortableHttpContract>;
 
-export interface ExpressSourceOptions {
-    readonly root: string;
-    readonly entry: string;
-    readonly operation: {
-        readonly id: string;
-        readonly path: string;
-        readonly method?: DiscoveryMethod;
-    };
-}
-
-export interface ExpressSourceConfig extends ExpressSourceOptions {
-    readonly kind: 'express';
-}
-
 export declare class FastifySourceError extends Error {
     readonly code: string;
     readonly name = "FastifySourceError";
@@ -56,18 +50,4 @@ export declare const fastifySourceImporter: {
 };
 
 export declare const fastifySourceAdapter: import("@luqu/discovery").SourceAdapter<PortableHttpContract>;
-
-export interface FastifySourceOptions {
-    readonly root: string;
-    readonly entry: string;
-    readonly operations: readonly {
-        readonly id: string;
-        readonly path: string;
-        readonly method?: DiscoveryMethod;
-    }[];
-}
-
-export interface FastifySourceConfig extends FastifySourceOptions {
-    readonly kind: 'fastify';
-}
 ```

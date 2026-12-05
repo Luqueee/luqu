@@ -35,6 +35,16 @@ import type {
   DiscoveryMethod,
 } from '@luqu/discovery';
 import type { OperationSelection, validateSelections, sha256, treeDigest } from '@luqu/discovery';
+import type {
+  ExpressSourceConfig as CoreExpressConfig,
+  ExpressSourceOptions as CoreExpressOptions,
+  FastifySourceConfig as CoreFastifyConfig,
+  FastifySourceOptions as CoreFastifyOptions,
+  FiberSourceConfig as CoreFiberConfig,
+  FiberSourceOptions as CoreFiberOptions,
+  GinSourceConfig as CoreGinConfig,
+  GinSourceOptions as CoreGinOptions,
+} from '@luqu/discovery';
 import type { assembleHttpContract, ContractAssemblyError } from '@luqu/contracts';
 import type { DiscoveredSchema, DiscoveredParameter, DiscoveredOperation } from '@luqu/contracts';
 import type { validateHttpOperations, HttpOperationRules } from '@luqu/contracts';
@@ -140,6 +150,17 @@ export type ExpressOptions = Assert<
 export type FastifyOptions = Assert<
   Equal<Parameters<typeof fastifySourceImporter.load>[0], FastifySourceOptions>
 >;
+/** The parser packages re-export the shapes that live in `@luqu/discovery`. */
+export type SourceShapes = [
+  Assert<Equal<CoreExpressConfig, ExpressSourceConfig>>,
+  Assert<Equal<CoreExpressOptions, ExpressSourceOptions>>,
+  Assert<Equal<CoreFastifyConfig, FastifySourceConfig>>,
+  Assert<Equal<CoreFastifyOptions, FastifySourceOptions>>,
+  Assert<Equal<CoreFiberConfig, FiberSourceConfig>>,
+  Assert<Equal<CoreFiberOptions, FiberSourceOptions>>,
+  Assert<Equal<CoreGinConfig, LuquSources['gin']>>,
+  CoreGinOptions,
+];
 export type DiscoveryErrors = FiberSourceError | ExpressSourceError | FastifySourceError;
 
 export type CodegenPublicFunctions = [

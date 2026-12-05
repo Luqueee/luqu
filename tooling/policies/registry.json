@@ -25,7 +25,8 @@
         "@luqu/discovery/adapter",
         "@luqu/discovery/route",
         "@luqu/discovery/selection",
-        "@luqu/discovery/fingerprint"
+        "@luqu/discovery/fingerprint",
+        "@luqu/discovery/sources"
       ]
     },
     {
@@ -304,7 +305,8 @@
         "@luqu/discovery/route",
         "@luqu/discovery/selection",
         "@luqu/discovery/fingerprint",
-        "@luqu/contracts/assembly"
+        "@luqu/contracts/assembly",
+        "@luqu/discovery/sources"
       ],
       "effectExecution": true
     },
@@ -335,7 +337,8 @@
         "@luqu/discovery/selection",
         "@luqu/discovery/fingerprint",
         "@luqu/contracts/assembly",
-        "@luqu/discovery-go/helper"
+        "@luqu/discovery-go/helper",
+        "@luqu/discovery/sources"
       ],
       "effectExecution": true
     },
@@ -353,7 +356,8 @@
         "@luqu/discovery/selection",
         "@luqu/discovery/fingerprint",
         "@luqu/contracts/assembly",
-        "@luqu/discovery-go/helper"
+        "@luqu/discovery-go/helper",
+        "@luqu/discovery/sources"
       ],
       "effectExecution": true
     },
@@ -546,12 +550,7 @@
       "package": "luqu",
       "path": "packages/luqu/src/config",
       "entryPoints": ["packages/luqu/src/config/index.ts"],
-      "allowedModules": [
-        "@luqu/discovery-go/fiber",
-        "@luqu/discovery-go/gin",
-        "@luqu/discovery-ts/frameworks/express",
-        "@luqu/discovery-ts/frameworks/fastify"
-      ]
+      "allowedModules": ["@luqu/discovery/sources"]
     },
     {
       "id": "luqu/client-manifest",
@@ -788,7 +787,8 @@
         "@luqu/discovery/route",
         "@luqu/discovery/selection",
         "@luqu/discovery/fingerprint",
-        "@luqu/contracts/assembly"
+        "@luqu/contracts/assembly",
+        "@luqu/discovery/sources"
       ],
       "effectExecution": true
     },
@@ -814,6 +814,13 @@
       "entryPoints": ["packages/discovery/core/src/selection/index.ts"],
       "allowedModules": [],
       "pure": true
+    },
+    {
+      "id": "@luqu/discovery/sources",
+      "package": "@luqu/discovery",
+      "path": "packages/discovery/core/src/sources",
+      "entryPoints": ["packages/discovery/core/src/sources/index.ts"],
+      "allowedModules": ["@luqu/discovery/selection"]
     },
     {
       "id": "@luqu/discovery/fingerprint",

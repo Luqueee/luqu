@@ -1,20 +1,7 @@
 import type ts from 'typescript';
 import type { JsonValue } from '@luqu/contracts';
-import type { DiscoveryMethod } from '@luqu/discovery';
 
-export interface ExpressSourceOptions {
-  readonly root: string;
-  readonly entry: string;
-  readonly operation: {
-    readonly id: string;
-    readonly path: string;
-    readonly method?: DiscoveryMethod;
-  };
-}
-
-export interface ExpressSourceConfig extends ExpressSourceOptions {
-  readonly kind: 'express';
-}
+export type { ExpressSourceConfig, ExpressSourceOptions } from '@luqu/discovery';
 
 export interface ExpressProject {
   readonly root: string;

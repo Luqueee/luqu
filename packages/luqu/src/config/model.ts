@@ -1,5 +1,9 @@
-import type { FiberSourceConfig, GinSourceConfig } from '@luqu/discovery-go';
-import type { ExpressSourceConfig, FastifySourceConfig } from '@luqu/discovery-ts';
+import type {
+  ExpressSourceConfig,
+  FastifySourceConfig,
+  FiberSourceConfig,
+  GinSourceConfig,
+} from '@luqu/discovery';
 
 export interface LuquSources {
   readonly express: ExpressSourceConfig;

@@ -25,9 +25,15 @@ export interface ContainerConnection {
  *
  * @param options - How to talk to Docker: `via: 'cli'` (default) runs the `docker` binary and uses
  * your `docker login` credentials; `via: 'api'` uses the Engine API and needs the optional peer
- * `dockerode`.
+ * `dockerode`. `reaper: false` turns off the reaper described below.
  * @returns A {@link ContainerPlugin}: a container runtime that `luqu.use` recognizes.
- * @throws If `via` names a transport that does not exist.
+ * @throws If `via` names a transport that does not exist. The first container start rejects if the
+ * reaper cannot start, usually because the Docker socket cannot be mounted.
+ * @remarks The first container start also starts a small reaper container (`testcontainers/ryuk`,
+ * with the Docker socket mounted) and registers this process with it. If the process ends for any
+ * reason, `kill -9` included, the reaper removes every container this engine started, within
+ * seconds. Use `reaper: false` where the socket cannot be mounted: only a clean exit then
+ * releases the containers.
  * @example
  * ```ts
  * const lq = luqu.use(docker());                                   // CLI, no extra dependency
@@ -247,6 +253,7 @@ interface CliOptions {
     readonly via?: 'cli';
     /** Path or name of the executable; default `docker`. */
     readonly binary?: string;
+    readonly reaper?: boolean;
 }
 
 /** Docker Engine API through a socket; needs the optional `dockerode` peer. */
@@ -254,5 +261,6 @@ interface ApiOptions {
     readonly via: 'api';
     /** Where the daemon is; default is `DOCKER_HOST` or the default socket. */
     readonly connection?: ContainerConnection;
+    readonly reaper?: boolean;
 }
 ```

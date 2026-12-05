@@ -27,7 +27,13 @@ function options(spec: ContainerSpec, name: string) {
     Env: Object.entries(spec.env ?? {}).map(([key, value]) => `${key}=${value}`),
     ...(spec.command === undefined ? {} : { Cmd: [...spec.command] }),
     ExposedPorts: exposed,
-    HostConfig: { PortBindings: bindings },
+    HostConfig: {
+      PortBindings: bindings,
+      ...(spec.autoRemove ? { AutoRemove: true } : {}),
+      ...(spec.binds === undefined
+        ? {}
+        : { Binds: Object.entries(spec.binds).map(([source, target]) => `${source}:${target}`) }),
+    },
   };
 }
 

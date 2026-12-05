@@ -191,7 +191,8 @@
         "@luqu/containers/engines/testcontainers/api",
         "@luqu/containers/drivers",
         "@luqu/containers/drivers/postgres",
-        "@luqu/containers/resources"
+        "@luqu/containers/resources",
+        "@luqu/containers/reaper"
       ]
     }
   ],
@@ -871,6 +872,13 @@
       "pure": true
     },
     {
+      "id": "@luqu/containers/reaper",
+      "package": "@luqu/containers",
+      "path": "packages/containers/src/reaper",
+      "entryPoints": ["packages/containers/src/reaper/index.ts"],
+      "allowedModules": ["@luqu/runtime/containers"]
+    },
+    {
       "id": "@luqu/containers/engines",
       "package": "@luqu/containers",
       "path": "packages/containers/src/engines",
@@ -888,7 +896,8 @@
       "allowedModules": [
         "@luqu/runtime/containers",
         "@luqu/containers/engines/docker/cli",
-        "@luqu/containers/engines/docker/api"
+        "@luqu/containers/engines/docker/api",
+        "@luqu/containers/reaper"
       ]
     },
     {

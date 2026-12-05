@@ -14,12 +14,17 @@ async function remove(binary: string, id: string, signal?: AbortSignal): Promise
   }
 }
 
+function flags(flag: string, entries: Record<string, string> | undefined, join: string): string[] {
+  return Object.entries(entries ?? {}).flatMap(([key, value]) => [flag, `${key}${join}${value}`]);
+}
+
 function runArguments(spec: ContainerSpec, name: string): string[] {
   const args = ['run', '-d', `--pull=${spec.pull ?? 'missing'}`, '--name', name];
-  for (const [key, value] of Object.entries(spec.labels)) args.push('--label', `${key}=${value}`);
+  if (spec.autoRemove) args.push('--rm');
+  args.push(...flags('--label', spec.labels, '='));
   for (const port of spec.ports)
     args.push('-p', `127.0.0.1:${spec.hostPorts?.[port] ?? ''}:${port}`);
-  for (const [key, value] of Object.entries(spec.env ?? {})) args.push('-e', `${key}=${value}`);
+  args.push(...flags('-e', spec.env, '='), ...flags('-v', spec.binds, ':'));
   args.push(spec.image, ...(spec.command ?? []));
   return args;
 }

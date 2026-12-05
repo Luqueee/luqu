@@ -144,3 +144,22 @@ describe('Docker CLI runtime', () => {
     expect(calls[1]).toEqual(['rm', '-f', calls[0]?.[4]]);
   });
 });
+
+describe('Docker CLI runtime binds', () => {
+  it('mounts the host paths it is given', async () => {
+    const fake = await fakeDocker();
+    const runtime = createCliRuntime({ binary: fake.binary });
+    await runtime.run(
+      {
+        image: 'image',
+        labels: {},
+        ports: [],
+        binds: { '/run/docker.sock': '/var/run/docker.sock' },
+      },
+      { signal: new AbortController().signal },
+    );
+    const [run] = await fake.calls();
+    expect(run).toContain('-v');
+    expect(run).toContain('/run/docker.sock:/var/run/docker.sock');
+  });
+});

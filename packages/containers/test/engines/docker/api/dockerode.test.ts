@@ -158,3 +158,22 @@ it('destroys an in-flight pull stream on abort', async () => {
   expect(stream.destroyed).toBe(true);
   expect(docker.create).not.toHaveBeenCalled();
 });
+
+it('mounts the host paths it is given and nothing otherwise', async () => {
+  const runtime = createApiRuntime();
+  const signal = new AbortController().signal;
+  await runtime.run(
+    {
+      image: 'image',
+      labels: {},
+      ports: [],
+      binds: { '/run/docker.sock': '/var/run/docker.sock' },
+    },
+    { signal },
+  );
+  expect(docker.create.mock.calls[0]?.[0]?.HostConfig.Binds).toEqual([
+    '/run/docker.sock:/var/run/docker.sock',
+  ]);
+  await runtime.run({ image: 'image', labels: {}, ports: [] }, { signal });
+  expect(docker.create.mock.calls[1]?.[0]?.HostConfig.Binds).toBeUndefined();
+});

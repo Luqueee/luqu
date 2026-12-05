@@ -109,6 +109,11 @@ async function start(
         : lib.PullPolicy.defaultPolicy(),
   );
   if (spec.command) container.withCommand([...spec.command]);
+  if (spec.autoRemove) container.withAutoRemove(true);
+  if (spec.binds)
+    container.withBindMounts(
+      Object.entries(spec.binds).map(([source, target]) => ({ source, target })),
+    );
   const starting = container.start();
   try {
     return running(lib, await raced(starting, signal), spec, run);

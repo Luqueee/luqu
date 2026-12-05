@@ -136,9 +136,9 @@ $ luqu clean
 
 **Tests:** `parseOwner` and `formatOwner` round-trip; `isGone` for this process, a missing pid, a reused pid, another host and an unreadable start time; a container labelled with a dead owner is removed at the next session start and one with this process is not; a failing `list` does not fail the session.
 
-- [ ] 2.1 `Owner`, `currentOwner`, `formatOwner`, `parseOwner`, `isGone` and the `luqu.owner` label.
-- [ ] 2.2 `list` and `removeAll` in the port, the three engines and the conformance suite.
-- [ ] 2.3 `reapOrphans` and its call in `withSession`.
+- [x] 2.1 `Owner`, `currentOwner`, `formatOwner`, `parseOwner`, `isGone` and the `luqu.owner` label.
+- [x] 2.2 `list` and `removeAll` in the port, the three engines and the conformance suite.
+- [x] 2.3 `reapOrphans` and its call in `withSession`.
 
 ## Phase 3: `luqu clean`
 

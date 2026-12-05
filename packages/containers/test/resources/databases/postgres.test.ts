@@ -22,6 +22,8 @@ async function start(options?: Parameters<typeof postgres>[0]) {
       };
     },
     listByLabel: async () => [],
+    list: async () => [],
+    removeAll: async () => {},
   };
   const outputs = await withSession({ db: postgres(options) }, async (s) => s.outputs.db, {
     capabilities: { containers: runtime },

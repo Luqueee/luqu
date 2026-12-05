@@ -94,6 +94,15 @@ export interface ContainerRuntime {
         readonly key: string;
         readonly value: string;
     }): Promise<readonly string[]>;
+    /** Lists the containers that carry the label `key`, stopped ones included, with its value on each. */
+    list(key: string): Promise<readonly {
+        readonly id: string;
+        readonly value: string;
+    }[]>;
+    /** Removes the containers by id; one that is already gone is not an error. */
+    removeAll(ids: readonly string[], options: {
+        readonly signal: AbortSignal;
+    }): Promise<void>;
 }
 
 export interface ContainerConformanceOptions {
@@ -116,6 +125,20 @@ export interface ContainerConformanceCheck {
 export type ContainerPlugin = ContainerRuntime & {
     readonly capability: 'containers';
 };
+
+/**
+ * Removes the containers that a session of a process that no longer exists left behind.
+ *
+ * Only containers whose `luqu.owner` label names this host and a process that is provably gone are
+ * removed: never one with a live owner, another host, no label, or an owner that cannot be read.
+ *
+ * @param runtime - The platform to list and remove from.
+ * @param options - `signal`: cancels the sweep.
+ * @returns The ids of the containers it removed.
+ */
+export declare function reapOrphans(runtime: ContainerRuntime, options: {
+    readonly signal: AbortSignal;
+}): Promise<readonly string[]>;
 
 /**
  * A resource failed while the session was running.

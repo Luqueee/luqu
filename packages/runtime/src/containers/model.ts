@@ -70,6 +70,10 @@ export interface ContainerRuntime {
   run(spec: ContainerSpec, options: { readonly signal: AbortSignal }): Promise<RunningContainer>;
   /** Lists container IDs matching the exact label, including stopped containers. */
   listByLabel(label: { readonly key: string; readonly value: string }): Promise<readonly string[]>;
+  /** Lists the containers that carry the label `key`, stopped ones included, with its value on each. */
+  list(key: string): Promise<readonly { readonly id: string; readonly value: string }[]>;
+  /** Removes the containers by id; one that is already gone is not an error. */
+  removeAll(ids: readonly string[], options: { readonly signal: AbortSignal }): Promise<void>;
 }
 
 export interface ContainerConformanceOptions {

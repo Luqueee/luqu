@@ -7,6 +7,7 @@ import { ResourceError } from './errors';
 import { keptBy, prepareIsolated } from './isolation';
 import type { Session, SessionOptions } from './model';
 import { race } from './race';
+import { sweepOrphans } from './sweep';
 
 type Outputs = Record<string, string>;
 
@@ -142,6 +143,7 @@ async function run<T>(
 ): Promise<T> {
   const body = Effect.gen(function* () {
     yield* Effect.try({ try: () => state.signal.throwIfAborted(), catch: (error) => error });
+    yield* sweepOrphans(state.capabilities);
     for (const level of levels) yield* acquireLevel(level, state, concurrency);
     yield* Effect.try({ try: () => state.signal.throwIfAborted(), catch: (error) => error });
     return yield* race(

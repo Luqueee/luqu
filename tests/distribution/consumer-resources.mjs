@@ -30,6 +30,7 @@ import {
   plan,
   ref,
   ResourceError,
+  reapOrphans,
   runContainerConformance,
   select,
   service,
@@ -45,6 +46,7 @@ const functions = [
   external,
   select,
   service,
+  reapOrphans,
   runContainerConformance,
   validateHostPorts,
   defineContainerResource,
@@ -87,6 +89,8 @@ const runtime = {
     remove: async () => {},
   }),
   listByLabel: async () => [],
+  list: async () => [],
+  removeAll: async () => {},
 };
 const url = await withSession({ db: postgres() }, async (session) => session.outputs.db?.url, {
   capabilities: { containers: runtime },

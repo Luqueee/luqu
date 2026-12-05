@@ -13,5 +13,6 @@ export interface DockerClient {
   ): Promise<{ readonly exitCode: number; readonly stdout: string }>;
   logs(id: string): Promise<string>;
   remove(id: string): Promise<void>;
+  list(key: string): Promise<readonly { readonly id: string; readonly value: string }[]>;
   listByLabel(label: { readonly key: string; readonly value: string }): Promise<readonly string[]>;
 }

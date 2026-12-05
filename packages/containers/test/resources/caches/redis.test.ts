@@ -22,6 +22,8 @@ async function start(options?: Parameters<typeof redis>[0]) {
       };
     },
     listByLabel: async () => [],
+    list: async () => [],
+    removeAll: async () => {},
   };
   const outputs = await withSession({ cache: redis(options) }, async (s) => s.outputs.cache, {
     capabilities: { containers: runtime },

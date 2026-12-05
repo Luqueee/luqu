@@ -1,17 +1,18 @@
-import { log } from './log';
-import {
-  checkProjects,
-  composeInfra,
-  generateProjects,
-  introspectProject,
-  testProjects,
-} from './commands';
+import { log } from '../report';
+import { composeInfra } from './compose';
+import { checkProjects, generateProjects } from './generate';
+import { introspectProject } from './introspect';
+import { testProjects } from './test';
 
 const usage =
   'Usage: luqu [--verbose] <generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]>';
+
 const runners = ['vitest', 'node:test'] as const;
+
 const runnerFlag = '--runner=';
+
 const onlyFlag = '--only=';
+
 /** What each command accepts: the `--check` flag, the `--runner` flag and how many names. */
 const accepts = {
   generate: { check: true, runner: false, names: [0, 1] },

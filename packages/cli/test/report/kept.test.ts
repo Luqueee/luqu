@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { log } from '../../src/cli/log';
-import { waitForKept } from '../../src/cli/commands';
+import { log, waitForKept } from '../../src/report';
 
 let reported: string[] = [];
 beforeEach(() => {

@@ -4,7 +4,7 @@ import type { PortableHttpContract } from '@luqu/contracts';
 import type { SourceAdapter } from '@luqu/discovery';
 import { fiberSourceAdapter, ginSourceAdapter } from '@luqu/discovery-go';
 import { expressSourceAdapter, fastifySourceAdapter } from '@luqu/discovery-ts';
-import type { Bindings, Luqu } from '../environment';
+import type { Bindings, Luqu } from 'luqu';
 
 type Adapter = SourceAdapter<PortableHttpContract>;
 export type AdapterRegistry = ReadonlyMap<string, Adapter>;

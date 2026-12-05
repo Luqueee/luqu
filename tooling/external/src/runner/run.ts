@@ -153,7 +153,7 @@ function testCase(context: Context, spec: ExternalCase): void {
       '/work/case',
       [
         'bun',
-        '/work/packages/luqu/dist/cli/bin.js',
+        '/work/packages/cli/dist/commands/bin.js',
         'test',
         `${id.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.test.ts`,
       ],

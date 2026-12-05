@@ -9,7 +9,7 @@ export const bindings: Readonly<Record<string, string>> = {
 export const withoutContract = [
   'cp luqu.config.ts luqu.config.full',
   "sed -i -e '/^import { contract }/d' -e '/^ *contract,$/d' luqu.config.ts",
-  'bun /work/packages/luqu/dist/cli/bin.js generate',
+  'bun /work/packages/cli/dist/commands/bin.js generate',
   'status=$?',
   'mv luqu.config.full luqu.config.ts',
   'exit $status',

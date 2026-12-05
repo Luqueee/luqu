@@ -1,0 +1,39 @@
+{
+  "name": "@luqu/cli",
+  "version": "0.0.0",
+  "license": "MIT",
+  "bin": {
+    "luqu": "./dist/commands/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@luqu/codegen": "workspace:*",
+    "@luqu/compose": "workspace:*",
+    "@luqu/contracts": "workspace:*",
+    "@luqu/discovery": "workspace:*",
+    "@luqu/discovery-go": "workspace:*",
+    "@luqu/discovery-ts": "workspace:*",
+    "consola": "3.4.2",
+    "effect": "4.2.0",
+    "luqu": "workspace:*",
+    "vite": "8.4.1"
+  },
+  "peerDependencies": {
+    "vitest": ">=5.0.0 <6.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
+  }
+}

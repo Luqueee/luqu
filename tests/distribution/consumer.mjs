@@ -17,7 +17,7 @@ import {
   generateServiceContract,
 } from '@luqu/codegen';
 import { defineHttpContract as facadeContract } from 'luqu';
-import { checkProjects, generateProjects, testProjects } from 'luqu/cli';
+import { checkProjects, generateProjects, testProjects } from '@luqu/cli';
 import {
   fiberSourceImporter,
   fiberSourceAdapter,
@@ -117,7 +117,7 @@ const client = http.client({
 });
 assert.deepEqual(await client.call('message'), { message: 'ok' });
 
-const directory = String(fileURLToPath(new URL('./consumer-artifacts/', import.meta.url)));
+const directory = fileURLToPath(new URL('./consumer-artifacts/', import.meta.url));
 mkdirSync(directory);
 try {
   const document = `${directory}contract.json`;

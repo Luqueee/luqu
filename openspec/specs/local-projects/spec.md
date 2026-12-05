@@ -1,8 +1,8 @@
 ## Purpose
 
-Describe project configuration, generation and execution of local service projects. Evidence: `packages/luqu/README.md`, `packages/runtime/README.md`, `tests/projects/` and `packages/luqu/test/cli/`.
+Describe project configuration, generation and execution of local service projects. Evidence: `packages/luqu/README.md`, `packages/runtime/README.md`, `tests/projects/` and `packages/cli/test/commands/`.
 
-The `luqu` object is the supported configuration path. Evidence also includes `packages/luqu/src/cli/`, `packages/luqu/test/cli/generated.test.ts`, `tests/projects/lifecycle/openapi.test.ts`, and ADRs `docs/decisions/0006-http-methods-and-parameters.md` and `0012-luqu-object.md`. Other infrastructure capabilities are specified separately. ADR 0012's legacy-configuration transition is superseded by its removal in the implementation.
+The `luqu` object is the supported configuration path. Evidence also includes `packages/cli/src/`, `packages/cli/test/commands/generated.test.ts`, `tests/projects/lifecycle/openapi.test.ts`, and ADRs `docs/decisions/0006-http-methods-and-parameters.md` and `0012-luqu-object.md`. Other infrastructure capabilities are specified separately. ADR 0012's legacy-configuration transition is superseded by its removal in the implementation.
 
 ## Requirements
 
@@ -84,7 +84,7 @@ The runtime SHALL start direct child commands, accept a `LUQU_READY http://127.0
 
 #### Scenario: Invoke project commands programmatically
 
-- **WHEN** a caller uses `luqu/cli`
+- **WHEN** a caller uses `@luqu/cli`
 - **THEN** `generateProjects` and `checkProjects` accept the documented source-binding selection, working directory and cancellation options, and `testProjects` accepts working directory, runner and cancellation options
 
 #### Scenario: Report programmatic generation and drift

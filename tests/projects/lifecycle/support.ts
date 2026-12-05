@@ -1,11 +1,12 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
+import { scratch } from '../scratch';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
-const cli = join(workspace, 'packages/luqu/dist/cli/bin.js');
+const cli = join(workspace, 'packages/cli/dist/commands/bin.js');
 const fixture = fileURLToPath(new URL('./services/', import.meta.url));
 export const fiberRoot = fileURLToPath(
   new URL('../../generation/fiber/shared-request/app/', import.meta.url),
@@ -19,7 +20,7 @@ export interface Context {
 }
 
 export function setup(): Context {
-  const root = mkdtempSync(join(workspace, '.luqu-project-'));
+  const root = scratch('.luqu-project-');
   const analyzer = join(root, 'analyzer');
   const billing = join(root, 'billing');
   const goBin = join(execFileSync('go', ['env', 'GOROOT'], { encoding: 'utf8' }).trim(), 'bin');

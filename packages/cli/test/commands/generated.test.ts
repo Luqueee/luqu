@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
-import { checkProjects, generateProjects } from '../../src/cli';
+import { checkProjects, generateProjects } from '../../src';
 
 let cwd = '';
 afterAll(async () => {

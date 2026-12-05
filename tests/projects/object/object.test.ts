@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { scratch } from '../scratch';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
-const cli = join(workspace, 'packages/luqu/dist/cli/bin.js');
+const cli = join(workspace, 'packages/cli/dist/commands/bin.js');
 let root = '';
 
 const server = `
@@ -64,7 +65,7 @@ test('every test gets its own value', { needs: ['repo', 'db'] }, async ({ repo, 
 `;
 
 beforeAll(() => {
-  root = mkdtempSync(join(workspace, '.luqu-object-'));
+  root = scratch('.luqu-object-');
   writeFileSync(join(root, 'server.cjs'), server);
   writeFileSync(join(root, 'luqu.config.ts'), config);
   writeFileSync(join(root, 'test.ts'), shared);

@@ -1,0 +1,33 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    {
+      "path": "../contracts"
+    },
+    {
+      "path": "../codegen"
+    },
+    {
+      "path": "../discovery/core"
+    },
+    {
+      "path": "../discovery/go"
+    },
+    {
+      "path": "../discovery/ts"
+    },
+    {
+      "path": "../adapters/compose"
+    },
+    {
+      "path": "../luqu"
+    }
+  ]
+}

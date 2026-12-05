@@ -159,6 +159,6 @@ Out of scope: renaming `luqu` itself, splitting `@luqu/runtime` or `@luqu/contai
 
 ## Phase 2: the command
 
-- [ ] 2.1 `@luqu/cli` with `bin`, `commands/`, `report/` and `config/`; `vitest` as an optional peer.
-- [ ] 2.2 `luqu` drops `vite`, `vitest` (as a dependency), discovery, codegen, compose and consola.
-- [ ] 2.3 Examples, `tests/projects`, distribution smoke and docs updated; `verify:checks`, the examples and `test:distribution`.
+- [x] 2.1 `@luqu/cli` with `bin` (in `commands/`), `commands/`, `report/` and `project/`; `vitest` as an optional peer, loaded with a dynamic import. `luqu` becomes profile `facade`, and `facade` may depend on `adapter` (the only policy change, approved).
+- [x] 2.2 `luqu` drops `vite`, `vitest` (as a dependency), discovery, codegen, compose and consola.
+- [x] 2.3 Examples, `tests/projects`, distribution smoke and docs updated; `verify:checks`, the examples and `test:distribution`.

@@ -4,7 +4,6 @@ import {
   chmodSync,
   copyFileSync,
   cpSync,
-  mkdtempSync,
   readFileSync,
   rmSync,
   statSync,
@@ -13,10 +12,11 @@ import {
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
+import { scratch } from '../scratch';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
 const fixture = fileURLToPath(new URL('./services/', import.meta.url));
-const cli = join(workspace, 'packages/luqu/dist/cli/bin.js');
+const cli = join(workspace, 'packages/cli/dist/commands/bin.js');
 
 function build(cwd: string, binary: string, target: string): void {
   execFileSync('go', ['build', '-mod=readonly', '-o', binary, target], {
@@ -27,7 +27,7 @@ function build(cwd: string, binary: string, target: string): void {
 }
 
 it('runs the checkout pilot cold and warm against persisted invoices', () => {
-  const root = mkdtempSync(join(workspace, '.checkout-pilot-'));
+  const root = scratch('.checkout-pilot-');
   try {
     cpSync(join(fixture, 'billing'), join(root, 'billing'), { recursive: true });
     for (const name of [

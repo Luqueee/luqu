@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
-const bin = resolve(import.meta.dirname, '../../dist/cli/bin.js');
+const bin = resolve(import.meta.dirname, '../../dist/commands/bin.js');
 let dir = '';
 beforeAll(() => void (dir = mkdtempSync(join(tmpdir(), 'luqu-bin-'))));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

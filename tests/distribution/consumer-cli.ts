@@ -6,7 +6,15 @@ import type {
   CommandOptions,
   GeneratedProject,
 } from 'luqu/cli';
-import type { LuquError, Plugin, Ready } from '@luqu/runtime';
+import type {
+  Fork,
+  Isolation,
+  IsolationContext,
+  IsolationScope,
+  LuquError,
+  Plugin,
+  Ready,
+} from '@luqu/runtime';
 import type {
   Generated,
   LuquError as FacadeLuquError,
@@ -28,6 +36,7 @@ import type {
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
+export type IsolationExports = [Fork, Isolation, IsolationContext, IsolationScope];
 export type CliExports = [typeof testProjects, GeneratedProject, CheckedProject];
 export const generateOptions: Same<
   Parameters<typeof generateProjects>[0],

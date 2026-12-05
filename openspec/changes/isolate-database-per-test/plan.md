@@ -41,6 +41,6 @@ Out of scope: resources with their own `suite` or `test` scope (a service per fi
 
 **Tests:** unit tests with a fake `pg` client for SQL, names and checks (driver, version, privilege); Docker-backed tests, run by hand like `example:containers`, for isolation, the template, concurrency, a failing migration and a killed worker.
 
-- [ ] 2.1 Implement prepare, fork, release and the start checks in `packages/containers/src/drivers/postgres/`.
-- [ ] 2.2 Tests, then an example in `examples/database` or `examples/containers`.
-- [ ] 2.3 Update `packages/containers/README.md`, ADR 0013 and run `bun run verify:fast` and the container examples.
+- [x] 2.1 Implement prepare, fork, release and the start checks in `packages/containers/src/drivers/postgres/`.
+- [x] 2.2 Tests, then an example in `examples/database` or `examples/containers`.
+- [x] 2.3 Update `packages/containers/README.md`, ADR 0013 and run `bun run verify:fast` and the container examples.

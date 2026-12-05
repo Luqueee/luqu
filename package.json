@@ -38,7 +38,7 @@
     "example:http": "bun run build && cd examples/http && node ../../packages/luqu/dist/cli/bin.js test",
     "example:containers": "bun run build && cd examples/containers && node ../../packages/luqu/dist/cli/bin.js test",
     "example:compose": "bun run build && cd examples/compose && node ../../packages/luqu/dist/cli/bin.js compose stack compose.yaml && node ../../packages/luqu/dist/cli/bin.js compose stack compose.yaml --check && node ../../packages/luqu/dist/cli/bin.js test; status=$?; rm -rf .luqu; exit $status",
-    "example:database": "bun run build && cd examples/database && node ../../packages/luqu/dist/cli/bin.js introspect db && cat .luqu/db/schema.ts && node ../../packages/luqu/dist/cli/bin.js introspect db --check; status=$?; rm -rf .luqu; exit $status",
+    "example:database": "bun run build && cd examples/database && node ../../packages/luqu/dist/cli/bin.js introspect db && cat .luqu/db/schema.ts && node ../../packages/luqu/dist/cli/bin.js introspect db --check && node ../../packages/luqu/dist/cli/bin.js test; status=$?; rm -rf .luqu; exit $status",
     "verify:checks": "bun run --parallel build format:check check:architecture check:specs && bun run check:api && bun run --parallel lint typecheck:built",
     "verify:fast": "bun run verify:checks && bun run test:unit"
   },

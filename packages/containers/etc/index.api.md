@@ -190,6 +190,13 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
         readonly signal: AbortSignal;
     }): Promise<DatabaseSchema>;
     /**
+     * Gives each test or test file a private copy of the resource, for `bind(..., { isolate })`.
+     *
+     * @param migrate - The migration command of the build, run once on the template of the session.
+     * @returns The isolation port of the resource.
+     */
+    isolation?(migrate: readonly string[] | undefined): Isolation;
+    /**
      * Opens typed read access to the acquired resource.
      *
      * @param outputs - The acquired resource outputs.

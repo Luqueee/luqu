@@ -984,7 +984,8 @@
         "@luqu/http/client",
         "@luqu/contracts/http",
         "luqu/config",
-        "luqu/environment/core"
+        "luqu/environment/core",
+        "@luqu/runtime/containers"
       ],
       "effectExecution": true
     }

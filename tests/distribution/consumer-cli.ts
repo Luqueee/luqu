@@ -2,6 +2,7 @@ import type {
   checkProjects,
   generateProjects,
   testProjects,
+  cleanProjects,
   CheckedProject,
   CommandOptions,
   GeneratedProject,
@@ -37,7 +38,12 @@ import type {
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
 export type IsolationExports = [Fork, Isolation, IsolationContext, IsolationScope];
-export type CliExports = [typeof testProjects, GeneratedProject, CheckedProject];
+export type CliExports = [
+  typeof testProjects,
+  typeof cleanProjects,
+  GeneratedProject,
+  CheckedProject,
+];
 export const generateOptions: Same<
   Parameters<typeof generateProjects>[0],
   CommandOptions | undefined

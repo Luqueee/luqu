@@ -4,6 +4,7 @@ import { plan } from '../graph';
 import { LuquError, refTarget } from '../resources';
 import type { Capabilities, Environment, Lease, Resource } from '../resources';
 import { ResourceError } from './errors';
+import { prepareIsolated } from './isolation';
 import type { Session, SessionOptions } from './model';
 import { race } from './race';
 
@@ -98,7 +99,13 @@ function acquire(id: string, state: State) {
     );
     phase = 'ready';
     yield* waitReady(id, state, lease);
-    state.outputs[id] = lease.outputs;
+    state.outputs[id] = yield* prepareIsolated(resource, lease.outputs, {
+      session: state.id,
+      signal: state.signal,
+      releaseSignal: () => state.cleanupSignal ?? AbortSignal.timeout(state.cleanupTimeoutMs),
+      failure: (step, cause) => new ResourceFailure({ id, phase: step, cause }),
+      collect: (error) => state.cleanup.push(error),
+    });
   }).pipe(
     (effect) =>
       resource.timeoutMs === undefined

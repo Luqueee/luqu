@@ -30,10 +30,10 @@ Out of scope: resources with their own `suite` or `test` scope (a service per fi
 
 **Tests:** with a fake resource that records `prepare`/`fork`/`release`: one fork per test or file, release on failure and on kill (sweep), planning errors for dependents, borrowed resources and scope rules, library mode.
 
-- [ ] 1.1 Define the port in `@luqu/runtime` and the `isolate` option in `luqu`.
-- [ ] 1.2 Validate at planning: dependents, borrowed, scope rules.
-- [ ] 1.3 Prepare in the host (or in-process in library mode), fork per scope, release and sweep.
-- [ ] 1.4 Tests with the fake resource; API reports (approval).
+- [x] 1.1 Define the port in `@luqu/runtime` and the `isolate` option in `luqu`.
+- [x] 1.2 Validate at planning: dependents, borrowed, scope rules.
+- [x] 1.3 Prepare in the host (or in-process in library mode), fork per scope, release and sweep.
+- [x] 1.4 Tests with the fake resource; API reports (approval).
 
 ## Phase 2: PostgreSQL
 

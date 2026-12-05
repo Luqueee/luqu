@@ -1,4 +1,11 @@
-import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
+import type {
+  DatabaseClient,
+  DatabaseSchema,
+  Importer,
+  IsolationScope,
+  Plugin,
+  Resource,
+} from '@luqu/runtime';
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import type { ServiceSource } from '../config';
@@ -22,7 +29,10 @@ import type { Running } from './runner';
 type SourceOptions =
   | { readonly source?: ServiceSource; readonly openapi?: never }
   | { readonly source: ServiceSource; readonly openapi?: string };
-export type BindingOptions = SourceOptions & { readonly timeoutMs?: number };
+export type BindingOptions = SourceOptions & {
+  readonly timeoutMs?: number;
+  readonly isolate?: IsolationScope;
+};
 export type SourceBinding = { readonly source: ServiceSource; readonly openapi?: string };
 
 /**
@@ -77,9 +87,13 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * @param definition - The resource, or a factory that receives the handles of the resources bound
    * before it. A factory is where `ref(handle, 'output')` dependencies are written; it runs when
    * a session opens, so keep it a pure description.
-   * @param options - Optional deadline for acquiring the resource and waiting for readiness.
+   * @param options - Optional deadline for acquiring the resource and waiting for readiness, and
+   * `isolate: 'test' | 'suite'` to give each test, or each test file, a private copy of a resource that
+   * holds data (for example a PostgreSQL database); `with` keeps both.
    * @returns A new `Luqu` that knows the name and the resource's outputs.
-   * @throws If the name is already bound; redefine it in a child with `Luqu.with`.
+   * @throws If the name is already bound; redefine it in a child with `Luqu.with`. Using the binding
+   * later fails with `isolation_unsupported` if the resource cannot isolate itself, is borrowed, or
+   * another resource depends on it; a value that outlives the isolation scope cannot need it.
    * @example
    * ```ts
    * luqu.bind('db', postgres()).bind('api', ({ db }) => service({ ..., env: { DB: ref(db, 'url') } }));

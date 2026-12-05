@@ -2,22 +2,22 @@ import { LuquError, select, withSession } from '@luqu/runtime';
 import type { Capabilities, Environment } from '@luqu/runtime';
 import { Data, Effect, Exit, Result, Scope } from 'effect';
 import type { SessionOutputs } from './bindings';
-import type { Bindings, Host, Names, SessionScope } from './bindings';
-import { runIntrospection } from './introspect';
-import type { IntrospectOptions, IntrospectResult } from './introspect';
-import type { SchemaSource } from '@luqu/runtime';
+import type { Bindings, Names, SessionScope } from './bindings';
 
 export interface Acquired {
   readonly outputs: SessionOutputs;
   release(): Promise<void>;
 }
 
-class SessionError extends Data.TaggedError('SessionError')<{ readonly cause: unknown }> {}
+export class SessionError extends Data.TaggedError('SessionError')<{ readonly cause: unknown }> {}
 
-const attempt = <A>(operation: () => Promise<A>) =>
+export const attempt = <A>(operation: () => Promise<A>) =>
   Effect.tryPromise({ try: operation, catch: (cause) => new SessionError({ cause }) });
 
-async function run<A>(program: Effect.Effect<A, SessionError>, signal?: AbortSignal): Promise<A> {
+export async function run<A>(
+  program: Effect.Effect<A, SessionError>,
+  signal?: AbortSignal,
+): Promise<A> {
   const result = await Effect.runPromise(Effect.result(program), signal ? { signal } : undefined);
   if (Result.isFailure(result)) throw result.failure.cause;
   return result.success;
@@ -171,47 +171,6 @@ export async function openScopes<B extends Bindings>(
   return { session, suite: result.success };
 }
 
-export async function introspectWithHost(
-  source: SchemaSource,
-  target: { readonly name: string } & IntrospectOptions,
-  open: () => Promise<Host>,
-): Promise<IntrospectResult> {
-  let cleanupError: unknown;
-  let cleanupFailed = false;
-  const program = Effect.scoped(
-    Effect.gen(function* () {
-      const host = yield* Effect.acquireRelease(
-        Effect.tryPromise({ try: open, catch: (error) => error }),
-        (owned) =>
-          Effect.tryPromise({ try: () => owned.close(), catch: (error) => error }).pipe(
-            Effect.catch((error) =>
-              Effect.sync(() => {
-                cleanupFailed = true;
-                cleanupError = error;
-              }),
-            ),
-          ),
-      );
-      return yield* Effect.uninterruptible(
-        Effect.tryPromise({
-          try: () => runIntrospection(source, host.outputs[target.name] ?? {}, target),
-          catch: (error) => error,
-        }),
-      );
-    }),
-  );
-  const result = await Effect.runPromise(
-    Effect.result(program),
-    target.signal ? { signal: target.signal } : undefined,
-  );
-  if (cleanupFailed) {
-    if (Result.isFailure(result)) throw new SuppressedError(cleanupError, result.failure);
-    throw cleanupError;
-  }
-  if (Result.isFailure(result)) throw result.failure;
-  return result.success;
-}
-
 export async function startScopes<
   T extends { readonly all: Map<string, unknown>; close(): Promise<void> },
 >(
@@ -257,4 +216,43 @@ export async function startScopes<
     );
   });
   return runUnknown(program, signal);
+}
+
+export interface Lifetime {
+  readonly scope: Scope.Closeable;
+  readonly errors: unknown[];
+}
+
+export function own<A>(
+  lifetime: Lifetime,
+  acquireValue: Effect.Effect<A, SessionError>,
+  release: (value: A) => void | Promise<void>,
+) {
+  return Scope.provide(
+    Effect.acquireRelease(acquireValue, (value) =>
+      attempt(async () => release(value)).pipe(
+        Effect.catch((error) =>
+          Effect.sync(() => {
+            lifetime.errors.push(error.cause);
+          }),
+        ),
+      ),
+    ),
+    lifetime.scope,
+  );
+}
+
+export function closeLifetime(lifetime: Lifetime) {
+  return Effect.gen(function* () {
+    yield* Scope.close(lifetime.scope, Exit.void);
+    if (lifetime.errors.length === 1)
+      return yield* Effect.fail(new SessionError({ cause: lifetime.errors[0] }));
+    if (lifetime.errors.length > 1)
+      return yield* Effect.fail(
+        new SessionError({
+          cause: new AggregateError(lifetime.errors, 'Several cleanups failed'),
+        }),
+      );
+    return undefined;
+  });
 }

@@ -5,7 +5,7 @@ import { LuquError } from '@luqu/runtime';
 import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
 import type { Generated } from './clients';
 import { openChild, openSession } from './scope';
-import { acquire, introspectWithHost, startScopes } from './session';
+import { acquire, startScopes } from './session';
 import type { Open } from './scope';
 import type { ClientOptions } from './clients';
 import {
@@ -36,6 +36,7 @@ import type {
   SessionScope,
 } from './bindings';
 import type { BindingOptions, Luqu, SourceBinding } from './model';
+import { introspectWithHost } from './introspect';
 import type { IntrospectOptions, IntrospectResult } from './introspect';
 import { createTest } from './runner';
 import type { LuquTest, Runner } from './runner';

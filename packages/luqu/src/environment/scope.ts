@@ -1,9 +1,10 @@
-import { Data, Effect, Exit, Result, Scope } from 'effect';
+import { Effect, Exit, Result, Scope } from 'effect';
 import { LuquError } from '@luqu/runtime';
-import { acquire, attach } from './session';
+import { acquire, attach, attempt, closeLifetime, own, run, SessionError } from './session';
+import type { Lifetime } from './session';
 import { closure, environment, rank } from './state';
 import type { State, ValueEntry } from './state';
-import type { Environment } from '@luqu/runtime';
+import type { Environment, Resource } from '@luqu/runtime';
 import type { ScopeKind, StartOptions } from './bindings';
 
 type Values = Map<string, unknown>;
@@ -18,17 +19,6 @@ export interface Open {
   close(): Promise<void>;
 }
 
-class OperationError extends Data.TaggedError('OperationError')<{ readonly cause: unknown }> {}
-
-const attempt = <A>(operation: () => Promise<A>) =>
-  Effect.tryPromise({ try: operation, catch: (cause) => new OperationError({ cause }) });
-
-async function run<A>(program: Effect.Effect<A, OperationError>, signal?: AbortSignal): Promise<A> {
-  const result = await Effect.runPromise(Effect.result(program), signal ? { signal } : undefined);
-  if (Result.isFailure(result)) throw result.failure.cause;
-  return result.success;
-}
-
 async function disposeOf(value: unknown): Promise<void> {
   if (typeof value !== 'object' || value === null) return;
   for (const key of [Symbol.asyncDispose, Symbol.dispose]) {
@@ -39,52 +29,13 @@ async function disposeOf(value: unknown): Promise<void> {
   }
 }
 
-interface Lifetime {
-  readonly scope: Scope.Closeable;
-  readonly errors: unknown[];
-}
-
-function own<A>(
-  lifetime: Lifetime,
-  acquireValue: Effect.Effect<A, OperationError>,
-  release: (value: A) => void | Promise<void>,
-) {
-  return Scope.provide(
-    Effect.acquireRelease(acquireValue, (value) =>
-      attempt(async () => release(value)).pipe(
-        Effect.catch((error) =>
-          Effect.sync(() => {
-            lifetime.errors.push(error.cause);
-          }),
-        ),
-      ),
-    ),
-    lifetime.scope,
-  );
-}
-
-function closeLifetime(lifetime: Lifetime) {
-  return Effect.gen(function* () {
-    yield* Scope.close(lifetime.scope, Exit.void);
-    if (lifetime.errors.length === 1)
-      return yield* Effect.fail(new OperationError({ cause: lifetime.errors[0] }));
-    if (lifetime.errors.length > 1)
-      return yield* Effect.fail(
-        new OperationError({
-          cause: new AggregateError(lifetime.errors, 'Several cleanups failed'),
-        }),
-      );
-    return undefined;
-  });
-}
-
 function build(name: string, entry: ValueEntry, all: Values, lifetime: Lifetime) {
   return Effect.gen(function* () {
     const needs: Record<string, unknown> = {};
     for (const need of entry.needs) {
       if (!all.has(need))
         return yield* Effect.fail(
-          new OperationError({
+          new SessionError({
             cause: new LuquError(
               'scope_violation',
               `Binding "${name}" needs "${need}", which is not open in this scope or an enclosing one`,
@@ -161,7 +112,7 @@ function withClients(
     for (const [name, ownOutputs] of Object.entries(outputs)) {
       const entry = state.entries.get(name);
       const resource = resources[name];
-      if (entry?.kind !== 'resource' || !entry.client || !resource) {
+      if (entry?.kind !== 'resource' || !entry.client || entry.isolate || !resource) {
         all.set(name, ownOutputs);
         continue;
       }
@@ -177,6 +128,57 @@ function withClients(
   });
 }
 
+const forkCleanupMs = 30_000;
+
+/** Whether a scope of `kind` opened in `parent` is where an `isolate` binding gets its copy. */
+function forksHere(isolate: 'suite' | 'test', kind: ScopeKind, parent?: Open): boolean {
+  return isolate === kind || (kind === 'test' && parent?.kind === 'session');
+}
+
+/** Gives one isolated binding its private copy, owned by the lifetime of `parts`. */
+function forkOne(parts: Parts, name: string, resource: Resource) {
+  const { all, lifetime } = parts;
+  return Effect.gen(function* () {
+    const entry = parts.state.entries.get(name);
+    const { isolation } = resource;
+    if (entry?.kind !== 'resource' || !entry.isolate || !isolation) return;
+    const { isolate, client: clientFactory } = entry;
+    if (!forksHere(isolate, parts.kind, parts.parent)) return;
+    const shared = Object.fromEntries(
+      Object.entries(all.get(name) ?? {}).filter(([, value]) => typeof value === 'string'),
+    );
+    const copy = yield* own(
+      lifetime,
+      attempt(() =>
+        isolation.fork(shared, {
+          scope: isolate,
+          signal: AbortSignal.timeout(resource.timeoutMs ?? forkCleanupMs * 2),
+        }),
+      ),
+      (value) => value.release({ signal: AbortSignal.timeout(forkCleanupMs) }),
+    );
+    const client = clientFactory
+      ? yield* own(
+          lifetime,
+          attempt(() => clientFactory(copy.outputs, resource)),
+          disposeOf,
+        )
+      : undefined;
+    all.set(name, client ? { ...copy.outputs, client } : copy.outputs);
+  });
+}
+
+/** Replaces the shared outputs of isolated bindings with private copies. */
+function fork(parts: Parts, resources: readonly string[]) {
+  return Effect.gen(function* () {
+    const environments = environment(parts.state);
+    for (const name of resources) {
+      const resource = environments[name];
+      if (resource) yield* forkOne(parts, name, resource);
+    }
+  });
+}
+
 /** The session scope: acquires the resources the names need and builds the session values. */
 export async function openSession(
   state: State,
@@ -188,7 +190,7 @@ export async function openSession(
     return yield* Effect.gen(function* () {
       const { needed, resources } = yield* Effect.try({
         try: () => ({ needed: closure(state, names), resources: environment(state) }),
-        catch: (cause) => new OperationError({ cause }),
+        catch: (cause) => new SessionError({ cause }),
       });
       const acquired = yield* own(
         lifetime,
@@ -242,10 +244,12 @@ export async function openChild(
   return run(
     Effect.gen(function* () {
       const lifetime: Lifetime = { scope: yield* Scope.make(), errors: [] };
-      return yield* fill(
-        { kind, state: parent.state, all: new Map(parent.all), names, lifetime, parent },
-        needed.values,
-      ).pipe(
+      const all: Values = new Map(parent.all);
+      const parts = { kind, state: parent.state, all, names, lifetime, parent };
+      return yield* Effect.gen(function* () {
+        yield* fork(parts, needed.resources);
+        return yield* fill(parts, needed.values);
+      }).pipe(
         Effect.onExit((exit) =>
           Exit.isFailure(exit)
             ? Effect.asVoid(Effect.result(closeLifetime(lifetime)))

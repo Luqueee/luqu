@@ -30,6 +30,11 @@ The runtime SHALL start direct child commands in their own process group and lea
 - **WHEN** a scoped environment is released
 - **THEN** the runtime stops the child and the processes in its group, whatever language they run; it does not claim ownership of processes that left the group or recovery after host failure
 
+#### Scenario: A descendant keeps the output open
+
+- **WHEN** a service is released while a process it started still holds its output open
+- **THEN** the release stops the group and returns within a bounded time instead of waiting for that output to close
+
 #### Scenario: A launcher starts the real server
 
 - **WHEN** the command is a launcher such as `npm run start`, `make run` or `./gradlew bootRun` that starts the server as a child
@@ -39,3 +44,19 @@ The runtime SHALL start direct child commands in their own process group and lea
 
 - **WHEN** a service process is configured
 - **THEN** its command is an executable and argument array, its working directory is resolved against the project root, and service environment references are resolved per run
+
+## ADDED Requirements
+
+### Requirement: Run a service without a port
+
+A service SHALL accept `ready: { type: 'started' }` for a process that never listens, such as a background worker. It SHALL be ready once its process has stayed alive for the settling time (default 1 second), SHALL have no `url` output, and SHALL fail with its exit status if the process exits first.
+
+#### Scenario: A worker stays up
+
+- **WHEN** a background worker declares `ready: { type: 'started' }` and keeps running
+- **THEN** it is ready after the settling time and dependents may start
+
+#### Scenario: A worker exits early
+
+- **WHEN** the process exits before the settling time has passed
+- **THEN** the service fails naming its exit status

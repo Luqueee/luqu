@@ -1,5 +1,5 @@
 import { select, withSession } from '@luqu/runtime';
-import type { Capabilities, Environment, Session } from '@luqu/runtime';
+import type { Capabilities, Environment, Session, SessionOptions } from '@luqu/runtime';
 import { Effect, Exit, Scope } from 'effect';
 import { attempt, run } from '../lifetime';
 import type { SessionOutputs } from '../../types';
@@ -23,11 +23,18 @@ export function deferred<T>() {
   };
 }
 
+/** What acquiring needs besides the resources. */
+export interface AcquireOptions {
+  readonly capabilities: Capabilities;
+  readonly signal?: AbortSignal;
+  readonly onProgress?: SessionOptions['onProgress'];
+}
+
 /** Holds a session open until `release`, so a scope can outlive a callback. */
 export async function acquire(
   environment: Environment,
   roots: readonly string[],
-  options: { readonly capabilities: Capabilities; readonly signal?: AbortSignal },
+  options: AcquireOptions,
 ): Promise<Acquired> {
   const wanted = select(environment, roots);
   if (Object.keys(wanted).length === 0)
@@ -35,10 +42,7 @@ export async function acquire(
   return runAcquire(wanted, options);
 }
 
-export async function runAcquire(
-  wanted: Environment,
-  options: { readonly capabilities: Capabilities; readonly signal?: AbortSignal },
-): Promise<Acquired> {
+export async function runAcquire(wanted: Environment, options: AcquireOptions): Promise<Acquired> {
   const ready = deferred<Session>();
   const held = deferred<void>();
   let releaseError: unknown;
@@ -51,7 +55,11 @@ export async function runAcquire(
         ready.resolve(session);
         await held.promise;
       },
-      { capabilities: options.capabilities, ...(options.signal ? { signal: options.signal } : {}) },
+      {
+        capabilities: options.capabilities,
+        ...(options.signal ? { signal: options.signal } : {}),
+        ...(options.onProgress ? { onProgress: options.onProgress } : {}),
+      },
     );
     finished.catch(ready.reject);
     yield* Scope.addFinalizer(

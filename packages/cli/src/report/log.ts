@@ -1,4 +1,5 @@
 import { createConsola, LogLevels } from 'consola';
+import type { StartOptions } from 'luqu';
 
 /**
  * How the `luqu` command reports what it does: levels with icons and color on a terminal, plain
@@ -9,3 +10,9 @@ import { createConsola, LogLevels } from 'consola';
  * a command must not.
  */
 export const log = createConsola({ level: LogLevels.info, formatOptions: { date: false } });
+
+/** Shows what resources are doing while they start; the output of a step (a build's lines) only with `--verbose`. */
+export const reportProgress: NonNullable<StartOptions['onProgress']> = ({ message, detail }) => {
+  if (detail) log.debug(message);
+  else log.info(message);
+};

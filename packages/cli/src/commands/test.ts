@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import type { Bindings, Luqu } from 'luqu';
-import { log, waitForKept } from '../report';
+import { log, reportProgress, waitForKept } from '../report';
 import { context } from './options';
 import type { CommandOptions } from './options';
 
@@ -40,7 +40,10 @@ export async function runLuqu(
   },
 ): Promise<void> {
   log.start('Starting resources');
-  const host = await luqu.host(options.only, { signal: options.signal });
+  const host = await luqu.host(options.only, {
+    signal: options.signal,
+    onProgress: reportProgress,
+  });
   log.success(`Ready: ${Object.keys(host.outputs).join(', ') || 'no resources'}`);
   try {
     if (options.runner === 'node:test')

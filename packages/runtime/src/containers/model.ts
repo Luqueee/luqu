@@ -1,4 +1,4 @@
-import type { BuildSpec } from './build';
+import type { BuildOptions, BuildSpec } from './build';
 /** What to run: one container, described independently of the platform that runs it. */
 export interface ContainerSpec {
   readonly image: string;
@@ -75,7 +75,7 @@ export interface ContainerRuntime {
    *
    * @throws With the end of the builder's output when the build fails.
    */
-  build(spec: BuildSpec, options: { readonly signal: AbortSignal }): Promise<string>;
+  build(spec: BuildSpec, options: BuildOptions): Promise<string>;
   /** Lists container IDs matching the exact label, including stopped containers. */
   listByLabel(label: { readonly key: string; readonly value: string }): Promise<readonly string[]>;
   /** Lists the containers that carry the label `key`, stopped ones included, with its value on each. */

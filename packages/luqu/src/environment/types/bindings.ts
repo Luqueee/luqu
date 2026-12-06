@@ -1,4 +1,4 @@
-import type { Handle, Resource } from '@luqu/runtime';
+import type { Handle, ProgressEvent, Resource } from '@luqu/runtime';
 
 /**
  * How long a binding lives.
@@ -119,6 +119,8 @@ export interface StartOptions {
    * must be present.
    */
   readonly outputs?: SessionOutputs;
+  /** Called while resources are acquired, for example with the lines of an image build. */
+  readonly onProgress?: (event: ProgressEvent) => void;
 }
 
 /** What `Scope.close` accepts. */

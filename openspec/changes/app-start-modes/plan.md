@@ -129,3 +129,11 @@ export interface ContainerOptions {
 
 - [x] 3.1 `build` in `container()` and its provider.
 - [x] 3.2 The container-with-contract test, README and an example; `verify:checks` and the Docker examples.
+
+## Phase 4: progress while building
+
+**Tests:** the builder's lines reach `onProgress` as they arrive, also when a chunk splits a line (API and Testcontainers) and from the CLI engine's output; a session receives the build's steps and details tagged with the resource; the command prints steps and hides details unless `--verbose`; by hand, `luqu test` against a real Dockerfile shows the build.
+
+- [x] 4.1 `BuildOptions.onProgress`, `AcquireContext.report`, `SessionOptions.onProgress` and `StartOptions.onProgress`.
+- [x] 4.2 The container provider reports, the three engines stream, and the command prints.
+- [x] 4.3 API reports with approval; README; `verify:checks` and the Docker examples.

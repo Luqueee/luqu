@@ -14,6 +14,7 @@ export type {
 } from './schema';
 export type {
   AcquireContext,
+  ProgressEvent,
   BindingRef,
   Capabilities,
   Environment,

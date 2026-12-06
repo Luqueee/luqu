@@ -57,6 +57,7 @@ export async function openSession(
             : acquire(resources, needed.resources, {
                 capabilities: state.capabilities,
                 ...(options.signal ? { signal: options.signal } : {}),
+                ...(options.onProgress ? { onProgress: options.onProgress } : {}),
               }),
         ),
         (value) => value.release(),

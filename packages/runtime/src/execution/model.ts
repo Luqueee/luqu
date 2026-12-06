@@ -1,4 +1,4 @@
-import type { Capabilities } from '../resources';
+import type { Capabilities, ProgressEvent } from '../resources';
 
 /** What the callback of `withSession` receives. */
 export interface Session {
@@ -19,4 +19,6 @@ export interface SessionOptions {
   readonly capabilities?: Capabilities;
   /** Deadline for releasing resources, independent of failure or cancellation; default 30 000. */
   readonly cleanupTimeoutMs?: number;
+  /** Called while resources are acquired, for example with the lines of an image build. */
+  readonly onProgress?: (event: ProgressEvent) => void;
 }

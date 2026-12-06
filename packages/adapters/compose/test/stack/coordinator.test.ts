@@ -44,6 +44,7 @@ it('shares startup and stops only after the final lease', async () => {
     session: 'test',
     signal: new AbortController().signal,
     capabilities: {},
+    report: () => {},
   };
   const db = resources.db;
   const worker = resources.worker;

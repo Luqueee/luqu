@@ -99,7 +99,10 @@ export interface Running<B extends Bindings> {
    * await runTests({ provide: { outputs: host.outputs } });
    * ```
    */
-  host(names?: readonly Names<B>[], options?: Pick<StartOptions, 'signal'>): Promise<Host>;
+  host(
+    names?: readonly Names<B>[],
+    options?: Pick<StartOptions, 'signal' | 'onProgress'>,
+  ): Promise<Host>;
   /**
    * Opens the longest-lived scope: acquires the resources `names` need and builds their session
    * values. Open shorter-lived scopes inside it with `SessionScope.suite` and `.test`.

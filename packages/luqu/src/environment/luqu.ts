@@ -209,7 +209,10 @@ class Root<B extends Bindings> implements Luqu<B> {
     );
   }
 
-  host(names?: readonly Names<B>[], options: Pick<StartOptions, 'signal'> = {}): Promise<Host> {
+  host(
+    names?: readonly Names<B>[],
+    options: Pick<StartOptions, 'signal' | 'onProgress'> = {},
+  ): Promise<Host> {
     return hostState(this.#state, names, options);
   }
 

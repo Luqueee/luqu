@@ -78,4 +78,13 @@ describe('Docker CLI build', () => {
       .catch((cause: unknown) => cause);
     expect(String(error)).toContain('ERROR: failed to solve');
   });
+
+  it('reports the lines the builder prints while it works', async () => {
+    const fake = await fakeDocker();
+    const lines: string[] = [];
+    await createCliRuntime({ binary: fake.binary })
+      .build({ context: 'fail' }, { signal: signal(), onProgress: (line) => lines.push(line) })
+      .catch(() => undefined);
+    expect(lines).toEqual(['#5 RUN exit 1', 'ERROR: failed to solve']);
+  });
 });

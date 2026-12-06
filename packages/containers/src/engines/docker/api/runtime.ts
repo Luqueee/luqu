@@ -88,11 +88,11 @@ export function createRuntime(load: () => Promise<DockerClient>): ContainerRunti
       signal.throwIfAborted();
       return run(await load(), spec, signal);
     },
-    async build(spec, { signal }) {
-      signal.throwIfAborted();
+    async build(spec, options) {
+      options.signal.throwIfAborted();
       const context = resolve(spec.context);
       const tag = imageTag({ ...spec, context });
-      await (await load()).build({ ...spec, context }, tag, signal);
+      await (await load()).build({ ...spec, context }, tag, options);
       return tag;
     },
     async list(key) {

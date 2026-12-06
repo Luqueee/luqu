@@ -16,6 +16,7 @@ import { distributionPackages, goAnalyzerDistribution, packageClosure } from '..
 import { checkConsumerCoverage } from './consumer-coverage';
 
 const root = resolve(import.meta.dirname, '../../../..');
+const output = process.argv[2] ? resolve(process.argv[2]) : undefined;
 const packages = distributionPackages(root).filter((item) => !item.private);
 const facadePackages = new Set(packageClosure(packages, 'luqu').map((item) => item.name));
 checkConsumerCoverage(
@@ -54,19 +55,30 @@ function checkDeclarations(isolated: string): void {
   console.log(`Declarations: ${files.length} files free of parser packages`);
 }
 
+const { version, targets } = goAnalyzerDistribution(root);
 const temp = mkdtempSync(join(tmpdir(), 'luqu-distribution-'));
 try {
   const archives = packages.map((item, index) => {
-    const name = `package-${index}.tgz`;
-    execFileSync('bun', ['pm', 'pack', '--filename', join(temp, name), '--ignore-scripts'], {
+    const name = output
+      ? `${item.name.replace(/^@/, '').replace('/', '-')}-${version}.tgz`
+      : `package-${index}.tgz`;
+    const path = join(temp, name);
+    execFileSync('bun', ['pm', 'pack', '--filename', path, '--ignore-scripts'], {
       cwd: resolve(root, item.path),
       stdio: 'inherit',
     });
-    return { name: item.name, path: join(temp, name) };
+    if (output) {
+      const staging = join(temp, `stage-${index}`);
+      mkdirSync(staging);
+      execFileSync('tar', ['-xzf', path, '-C', staging]);
+      copyFileSync(join(root, 'LICENSE'), join(staging, 'package/LICENSE'));
+      execFileSync('tar', ['-czf', path, '-C', staging, 'package']);
+      rmSync(staging, { recursive: true, force: true });
+    }
+    return { name: item.name, path };
   });
   execFileSync('bun', ['run', 'pack:go-analyzers', temp], { cwd: root, stdio: 'inherit' });
   const target = `${process.platform}-${process.arch}`;
-  const { version, targets } = goAnalyzerDistribution(root);
   if (!targets.some(({ os, cpu }) => `${os}-${cpu}` === target))
     throw new Error(`No distribution smoke helper for ${target}`);
   const binaryArchive = join(temp, `discovery-go-${target}-${version}.tgz`);
@@ -173,6 +185,14 @@ try {
     cwd: temp,
     stdio: 'inherit',
   });
+  if (output) {
+    mkdirSync(output, { recursive: true });
+    for (const path of [
+      ...archives.map((item) => item.path),
+      ...targets.map(({ os, cpu }) => join(temp, `discovery-go-${os}-${cpu}-${version}.tgz`)),
+    ])
+      copyFileSync(path, join(output, path.slice(temp.length + 1)));
+  }
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

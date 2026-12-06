@@ -1,0 +1,25 @@
+-- selections --
+ping GET /ping
+-- go.mod --
+module example.test/app
+
+go 1.27
+
+require github.com/gin-gonic/gin v0.0.0
+
+replace github.com/gin-gonic/gin => ./gin
+-- main.go --
+package main
+
+import "github.com/gin-gonic/gin"
+
+type service struct{}
+
+func (service) Value[T any](value T) T { return value }
+
+func main() {
+	r := gin.New()
+	r.GET("/ping", func(c *gin.Context) { c.JSON(200, gin.H{"ok": true}) })
+}
+-- want.json --
+[{"id":"ping","method":"GET","path":"/ping","responses":[{"status":200,"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"]}}]}]

@@ -5,6 +5,12 @@ go 1.25.0
 -- main.go --
 package main
 
+import "encoding/json"
+
+type RawAlias = json.RawMessage
+type RawDefined json.RawMessage
+type Bytes []byte
+
 type Model struct {
  Name string `json:"name"`
  Optional *int `json:"optional,omitempty"`

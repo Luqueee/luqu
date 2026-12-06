@@ -11,6 +11,16 @@ import (
 // FieldRefiner adjusts the schema of a struct field from its tag and reports whether the field is required.
 type FieldRefiner func(n ast.Node, tag reflect.StructTag, typ types.Type, schema any) (any, bool)
 
+// IsRawJSON identifies the standard raw JSON type, including aliases.
+func IsRawJSON(t types.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+	if !ok || named.Obj().Pkg() == nil {
+		return false
+	}
+	p, name := named.Obj().Pkg().Path(), named.Obj().Name()
+	return p == "encoding/json" && name == "RawMessage" || p == "encoding/json/jsontext" && name == "Value"
+}
+
 // TypedSchema describes supported JSON types and rejects custom encoding.
 func (a *Package) TypedSchema(n ast.Node, t types.Type, input bool, seen map[types.Type]bool) any {
 	return a.TypedSchemaFields(n, t, input, seen, nil)
@@ -20,13 +30,13 @@ func (a *Package) TypedSchema(n ast.Node, t types.Type, input bool, seen map[typ
 // With a refiner, the refiner alone decides which fields are required.
 // Slice elements are never refined: validators do not dive into them by default.
 func (a *Package) TypedSchemaFields(n ast.Node, t types.Type, input bool, seen map[types.Type]bool, refine FieldRefiner) any {
+	if IsRawJSON(t) {
+		a.Fail(n, "BODY", "raw JSON field needs a proven scalar decoder")
+	}
 	if named, ok := t.(*types.Named); ok && named.Obj().Pkg() != nil {
 		p, name := named.Obj().Pkg().Path(), named.Obj().Name()
 		if p == "time" && name == "Time" {
 			return map[string]any{"type": "string"}
-		}
-		if p == "encoding/json" && name == "RawMessage" {
-			a.Fail(n, "BODY", "raw JSON field needs a proven scalar decoder")
 		}
 		if !input {
 			for _, name := range []string{"MarshalJSON", "MarshalText"} {

@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@balena/dockerignore": "1.0.2",
+    "@changesets/cli": "2.31.1",
     "@effect/vitest": "4.2.0",
     "@fission-ai/openspec": "2.3.0",
     "@luqu/cli": "workspace:*",

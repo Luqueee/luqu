@@ -1,0 +1,27 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@3.1.4/schema.json",
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "fixed": [
+    [
+      "@luqu/cli",
+      "@luqu/codegen",
+      "@luqu/compiler",
+      "@luqu/compose",
+      "@luqu/containers",
+      "@luqu/contracts",
+      "@luqu/discovery",
+      "@luqu/discovery-go",
+      "@luqu/discovery-ts",
+      "@luqu/http",
+      "@luqu/kit",
+      "@luqu/runtime",
+      "luqu"
+    ]
+  ],
+  "linked": [],
+  "access": "public",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch",
+  "ignore": []
+}

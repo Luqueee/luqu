@@ -162,6 +162,8 @@
       "name": "@luqu/kit",
       "version": "0.0.0",
       "dependencies": {
+        "@luqu/containers": "workspace:*",
+        "@luqu/runtime": "workspace:*",
         "effect": "4.2.0",
       },
     },

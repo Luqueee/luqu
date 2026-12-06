@@ -19,7 +19,7 @@ export function spawnService(service: ProcessConfig): OwnedChild {
   const child = spawn(command, args, {
     cwd: service.cwd,
     env,
-    stdio: ['ignore', 'pipe', 'inherit'],
+    stdio: ['ignore', 'pipe', service.observe?.output ? 'pipe' : 'inherit'],
     // Its own process group, so a launcher such as `npm run` is stopped together with its server.
     detached: grouped,
   });
@@ -31,11 +31,16 @@ export function spawnService(service: ProcessConfig): OwnedChild {
   });
   const closed = new Promise<void>((resolve) => child.once('close', () => resolve()));
   const marker = new Promise<string>((resolve) => {
-    const lines = createInterface({ input: child.stdout });
-    lines.on('line', (line) => {
+    const { stdout } = child;
+    if (!stdout) return;
+    createInterface({ input: stdout }).on('line', (line) => {
+      service.observe?.output?.(line);
       if (line.startsWith('LUQU_READY ')) resolve(line.slice('LUQU_READY '.length));
     });
   });
+  const output = service.observe?.output;
+  const { stderr } = child;
+  if (output && stderr) createInterface({ input: stderr }).on('line', output);
   return { process: child, marker, stopped, closed };
 }
 

@@ -11,6 +11,8 @@ export type {
   Untrusted,
 } from './inspect';
 export { plan, ref, secret } from './manifest';
+export { probe } from './probe';
+export type { ProbeOptions, ProbeProblem, ProbeResult } from './probe';
 export type {
   Binding,
   ContainerSpec,

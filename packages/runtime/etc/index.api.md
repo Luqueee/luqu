@@ -286,6 +286,17 @@ export interface StartedReady {
     readonly settleMs?: number;
 }
 
+/** What a caller can watch of a service while it starts; callbacks must not throw. */
+export interface ServiceObserver {
+    /**
+     * Each line the process prints on standard output or error. Giving it means the process's error
+     * output is no longer shown on this process's own: the caller decides what to do with it.
+     */
+    readonly output?: (line: string) => void;
+    /** The free port chosen for `{port}`, before the process starts. */
+    readonly port?: (port: number) => void;
+}
+
 export interface ServiceOptions {
     /**
      * Executable and arguments; no shell is involved. Every `{port}` is replaced by a free loopback
@@ -298,6 +309,8 @@ export interface ServiceOptions {
     readonly env?: Readonly<Record<string, string | Ref>>;
     /** Probe the announced or given URL (30 seconds by default), or `started` for a process with no port. */
     readonly ready: PortReady | StartedReady;
+    /** Watches the process: its output line by line and the port it was given. */
+    readonly observe?: ServiceObserver;
 }
 
 /**
@@ -840,6 +853,7 @@ export interface ProcessConfig {
     readonly env?: Readonly<Record<string, string>>;
     /** Probe after the process prints `LUQU_READY <url>` or is given `{port}`; 30 second timeout by default. */
     readonly ready: PortReady | StartedReady;
+    readonly observe?: ServiceObserver;
 }
 
 interface ContainerCommon<Extra extends string> {

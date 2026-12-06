@@ -1,5 +1,5 @@
 import type { Ref, Resource } from '../resources';
-import type { PortReady, ProcessConfig, StartedReady } from './model';
+import type { PortReady, ProcessConfig, ServiceObserver, StartedReady } from './model';
 import { processProvider, startedProvider } from './provider';
 
 export interface ServiceOptions {
@@ -14,6 +14,8 @@ export interface ServiceOptions {
   readonly env?: Readonly<Record<string, string | Ref>>;
   /** Probe the announced or given URL (30 seconds by default), or `started` for a process with no port. */
   readonly ready: PortReady | StartedReady;
+  /** Watches the process: its output line by line and the port it was given. */
+  readonly observe?: ServiceObserver;
 }
 
 /**
@@ -53,6 +55,7 @@ export function service(options: ServiceOptions) {
     cwd: options.cwd ?? process.cwd(),
     command: options.command,
     ready: options.ready,
+    ...(options.observe ? { observe: options.observe } : {}),
   };
   const provider = options.ready.type === 'started' ? startedProvider : processProvider;
   return { kind: 'process', provider, config, inputs: options.env ?? {} };

@@ -29,6 +29,7 @@ async function launch(config: ProcessConfig, inputs: Readonly<Record<string, str
   const port = wantsPort([...config.command, ...Object.values(inputs)])
     ? await freePort()
     : undefined;
+  if (port !== undefined) config.observe?.port?.(port);
   if (port === undefined) return { port, child: spawnService({ ...config, env: inputs }) };
   const env = Object.fromEntries(
     Object.entries(inputs).map(([key, value]) => [key, fillPort(value, port)]),

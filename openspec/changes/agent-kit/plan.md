@@ -164,8 +164,8 @@ The composition across projects needs a way to include one `Luqu` project in ano
 
 **Tests:** refuses without confirmation or an allow list; a service that becomes ready; missing variables reported by name; a program that listens on nothing; the port open on another address; a deadline that releases everything; redaction of secret values in the output; by hand, a real Go service with a database container, as in the trial.
 
-- [ ] 3.1 The probe session, consent and deadline.
-- [ ] 3.2 The problems: missing variables, nothing listens, other address, exit status.
+- [x] 3.1 The probe session, consent and deadline.
+- [x] 3.2 The problems: missing variables, nothing listens, other address, exit status.
 
 ## Phase 4: composition across projects
 

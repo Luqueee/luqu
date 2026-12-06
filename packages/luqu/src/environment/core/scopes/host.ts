@@ -7,7 +7,7 @@ import type { Host, StartOptions } from '../../types';
 export async function hostState(
   state: State,
   names: readonly string[] | undefined,
-  options: Pick<StartOptions, 'signal'>,
+  options: Pick<StartOptions, 'signal' | 'onProgress'>,
 ): Promise<Host> {
   const { entries, capabilities } = state;
   const roots =
@@ -17,6 +17,7 @@ export async function hostState(
   const acquired = await acquire(environment(state), roots, {
     capabilities,
     ...(options.signal ? { signal: options.signal } : {}),
+    ...(options.onProgress ? { onProgress: options.onProgress } : {}),
   });
   let closed: Promise<void> | undefined;
   const close = () => (closed ??= acquired.release());

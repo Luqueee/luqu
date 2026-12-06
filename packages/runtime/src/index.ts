@@ -5,6 +5,7 @@ export type { Address, ContainerOptions, ContainerOutputs, Ready } from './provi
 export { LuquError, handle, isRow, ref } from './resources';
 export type {
   AcquireContext,
+  ProgressEvent,
   BindingRef,
   Capabilities,
   Environment,
@@ -41,6 +42,7 @@ export {
   validateHostPorts,
 } from './containers';
 export type {
+  BuildOptions,
   BuildSpec,
   ContainerConformanceCheck,
   ContainerConformanceOptions,

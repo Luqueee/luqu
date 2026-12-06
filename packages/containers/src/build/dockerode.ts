@@ -1,5 +1,5 @@
 import { relative, resolve } from 'node:path';
-import type { BuildSpec } from '@luqu/runtime';
+import type { BuildOptions, BuildSpec } from '@luqu/runtime';
 import { buildFailure } from '@luqu/runtime';
 import { contextFiles } from './context';
 
@@ -11,24 +11,38 @@ export interface BuildClient {
   ): Promise<NodeJS.ReadableStream>;
 }
 
-/** The `stream` text and the `error` of the JSON lines a build prints. */
-function output(data: string): { readonly text: string; readonly error?: string } {
-  let text = '';
-  let error: string | undefined;
-  for (const line of data.split('\n').filter(Boolean)) {
-    const value: unknown = JSON.parse(line);
-    if (typeof value !== 'object' || value === null) continue;
-    if ('stream' in value && typeof value.stream === 'string') text += value.stream;
-    if ('error' in value && typeof value.error === 'string') error = value.error;
-  }
-  return error === undefined ? { text } : { text, error };
+/** The `stream` text and the `error` of one JSON line a build prints. */
+function parse(line: string): { readonly text?: string; readonly error?: string } {
+  const value: unknown = JSON.parse(line);
+  if (typeof value !== 'object' || value === null) return {};
+  return {
+    ...('stream' in value && typeof value.stream === 'string' ? { text: value.stream } : {}),
+    ...('error' in value && typeof value.error === 'string' ? { error: value.error } : {}),
+  };
 }
 
-async function read(stream: NodeJS.ReadableStream): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of stream)
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  return Buffer.concat(chunks).toString();
+/** Reads what a build prints, reporting each line of its `stream` text as it arrives. */
+async function follow(
+  stream: NodeJS.ReadableStream,
+  onProgress: ((line: string) => void) | undefined,
+): Promise<{ readonly text: string; readonly error?: string }> {
+  let text = '';
+  let error: string | undefined;
+  let pending = '';
+  const take = (line: string) => {
+    if (line === '') return;
+    const parsed = parse(line);
+    text += parsed.text ?? '';
+    error = parsed.error ?? error;
+    for (const row of (parsed.text ?? '').split('\n')) if (row.trim() !== '') onProgress?.(row);
+  };
+  for await (const chunk of stream) {
+    const lines = (pending + Buffer.from(chunk).toString()).split('\n');
+    pending = lines.pop() ?? '';
+    lines.forEach(take);
+  }
+  take(pending);
+  return error === undefined ? { text } : { text, error };
 }
 
 function dockerfileIn(spec: BuildSpec): string | undefined {
@@ -46,14 +60,15 @@ function dockerfileIn(spec: BuildSpec): string | undefined {
  * @param client - A Docker client.
  * @param spec - The build; `context` is absolute.
  * @param tag - The reference to build.
- * @param signal - Cancels the build.
+ * @param options - Cancellation and the progress callback.
  */
 export async function buildWithClient(
   client: BuildClient,
   spec: BuildSpec,
   tag: string,
-  signal: AbortSignal,
+  options: BuildOptions,
 ): Promise<void> {
+  const { signal, onProgress } = options;
   signal.throwIfAborted();
   const dockerfile = dockerfileIn(spec);
   const stream = await client.buildImage(
@@ -66,7 +81,7 @@ export async function buildWithClient(
       abortSignal: signal,
     },
   );
-  const { text, error } = output(await read(stream));
+  const { text, error } = await follow(stream, onProgress);
   signal.throwIfAborted();
   if (error !== undefined) throw buildFailure(tag, `${text}\n${error}`);
 }

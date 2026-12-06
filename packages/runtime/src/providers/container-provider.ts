@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { Effect, Result } from 'effect';
 import { currentOwner, formatOwner, ownerLabel } from '../containers';
 import type { ContainerRuntime, ContainerSpec, RunningContainer } from '../containers';
-import type { Lease, Provider } from '../resources';
+import type { AcquireContext, Lease, Provider } from '../resources';
 import type { Address, ContainerOptions } from './container-options';
 import { httpReady, tcpOpen, waitUntil } from './readiness';
 import type { Ready } from './readiness';
@@ -121,12 +121,19 @@ function startContainer(
 async function imageOf(
   runtime: ContainerRuntime,
   options: ContainerOptions,
-  signal: AbortSignal,
+  context: AcquireContext,
 ): Promise<{ readonly image: string; readonly pull?: ContainerSpec['pull'] }> {
   if (options.build === undefined)
     return { image: options.image, ...(options.pull === undefined ? {} : { pull: options.pull }) };
-  const context = resolve(options.build.context);
-  return { image: await runtime.build({ ...options.build, context }, { signal }), pull: 'never' };
+  const directory = resolve(options.build.context);
+  context.report(`Building ${context.id} from ${directory}`);
+  const started = performance.now();
+  const image = await runtime.build(
+    { ...options.build, context: directory },
+    { signal: context.signal, onProgress: (line) => context.report(line, 'detail') },
+  );
+  context.report(`Built ${context.id} in ${((performance.now() - started) / 1000).toFixed(1)} s`);
+  return { image, pull: 'never' };
 }
 
 /** What to run: the image to start with the options' port and command, the inputs and the labels. */
@@ -165,7 +172,7 @@ export function provider(
         throw new Error(
           'No container platform is available: pass capabilities.containers (for example docker() from @luqu/containers)',
         );
-      const built = await imageOf(runtime, options, context.signal);
+      const built = await imageOf(runtime, options, context);
       const labels = {
         'luqu.session': context.session,
         'luqu.resource': context.id,

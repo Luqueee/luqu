@@ -1,10 +1,16 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { BuildSpec, ContainerRuntime, ContainerSpec } from '../../src/containers';
+import type {
+  BuildOptions,
+  BuildSpec,
+  ContainerRuntime,
+  ContainerSpec,
+} from '../../src/containers';
 import { withSession } from '../../src/execution';
 import { container } from '../../src/providers';
+import type { ProgressEvent } from '../../src/resources';
 
-function platform(build: (spec: BuildSpec) => Promise<string>) {
+function platform(build: (spec: BuildSpec, options: BuildOptions) => Promise<string>) {
   const built: BuildSpec[] = [];
   const started: ContainerSpec[] = [];
   const runtime: ContainerRuntime = {
@@ -19,9 +25,9 @@ function platform(build: (spec: BuildSpec) => Promise<string>) {
         remove: async () => {},
       };
     },
-    async build(spec) {
+    async build(spec, options) {
       built.push(spec);
-      return build(spec);
+      return build(spec, options);
     },
     listByLabel: async () => [],
     list: async () => [],
@@ -46,6 +52,25 @@ describe('container built from a Dockerfile', () => {
     });
     expect(built).toEqual([{ context: resolve('services/api'), target: 'prod' }]);
     expect(started[0]).toMatchObject({ image: 'luqu-build:abc', pull: 'never', ports: [3000] });
+  });
+
+  it('reports the build to the session: the steps, and the builder lines as details', async () => {
+    const { runtime } = platform(async (_spec, { onProgress }) => {
+      onProgress?.('#1 [1/2] FROM busybox');
+      onProgress?.('#2 [2/2] RUN true');
+      return 'luqu-build:abc';
+    });
+    const events: ProgressEvent[] = [];
+    await withSession({ app: app({ context: '.' }) }, async () => {}, {
+      capabilities: { containers: runtime },
+      onProgress: (event) => events.push(event),
+    });
+    expect(events.map((event) => [event.resource, event.detail === true, event.message])).toEqual([
+      ['app', false, expect.stringContaining('Building app')],
+      ['app', true, '#1 [1/2] FROM busybox'],
+      ['app', true, '#2 [2/2] RUN true'],
+      ['app', false, expect.stringMatching(/^Built app in \d+\.\d s$/)],
+    ]);
   });
 
   it('fails with the builder output and starts nothing when the build fails', async () => {

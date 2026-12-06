@@ -1,2 +1,2 @@
 export { waitForKept } from './kept';
-export { log } from './log';
+export { log, reportProgress } from './log';

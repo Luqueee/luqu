@@ -33,3 +33,17 @@ A container resource that exposes a `url` output SHALL accept `source`, `openapi
 
 - **WHEN** a container resource exposes `url` and is bound with a contract
 - **THEN** a test that needs it receives `{ url, client }` with the client typed by the contract
+
+### Requirement: Report progress while resources start
+
+A session SHALL accept a progress callback, and a provider SHALL be able to report what it is doing with lines of text, some marked as output of a step. A container resource built from a Dockerfile SHALL report that the build starts, each line the builder prints, and when it finishes with its duration; the three Docker engines SHALL deliver the builder's lines as they arrive. The `luqu test` command SHALL print the steps and print the builder's lines only with `--verbose`.
+
+#### Scenario: A build in a session
+
+- **WHEN** a session starts a container resource that builds an image
+- **THEN** the callback receives a step "Building …", the builder's lines marked as details, and a step "Built … in N s"
+
+#### Scenario: Without a callback
+
+- **WHEN** a session has no progress callback
+- **THEN** resources start as before and nothing is printed

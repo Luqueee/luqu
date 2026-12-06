@@ -17,6 +17,14 @@ export interface BuildSpec {
     readonly args?: Readonly<Record<string, string>>;
 }
 
+/** How a build runs. */
+export interface BuildOptions {
+    /** Cancels the build. */
+    readonly signal: AbortSignal;
+    /** Called with each line the builder prints while it works (steps, output of commands). */
+    readonly onProgress?: (line: string) => void;
+}
+
 /**
  * The image reference for a build: the same options give the same reference, so the builder's
  * layer cache applies from one session to the next.
@@ -126,9 +134,7 @@ export interface ContainerRuntime {
      *
      * @throws With the end of the builder's output when the build fails.
      */
-    build(spec: BuildSpec, options: {
-        readonly signal: AbortSignal;
-    }): Promise<string>;
+    build(spec: BuildSpec, options: BuildOptions): Promise<string>;
     /** Lists container IDs matching the exact label, including stopped containers. */
     listByLabel(label: {
         readonly key: string;
@@ -213,6 +219,8 @@ export interface SessionOptions {
     readonly capabilities?: Capabilities;
     /** Deadline for releasing resources, independent of failure or cancellation; default 30 000. */
     readonly cleanupTimeoutMs?: number;
+    /** Called while resources are acquired, for example with the lines of an image build. */
+    readonly onProgress?: (event: ProgressEvent) => void;
 }
 
 /**
@@ -465,6 +473,16 @@ export type Plugin = {
     };
 }[keyof Capabilities];
 
+/** What a resource reports while it is acquired, so a long step is not silent. */
+export interface ProgressEvent {
+    /** The key the resource has in the environment. */
+    readonly resource: string;
+    /** What is happening, as a line of text. */
+    readonly message: string;
+    /** The line is output of the step (for example what a build prints), not a step itself. */
+    readonly detail?: true;
+}
+
 /** What a provider receives when the session acquires one resource. */
 export interface AcquireContext {
     /** The key the resource has in the environment. */
@@ -474,6 +492,8 @@ export interface AcquireContext {
     /** Aborts when the session is cancelled or another resource failed; stop long work when it does. */
     readonly signal: AbortSignal;
     readonly capabilities: Capabilities;
+    /** Tells the session what the provider is doing; `detail` marks output of a step; never throws. */
+    report(message: string, detail?: 'detail'): void;
 }
 
 /**

@@ -12,6 +12,14 @@ export interface BuildSpec {
   readonly args?: Readonly<Record<string, string>>;
 }
 
+/** How a build runs. */
+export interface BuildOptions {
+  /** Cancels the build. */
+  readonly signal: AbortSignal;
+  /** Called with each line the builder prints while it works (steps, output of commands). */
+  readonly onProgress?: (line: string) => void;
+}
+
 /**
  * The image reference for a build: the same options give the same reference, so the builder's
  * layer cache applies from one session to the next.

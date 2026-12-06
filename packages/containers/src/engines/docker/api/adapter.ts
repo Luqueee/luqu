@@ -72,7 +72,7 @@ function images(docker: Dockerode): Pick<DockerClient, 'imageExists' | 'pull'> {
 }
 
 function builds(docker: Dockerode): Pick<DockerClient, 'build'> {
-  return { build: (spec, tag, signal) => buildWithClient(docker, spec, tag, signal) };
+  return { build: (spec, tag, run) => buildWithClient(docker, spec, tag, run) };
 }
 
 async function mappedPorts(docker: Dockerode, id: string, ports: readonly number[]) {

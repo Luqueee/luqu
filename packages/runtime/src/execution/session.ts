@@ -3,6 +3,7 @@ import { Data, Effect, Result } from 'effect';
 import { plan } from '../graph';
 import { LuquError, refTarget } from '../resources';
 import type { Capabilities, Environment, Fork, Lease, Resource } from '../resources';
+import { acquireContext } from './context';
 import { ResourceError } from './errors';
 import { keptBy, prepareIsolated } from './isolation';
 import type { Session, SessionOptions } from './model';
@@ -43,6 +44,7 @@ interface State {
   readonly controller: AbortController;
   readonly cleanupTimeoutMs: number;
   readonly capabilities: Capabilities;
+  readonly onProgress?: SessionOptions['onProgress'];
   closing: boolean;
   readonly signal: AbortSignal;
 }
@@ -89,12 +91,11 @@ function acquire(id: string, state: State) {
     const lease = yield* Effect.acquireRelease(
       Effect.tryPromise({
         try: () =>
-          resource.provider.acquire(resource.config, resolvedInputs(state, resource), {
-            id,
-            session: state.id,
-            signal: state.signal,
-            capabilities: state.capabilities,
-          }),
+          resource.provider.acquire(
+            resource.config,
+            resolvedInputs(state, resource),
+            acquireContext(id, state),
+          ),
         catch: (cause) => new ResourceFailure({ id, phase: 'acquire', cause }),
       }),
       (item) => releaseLease(id, resource, item, state),
@@ -237,9 +238,7 @@ export async function withSession<T>(
   if (!Number.isInteger(concurrency) || concurrency < 1)
     throw new RangeError('Concurrency must be a positive integer');
   const controller = new AbortController();
-  const signal = options.signal
-    ? AbortSignal.any([controller.signal, options.signal])
-    : controller.signal;
+  const signal = AbortSignal.any([controller.signal, ...(options.signal ? [options.signal] : [])]);
   const state: State = {
     environment,
     ids: new Map<object, string>(
@@ -254,6 +253,7 @@ export async function withSession<T>(
     controller,
     cleanupTimeoutMs: options.cleanupTimeoutMs ?? 30_000,
     capabilities: options.capabilities ?? {},
+    ...(options.onProgress ? { onProgress: options.onProgress } : {}),
     closing: false,
   };
   return run(state, use, levels, concurrency);

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { LogLevels } from 'consola';
 import { log } from '../report';
 import { main } from './main';
 
@@ -9,6 +10,7 @@ function interrupt(): void {
 process.once('SIGINT', interrupt);
 process.once('SIGTERM', interrupt);
 const verbose = process.argv.includes('--verbose');
+if (verbose) log.level = LogLevels.debug;
 try {
   await main(
     process.argv.slice(2).filter((argument) => argument !== '--verbose'),

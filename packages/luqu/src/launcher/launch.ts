@@ -19,7 +19,7 @@ function manifestVersion(): string | undefined {
   return manifest.version;
 }
 
-function npmExecutable(): string | undefined {
+function npmEntryFromEnvironment(): string | undefined {
   const npmExecPath = process.env.npm_execpath;
   const npmCli =
     npmExecPath &&
@@ -28,17 +28,34 @@ function npmExecutable(): string | undefined {
     basename(dirname(dirname(npmExecPath))).toLowerCase() === 'npm'
       ? join(dirname(npmExecPath), 'npm-cli.js')
       : undefined;
-  return [
-    npmCli,
-    ...(process.platform === 'win32'
-      ? [dirname(process.execPath), ...(process.env.PATH ?? '').split(delimiter)].map((path) =>
-          join(path, 'node_modules', 'npm', 'bin', 'npm-cli.js'),
-        )
-      : []),
-  ].find((path) => path !== undefined && existsSync(path));
+  return npmCli && existsSync(npmCli) ? npmCli : undefined;
 }
 
-function forwardChild(child: ChildProcess): void {
+type PackageManager = 'npm' | 'pnpm' | 'bun';
+
+function packageManager(npmEntry: string | undefined): PackageManager {
+  if (process.env.npm_lifecycle_event === 'bunx') return 'bun';
+  const agent = process.env.npm_config_user_agent ?? '';
+  if (agent.startsWith('pnpm/')) return 'pnpm';
+  return !npmEntry && agent.startsWith('bun/') ? 'bun' : 'npm';
+}
+
+function managerExecutable(manager: PackageManager, npmPath: string | undefined): string {
+  if (npmPath) return process.execPath;
+  const bunPath = process.env.npm_execpath;
+  return manager === 'bun' && bunPath && /^bun(?:\.exe)?$/i.test(basename(bunPath))
+    ? bunPath
+    : manager;
+}
+
+function managerArgs(manager: PackageManager, version: string, args: readonly string[]): string[] {
+  const packageName = `@luqu/cli@${version}`;
+  if (manager === 'pnpm') return [`--package=${packageName}`, 'dlx', 'luqu-cli', ...args];
+  if (manager === 'bun') return ['x', '--package', packageName, 'luqu-cli', ...args];
+  return ['exec', '--yes', `--package=${packageName}`, '--', 'luqu-cli', ...args];
+}
+
+function forwardChild(child: ChildProcess, manager: string): void {
   const interrupt = (): void => {
     child.kill('SIGINT');
   };
@@ -48,7 +65,7 @@ function forwardChild(child: ChildProcess): void {
   process.on('SIGINT', interrupt);
   process.on('SIGTERM', terminate);
   child.once('error', (error) => {
-    console.error(`Unable to run npm: ${error.message}`);
+    console.error(`Unable to run ${manager}: ${error.message}`);
     process.exitCode = 1;
   });
   child.once('close', (code, signal) => {
@@ -58,6 +75,26 @@ function forwardChild(child: ChildProcess): void {
   });
 }
 
+function resolveManager(): { manager: PackageManager; npmPath: string | undefined } | undefined {
+  const npmEntry = npmEntryFromEnvironment();
+  const manager = packageManager(npmEntry);
+  const npmPath =
+    manager !== 'npm'
+      ? undefined
+      : (npmEntry ??
+        (process.platform === 'win32'
+          ? [dirname(process.execPath), ...(process.env.PATH ?? '').split(delimiter)]
+              .map((path) => join(path, 'node_modules', 'npm', 'bin', 'npm-cli.js'))
+              .find((path) => existsSync(path))
+          : undefined));
+  if (manager === 'npm' && process.platform === 'win32' && !npmPath) {
+    console.error('Luqu requires npm, but npm-cli.js could not be found.');
+    process.exitCode = 1;
+    return undefined;
+  }
+  return { manager, npmPath };
+}
+
 export function launch(args: readonly string[]): void {
   const version = manifestVersion();
   if (!version) {
@@ -65,16 +102,23 @@ export function launch(args: readonly string[]): void {
     process.exitCode = 1;
     return;
   }
-  const npmPath = npmExecutable();
-  if (process.platform === 'win32' && !npmPath) {
-    console.error('Luqu requires npm, but npm-cli.js could not be found.');
-    process.exitCode = 1;
-    return;
-  }
-  const npmArgs = ['exec', '--yes', `--package=@luqu/cli@${version}`, '--', 'luqu-cli', ...args];
+  const resolved = resolveManager();
+  if (!resolved) return;
+  const { manager, npmPath } = resolved;
+  const executable = managerExecutable(manager, npmPath);
+  const commandArgs = managerArgs(manager, version, args);
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    LUQU_PACKAGE_MANAGER: manager,
+    LUQU_PACKAGE_MANAGER_EXECUTABLE: executable,
+  };
+  delete env.LUQU_PACKAGE_MANAGER_ENTRY;
+  if (npmPath) env.LUQU_PACKAGE_MANAGER_ENTRY = npmPath;
   forwardChild(
-    spawn(npmPath ? process.execPath : 'npm', npmPath ? [npmPath, ...npmArgs] : npmArgs, {
+    spawn(executable, npmPath ? [npmPath, ...commandArgs] : commandArgs, {
       stdio: 'inherit',
+      env,
     }),
+    manager,
   );
 }

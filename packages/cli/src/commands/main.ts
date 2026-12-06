@@ -101,11 +101,10 @@ async function add(args: readonly string[]): Promise<void> {
 
 async function runDemo(args: readonly string[], signal: AbortSignal): Promise<void> {
   if (args.length !== 2 || args[1] !== 'demo') throw new Error(usage);
-  const cwd = await createDemo(process.cwd(), signal);
-  const added = await addProject({ cwd, path: 'service', yes: true, run: 'local' });
-  if (!added.wrote) throw new Error('Could not create the demo configuration');
+  const { cwd, manager } = await createDemo(process.cwd(), signal);
   await testProjects({ cwd, runner: 'node:test', files: ['greeting.test.ts'], signal });
-  log.success('Demo ready in luqu-demo. Run cd luqu-demo && npm test to try it again.');
+  const command = manager === 'bun' ? 'bun run test' : `${manager} test`;
+  log.success(`Demo ready in luqu-demo. Run cd luqu-demo && ${command} to try it again.`);
 }
 
 type Parsed = ReturnType<typeof parse>;

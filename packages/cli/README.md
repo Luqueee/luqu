@@ -1,8 +1,8 @@
 # @luqu/cli
 
-The command implementation used on demand by the `luqu` package. Install `luqu` to
-get the public `luqu` command; it uses npm to fetch the matching `@luqu/cli` version
-and npm can reuse its cache offline. Node.js 24 and npm are required.
+The command implementation used on demand by the `luqu` package. Install `luqu`
+to get the public command, or run it with `npx`, `pnpm dlx` or `bunx`. The same
+package manager fetches the matching CLI and installs the demo dependencies.
 
 - `luqu create demo` creates a new `luqu-demo` project and runs its example.
 

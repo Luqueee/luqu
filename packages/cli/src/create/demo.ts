@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 const service = `import { createServer } from 'node:http';
 
@@ -20,28 +20,38 @@ test('greets over HTTP', { needs: ['service'] }, async ({ service }) => {
 });
 `;
 
-async function install(cwd: string, signal: AbortSignal): Promise<void> {
-  const npm = process.env.npm_execpath;
-  const usable =
-    npm !== undefined &&
-    basename(npm) === 'npm-cli.js' &&
-    (await access(npm).then(
-      () => true,
-      () => false,
-    ));
-  const command = usable ? process.execPath : 'npm';
+const config = `import { fileURLToPath } from 'node:url';
+import { luqu, service } from 'luqu';
+
+export default luqu.bind('service', service({
+  command: ['node', 'server.js'],
+  cwd: fileURLToPath(new URL('./service', import.meta.url)),
+  env: { PORT: '{port}' },
+  ready: { type: 'tcp' },
+}));
+`;
+
+async function install(
+  cwd: string,
+  signal: AbortSignal,
+  manager: 'npm' | 'pnpm' | 'bun',
+): Promise<void> {
+  const command = process.env.LUQU_PACKAGE_MANAGER_EXECUTABLE ?? manager;
+  const entry = process.env.LUQU_PACKAGE_MANAGER_ENTRY;
   const args = [
-    ...(usable && npm !== undefined ? [npm] : []),
+    ...(entry === undefined ? [] : [entry]),
     'install',
     '--ignore-scripts',
-    '--no-audit',
-    '--no-fund',
+    ...(manager === 'npm' ? ['--no-audit', '--no-fund'] : []),
+    ...(manager === 'pnpm' ? ['--ignore-workspace'] : []),
   ];
   return new Promise<void>((resolve, reject) => {
     const child = spawn(command, args, { cwd, signal, stdio: 'inherit' });
     child.once('error', reject);
     child.once('close', (code) =>
-      code === 0 ? resolve() : reject(new Error(`npm install failed with exit code ${code}`)),
+      code === 0
+        ? resolve()
+        : reject(new Error(`${manager} install failed with exit code ${code}`)),
     );
   });
 }
@@ -77,10 +87,17 @@ async function createDirectory(parent: string): Promise<string> {
 }
 
 /** Creates a demo without replacing any existing path, then installs its pinned dependency. */
-export async function createDemo(parent: string, signal: AbortSignal): Promise<string> {
+export async function createDemo(
+  parent: string,
+  signal: AbortSignal,
+): Promise<{ cwd: string; manager: 'npm' | 'pnpm' | 'bun' }> {
   signal.throwIfAborted();
   const version = await packageVersion();
   const cwd = await createDirectory(parent);
+  const manager =
+    process.env.LUQU_PACKAGE_MANAGER === 'pnpm' || process.env.LUQU_PACKAGE_MANAGER === 'bun'
+      ? process.env.LUQU_PACKAGE_MANAGER
+      : 'npm';
   await mkdir(join(cwd, 'service'));
   const files = {
     'package.json':
@@ -108,10 +125,11 @@ export async function createDemo(parent: string, signal: AbortSignal): Promise<s
       ) + '\n',
     'service/server.js': service,
     'greeting.test.ts': test,
+    'luqu.config.ts': config,
   };
   for (const [file, contents] of Object.entries(files)) {
     await writeFile(join(cwd, file), contents, { flag: 'wx' });
   }
-  await install(cwd, signal);
-  return cwd;
+  await install(cwd, signal, manager);
+  return { cwd, manager };
 }

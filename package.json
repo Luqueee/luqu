@@ -42,6 +42,7 @@
     "example:containers": "bun run build && cd examples/containers && node ../../packages/cli/dist/commands/bin.js test",
     "example:compose": "bun run build && cd examples/compose && node ../../packages/cli/dist/commands/bin.js compose stack compose.yaml && node ../../packages/cli/dist/commands/bin.js compose stack compose.yaml --check && node ../../packages/cli/dist/commands/bin.js test; status=$?; rm -rf .luqu; exit $status",
     "example:database": "bun run build && cd examples/database && node ../../packages/cli/dist/commands/bin.js introspect db && cat .luqu/db/schema.ts && node ../../packages/cli/dist/commands/bin.js introspect db --check && node ../../packages/cli/dist/commands/bin.js test; status=$?; rm -rf .luqu; exit $status",
+    "example:go-checkout": "bun run build && cd examples/go-checkout && node --test checkout.test.ts",
     "verify:checks": "bun run --parallel build format:check check:architecture check:specs && bun run check:api && bun run --parallel lint typecheck:built",
     "verify:fast": "bun run verify:checks && bun run test:unit"
   },

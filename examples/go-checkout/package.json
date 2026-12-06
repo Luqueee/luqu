@@ -1,0 +1,8 @@
+{
+  "name": "luqu-example-go-checkout",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#project": "./luqu.config.ts"
+  }
+}

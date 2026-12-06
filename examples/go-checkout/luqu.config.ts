@@ -1,0 +1,74 @@
+import { fileURLToPath } from 'node:url';
+import { docker, postgres } from '@luqu/containers';
+import { http } from '@luqu/http';
+import type { Ref } from '@luqu/runtime';
+import { luqu, ref, service } from 'luqu';
+import { Pool } from 'pg';
+import { z } from 'zod';
+
+const contract = http.define({
+  createOrder: {
+    method: 'POST',
+    path: '/orders',
+    input: {
+      headers: z.object({ 'idempotency-key': z.string().min(1) }),
+      body: z.object({ totalCents: z.number().int().positive().max(2_147_483_647) }),
+    },
+    responses: {
+      201: z.object({ orderId: z.number().int(), invoiceId: z.number().int() }),
+      400: z.object({ error: z.string() }),
+      409: z.object({ error: z.string() }),
+      500: z.object({ error: z.string() }),
+      502: z.object({ error: z.string() }),
+    },
+  },
+});
+
+const cwd = fileURLToPath(new URL('./go/', import.meta.url));
+const ready = { type: 'http', path: '/health', timeoutMs: 120_000 } as const;
+const checkoutService = (databaseUrl: Ref<'url'>, billingUrl: Ref<'url'>) =>
+  service({
+    cwd,
+    command: ['go', 'run', '-mod=readonly', '.', 'checkout'],
+    env: {
+      PORT: '{port}',
+      DATABASE_URL: databaseUrl,
+      BILLING_URL: billingUrl,
+      PGSSLMODE: 'disable',
+    },
+    ready,
+  });
+
+const lq = luqu
+  .use(docker())
+  .bind('db', postgres({ image: 'postgres:17' }))
+  .bind('billing', ({ db }) =>
+    service({
+      cwd,
+      command: ['go', 'run', '-mod=readonly', '.', 'billing'],
+      env: { PORT: '{port}', DATABASE_URL: ref(db, 'url'), PGSSLMODE: 'disable' },
+      ready,
+    }),
+  )
+  .bind('drop-reply', ({ billing }) =>
+    service({
+      cwd,
+      command: ['go', 'run', '-mod=readonly', '.', 'drop-reply'],
+      env: { PORT: '{port}', BILLING_URL: ref(billing, 'url') },
+      ready,
+    }),
+  )
+  .bind('checkout', ({ db, billing }) => checkoutService(ref(db, 'url'), ref(billing, 'url')), {
+    contract,
+  })
+  .value('sql', ({ db }) => new Pool({ connectionString: db.url }), {
+    scope: 'test',
+    needs: ['db'],
+    dispose: (pool) => pool.end(),
+  });
+
+export default lq;
+
+export const lostReply = lq.with({
+  checkout: ({ db, 'drop-reply': proxy }) => checkoutService(ref(db, 'url'), ref(proxy, 'url')),
+});

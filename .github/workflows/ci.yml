@@ -65,7 +65,7 @@ jobs:
           bun-version: '1.3.14'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.25.0'
+          go-version: '1.27.4'
           cache-dependency-path: tests/projects/checkout/services/billing/go.sum
       - run: bun install --frozen-lockfile
       - run: bun run verify:checks
@@ -95,19 +95,47 @@ jobs:
           bun-version: '1.3.14'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.25.0'
+          go-version: '1.27.4'
           cache-dependency-path: '**/go.sum'
       - run: bun install --frozen-lockfile
       - run: bun run build
       - name: Go static checks
         working-directory: packages/discovery/go/analyzer
         run: |
-          test -z "$(gofmt -l .)"
-          test -z "$(go run golang.org/x/tools/cmd/goimports -local luqu.internal -l .)"
+          gofmt_output="$(gofmt -l .)"
+          test -z "$gofmt_output"
+          goimports_output="$(go run golang.org/x/tools/cmd/goimports@v0.51.0 -local luqu.internal -l .)"
+          test -z "$goimports_output"
           go vet ./...
-          go run honnef.co/go/tools/cmd/staticcheck@2025.1.1 ./...
+          go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
       - run: go test -mod=readonly ./...
         working-directory: packages/discovery/go/analyzer
+      - name: Build compatibility test
+        working-directory: packages/discovery/go/analyzer
+        run: |
+          go test -mod=readonly -c -o "$RUNNER_TEMP/gin.test" ./test/gin
+          go test -mod=readonly -c -o "$RUNNER_TEMP/fiber.test" ./test/fiber
+          go test -mod=readonly -c -o "$RUNNER_TEMP/gosource.test" ./test/gosource
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.25.0'
+          cache: false
+      - name: Analyze with Go 1.25
+        working-directory: packages/discovery/go/analyzer/test/gin
+        run: '"$RUNNER_TEMP/gin.test" -test.run "^TestAnalyze/serve$"'
+      - name: Analyze raw JSON with Go 1.25
+        working-directory: packages/discovery/go/analyzer/test/fiber
+        run: '"$RUNNER_TEMP/fiber.test" -test.run "^TestTypedJSONHandler$"'
+      - name: Check raw JSON schemas with Go 1.25
+        working-directory: packages/discovery/go/analyzer/test/gosource
+        run: '"$RUNNER_TEMP/gosource.test" -test.run "^TestSchema$"'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Analyze with Go 1.27
+        working-directory: packages/discovery/go/analyzer/test/gin
+        run: '"$RUNNER_TEMP/gin.test" -test.run "^TestAnalyze/serve$"'
       - run: >-
           bun --bun vitest run
           tests/http/go-consumer tests/generation/fiber tests/projects
@@ -131,7 +159,7 @@ jobs:
           bun-version: '1.3.14'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.25.0'
+          go-version: '1.27.4'
           cache-dependency-path: packages/discovery/go/analyzer/go.sum
       - run: bun install --frozen-lockfile
       - run: bun run test:distribution

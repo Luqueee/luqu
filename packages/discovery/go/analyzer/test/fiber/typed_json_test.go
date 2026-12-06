@@ -46,10 +46,10 @@ func TestTypedJSONHandler(t *testing.T) {
 	}
 	for name, data := range files {
 		p := filepath.Join(root, name)
-		if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(p, []byte(data), 0644); err != nil {
+		if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -66,11 +66,24 @@ func TestTypedJSONHandler(t *testing.T) {
 	if len(report.Operations[0].Responses) != 2 {
 		t.Fatalf("unexpected responses: %#v", report.Operations[0].Responses)
 	}
+	alias := strings.Replace(files["main.go"], "type request struct", "type raw = json.RawMessage\ntype request struct", 1)
+	alias = strings.Replace(alias, "Count json.RawMessage", "Count raw", 1)
+	if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(alias), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	aliasReport, err := fiber.Analyze(context.Background(), root, selected)
+	if err != nil {
+		t.Fatalf("raw JSON alias: %v", err)
+	}
+	aliasProps := aliasReport.Operations[0].Body.Schema.(map[string]any)["properties"].(map[string]any)
+	if aliasProps["count"].(map[string]any)["type"] != "integer" {
+		t.Fatalf("raw JSON alias schema: %#v", aliasProps["count"])
+	}
 	if _, err := fiber.Analyze(context.Background(), root, []gosource.Selection{{ID: "run", Method: "PUT", Path: "/run"}}); err == nil || !strings.Contains(err.Error(), "indirect route form supports only POST") {
 		t.Fatalf("expected indirect PUT rejection, got %v", err)
 	}
 	direct := strings.Replace(files["main.go"], `func main() {app:=buildApp(); _=app}`, `func main() {app:=fiber.New(); h:=&handler{}; app.Put("/run/:id",h.run)}`, 1)
-	if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(direct), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(direct), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	typed, err := fiber.Analyze(context.Background(), root, []gosource.Selection{{ID: "typed", Method: "PUT", Path: "/run/:id"}})
@@ -78,7 +91,7 @@ func TestTypedJSONHandler(t *testing.T) {
 		t.Fatalf("typed PUT: %v", err)
 	}
 	bad := strings.Replace(files["main.go"], `bytes.Equal(bytes.TrimSpace(input.Count),[]byte("null")) || `, "", 1)
-	if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(bad), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(bad), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := fiber.Analyze(context.Background(), root, selected); err == nil || !strings.Contains(err.Error(), "guarded non-null") {
@@ -88,8 +101,10 @@ func TestTypedJSONHandler(t *testing.T) {
 		{strings.Replace(files["main.go"], "decoder.DisallowUnknownFields()", "if false { decoder.DisallowUnknownFields() }", 1), "top level"},
 		{strings.Replace(files["main.go"], "var count int", "func() { _ = c.Body() }(); var count int", 1), "context captured"},
 		{strings.Replace(files["main.go"], "if len(input.Count)>0", "len := func([]byte) int { return 1 }; if len(input.Count)>0", 1), "guarded non-null"},
+		{strings.Replace(files["main.go"], "Count json.RawMessage", "Count []byte", 1), "byte slices use base64"},
+		{strings.Replace(strings.Replace(files["main.go"], "type request struct", "type raw json.RawMessage\ntype request struct", 1), "Count json.RawMessage", "Count raw", 1), "byte slices use base64"},
 	} {
-		if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(tc.source), 0644); err != nil {
+		if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(tc.source), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := fiber.Analyze(context.Background(), root, selected); err == nil || !strings.Contains(err.Error(), tc.want) {

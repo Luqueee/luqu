@@ -26,15 +26,16 @@ func fixture(t *testing.T, name string) string {
 	dir := t.TempDir()
 	for _, file := range archive.Files {
 		path := filepath.Join(dir, file.Name)
-		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, file.Data, 0600); err != nil {
+		if err := os.WriteFile(path, file.Data, 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	return dir
 }
+
 func TestRoutes(t *testing.T) {
 	for _, tc := range []struct {
 		path  string
@@ -53,6 +54,7 @@ func TestRoutes(t *testing.T) {
 		t.Fatal("incorrect literal")
 	}
 }
+
 func TestLoad(t *testing.T) {
 	for _, name := range []string{"nomodule", "nonmain"} {
 		t.Run(name, func(t *testing.T) {
@@ -63,13 +65,14 @@ func TestLoad(t *testing.T) {
 		})
 	}
 }
+
 func TestSchema(t *testing.T) {
 	p, err := gosource.Load(context.Background(), fixture(t, "main"), "Fiber")
 	if err != nil {
 		t.Fatal(err)
 	}
 	node := p.Syntax[0]
-	for _, tc := range []struct{ name, code string }{{"Model", ""}, {"Custom", "SCHEMA"}, {"Recursive", "SCHEMA"}} {
+	for _, tc := range []struct{ name, code string }{{"Model", ""}, {"Custom", "SCHEMA"}, {"Recursive", "SCHEMA"}, {"RawAlias", "BODY"}, {"RawDefined", "SCHEMA"}, {"Bytes", "SCHEMA"}} {
 		t.Run(tc.name, func(t *testing.T) {
 			var err error
 			var got any
@@ -96,6 +99,7 @@ func TestSchema(t *testing.T) {
 		})
 	}
 }
+
 func TestSchemaFields(t *testing.T) {
 	p, err := gosource.Load(context.Background(), fixture(t, "main"), "Fiber")
 	if err != nil {
@@ -125,6 +129,7 @@ func TestSchemaFields(t *testing.T) {
 		t.Fatalf("slice elements must not be refined: %#v", list)
 	}
 }
+
 func TestModulePackage(t *testing.T) {
 	root := fixture(t, "modules")
 	p, err := gosource.Load(context.Background(), root, "Fiber")
@@ -153,6 +158,7 @@ func TestModulePackage(t *testing.T) {
 		})
 	}
 }
+
 func TestDiagnostic(t *testing.T) {
 	p, err := gosource.Load(context.Background(), fixture(t, "main"), "Fiber")
 	if err != nil {

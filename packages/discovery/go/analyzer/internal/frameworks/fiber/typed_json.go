@@ -239,7 +239,7 @@ func (a *analyzer) typedJSONHandler(fn *ast.FuncDecl, at ast.Node) (gosource.Bod
 				a.Fail(decode, "BODY", "unsupported JSON tag option")
 			}
 		}
-		if named, ok := f.Type().(*types.Named); ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "encoding/json" && named.Obj().Name() == "RawMessage" {
+		if gosource.IsRawJSON(f.Type()) {
 			props[name] = a.rawScalar(guards, local, f, ctx)
 			continue
 		}

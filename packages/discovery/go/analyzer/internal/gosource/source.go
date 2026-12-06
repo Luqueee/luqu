@@ -85,6 +85,7 @@ func (p *Package) Object(id *ast.Ident) types.Object {
 	}
 	return p.TypesInfo.Defs[id]
 }
+
 func env() []string {
 	out := []string{}
 	for _, e := range os.Environ() {

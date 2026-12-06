@@ -19,8 +19,9 @@
   "type": "module",
   "scripts": {
     "build": "bun tooling/distribution/src/build/build.ts",
+    "build:clean": "bun tooling/distribution/src/build/build.ts --clean",
     "pack:go-analyzers": "bun tooling/distribution/src/build/pack-go-analyzers.ts",
-    "test:distribution": "bun run build && bun tooling/distribution/src/consumer/smoke.ts",
+    "test:distribution": "bun run build:clean && bun tooling/distribution/src/consumer/smoke.ts",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "lint": "oxlint --type-aware --deny-warnings .",

@@ -3,16 +3,25 @@ import { chmodSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { distributionPackages } from '../workspaces';
+import { buildState } from './build-state';
 import { declarationSpecifier } from './declaration-specifier';
 
 const root = resolve(import.meta.dirname, '../../../..');
 const packages = distributionPackages(root);
-for (const item of packages)
-  rmSync(resolve(root, item.path, 'dist'), { recursive: true, force: true });
+const state = buildState(root, packages, process.argv.includes('--clean'));
+if (state.rebuild) {
+  for (const item of packages)
+    rmSync(resolve(root, item.path, 'dist'), { recursive: true, force: true });
+}
 
 execFileSync(
   resolve(root, 'node_modules/.bin/tsc'),
-  ['-b', ...packages.map((item) => item.path), '--force', '--emitDeclarationOnly'],
+  [
+    '-b',
+    ...packages.map((item) => item.path),
+    ...(state.rebuild ? ['--force'] : []),
+    '--emitDeclarationOnly',
+  ],
   {
     cwd: root,
     stdio: 'inherit',
@@ -56,8 +65,9 @@ function rewriteDeclarations(directory: string): void {
   }
 }
 
-for (const item of packages) {
+for (const [index, item] of packages.entries()) {
   rewriteDeclarations(resolve(root, item.path, 'dist'));
+  if (!state.bundle(index)) continue;
   const bin = item.bin ?? [];
   for (const entry of [...item.entries, ...bin]) {
     execFileSync(
@@ -75,3 +85,4 @@ for (const item of packages) {
     if (bin.includes(entry)) chmodSync(resolve(root, entry.output), 0o755);
   }
 }
+state.finish();

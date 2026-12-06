@@ -5,9 +5,19 @@ import { log } from '../report';
 import { manifestOf } from './binding';
 import { choose } from './choose';
 import type { Decision } from './choose';
-import type { AddOptions, AddResult } from './model';
-import { confirm, terminal } from './prompt';
-import { describe } from './report';
+import type { AddOptions, AddResult } from './args';
+import { hasEnv, planTemplate, writeTemplate } from './env-template';
+import type { TemplateChange } from './env-template';
+import { confirm, rich, terminal } from './prompt';
+import {
+  describe,
+  showOutcome,
+  showPort,
+  showProject,
+  showStart,
+  showWrites,
+  working,
+} from './report';
 
 /** The folder name as a binding name: lowercase, hyphens, starting with a letter. */
 function nameOf(directory: string): string {
@@ -38,14 +48,83 @@ function refusal(decision: Decision, yes: boolean | undefined): string | undefin
 }
 
 async function declareAndReport(name: string, directory: string, decision: Decision, file: string) {
-  const { result, name: bound } = await declare(name, directory, decision, file);
+  const { result, name: bound } = await working('Writing luqu.config.ts…', () =>
+    declare(name, directory, decision, file),
+  );
   if (bound !== name) log.warn(`"${name}" is already a binding: this one is "${bound}"`);
   if (result.status === 'printed')
     log.warn(
       `${file} is not a shape that can be extended. Add this by hand:\n${result.text ?? ''}`,
     );
+  else if (rich()) showOutcome(bound, file);
   else log.success(`Declared "${bound}" in ${file}. Try: luqu test --only=${bound}`);
   return { bound, wrote: result.status !== 'printed' };
+}
+
+async function review(directory: string, name: string, options: AddOptions) {
+  const facts = await working('Inspecting the project…', () => inspect(directory));
+  const ask = options.ask ?? terminal;
+  if (!rich()) {
+    const decision = await choose(facts, { ...options, ask });
+    for (const line of describe(name, facts, decision, options.run)) log.info(line);
+    return { ask, decision, required: facts.requiredEnv };
+  }
+  showProject(name, facts);
+  const decision = await choose(facts, {
+    ...options,
+    ask,
+    preview: (start, alternatives) => showStart(start, alternatives, options.run),
+  });
+  if (decision.start !== undefined && options.yes) showPort(decision.port);
+  return { ask, decision, required: facts.requiredEnv };
+}
+
+async function acceptTemplate(
+  template: TemplateChange | undefined,
+  ask: NonNullable<AddOptions['ask']>,
+  yes: boolean | undefined,
+): Promise<TemplateChange | undefined> {
+  if (template?.before === undefined) return template;
+  const names = template.names.join(', ');
+  if (yes === true) {
+    log.warn(`.env.example lacks ${names}; rerun interactively to add them`);
+    return undefined;
+  }
+  return (await confirm(ask, `Add ${names} to the existing .env.example?`, false))
+    ? template
+    : undefined;
+}
+
+async function apply(
+  reviewed: Awaited<ReturnType<typeof review>>,
+  paths: { readonly cwd: string; readonly directory: string; readonly name: string },
+  yes: AddOptions['yes'],
+) {
+  const { ask, decision, required } = reviewed;
+  const managed = decision.port.kind === 'env' ? decision.port.name : undefined;
+  const missing = required.filter((name) => name !== managed);
+  const envPresent = missing.length > 0 && (await hasEnv(paths.cwd));
+  const template = await acceptTemplate(
+    await planTemplate(paths.cwd, missing, envPresent),
+    ask,
+    yes,
+  );
+  showWrites(template, envPresent ? [] : missing);
+  if (yes !== true && !(await confirm(ask, 'Write these files?', true, ['Write files', 'Cancel'])))
+    return { wrote: false, bound: paths.name };
+  const done = await declareAndReport(
+    paths.name,
+    relative(paths.cwd, paths.directory) || '.',
+    decision,
+    join(paths.cwd, 'luqu.config.ts'),
+  );
+  if (done.wrote && template) {
+    await writeTemplate(template);
+    log.success(
+      `${template.before === undefined ? 'Created' : 'Extended'} .env.example (template only; Luqu does not load it)`,
+    );
+  }
+  return done;
 }
 
 /**
@@ -62,11 +141,9 @@ async function declareAndReport(name: string, directory: string, decision: Decis
 export async function addProject(options: AddOptions): Promise<AddResult> {
   const cwd = await realpath(options.cwd ?? process.cwd());
   const directory = resolve(cwd, options.path);
-  const facts = await inspect(directory);
   const name = nameOf(directory);
-  const ask = options.ask ?? terminal;
-  const decision = await choose(facts, { ...options, ask });
-  for (const line of describe(name, facts, decision, options.run)) log.info(line);
+  const reviewed = await review(directory, name, options);
+  const { decision } = reviewed;
   const alternatives = decision.alternatives.map((start) => start.via);
   const result = (wrote: boolean, bound = name): AddResult => ({
     name: bound,
@@ -79,13 +156,6 @@ export async function addProject(options: AddOptions): Promise<AddResult> {
     log.warn(reason);
     return result(false);
   }
-  if (options.yes !== true && !(await confirm(ask, 'Write luqu.config.ts?', true)))
-    return result(false);
-  const done = await declareAndReport(
-    name,
-    relative(cwd, directory) || '.',
-    decision,
-    join(cwd, 'luqu.config.ts'),
-  );
+  const done = await apply(reviewed, { cwd, directory, name }, options.yes);
   return result(done.wrote, done.bound);
 }

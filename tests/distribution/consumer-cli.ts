@@ -1,4 +1,7 @@
 import type {
+  addProject,
+  AddOptions,
+  AddResult,
   checkProjects,
   generateProjects,
   testProjects,
@@ -77,6 +80,9 @@ export type IsolationExports = [Fork, Isolation, IsolationContext, IsolationScop
 export type CliExports = [
   typeof testProjects,
   typeof cleanProjects,
+  typeof addProject,
+  AddOptions,
+  AddResult,
   GeneratedProject,
   CheckedProject,
 ];

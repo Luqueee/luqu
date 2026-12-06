@@ -71,12 +71,16 @@ export interface AddResult {
 
 **Tests:** a fixture project per case (Dockerfile only, Dockerfile and manifest, Compose service, several Dockerfiles, a library, nothing recognized); the report lists evidence, confidence and the alternative; `--run` picks the other way; `--yes` skips the question; a fresh project gets a `luqu.config.ts` that type-checks; nothing recognized changes no file.
 
-- [ ] 1.1 `luqu add` and `addProject` in `@luqu/cli` (usage, parse, command, README), consuming `@luqu/kit/inspect`; API report with approval.
-- [ ] 1.2 The choice rule, the report and the rendering of one binding to TypeScript.
+- [x] 1.1 `luqu add` and `addProject` in `@luqu/cli` (usage, parse, command, README), consuming `@luqu/kit/inspect`; API report with approval.
+- [x] 1.2 The choice rule, the report and the rendering of one binding to TypeScript.
 
 ## Phase 2: patching an existing file
 
-**Tests:** a chain with `use` and `bind` gains a binding and keeps the rest byte for byte; a taken name gets another one; an unrecognizable default export changes nothing and prints; adding the same project twice adds it once.
+**Tests:** a chain with `use` and `bind` gains a binding and keeps the rest byte for byte; a taken name gets another one (the same project added twice gets two); an unrecognizable default export changes nothing and prints.
 
-- [ ] 2.1 The chain recognizer and the insertion (dependency approval for the TypeScript parser).
-- [ ] 2.2 The fallback print; `verify:checks` and a run of `add` followed by `luqu test --only=<name>` on a sample project.
+- [x] 2.1 The chain recognizer and the insertion (dependency approval for the TypeScript parser).
+- [x] 2.2 The fallback print; `verify:checks` and a run of `add` followed by `luqu test --only=<name>` on a sample project.
+
+## As built
+
+`add` reuses `write` of `@luqu/kit` for phase 2: it extends a chain with a text recognizer, so no TypeScript parser dependency was needed. Compose is reported, not chosen; a process with no port evidence is `started`; see the spec.

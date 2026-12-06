@@ -1,3 +1,4 @@
+import { addProject, parseAdd } from '../add';
 import { log } from '../report';
 import { composeInfra } from './compose';
 import { checkProjects, generateProjects } from './generate';
@@ -5,7 +6,7 @@ import { cleanProjects, introspectProject } from './maintenance';
 import { testProjects } from './test';
 
 const usage =
-  'Usage: luqu [--verbose] <generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]|clean>';
+  'Usage: luqu [--verbose] <add <path> [--yes] [--run=local|container]|generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]|clean>';
 
 const runners = ['vitest', 'node:test'] as const;
 
@@ -91,21 +92,35 @@ async function generate(options: Parameters<typeof generateProjects>[0], check: 
   for (const { project: name } of checked) log.success(`Up to date: ${name}`);
 }
 
-export async function main(args: readonly string[], signal: AbortSignal): Promise<void> {
-  const { command, check, project, runner, only, files } = parse(args);
-  if (command === 'clean') {
-    await cleanProjects({ signal });
-    return;
-  }
-  if (command === 'compose') return composeInfra({ name: project ?? '', files, check });
-  if (command === 'introspect') return introspectProject({ signal, name: project ?? '', check });
-  const options = {
+async function add(args: readonly string[]): Promise<void> {
+  const options = parseAdd(args);
+  if (options === undefined) throw new Error(usage);
+  await addProject(options);
+}
+
+type Parsed = ReturnType<typeof parse>;
+
+function runOptions(parsed: Parsed, signal: AbortSignal) {
+  const { files, only, project, runner } = parsed;
+  return {
     signal,
     files,
     ...(only === undefined ? {} : { only }),
     ...(project === undefined ? {} : { project }),
     ...(runner === undefined ? {} : { runner }),
   };
-  if (command === 'test') return testProjects(options);
-  return generate(options, check);
+}
+
+export async function main(args: readonly string[], signal: AbortSignal): Promise<void> {
+  if (args[0] === 'add') return add(args.slice(1));
+  const parsed = parse(args);
+  const { command, check, project, files } = parsed;
+  if (command === 'clean') {
+    await cleanProjects({ signal });
+    return;
+  }
+  if (command === 'compose') return composeInfra({ name: project ?? '', files, check });
+  if (command === 'introspect') return introspectProject({ signal, name: project ?? '', check });
+  if (command === 'test') return testProjects(runOptions(parsed, signal));
+  return generate(runOptions(parsed, signal), check);
 }

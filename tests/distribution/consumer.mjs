@@ -17,7 +17,13 @@ import {
   generateServiceContract,
 } from '@luqu/codegen';
 import { defineHttpContract as facadeContract } from 'luqu';
-import { checkProjects, cleanProjects, generateProjects, testProjects } from '@luqu/cli';
+import {
+  addProject,
+  checkProjects,
+  cleanProjects,
+  generateProjects,
+  testProjects,
+} from '@luqu/cli';
 import {
   inspect,
   KitError,
@@ -102,7 +108,7 @@ assert.throws(() => validateHttpOperations([informational]), ContractAssemblyErr
 validateHttpOperations([informational], { strict: false });
 if (typeof execPath !== 'string') throw new TypeError('Expected Node executable path');
 assert.equal(resolveGoAnalyzer(execPath), execPath);
-for (const value of [generateProjects, checkProjects, testProjects, cleanProjects])
+for (const value of [generateProjects, checkProjects, testProjects, cleanProjects, addProject])
   assert.equal(typeof value, 'function');
 assert.equal(facadeContract, defineHttpContract);
 assert.equal(typeof (await inspect('.')).classification.kind, 'string');

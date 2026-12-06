@@ -32,12 +32,17 @@ Let a developer add one project to Luqu without writing its bindings by hand: th
 
 ### Requirement: Choose how to start by what the project declares
 
-When a project can be started more than one way, `luqu add` SHALL choose by how much the project itself declares: a Compose service for it first, then a Dockerfile, then the language manifest. It SHALL show the way it did not choose, and the developer SHALL be able to pick another with `--run=local` or `--run=container`. When a path holds several Dockerfiles it SHALL list them and SHALL NOT pick one by its name.
+`luqu add` SHALL choose how to start a project by how much the project itself declares: a Dockerfile, then the language manifest. It SHALL show the way it did not choose, and `--run=local` or `--run=container` SHALL pick another. It SHALL NOT pick among several Dockerfiles by their names.
 
 #### Scenario: A Dockerfile and a package manifest
 
 - **WHEN** a folder has a Dockerfile and a `package.json`
 - **THEN** the report chooses the Dockerfile, shows the script it did not choose and names the flag that picks it
+
+#### Scenario: A Compose service
+
+- **WHEN** the project also has a Compose file that declares it
+- **THEN** the report shows it with the `luqu compose` command that imports it, and `add` neither chooses nor imports it
 
 #### Scenario: Several Dockerfiles
 
@@ -46,7 +51,7 @@ When a project can be started more than one way, `luqu add` SHALL choose by how 
 
 ### Requirement: Report the port honestly
 
-`luqu add` SHALL hand Luqu's port to the server only when the evidence says how the server takes its port. Where the code has several port-like settings it SHALL list each with its default and SHALL NOT choose one by its name. Where the start script fixes the port inside itself, it SHALL say so. Where nothing says, the binding SHALL keep the port the code declares and use a TCP readiness check, never a guessed HTTP path.
+`luqu add` SHALL hand Luqu's port to the server only when the evidence says how the server takes it. Several port-like settings SHALL be listed with their defaults and none chosen by name; a port a script fixes SHALL be reported as fixed; with no evidence the binding SHALL start the process with no port. It SHALL never use a guessed HTTP path, and a binding with no decided port SHALL NOT be written by `--yes`.
 
 #### Scenario: Several port settings
 
@@ -61,11 +66,11 @@ When a project can be started more than one way, `luqu add` SHALL choose by how 
 #### Scenario: No port evidence
 
 - **WHEN** nothing says how the server takes its port
-- **THEN** the binding keeps the declared port and uses a TCP readiness check
+- **THEN** the binding is started with no port and is ready once it stays alive
 
 ### Requirement: Declare into an existing project file
 
-When `luqu.config.ts` already exists, `luqu add` SHALL add the new binding to its default-exported `luqu` chain, keeping every existing binding and the rest of the file unchanged. It SHALL NOT replace a binding that already has the same name; it SHALL choose another name and say so. When the file does not have a recognizable shape it SHALL change nothing and print the binding to add.
+When `luqu.config.ts` already exists, `luqu add` SHALL add the new binding to its default-exported `luqu` chain, keeping every existing binding and the rest of the file unchanged. It SHALL NOT replace a binding that already has the same name; it SHALL choose another name (a numeric suffix) and say so, including when the same project is added again. When the file does not have a recognizable shape it SHALL change nothing and print the binding to add.
 
 #### Scenario: Add to an existing chain
 

@@ -8,6 +8,16 @@ import type {
   GeneratedProject,
 } from '@luqu/cli';
 import type {
+  inspect,
+  Facts,
+  InspectOptions,
+  Kind,
+  PortSetting,
+  ProjectLimits,
+  Start,
+  Untrusted,
+} from '@luqu/kit';
+import type {
   Fork,
   Isolation,
   IsolationContext,
@@ -65,6 +75,16 @@ export const composeImporter: Same<
   unknown
 > = true;
 
+export type KitExports = [
+  typeof inspect,
+  Facts,
+  InspectOptions,
+  Kind,
+  PortSetting,
+  ProjectLimits,
+  Start,
+  Untrusted,
+];
 export type ErrorExports = [typeof LuquError, typeof FacadeLuquError, Ready];
 export type ScopeExports = [SessionScope<{}, never>, SuiteScope<{}, never>, FacadePlugin, Plugin];
 export type GeneratedExports = [typeof generated, Generated<{ readonly ping: () => string }>];

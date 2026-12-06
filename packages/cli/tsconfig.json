@@ -27,6 +27,9 @@
       "path": "../adapters/compose"
     },
     {
+      "path": "../kit"
+    },
+    {
       "path": "../luqu"
     }
   ]

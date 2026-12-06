@@ -166,11 +166,13 @@
         "@luqu/discovery",
         "@luqu/discovery-go",
         "@luqu/discovery-ts",
+        "@luqu/kit",
         "luqu"
       ],
       "entryPoints": ["packages/cli/src/index.ts"],
       "modules": [
         "@luqu/cli/commands",
+        "@luqu/cli/add",
         "@luqu/cli/report",
         "@luqu/cli/project",
         "@luqu/cli/project/cache"
@@ -671,11 +673,25 @@
       "effectExecution": true
     },
     {
+      "id": "@luqu/cli/add",
+      "package": "@luqu/cli",
+      "path": "packages/cli/src/add",
+      "entryPoints": ["packages/cli/src/add/index.ts"],
+      "allowedModules": [
+        "@luqu/cli/report",
+        "@luqu/kit/inspect",
+        "@luqu/kit/inspect/facts",
+        "@luqu/kit/manifest",
+        "@luqu/kit/render"
+      ]
+    },
+    {
       "id": "@luqu/cli/commands",
       "package": "@luqu/cli",
       "path": "packages/cli/src/commands",
       "entryPoints": ["packages/cli/src/commands/index.ts"],
       "allowedModules": [
+        "@luqu/cli/add",
         "@luqu/cli/project",
         "@luqu/cli/report",
         "@luqu/compose/importer",

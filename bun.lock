@@ -61,7 +61,7 @@
       "name": "@luqu/cli",
       "version": "0.0.0",
       "bin": {
-        "luqu": "./dist/bin.js",
+        "luqu": "./dist/commands/bin.js",
       },
       "dependencies": {
         "@luqu/codegen": "workspace:*",
@@ -70,6 +70,7 @@
         "@luqu/discovery": "workspace:*",
         "@luqu/discovery-go": "workspace:*",
         "@luqu/discovery-ts": "workspace:*",
+        "@luqu/kit": "workspace:*",
         "consola": "3.4.2",
         "effect": "4.2.0",
         "luqu": "workspace:*",

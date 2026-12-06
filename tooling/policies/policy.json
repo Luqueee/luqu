@@ -65,7 +65,15 @@
       "apiReports": "when-exported"
     },
     "cli": {
-      "allowedProfiles": ["foundation", "contracts", "engine", "adapter", "integration", "facade"],
+      "allowedProfiles": [
+        "foundation",
+        "contracts",
+        "engine",
+        "adapter",
+        "integration",
+        "facade",
+        "cli"
+      ],
       "tests": "when-applicable",
       "typeTests": "when-applicable",
       "apiReports": "when-exported"

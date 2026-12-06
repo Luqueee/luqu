@@ -183,11 +183,15 @@
       "dependencies": [],
       "entryPoints": ["packages/kit/src/index.ts"],
       "modules": [
-        "@luqu/kit/files",
-        "@luqu/kit/facts",
-        "@luqu/kit/infra",
-        "@luqu/kit/languages",
-        "@luqu/kit/inspect"
+        "@luqu/kit/inspect/files",
+        "@luqu/kit/inspect/facts",
+        "@luqu/kit/inspect/infra",
+        "@luqu/kit/inspect/languages",
+        "@luqu/kit/inspect",
+        "@luqu/kit/errors",
+        "@luqu/kit/manifest",
+        "@luqu/kit/check",
+        "@luqu/kit/render"
       ]
     },
     {
@@ -576,32 +580,33 @@
       "effectExecution": true
     },
     {
-      "id": "@luqu/kit/files",
+      "id": "@luqu/kit/inspect/files",
       "package": "@luqu/kit",
-      "path": "packages/kit/src/files",
-      "entryPoints": ["packages/kit/src/files/index.ts"],
-      "allowedModules": []
+      "path": "packages/kit/src/inspect/files",
+      "entryPoints": ["packages/kit/src/inspect/files/index.ts"],
+      "allowedModules": [],
+      "effectExecution": true
     },
     {
-      "id": "@luqu/kit/facts",
+      "id": "@luqu/kit/inspect/facts",
       "package": "@luqu/kit",
-      "path": "packages/kit/src/facts",
-      "entryPoints": ["packages/kit/src/facts/index.ts"],
-      "allowedModules": ["@luqu/kit/files"]
+      "path": "packages/kit/src/inspect/facts",
+      "entryPoints": ["packages/kit/src/inspect/facts/index.ts"],
+      "allowedModules": ["@luqu/kit/inspect/files"]
     },
     {
-      "id": "@luqu/kit/infra",
+      "id": "@luqu/kit/inspect/infra",
       "package": "@luqu/kit",
-      "path": "packages/kit/src/infra",
-      "entryPoints": ["packages/kit/src/infra/index.ts"],
-      "allowedModules": ["@luqu/kit/files", "@luqu/kit/facts"]
+      "path": "packages/kit/src/inspect/infra",
+      "entryPoints": ["packages/kit/src/inspect/infra/index.ts"],
+      "allowedModules": ["@luqu/kit/inspect/files", "@luqu/kit/inspect/facts"]
     },
     {
-      "id": "@luqu/kit/languages",
+      "id": "@luqu/kit/inspect/languages",
       "package": "@luqu/kit",
-      "path": "packages/kit/src/languages",
-      "entryPoints": ["packages/kit/src/languages/index.ts"],
-      "allowedModules": ["@luqu/kit/files", "@luqu/kit/facts"]
+      "path": "packages/kit/src/inspect/languages",
+      "entryPoints": ["packages/kit/src/inspect/languages/index.ts"],
+      "allowedModules": ["@luqu/kit/inspect/files", "@luqu/kit/inspect/facts"]
     },
     {
       "id": "@luqu/kit/inspect",
@@ -609,11 +614,41 @@
       "path": "packages/kit/src/inspect",
       "entryPoints": ["packages/kit/src/inspect/index.ts"],
       "allowedModules": [
-        "@luqu/kit/files",
-        "@luqu/kit/facts",
-        "@luqu/kit/infra",
-        "@luqu/kit/languages"
+        "@luqu/kit/errors",
+        "@luqu/kit/inspect/files",
+        "@luqu/kit/inspect/facts",
+        "@luqu/kit/inspect/infra",
+        "@luqu/kit/inspect/languages"
       ]
+    },
+    {
+      "id": "@luqu/kit/errors",
+      "package": "@luqu/kit",
+      "path": "packages/kit/src/errors",
+      "entryPoints": ["packages/kit/src/errors/index.ts"],
+      "allowedModules": []
+    },
+    {
+      "id": "@luqu/kit/manifest",
+      "package": "@luqu/kit",
+      "path": "packages/kit/src/manifest",
+      "entryPoints": ["packages/kit/src/manifest/index.ts"],
+      "allowedModules": []
+    },
+    {
+      "id": "@luqu/kit/check",
+      "package": "@luqu/kit",
+      "path": "packages/kit/src/check",
+      "entryPoints": ["packages/kit/src/check/index.ts"],
+      "allowedModules": ["@luqu/kit/manifest"]
+    },
+    {
+      "id": "@luqu/kit/render",
+      "package": "@luqu/kit",
+      "path": "packages/kit/src/render",
+      "entryPoints": ["packages/kit/src/render/index.ts"],
+      "allowedModules": ["@luqu/kit/manifest", "@luqu/kit/check", "@luqu/kit/errors"],
+      "effectExecution": true
     },
     {
       "id": "@luqu/cli/commands",

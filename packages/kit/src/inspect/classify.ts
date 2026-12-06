@@ -1,4 +1,4 @@
-import type { Detection, Facts } from '../facts';
+import type { Detection, Facts } from './facts';
 
 /**
  * The kind of project: a program loaded by another one wins, then anything that can be started,

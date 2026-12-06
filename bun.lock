@@ -161,6 +161,9 @@
     "packages/kit": {
       "name": "@luqu/kit",
       "version": "0.0.0",
+      "dependencies": {
+        "effect": "4.2.0",
+      },
     },
     "packages/luqu": {
       "name": "luqu",

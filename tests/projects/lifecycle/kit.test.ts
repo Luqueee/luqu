@@ -1,0 +1,96 @@
+import { spawnSync } from 'node:child_process';
+import { rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { plan, ref, secret, validate, write } from '@luqu/kit';
+import { scratch } from '../scratch';
+
+const workspace = fileURLToPath(new URL('../../../', import.meta.url));
+let root = '';
+beforeAll(() => {
+  root = scratch('.luqu-kit-');
+  writeFileSync(
+    join(root, 'server.cjs'),
+    `require('node:http').createServer((_, res) => res.end(process.env.UP ?? 'root')).listen(Number(process.env.PORT), '127.0.0.1');`,
+  );
+  writeFileSync(
+    join(root, 'tsconfig.json'),
+    JSON.stringify({
+      extends: '../../../tsconfig.base.json',
+      compilerOptions: { noEmit: true, types: ['node'] },
+      include: ['*.ts'],
+    }),
+  );
+});
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+function typecheck(): string {
+  const tsc = join(workspace, 'node_modules/.bin/tsc');
+  const result = spawnSync(tsc, ['-p', join(root, 'tsconfig.json')], { encoding: 'utf8' });
+  return result.status === 0 ? '' : result.stdout + result.stderr;
+}
+
+it('renders a configuration that type-checks, for every kind of binding', async () => {
+  const manifest = plan()
+    .database('db-main', { engine: 'postgres', database: 'shop', isolate: 'test' })
+    .database('cache', { engine: 'redis', image: 'redis:7' })
+    .container('mongo', {
+      image: 'mongo:7',
+      port: 27017,
+      expose: { url: 'mongodb://{host}:{port}' },
+      ready: { type: 'tcp' },
+    })
+    .container('app', {
+      build: {
+        context: 'services/app',
+        dockerfile: 'Dockerfile.dev',
+        target: 'dev',
+        args: { A: '1' },
+      },
+      port: 3000,
+      env: { MONGO: ref('mongo', 'url'), TOKEN: secret('APP_TOKEN') },
+      ready: { type: 'http', path: '/health', timeoutMs: 20_000 },
+    })
+    .service('worker', {
+      cwd: 'services/worker',
+      command: ['./worker'],
+      env: { CACHE: ref('cache', 'url'), APP: ref('app', 'address') },
+      ready: { type: 'started', settleMs: 500 },
+    });
+  expect(validate(manifest)).toEqual([]);
+  expect((await write(manifest, join(root, 'luqu.config.ts'))).status).toBe('created');
+  expect(typecheck()).toBe('');
+}, 60_000);
+
+it('renders a configuration that starts the services, wired through refs', () => {
+  const manifest = plan()
+    .service('a', {
+      command: [process.execPath, join(root, 'server.cjs')],
+      env: { PORT: '{port}' },
+      ready: { type: 'http', path: '/', timeoutMs: 10_000 },
+    })
+    .service('b', {
+      command: [process.execPath, join(root, 'server.cjs')],
+      env: { PORT: '{port}', UP: ref('a', 'url') },
+      ready: { type: 'http', path: '/', timeoutMs: 10_000 },
+    });
+  const file = join(root, 'luqu.config.ts');
+  rmSync(file);
+  return write(manifest, file).then(() => {
+    writeFileSync(
+      join(root, 'run.ts'),
+      `import lq from './luqu.config';
+await using env = await lq.start(['a', 'b']);
+console.log(env.a.url);
+console.log(await (await fetch(env.b.url)).text());
+`,
+    );
+    expect(typecheck()).toBe('');
+    const run = spawnSync('bun', ['run.ts'], { cwd: root, encoding: 'utf8', timeout: 60_000 });
+    expect(run.stderr).toBe('');
+    const [a = '', b = ''] = run.stdout.trim().split('\n');
+    expect(a).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+    expect(b).toBe(a);
+  });
+}, 60_000);

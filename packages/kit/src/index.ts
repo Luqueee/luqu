@@ -1,4 +1,29 @@
+export { KitError } from './errors';
+export { validate } from './check';
 export { inspect } from './inspect';
-export type { InspectOptions } from './inspect';
-export type { Facts, Kind, PortSetting, Start, Untrusted } from './facts';
-export type { ProjectLimits } from './files';
+export type {
+  Facts,
+  InspectOptions,
+  Kind,
+  PortSetting,
+  ProjectLimits,
+  Start,
+  Untrusted,
+} from './inspect';
+export { plan, ref, secret } from './manifest';
+export type {
+  Binding,
+  ContainerSpec,
+  DatabaseSpec,
+  ImageBuild,
+  Manifest,
+  ManifestBuilder,
+  Problem,
+  Ready,
+  Ref,
+  Secret,
+  ServiceSpec,
+  Value,
+} from './manifest';
+export { write } from './render';
+export type { WriteOptions, WriteResult } from './render';

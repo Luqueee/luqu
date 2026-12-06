@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inspect } from '../../src/inspect';
+import { inspect } from '../../../src/inspect';
 import { project } from '../files/project';
 
 describe('Dockerfile', () => {

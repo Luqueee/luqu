@@ -1,0 +1,75 @@
+import type { Binding, Problem } from '../manifest';
+import {
+  commandProblems,
+  envProblems,
+  exposeProblems,
+  portProblems,
+  readyProblems,
+} from './fields';
+import { pathProblem } from './naming';
+import { supportedEngines } from './references';
+
+function compact(items: readonly (Problem | undefined)[]): Problem[] {
+  return items.filter((item): item is Problem => item !== undefined);
+}
+
+function databaseProblems(binding: Extract<Binding, { kind: 'database' }>): Problem[] {
+  const { name, engine } = binding;
+  if (!supportedEngines.includes(engine))
+    return [
+      {
+        code: 'unsupported-engine',
+        message: `${name}: Luqu has no resource for the database engine "${engine}"`,
+        hint: `Use a container instead: .container("${name}", { image: "${engine}:<version>", port: <its port> }); the supported engines are ${supportedEngines.join(' and ')}`,
+      },
+    ];
+  return engine === 'postgres'
+    ? []
+    : compactIf(binding.isolate !== undefined || binding.database !== undefined, {
+        code: 'engine-option',
+        message: `${name}: ${engine} has no database name and cannot be isolated per test`,
+        hint: 'Remove database and isolate, or use postgres',
+      });
+}
+
+function compactIf(condition: boolean, item: Problem): Problem[] {
+  return condition ? [item] : [];
+}
+
+/** What is wrong inside one binding, by kind. */
+export function bindingProblems(binding: Binding): Problem[] {
+  const owner = binding.name;
+  if (binding.kind === 'service')
+    return [
+      ...commandProblems(owner, binding.command),
+      ...compact([binding.cwd === undefined ? undefined : pathProblem(owner, 'cwd', binding.cwd)]),
+      ...envProblems(owner, binding.env),
+      ...readyProblems(owner, binding.ready),
+    ];
+  if (binding.kind === 'database') return databaseProblems(binding);
+  const choice: Problem[] =
+    (binding.image === undefined) === (binding.build === undefined)
+      ? [
+          {
+            code: 'image-or-build',
+            message: `${owner}: a container needs exactly one of image and build`,
+            hint: 'Name an image to pull, or a build with the project directory that holds the Dockerfile',
+          },
+        ]
+      : [];
+  const build = binding.build;
+  return [
+    ...choice,
+    ...compact([
+      build === undefined ? undefined : pathProblem(owner, 'build.context', build.context),
+      build?.dockerfile === undefined
+        ? undefined
+        : pathProblem(owner, 'build.dockerfile', build.dockerfile),
+    ]),
+    ...portProblems(owner, binding.port),
+    ...commandProblems(owner, binding.command),
+    ...envProblems(owner, binding.env),
+    ...readyProblems(owner, binding.ready),
+    ...exposeProblems(owner, binding.expose),
+  ];
+}

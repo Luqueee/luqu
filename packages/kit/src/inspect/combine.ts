@@ -1,4 +1,4 @@
-import type { Detection, Facts, PortSetting } from '../facts';
+import type { Detection, Facts, PortSetting } from './facts';
 
 const maxUntrusted = 20;
 

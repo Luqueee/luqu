@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { LuquError, external, ref } from '@luqu/runtime';
-import type { Isolation, Resource } from '@luqu/runtime';
+import type { Isolation, Ref, Resource } from '@luqu/runtime';
 import { http } from '@luqu/http';
 import { describe, expect, it } from 'vitest';
 import { luqu } from '../../../src/environment';
@@ -46,6 +46,29 @@ function database(
           outputs: { url: options.url ?? 'db' },
           ready: async () => {},
           release: async () => void log.push('release db'),
+        };
+      },
+    },
+  };
+}
+
+function dependent(log: string[], reference: Ref<'url'>, fail = false): Resource<Outputs> {
+  return {
+    kind: 'service',
+    config: {},
+    inputs: { upstream: reference },
+    provider: {
+      kind: 'service',
+      ownership: 'owned',
+      outputs: ['url'],
+      async acquire(_config, { upstream }, { id }) {
+        log.push(`acquire ${id} with ${upstream}`);
+        return {
+          outputs: { url: `${upstream}/${id}` },
+          async ready() {
+            if (fail) throw new Error('not ready');
+          },
+          release: async () => void log.push(`release ${id}`),
         };
       },
     },
@@ -145,6 +168,98 @@ describe('isolation', () => {
   });
 });
 
+describe('owned dependents of an isolated database', () => {
+  it('starts transitive dependents in the worker and stops them before their database', async () => {
+    const log: string[] = [];
+    const lq = luqu
+      .bind('db', database(log), { isolate: 'test' })
+      .bind('billing', ({ db }) => dependent(log, ref(db, 'url')))
+      .bind('checkout', ({ billing }) => dependent(log, ref(billing, 'url')));
+    await using host = await lq.host(['checkout']);
+    expect(log).toEqual(['acquire', 'prepare']);
+    await using session = await lq.session(['checkout'], { outputs: host.outputs });
+    expect(() => session.values.checkout).toThrow('starts per test');
+    const test = await session.test(['checkout']);
+    expect(test.values.checkout.url).toBe('db/copy1/billing/checkout');
+    await test.close();
+    expect(log.slice(2)).toEqual([
+      'fork test 1 from true',
+      'acquire billing with db/copy1',
+      'acquire checkout with db/copy1/billing',
+      'release checkout',
+      'release billing',
+      'release copy1',
+    ]);
+  });
+
+  it('does not let a worker start a dependent excluded by host selection', async () => {
+    const log: string[] = [];
+    const lq = luqu
+      .bind('db', database(log), { isolate: 'test' })
+      .bind('api', ({ db }) => dependent(log, ref(db, 'url')));
+    await using host = await lq.host(['db']);
+    await expect(lq.session(['api'], { outputs: host.outputs })).rejects.toMatchObject({
+      code: 'missing_resource',
+    });
+    expect(log).toEqual(['acquire', 'prepare']);
+  });
+
+  it('reuses a suite service across tests but not across suites', async () => {
+    const log: string[] = [];
+    const lq = luqu
+      .bind('db', database(log), { isolate: 'suite' })
+      .bind('api', ({ db }) => dependent(log, ref(db, 'url')));
+    await using session = await lq.session(['api']);
+    const suite = await session.suite(['api']);
+    const first = await suite.test(['api']);
+    const second = await suite.test(['api']);
+    const other = await session.suite(['api']);
+    expect(first.values.api).toBe(second.values.api);
+    expect(first.values.api.url).toBe('db/copy1/api');
+    expect(other.values.api.url).toBe('db/copy2/api');
+    await first.close();
+    expect(log).not.toContain('release api');
+  });
+
+  it('uses the shorter scope when a service needs both suite and test resources', async () => {
+    const log: string[] = [];
+    const lq = luqu
+      .bind('perSuite', database([], { url: 'suite-db' }), { isolate: 'suite' })
+      .bind('perTest', database([], { url: 'test-db' }), { isolate: 'test' })
+      .bind('billing', ({ perSuite }) => dependent(log, ref(perSuite, 'url')))
+      .bind('checkout', ({ billing, perTest }) => ({
+        ...dependent(log, ref(billing, 'url')),
+        inputs: { upstream: ref(billing, 'url'), db: ref(perTest, 'url') },
+      }));
+    await using session = await lq.session(['billing', 'checkout', 'perTest']);
+    const suite = await session.suite(['billing', 'checkout', 'perTest']);
+    const first = await suite.test(['checkout', 'perTest']);
+    const second = await suite.test(['checkout', 'perTest']);
+    expect(first.values.perTest.url).toBe('test-db/copy1');
+    expect(second.values.perTest.url).toBe('test-db/copy2');
+    expect(log).toEqual([
+      'acquire billing with suite-db/copy1',
+      'acquire checkout with suite-db/copy1/billing',
+      'acquire checkout with suite-db/copy1/billing',
+    ]);
+  });
+
+  it('stops a service that failed readiness before dropping its database', async () => {
+    const log: string[] = [];
+    const lq = luqu
+      .bind('db', database(log), { isolate: 'test' })
+      .bind('api', ({ db }) => dependent(log, ref(db, 'url'), true));
+    await using session = await lq.session(['api']);
+    await expect(session.test(['api'])).rejects.toMatchObject({ code: 'resource_failed' });
+    expect(log.slice(2)).toEqual([
+      'fork test 1 from true',
+      'acquire api with db/copy1',
+      'release api',
+      'release copy1',
+    ]);
+  });
+});
+
 describe('isolation of a resource with a client', () => {
   const text: StandardSchemaV1<unknown, string> = {
     '~standard': {
@@ -204,7 +319,7 @@ describe('isolation that cannot work', () => {
     await expect(lq.session(['db'])).rejects.toMatchObject({ code: 'isolation_unsupported' });
   });
 
-  it('names the resource that depends on an isolated one, before anything starts', async () => {
+  it('refuses a borrowed dependent before anything starts', async () => {
     const log: string[] = [];
     const lq = luqu
       .bind('db', database(log), { isolate: 'test' })
@@ -220,5 +335,15 @@ describe('isolation that cannot work', () => {
     const declare = () => lq.value('seed', ({ db }) => db.url, { scope: 'suite', needs: ['db'] });
     expect(declare).toThrow(LuquError);
     expect(declare).toThrow('for every test');
+  });
+
+  it('refuses a longer-lived value that needs a scoped service', async () => {
+    const log: string[] = [];
+    const lq = luqu
+      .bind('db', database(log), { isolate: 'test' })
+      .bind('api', ({ db }) => dependent(log, ref(db, 'url')))
+      .value('seed', ({ api }) => api.url, { scope: 'suite', needs: ['api'] });
+    await expect(lq.session(['seed'])).rejects.toMatchObject({ code: 'scope_violation' });
+    expect(log).toEqual([]);
   });
 });

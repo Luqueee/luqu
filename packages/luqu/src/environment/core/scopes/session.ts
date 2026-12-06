@@ -1,39 +1,24 @@
 import { Effect, Exit, Scope } from 'effect';
-import type { Environment } from '@luqu/runtime';
-import { acquire, attach } from '../hosting';
-import { attempt, closeLifetime, disposeOf, own, run, SessionError } from '../lifetime';
+import { LuquError } from '@luqu/runtime';
+import { acquire, attach, scopedPlan } from '../hosting';
+import type { ScopedPlan } from '../hosting';
+import { attempt, closeLifetime, own, run, SessionError } from '../lifetime';
 import type { Lifetime } from '../lifetime';
 import { closure, environment } from '../state';
 import type { State } from '../state';
 import type { StartOptions } from '../../types';
 import { fill } from './values';
-import type { Open, Values } from './open';
+import type { Open } from './open';
+import { checkValueScopes, withClients } from './scoped-resources';
 
-export function withClients(
-  state: State,
-  resources: Environment,
-  outputs: Readonly<Record<string, Readonly<Record<string, string>>>>,
-  lifetime: Lifetime,
-) {
-  return Effect.gen(function* () {
-    const all: Values = new Map();
-    for (const [name, ownOutputs] of Object.entries(outputs)) {
-      const entry = state.entries.get(name);
-      const resource = resources[name];
-      if (entry?.kind !== 'resource' || !entry.client || entry.isolate || !resource) {
-        all.set(name, ownOutputs);
-        continue;
-      }
-      const clientFactory = entry.client;
-      const client = yield* own(
-        lifetime,
-        attempt(() => clientFactory(ownOutputs, resource)),
-        disposeOf,
-      );
-      all.set(name, { ...ownOutputs, client });
-    }
-    return all;
-  });
+function attachHost(plan: ScopedPlan, outputs: NonNullable<StartOptions['outputs']>) {
+  const missing = [...plan.deferred.keys()].filter((name) => !Object.hasOwn(outputs, name));
+  if (missing.length)
+    throw new LuquError(
+      'missing_resource',
+      `The host did not acquire: ${missing.join(', ')}; add them to its names`,
+    );
+  return attach(plan.resources, plan.shared, outputs);
 }
 
 /** The session scope: acquires the resources the names need and builds the session values. */
@@ -45,16 +30,21 @@ export async function openSession(
   const program = Effect.gen(function* () {
     const lifetime: Lifetime = { scope: yield* Scope.make(), errors: [] };
     return yield* Effect.gen(function* () {
-      const { needed, resources } = yield* Effect.try({
-        try: () => ({ needed: closure(state, names), resources: environment(state) }),
+      const { needed, plan } = yield* Effect.try({
+        try: () => {
+          const selection = closure(state, names);
+          const scoped = scopedPlan(environment(state), selection.resources);
+          checkValueScopes(state, scoped, selection.values);
+          return { needed: selection, plan: scoped };
+        },
         catch: (cause) => new SessionError({ cause }),
       });
       const acquired = yield* own(
         lifetime,
         attempt(async () =>
           options.outputs
-            ? attach(resources, needed.resources, options.outputs)
-            : acquire(resources, needed.resources, {
+            ? attachHost(plan, options.outputs)
+            : acquire(plan.resources, plan.shared, {
                 capabilities: state.capabilities,
                 ...(options.signal ? { signal: options.signal } : {}),
                 ...(options.onProgress ? { onProgress: options.onProgress } : {}),
@@ -62,8 +52,12 @@ export async function openSession(
         ),
         (value) => value.release(),
       );
-      const all = yield* withClients(state, resources, acquired.outputs, lifetime);
-      return yield* fill({ kind: 'session', state, all, names, lifetime }, needed.values);
+      const outputs = acquired.outputs;
+      const all = yield* withClients(state, plan.resources, outputs, lifetime);
+      return yield* fill(
+        { kind: 'session', state, all, names, lifetime, plan, outputs },
+        needed.values,
+      );
     }).pipe(
       Effect.onExit((exit) =>
         Exit.isFailure(exit) ? Effect.asVoid(Effect.result(closeLifetime(lifetime))) : Effect.void,

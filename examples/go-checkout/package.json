@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#persisted": "./persisted.ts",
     "#project": "./luqu.config.ts"
   }
 }

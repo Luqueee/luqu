@@ -2,8 +2,7 @@ import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import { LuquError, reapOrphans } from '@luqu/runtime';
 import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
-import { hostState, startScopes } from './core';
-import { openSession } from './core';
+import { hostState, onDemand, openSession, startScopes } from './core';
 import { nested, plain } from './scope-object';
 import type { ClientOptions, Generated } from './clients';
 import {
@@ -174,6 +173,13 @@ class Root<B extends Bindings> implements Luqu<B> {
     });
   }
 
+  testing(): { readonly inferNeeds: boolean };
+  testing(options: { readonly inferNeeds: boolean }): Root<B>;
+  testing(options?: { readonly inferNeeds: boolean }) {
+    if (options === undefined) return { inferNeeds: this.#state.testing?.inferNeeds ?? false };
+    return new Root<B>({ ...this.#state, testing: { inferNeeds: options.inferNeeds } });
+  }
+
   start<const N extends readonly Names<B>[]>(
     names: N,
     options?: StartOptions,
@@ -203,7 +209,7 @@ class Root<B extends Bindings> implements Luqu<B> {
   }
 
   test<O extends object>(runner: Runner<O>): LuquTest<B, O> {
-    return createTest(this, runner);
+    return createTest(this, runner, () => onDemand(this.#state));
   }
 
   async clean(options: Pick<StartOptions, 'signal'> = {}): Promise<readonly string[]> {

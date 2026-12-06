@@ -114,9 +114,9 @@ export interface StartOptions {
   /** Cancels the start, or a running session, and releases everything that was acquired. */
   readonly signal?: AbortSignal;
   /**
-   * Attaches to resources that a host process already acquired with `Luqu.host`: nothing is
-   * started or released here, only the values of the scope are built. Every resource the names need
-   * must be present.
+   * Attaches to shared resources acquired by `Luqu.host`. Shorter scopes still start and release
+   * their own dependents of isolated resources. Every requested resource must be present in the
+   * host's outputs; an empty record marks one that starts in a shorter scope.
    */
   readonly outputs?: SessionOutputs;
   /** Called while resources are acquired, for example with the lines of an image build. */
@@ -133,7 +133,7 @@ export interface CloseOptions {
 
 /** Resources acquired by a process on behalf of others; see `Luqu.host`. */
 export interface Host extends AsyncDisposable {
-  /** What to hand to the processes that run the tests, as `StartOptions.outputs`. */
+  /** Shared outputs and deferred binding names, to pass unchanged as `StartOptions.outputs`. */
   readonly outputs: SessionOutputs;
   /** Releases the resources, in reverse order. Calling it again returns the same result. */
   close(): Promise<void>;

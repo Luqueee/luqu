@@ -22,10 +22,10 @@ function fake(outputs: ReturnType<Runner['outputs']>) {
 
 it('opens only what the declared tests need, once per file, and hands each test its values', async () => {
   const { runner, tests, hooks } = fake({ db: { url: 'postgres://shared' } });
-  const test = lq.test(runner);
+  const test = lq.bind('unused', external({ url: 'http://skipped' })).test(runner);
   const seen: unknown[] = [];
   test('a', { needs: ['db'], timeout: 5 }, (values) => seen.push(values.db.url));
-  test.skip('b', { needs: ['db'] }, () => {});
+  test.skip('b', { needs: ['unused'] }, () => {});
   expect(tests.map((t) => [t.name, t.kind])).toEqual([
     ['a', 'test'],
     ['b', 'skip'],
@@ -67,4 +67,27 @@ it('opens the resources of tests declared after the first one: nothing is opened
   await tests[0]?.fn();
   await tests[1]?.fn();
   expect(seen).toEqual(['x', 'y']);
+});
+
+it('reuses values across standalone requests and disposes them after a failure', async () => {
+  const { runner, tests } = fake(undefined);
+  const closed: object[] = [];
+  const local = lq.value('conn', ({ db }) => ({ db }), {
+    scope: 'test',
+    needs: ['db'],
+    dispose: (value) => {
+      closed.push(value);
+    },
+  });
+  let saved: object | undefined;
+  local.test(runner)('standalone', async ({ use }) => {
+    const connection = await use('conn');
+    const [db, reused] = await use(['db', 'conn']);
+    expect(db).toBe(connection.db);
+    expect(reused).toBe(connection);
+    saved = connection;
+    throw new Error('test failure');
+  });
+  await expect(async () => tests[0]?.fn()).rejects.toThrow('test failure');
+  expect(closed).toEqual([saved]);
 });

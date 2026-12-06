@@ -1,7 +1,8 @@
-import { acquire } from '../hosting';
+import { acquire, scopedPlan } from '../hosting';
 import { closure, environment } from '../state';
 import type { State } from '../state';
 import type { Host, StartOptions } from '../../types';
+import { checkValueScopes } from './scoped-resources';
 
 /** Acquires the resources of `names` (all of them by default) in this process; see `Luqu.host`. */
 export async function hostState(
@@ -10,16 +11,26 @@ export async function hostState(
   options: Pick<StartOptions, 'signal' | 'onProgress'>,
 ): Promise<Host> {
   const { entries, capabilities } = state;
+  const needed = names === undefined ? undefined : closure(state, names);
   const roots =
-    names === undefined
-      ? [...entries].filter(([, entry]) => entry.kind === 'resource').map(([name]) => name)
-      : closure(state, names).resources;
-  const acquired = await acquire(environment(state), roots, {
+    needed?.resources ??
+    [...entries].filter(([, entry]) => entry.kind === 'resource').map(([name]) => name);
+  const plan = scopedPlan(environment(state), roots);
+  if (needed) checkValueScopes(state, plan, needed.values);
+  const acquired = await acquire(plan.resources, plan.shared, {
     capabilities,
     ...(options.signal ? { signal: options.signal } : {}),
     ...(options.onProgress ? { onProgress: options.onProgress } : {}),
   });
   let closed: Promise<void> | undefined;
   const close = () => (closed ??= acquired.release());
-  return { outputs: acquired.outputs, kept: acquired.kept, close, [Symbol.asyncDispose]: close };
+  // Empty records authorize the worker to start these bindings in a shorter scope.
+  const outputs =
+    plan.deferred.size === 0
+      ? acquired.outputs
+      : {
+          ...acquired.outputs,
+          ...Object.fromEntries([...plan.deferred.keys()].map((name) => [name, {}])),
+        };
+  return { outputs, kept: acquired.kept, close, [Symbol.asyncDispose]: close };
 }

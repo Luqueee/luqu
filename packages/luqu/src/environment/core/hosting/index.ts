@@ -2,3 +2,5 @@ export { acquire } from './acquire';
 export type { Acquired } from './acquire';
 export { attach } from './attach';
 export { openScopes, startScopes } from './scopes';
+export { scopedPlan, scopedResources } from './scoped-plan';
+export type { ScopedPlan } from './scoped-plan';

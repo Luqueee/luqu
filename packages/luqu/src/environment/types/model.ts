@@ -91,12 +91,13 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * a session opens, so keep it a pure description.
    * @param options - Optional deadline for acquiring the resource and waiting for readiness, and
    * `isolate: 'test' | 'suite'` to give each test, or each test file, a private copy of a resource that
-   * holds data (for example a PostgreSQL database), and `keep: 'on-failure'` (needs `isolate`) to leave the
-   * copy of a failed test in place and report where it is; `with` keeps all of them.
+   * holds data (for example a PostgreSQL database). Its owned dependents start in the same scope.
+   * `keep: 'on-failure'` (needs `isolate`) keeps the copy of a failed test and reports where it is;
+   * `with` keeps all of these binding options.
    * @returns A new `Luqu` that knows the name and the resource's outputs.
    * @throws If the name is already bound; redefine it in a child with `Luqu.with`. Using the binding
-   * later fails with `isolation_unsupported` if the resource cannot isolate itself, is borrowed, or
-   * another resource depends on it; a value that outlives the isolation scope cannot need it.
+   * later fails with `isolation_unsupported` if the resource cannot isolate itself or is borrowed.
+   * A value cannot depend on a binding that changes in a shorter scope.
    * @example
    * ```ts
    * luqu.bind('db', postgres()).bind('api', ({ db }) => service({ ..., env: { DB: ref(db, 'url') } }));
@@ -234,6 +235,10 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * ```
    */
   with(overrides: Overrides<B>, options?: { readonly plugins?: readonly Plugin[] }): Luqu<B>;
+  /** Reads the configuration of this project's managed test runner. */
+  testing(): { readonly inferNeeds: boolean };
+  /** Configures static inference of test dependencies in the managed runner. */
+  testing(options: { readonly inferNeeds: boolean }): Luqu<B>;
   /** Returns the discovery sources declared on resource bindings. */
   sources(): Readonly<Record<string, SourceBinding>>;
   /**

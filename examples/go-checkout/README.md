@@ -9,9 +9,9 @@ bun install --frozen-lockfile
 bun run example:go-checkout
 ```
 
-`checkout.test.ts` runs two cases, each in its own Luqu session:
+The command runs two scenarios, each with its own PostgreSQL container:
 
-1. **Normal checkout.** Send a typed `POST /orders`. Check that the returned order and invoice IDs describe the rows actually stored in PostgreSQL.
-2. **Lost billing response.** `luqu.with()` points Checkout at a proxy without replacing Billing or PostgreSQL. Billing commits the invoice and the proxy closes the first HTTP connection before Checkout receives a response. After Checkout returns `502`, assert that one invoice exists but no order does. Retry with the same idempotency key and verify that the original invoice is reused, one order is created, and a further retry changes neither ID nor row count.
+1. **Normal checkout.** `checkout.test.ts` runs through `luqu test`. The two tests send the same idempotency key with different totals. Both succeed because `isolate: 'test'` gives each test its own database and its own copies of Billing and Checkout. `testing({ inferNeeds: true })` means the unused fault proxy never starts.
+2. **Lost billing response.** `retry.test.ts` runs with plain `node --test`. `luqu.with()` sends Checkout through a proxy that drops the first response after Billing saves the invoice. The test requests Checkout with `use('checkout')`, then requests Checkout and SQL together with `use(['checkout', 'sql'])`. It verifies that a retry reuses the invoice instead of creating a duplicate.
 
-Each test selects its project directly. Luqu closes the SQL pool, the Go processes, and PostgreSQL on exit from `await using`, even if an assertion fails.
+Luqu closes each SQL pool and stops the Go processes before dropping the test database. It removes the PostgreSQL containers when the two runs finish.

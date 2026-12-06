@@ -71,14 +71,11 @@ describe('validate', () => {
     ]);
   });
 
-  it('rejects a session-wide binding that uses a database isolated per test', () => {
+  it('accepts a service whose database is isolated per test', () => {
     const manifest = plan()
       .database('db', { engine: 'postgres', isolate: 'test' })
       .service('api', { command: ['x'], env: { D: ref('db', 'url') }, ready: health });
-    const [problem] = validate(manifest);
-    expect(problem?.code).toBe('isolated-dependency');
-    expect(problem?.hint).toContain('Isolate "db" per session');
-    expect(problem?.hint).toContain('start "api" per test');
+    expect(validate(manifest)).toEqual([]);
   });
 
   it('rejects a database engine Luqu has no resource for and suggests a container', () => {

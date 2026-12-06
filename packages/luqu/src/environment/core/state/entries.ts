@@ -29,6 +29,7 @@ export type Entry = ResourceEntry | ValueEntry;
 export interface State {
   readonly entries: ReadonlyMap<string, Entry>;
   readonly capabilities: Capabilities;
+  readonly testing?: { readonly inferNeeds: boolean };
 }
 
 export const rank: Readonly<Record<ScopeKind, number>> = { session: 0, suite: 1, test: 2 };

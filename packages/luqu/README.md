@@ -36,6 +36,10 @@ hand-written file.
 
 Use `lq.test(vitest)` from `luqu/vitest` to declare tests, then run `luqu test`; pass file paths or name filters (`luqu test checkout.test.ts`) to run only those. `luqu test --only=api` hosts only `api` and what it depends on; a test that needs another resource fails with `missing_resource`.
 
+To omit `needs`, opt in with `lq.testing({ inferNeeds: true })` in `luqu.config.ts`. Declare `const test = lq.test(vitest)` (or use `nodeTest`) in the test file and destructure the bindings in the inline callback: `test('creates an order', async ({ checkout, sql }) => { … })`. Luqu hosts the inferred dependencies unless `--only` overrides the selection. Use explicit `needs` for callbacks that cannot be analyzed statically.
+
+Outside `luqu test`, use `test('creates an order', async ({ use }) => { … })`. `await use('checkout')` returns the typed binding; `await use(['checkout', 'sql'])` returns an ordered, typed tuple. Requests in one test share acquired dependencies and Luqu closes them when the test ends.
+
 The command reports with levels (`Starting resources`, `Ready: db, api`, `Wrote ...`), as plain text without a terminal or with `NO_COLOR`; an error prints its message only, and `luqu --verbose <command>` adds the stack and causes.
 Services start once per session. The server prints `LUQU_READY http://127.0.0.1:<port>` on
 stdout, or the command or `env` holds `{port}` and Luqu hands over a free port, in any language

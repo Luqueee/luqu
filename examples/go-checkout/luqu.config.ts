@@ -40,8 +40,9 @@ const checkoutService = (databaseUrl: Ref<'url'>, billingUrl: Ref<'url'>) =>
   });
 
 const lq = luqu
+  .testing({ inferNeeds: true })
   .use(docker())
-  .bind('db', postgres({ image: 'postgres:17' }))
+  .bind('db', postgres({ image: 'postgres:17' }), { isolate: 'test' })
   .bind('billing', ({ db }) =>
     service({
       cwd,

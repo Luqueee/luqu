@@ -177,6 +177,45 @@ describe('resource deadlines', () => {
   });
 });
 
+describe('isolated session leftovers', () => {
+  it('lists isolated leftovers only when keep is enabled and releases both preparations', async () => {
+    const events: string[] = [];
+    const isolated = (id: string, keep?: 'on-failure'): Resource => ({
+      ...resource(id, events),
+      isolate: 'test',
+      ...(keep ? { keep } : {}),
+      isolation: {
+        keeps: true,
+        async prepare(outputs) {
+          return {
+            outputs,
+            async kept() {
+              events.push(`kept:${id}`);
+              return [`url:${id}`];
+            },
+            async release() {
+              events.push(`prepared-release:${id}`);
+            },
+          };
+        },
+        async fork(outputs) {
+          return { outputs, keep: () => `url:${id}`, async release() {} };
+        },
+      },
+    });
+    await withSession(
+      { ordinary: isolated('ordinary'), optedIn: isolated('opted-in', 'on-failure') },
+      async (session) => {
+        expect(await session.kept()).toEqual(['url:opted-in']);
+      },
+    );
+    expect(events).not.toContain('kept:ordinary');
+    expect(events).toContain('kept:opted-in');
+    expect(events).toContain('prepared-release:ordinary');
+    expect(events).toContain('prepared-release:opted-in');
+  });
+});
+
 describe('session cleanup', () => {
   it('cleans up after a later acquire fails', async () => {
     const events: string[] = [];

@@ -36,6 +36,17 @@ export type LuquTestOptions<N extends readonly string[], O extends object> = O &
   readonly needs: N;
 };
 
+interface UseBindings<B extends Bindings> {
+  <N extends Names<B>>(name: N): Promise<Selected<B, N>[N]>;
+  <const N extends readonly Names<B>[]>(
+    names: N,
+  ): Promise<{ [I in keyof N]: Selected<B, N[I]>[N[I]] }>;
+}
+
+type TestBindings<B extends Bindings> = Omit<Selected<B, Names<B>>, 'use'> & {
+  readonly use: UseBindings<B>;
+};
+
 /** Declares one test; the callback receives the bindings listed in `needs`, typed. */
 export interface LuquRegister<B extends Bindings, O extends object> {
   <const N extends readonly Names<B>[]>(
@@ -43,6 +54,8 @@ export interface LuquRegister<B extends Bindings, O extends object> {
     options: LuquTestOptions<N, O>,
     fn: (values: Selected<B, N[number]>) => unknown,
   ): void;
+  /** Infer the callback bindings with `luqu test`, or use the standalone `use` helper. */
+  (name: string, fn: (values: TestBindings<B>) => unknown): void;
 }
 
 /** `test` of a project: declare tests that use its bindings. `skip` and `only` work as in the runner. */
@@ -84,10 +97,10 @@ export interface Running<B extends Bindings> {
     options?: StartOptions,
   ): Promise<Selected<B, N[number]> & AsyncDisposable>;
   /**
-   * Acquires resources and nothing else, for a process that runs tests elsewhere.
+   * Acquires shared resources for a process that runs tests elsewhere.
    *
-   * A test runner with workers acquires the infrastructure once in its main process, hands
-   * the `outputs` of the {@link Host} to the workers, and each worker attaches with `session(names, { outputs })`. Values are never acquired here: they are built where the tests run.
+   * Pass the `outputs` to the workers, which attach with `session(names, { outputs })`. Each worker
+   * starts its own dependents of isolated bindings in the corresponding suite or test scope.
    *
    * @param names - Bindings to acquire, with what they need; every resource when omitted.
    * @param options - Cancellation.

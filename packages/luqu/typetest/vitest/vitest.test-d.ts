@@ -20,10 +20,24 @@ test('does not get what it did not ask for', { needs: ['db'] }, (values) => {
 // @ts-expect-error -- not a bound name
 test('unknown', { needs: ['missing'] }, () => {});
 
-// @ts-expect-error -- `needs` is required: it decides what the test opens
+// @ts-expect-error -- explicit options require a `needs` list
 test('no needs', {}, () => {});
 
 test.skip('can be skipped', { needs: ['db'] }, () => {});
 test.only('takes the options of Vitest', { needs: ['db'], timeout: 1000 }, () => {});
 // @ts-expect-error -- not an option of Vitest
 test('unknown option', { needs: ['db'], colour: 1 }, () => {});
+
+test('infers callback bindings', ({ db, length }) => {
+  expectTypeOf(db.url).toEqualTypeOf<string>();
+  expectTypeOf(length).toEqualTypeOf<number>();
+});
+
+test('resolves a typed binding or an ordered tuple', async ({ use }) => {
+  expectTypeOf(await use('length')).toEqualTypeOf<number>();
+  const [length, db] = await use(['length', 'db']);
+  expectTypeOf(length).toEqualTypeOf<number>();
+  expectTypeOf(db.url).toEqualTypeOf<string>();
+  // @ts-expect-error -- not a bound name
+  await use(['missing']);
+});

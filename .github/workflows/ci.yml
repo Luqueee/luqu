@@ -99,6 +99,9 @@ jobs:
           cache-dependency-path: '**/go.sum'
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - name: Test concurrent Go billing with isolated PostgreSQL
+        working-directory: examples/go-checkout
+        run: node --test go-test.test.ts
       - name: Go static checks
         working-directory: packages/discovery/go/analyzer
         run: |

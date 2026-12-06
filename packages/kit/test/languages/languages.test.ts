@@ -118,6 +118,17 @@ describe('Node', () => {
     expect(facts.classification.kind).toBe('service');
   });
 
+  it('reports a command line tool as a note and does not call it a service', async () => {
+    const facts = await inspect(
+      await project({
+        'package.json':
+          '{"name":"kena","bin":{"kena":"./kena.mjs"},"scripts":{"test":"node --test"}}',
+      }),
+    );
+    expect(facts.notes).toEqual(['package.json declares a command line tool: kena']);
+    expect(facts.classification.kind).toBe('unknown');
+  });
+
   it('survives a package.json that is not JSON', async () => {
     const facts = await inspect(await project({ 'package.json': '{oops' }));
     expect(facts.notes).toEqual(['package.json is not valid JSON']);

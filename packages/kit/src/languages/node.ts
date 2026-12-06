@@ -28,6 +28,16 @@ function startOf(script: { name: string; body: string }): Start {
   };
 }
 
+/** The command line tools `package.json` declares in `bin`, as a note: a tool is neither a service nor a library. */
+function tools(manifest: Record<string, unknown>): string[] {
+  const names =
+    typeof manifest.bin === 'string'
+      ? [typeof manifest.name === 'string' ? manifest.name : '']
+      : Object.keys(record(manifest.bin));
+  const safe = names.filter((name) => /^[\w@./-]{1,60}$/.test(name));
+  return safe.length ? [`package.json declares a command line tool: ${safe.join(', ')}`] : [];
+}
+
 function hints(
   manifest: Record<string, unknown>,
   deps: string[],
@@ -86,6 +96,7 @@ export const node: Detector = async (files) => {
     portSettings: ports,
     requiredEnv: withoutDefault(reads),
     needs: needsOf(deps),
+    notes: tools(manifest),
     untrusted,
   };
 };

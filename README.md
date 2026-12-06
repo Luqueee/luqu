@@ -4,72 +4,16 @@ Luqu is a TypeScript-first, contract-driven toolkit for testing infrastructure a
 
 > **Status: experimental and unpublished.** The HTTP adapter and optional OpenAPI compiler are under development; public APIs and runtime support are not yet stable.
 
-## Five-minute quickstart
+## Try the demo
 
-This example needs Node 24 or newer and pnpm. The alpha packages are **not yet
-published**, so the `@alpha` installation below will work only after the release.
-No Docker or application framework is needed.
-
-Start in an empty directory and create a small service (also available in this
-repository at [`examples/kit/sample`](examples/kit/sample)):
+Once the experimental release is published, run with Node 24 and npm:
 
 ```sh
-mkdir luqu-quickstart && cd luqu-quickstart
-mkdir service
-cat > package.json <<'EOF'
-{"name":"luqu-quickstart","private":true,"type":"module"}
-EOF
-cat > service/package.json <<'EOF'
-{"name":"greeter","private":true,"scripts":{"start":"node server.js"}}
-EOF
-cat > service/server.js <<'EOF'
-const http = require('node:http');
-const greeting = process.env.GREETING;
-if (!greeting) {
-  console.error('GREETING is required');
-  process.exit(1);
-}
-http.createServer((_, res) => res.end(greeting))
-  .listen(Number(process.env.PORT ?? 3000), '127.0.0.1');
-EOF
-pnpm add -D luqu@alpha @luqu/cli@alpha
-pnpm exec luqu add service --yes
+npx luqu@alpha create demo
 ```
 
-`add` inspects the service without running it and creates `luqu.config.ts` and
-an `.env.example` containing `GREETING=`. The `--yes` flag accepts the detected
-configuration; omit it to review the interactive prompt. Copy the template and
-set the value:
-
-```sh
-cp .env.example .env
-printf "GREETING='Hello, Luqu!'\n" > .env
-```
-
-Create a test that uses the generated `service` binding:
-
-```sh
-cat > greeting.test.ts <<'EOF'
-import assert from 'node:assert/strict';
-import { nodeTest } from 'luqu/node-test';
-import lq from './luqu.config.ts';
-
-const test = lq.test(nodeTest);
-test('greets over HTTP', { needs: ['service'] }, async ({ service }) => {
-  const response = await fetch(service.url);
-  assert.equal(response.status, 200);
-  assert.equal(await response.text(), 'Hello, Luqu!');
-});
-EOF
-(set -a; . ./.env; pnpm exec luqu test --runner=node:test)
-```
-
-The subshell exports the variables before running `luqu test`; Luqu does **not**
-load `.env` automatically. Source only a trusted, shell-compatible `.env`:
-sourcing executes its contents. Luqu starts the service, runs the fixture with
-Node's test runner, then stops the service. The test passes when the HTTP
-response is `200` with the body `Hello, Luqu!`. Treat `.env` as local
-configuration and do not commit secrets.
+Luqu creates `./luqu-demo` and runs an HTTP test. The project is yours to edit;
+run `npm test` inside it to try again. No Bun or Docker needed.
 
 ## Start where you need to
 

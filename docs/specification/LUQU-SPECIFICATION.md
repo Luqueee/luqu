@@ -132,7 +132,7 @@ Proposed canonical installation names (verify availability before release):
 bun add -d luqu @luqu/http
 ```
 
-The main `luqu` package exposes lightweight composition primitives. Protocol adapters are separately installable packages, e.g. `@luqu/http`, `@luqu/grpc`, `@luqu/postgres`, `@luqu/web`. No redundant `luqu/http` alias is required initially. Heavy optional dependencies MUST NOT become mandatory dependencies of `luqu`. Compiler tooling and runner integrations are separate entry points or packages. The CLI executable is `luqu` from `@luqu/cli`; document installation separately until a lightweight distribution strategy is proven. npm installation and supported Node consumers are targets as well as Bun users.
+The main `luqu` package exposes lightweight composition primitives. Protocol adapters are separately installable packages, e.g. `@luqu/http`, `@luqu/grpc`, `@luqu/postgres`, `@luqu/web`. No redundant `luqu/http` alias is required initially. Heavy optional dependencies MUST NOT become mandatory dependencies of `luqu`. Compiler tooling and runner integrations are separate entry points or packages. The `luqu` package provides a lightweight `luqu` executable that invokes the matching `@luqu/cli` version through npm on demand, without a dependency on the CLI. npm installation and supported Node consumers are targets as well as Bun users.
 
 ### 4.2 Raw and manual clients (illustrative)
 

@@ -1,6 +1,10 @@
 # @luqu/cli
 
-The `luqu` command. Install it next to `luqu` in a project that has a `luqu.config.ts`:
+The command implementation used on demand by the `luqu` package. Install `luqu` to
+get the public `luqu` command; it uses npm to fetch the matching `@luqu/cli` version
+and npm can reuse its cache offline. Node.js 24 and npm are required.
+
+- `luqu create demo` creates a new `luqu-demo` project and runs its example.
 
 - `luqu add <path> [--yes] [--run=local|container]` reads one project (it never runs its code), says what it recognizes and why, and declares it in `luqu.config.ts` after you confirm. A Dockerfile wins over the language's start script; the other way is shown and `--run` picks it. Where the port is not evidence (several settings, or a script that fixes it) it is listed, not guessed, and the binding is only started. An existing configuration is extended, never replaced; a name already bound gets a suffix. `--yes` writes only what it is sure of.
 - `luqu generate [name] [--check]` discovers the sources of the config and writes their contracts.

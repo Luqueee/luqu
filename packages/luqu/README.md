@@ -24,7 +24,9 @@ export default luqu.bind(
 );
 ```
 
-Install `@luqu/cli` to get the `luqu` command. Run `luqu generate` to write `.luqu/api/contract.ts`; import its `contract` and
+The `luqu` package provides the `luqu` command. It uses npm to fetch the matching
+`@luqu/cli` version on demand; after it is cached, npm can use it offline.
+Node.js 24 and npm are required. Run `luqu generate` to write `.luqu/api/contract.ts`; import its `contract` and
 pass it to `bind` alongside `source` to give tests a typed client. `luqu generate
 --check` reports missing or stale contracts and OpenAPI documents without writing.
 Commit generated contracts and OpenAPI documents, but not `.luqu/*/source-*.json`

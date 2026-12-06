@@ -153,6 +153,16 @@ try {
     },
   );
   if (existsSync(goMarker)) throw new Error('Installing packages unexpectedly invoked Go');
+  const sample = join(temp, 'sample');
+  mkdirSync(sample);
+  for (const name of ['package.json', 'server.js'])
+    copyFileSync(resolve(root, 'examples/kit/sample', name), join(sample, name));
+  execFileSync('npm', ['exec', '--offline', '--', 'luqu', 'add', 'sample', '--yes'], {
+    cwd: temp,
+    stdio: 'inherit',
+  });
+  if (readFileSync(join(temp, '.env.example'), 'utf8').trim() !== 'GREETING=')
+    throw new Error('The installed luqu command did not generate the sample environment template');
   for (const runtime of ['node', 'bun']) {
     execFileSync(
       runtime,

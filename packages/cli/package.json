@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "license": "MIT",
   "bin": {
-    "luqu": "./dist/commands/bin.js"
+    "luqu-cli": "./dist/commands/bin.js"
   },
   "files": [
     "dist"

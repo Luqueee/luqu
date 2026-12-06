@@ -2,6 +2,9 @@
   "name": "luqu",
   "version": "0.0.0",
   "license": "MIT",
+  "bin": {
+    "luqu": "./dist/launcher/bin.js"
+  },
   "files": [
     "dist"
   ],

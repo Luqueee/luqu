@@ -138,6 +138,7 @@
         "packages/luqu/src/node-test/index.ts"
       ],
       "modules": [
+        "luqu/launcher",
         "luqu/config",
         "luqu/client-manifest",
         "luqu/vitest",
@@ -173,6 +174,7 @@
       "modules": [
         "@luqu/cli/commands",
         "@luqu/cli/add",
+        "@luqu/cli/create",
         "@luqu/cli/report",
         "@luqu/cli/project",
         "@luqu/cli/project/cache"
@@ -686,12 +688,20 @@
       ]
     },
     {
+      "id": "@luqu/cli/create",
+      "package": "@luqu/cli",
+      "path": "packages/cli/src/create",
+      "entryPoints": ["packages/cli/src/create/index.ts"],
+      "allowedModules": []
+    },
+    {
       "id": "@luqu/cli/commands",
       "package": "@luqu/cli",
       "path": "packages/cli/src/commands",
       "entryPoints": ["packages/cli/src/commands/index.ts"],
       "allowedModules": [
         "@luqu/cli/add",
+        "@luqu/cli/create",
         "@luqu/cli/project",
         "@luqu/cli/report",
         "@luqu/compose/importer",
@@ -732,6 +742,13 @@
       "path": "packages/cli/src/project/cache",
       "entryPoints": ["packages/cli/src/project/cache/index.ts"],
       "allowedModules": ["@luqu/contracts/http", "@luqu/discovery/adapter"]
+    },
+    {
+      "id": "luqu/launcher",
+      "package": "luqu",
+      "path": "packages/luqu/src/launcher",
+      "entryPoints": ["packages/luqu/src/launcher/index.ts"],
+      "allowedModules": []
     },
     {
       "id": "luqu/config",

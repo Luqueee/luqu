@@ -1,6 +1,6 @@
 import type { Facts, PortSetting, Start } from '@luqu/kit';
-import { confirm } from './prompt';
-import type { AddOptions } from './model';
+import { confirm, select } from './prompt';
+import type { AddOptions } from './args';
 
 /** How Luqu's port reaches the program, or why it does not. */
 export type Port =
@@ -20,7 +20,10 @@ export interface Decision {
 }
 
 type Ask = (question: string) => Promise<string>;
-type Chooser = Pick<AddOptions, 'run' | 'yes'> & { readonly ask: Ask };
+type Chooser = Pick<AddOptions, 'run' | 'yes'> & {
+  readonly ask: Ask;
+  readonly preview?: (start: Start, alternatives: readonly Start[]) => void;
+};
 
 const envName = /^[A-Z][A-Z0-9_]*$/;
 const label = (start: Start) => `${start.via} (${start.file})`;
@@ -47,11 +50,14 @@ async function pickStart(starts: readonly Start[], options: Chooser): Promise<St
     throw new Error(
       `Several Dockerfiles, and none is chosen by its name:\n${list}\nRun luqu add without --yes to pick one`,
     );
-  const answer = Number.parseInt(
-    await options.ask(`Several Dockerfiles:\n${list}\nWhich one? `),
-    10,
+  const choices = wanted.map((start, index) => ({ value: String(index + 1), label: start.file }));
+  const answer = await select(
+    options.ask,
+    'Which Dockerfile should Luqu build?',
+    choices,
+    'Do not add this project',
   );
-  return wanted[answer - 1];
+  return wanted[Number(answer) - 1];
 }
 
 async function containerPort(start: Start, facts: Facts, options: Chooser): Promise<Port> {
@@ -69,15 +75,35 @@ async function containerPort(start: Start, facts: Facts, options: Chooser): Prom
       kind: 'none',
       why: `several ports are candidates (${ports.join(', ')}) and none is chosen for you`,
     };
-  const answer = Number.parseInt(
-    await options.ask(
-      `Candidate ports: ${ports.join(', ')}. Which one does the server listen on? `,
+  const choices = ports.map((port) => ({ value: String(port), label: `${port}/tcp` }));
+  const answer = Number(
+    await select(
+      options.ask,
+      'Which port does the container listen on?',
+      choices,
+      'Do not publish a port',
     ),
-    10,
   );
   return ports.includes(answer)
     ? { kind: 'container', port: answer }
     : { kind: 'none', why: 'no port was chosen' };
+}
+
+async function selectProcessPort(settings: readonly PortSetting[], options: Chooser) {
+  const [only] = settings;
+  if (settings.length <= 1) return only;
+  if (options.yes === true) return undefined;
+  const candidates = settings.map((item, index) => ({
+    value: String(index + 1),
+    label: `${listed([item])} (${item.file})`,
+  }));
+  const answer = await select(
+    options.ask,
+    'Which setting controls the server’s port?',
+    candidates,
+    'Keep the app’s settings',
+  );
+  return settings[Number(answer) - 1];
 }
 
 async function processPort(start: Start, facts: Facts, options: Chooser): Promise<Port> {
@@ -87,20 +113,25 @@ async function processPort(start: Start, facts: Facts, options: Chooser): Promis
       kind: 'none',
       why: 'the start script sets the port itself, so a given port is ignored',
     };
-  if (settings.length > 1)
+  const selected = await selectProcessPort(settings, options);
+  if (selected === undefined || !envName.test(selected.name))
     return {
       kind: 'none',
-      why: `several port settings (${listed(settings)}) and none is chosen by its name`,
+      why:
+        settings.length > 1
+          ? `no server port chosen from ${listed(settings)}`
+          : 'nothing says how the server takes its port',
     };
-  const [only] = settings;
-  if (only === undefined || !envName.test(only.name))
-    return { kind: 'none', why: 'nothing says how the server takes its port' };
   const use =
     options.yes === true ||
-    (await confirm(options.ask, `Pass Luqu's free port as ${only.name}?`, false));
+    settings.length > 1 ||
+    (await confirm(options.ask, 'Port', false, [
+      `Pick a free port (${selected.name})`,
+      'Keep app settings',
+    ]));
   return use
-    ? { kind: 'env', name: only.name }
-    : { kind: 'none', why: `${only.name} was not chosen as the server's port` };
+    ? { kind: 'env', name: selected.name }
+    : { kind: 'none', why: 'using the app’s settings' };
 }
 
 /** Decides how to start the project from its facts; asks only when the facts leave a real choice. */
@@ -129,6 +160,7 @@ export async function choose(facts: Facts, options: Chooser): Promise<Decision> 
       why: 'No way to start it matches' + (options.run ? ` --run=${options.run}` : ''),
     };
   const alternatives = facts.starts.filter((other) => other !== start);
+  options.preview?.(start, alternatives);
   const container = start.via === 'Dockerfile';
   const port = container
     ? await containerPort(start, facts, options)

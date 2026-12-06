@@ -9,6 +9,10 @@ The `luqu` command. Install it next to `luqu` in a project that has a `luqu.conf
 - `luqu compose <name> <file>... [--check]` writes the typed outline of Compose services.
 - `luqu clean` removes the containers that runs which ended without cleaning up (a `kill -9`, a lost CI runner) left behind, and says how many. A session does the same when it starts; the Docker engines also remove their containers within seconds of a kill through a reaper.
 
+`luqu add` previews what it will write in the directory where you run it. If neither `.env` nor `.env.example` exists there, `add` creates `.env.example` with blank entries for detected required variables not supplied by Luqu. If the template already exists, `add` offers to append only missing names; `--yes` leaves an existing template alone. Luqu does not load the template or write to `.env`.
+
+On an interactive color terminal, move through the choices with `↑` and `↓`, press Enter to select, or Ctrl+C to cancel. A plain terminal or `NO_COLOR` uses typed answers instead.
+
 It reports with levels, as plain text without a terminal or with `NO_COLOR`; an error prints its message only, and `luqu --verbose <command>` adds the stack and causes, and the lines an image build prints (`luqu test` shows its steps — “Building api…”, “Built api in 1.8 s” — without them). `vitest` is an optional peer dependency, needed only for `luqu test` with the default runner.
 
 The same commands are available from code: `addProject`, `generateProjects`, `checkProjects`, `testProjects` and `cleanProjects`.

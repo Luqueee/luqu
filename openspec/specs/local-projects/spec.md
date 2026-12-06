@@ -230,3 +230,17 @@ When `luqu.config.ts` already exists, `luqu add` SHALL add the new binding to it
 
 - **WHEN** the default export is not a `luqu` chain the command can extend
 - **THEN** the file is unchanged and the binding to add is printed
+
+### Requirement: Preview add writes and offer an environment template
+
+Before writing, `luqu add` SHALL preview the affected files in the invocation directory. After writing the binding it SHALL create `.env.example` with blank values for detected required variables not supplied by Luqu if neither `.env` nor `.env.example` exists. It SHALL NOT write to `.env` or load `.env.example`.
+
+#### Scenario: An existing template lacks required names
+
+- **WHEN** `.env.example` exists in the invocation directory and lacks required names
+- **THEN** `add` offers to append only the missing names and preserves all existing content; `--yes` leaves the existing template untouched
+
+#### Scenario: Add inspects a nested project
+
+- **WHEN** `luqu add services/billing` creates a template
+- **THEN** it writes `.env.example` next to `luqu.config.ts`, not in `services/billing`

@@ -1,3 +1,3 @@
 export { addProject } from './add';
 export { parseAdd } from './args';
-export type { AddOptions, AddResult } from './model';
+export type { AddOptions, AddResult } from './args';

@@ -1,4 +1,4 @@
-import type { Binding, Problem } from '../manifest';
+import type { Binding, Problem, Ready } from '../manifest';
 import {
   commandProblems,
   envProblems,
@@ -32,6 +32,25 @@ function databaseProblems(binding: Extract<Binding, { kind: 'database' }>): Prob
       });
 }
 
+function kindProblems(
+  owner: string,
+  what: string,
+  ready: Ready | undefined,
+  refused: readonly string[],
+): Problem[] {
+  if (ready === undefined || !refused.includes(ready.type)) return [];
+  return [
+    {
+      code: 'bad-ready',
+      message: `${owner}: ${what} cannot use a "${ready.type}" readiness check`,
+      hint:
+        ready.type === 'exec'
+          ? 'Use "http" or "tcp" for a service, or "started" for a worker with no port'
+          : 'Use "http", "tcp" or "exec" for a container',
+    },
+  ];
+}
+
 function compactIf(condition: boolean, item: Problem): Problem[] {
   return condition ? [item] : [];
 }
@@ -45,6 +64,7 @@ export function bindingProblems(binding: Binding): Problem[] {
       ...compact([binding.cwd === undefined ? undefined : pathProblem(owner, 'cwd', binding.cwd)]),
       ...envProblems(owner, binding.env),
       ...readyProblems(owner, binding.ready),
+      ...kindProblems(owner, 'a service', binding.ready, ['exec']),
     ];
   if (binding.kind === 'database') return databaseProblems(binding);
   const choice: Problem[] =
@@ -70,6 +90,7 @@ export function bindingProblems(binding: Binding): Problem[] {
     ...commandProblems(owner, binding.command),
     ...envProblems(owner, binding.env),
     ...readyProblems(owner, binding.ready),
+    ...kindProblems(owner, 'a container', binding.ready, ['started']),
     ...exposeProblems(owner, binding.expose),
   ];
 }

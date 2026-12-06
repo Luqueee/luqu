@@ -18,7 +18,7 @@ import {
 } from '@luqu/codegen';
 import { defineHttpContract as facadeContract } from 'luqu';
 import { checkProjects, cleanProjects, generateProjects, testProjects } from '@luqu/cli';
-import { inspect, KitError, plan, ref as kitRef, secret, validate, write } from '@luqu/kit';
+import { inspect, KitError, plan, probe, ref as kitRef, secret, validate, write } from '@luqu/kit';
 import {
   fiberSourceImporter,
   fiberSourceAdapter,
@@ -96,7 +96,8 @@ for (const value of [generateProjects, checkProjects, testProjects, cleanProject
   assert.equal(typeof value, 'function');
 assert.equal(facadeContract, defineHttpContract);
 assert.equal(typeof (await inspect('.')).classification.kind, 'string');
-for (const value of [plan, kitRef, secret, validate, write]) assert.equal(typeof value, 'function');
+for (const value of [plan, kitRef, secret, validate, write, probe])
+  assert.equal(typeof value, 'function');
 assert.deepEqual(
   validate(
     plan()

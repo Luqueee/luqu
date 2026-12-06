@@ -180,7 +180,7 @@
       "name": "@luqu/kit",
       "profile": "cli",
       "path": "packages/kit",
-      "dependencies": [],
+      "dependencies": ["@luqu/containers", "@luqu/runtime"],
       "entryPoints": ["packages/kit/src/index.ts"],
       "modules": [
         "@luqu/kit/inspect/files",
@@ -191,7 +191,8 @@
         "@luqu/kit/errors",
         "@luqu/kit/manifest",
         "@luqu/kit/check",
-        "@luqu/kit/render"
+        "@luqu/kit/render",
+        "@luqu/kit/probe"
       ]
     },
     {
@@ -648,6 +649,25 @@
       "path": "packages/kit/src/render",
       "entryPoints": ["packages/kit/src/render/index.ts"],
       "allowedModules": ["@luqu/kit/manifest", "@luqu/kit/check", "@luqu/kit/errors"],
+      "effectExecution": true
+    },
+    {
+      "id": "@luqu/kit/probe",
+      "package": "@luqu/kit",
+      "path": "packages/kit/src/probe",
+      "entryPoints": ["packages/kit/src/probe/index.ts"],
+      "allowedModules": [
+        "@luqu/kit/manifest",
+        "@luqu/kit/check",
+        "@luqu/kit/errors",
+        "@luqu/runtime/processes",
+        "@luqu/runtime/providers",
+        "@luqu/runtime/resources",
+        "@luqu/runtime/graph",
+        "@luqu/runtime/execution",
+        "@luqu/containers/engines/docker",
+        "@luqu/containers/resources"
+      ],
       "effectExecution": true
     },
     {

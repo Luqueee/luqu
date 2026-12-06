@@ -98,3 +98,48 @@ export function goEnv(code: readonly { readonly path: string; readonly text: str
   for (const item of [...read, ...fromStructs]) byName.set(item.name, item);
   return [...byName.values()].toSorted((a, b) => a.name.localeCompare(b.name));
 }
+
+const parse = /\bconf\.Parse\(\s*(?:"(\w*)"|(\w+))\s*,\s*&(\w+)\s*\)/;
+const address =
+  /^[ \t]*(\w+)[ \t]+string[ \t]+`conf:"default:(?:[\w.-]*|\[[a-fA-F0-9:]+\]):(\d{1,5})(?=[,"])/gm;
+
+function envPart(goName: string): string {
+  return goName
+    .replaceAll(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+    .replaceAll(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .toUpperCase();
+}
+
+/** Reports address defaults separately: the CLI substitutes a bare port for numeric settings. */
+export function goAddressNotes(file: { readonly path: string; readonly text: string }): string[] {
+  const [, literal, constant, name] = parse.exec(file.text) ?? [];
+  if (name === undefined) return [];
+  const prefix =
+    literal ?? new RegExp(`\\bconst\\s+${constant}\\s*=\\s*"(\\w*)"`).exec(file.text)?.[1];
+  if (prefix === undefined) return [];
+  // shortcut: recognizes the inline config and one nested struct level; use a parser if deeper configs matter.
+  const body = new RegExp(`\\b${name}\\s*:=\\s*struct\\s*\\{([\\s\\S]*?)^[ \\t]*\\}\\{`, 'm').exec(
+    file.text,
+  )?.[1];
+  if (body === undefined) return [];
+  const notes: string[] = [];
+  const top = body.replaceAll(
+    /\b(\w+)\s+struct\s*\{([^{}]*)\}/g,
+    (_, group: string, fields: string) => {
+      notes.push(...addressNotes(fields, [prefix, envPart(group)], file.path));
+      return '';
+    },
+  );
+  return [...notes, ...addressNotes(top, [prefix], file.path)];
+}
+
+function addressNotes(text: string, prefix: readonly string[], file: string): string[] {
+  const notes: string[] = [];
+  for (const [, member = '', rawPort] of text.matchAll(address)) {
+    const port = Number(rawPort);
+    if (port < 1 || port > 65_535) continue;
+    const name = [...prefix, envPart(member)].filter(Boolean).join('_');
+    notes.push(`${file}: ${name} expects host:port (default port ${port}), not a bare port`);
+  }
+  return notes;
+}

@@ -37,6 +37,35 @@ describe('Go', () => {
     expect(facts.classification.kind).toBe('service');
   });
 
+  it('reports Go bind addresses without offering them as bare port settings', async () => {
+    const facts = await inspect(
+      await project({
+        'go.mod': 'module example.com/sales\n',
+        'main.go': `package main
+func main() {
+  cfg := struct {
+    Web struct {
+      APIHost string \`conf:"default:0.0.0.0:3000"\`
+      DebugHost string \`conf:"default:[::1]:3010"\`
+      URL string \`conf:"default:https://example.com:443"\`
+    }
+    DB struct {
+      Host string \`conf:"default:database-service"\`
+    }
+  }{}
+  const prefix = "SALES"
+  conf.Parse(prefix, &cfg)
+}
+`,
+      }),
+    );
+    expect(facts.notes).toEqual([
+      'main.go: SALES_WEB_API_HOST expects host:port (default port 3000), not a bare port',
+      'main.go: SALES_WEB_DEBUG_HOST expects host:port (default port 3010), not a bare port',
+    ]);
+    expect(facts.portSettings).toEqual([]);
+  });
+
   it('a module without a main package is a library', async () => {
     const facts = await inspect(await project({ 'go.mod': 'module x\n', 'x.go': 'package x\n' }));
     expect(facts.classification).toEqual({

@@ -1,6 +1,6 @@
 import { needsOf, portLike } from '../facts';
 import type { Detector, PortSetting, Start } from '../facts';
-import { goEnv } from './go-env';
+import { goAddressNotes, goEnv } from './go-env';
 import { sources } from './scan';
 
 function mainDirectory(path: string): string | undefined {
@@ -37,6 +37,7 @@ export const go: Detector = async (files) => {
     found: ['go.mod'],
     starts: mains,
     portSettings: ports,
+    notes: code.flatMap(goAddressNotes),
     requiredEnv: names.filter((item) => item.default === undefined).map((item) => item.name),
     needs: needsOf(requires),
     hints: mains.length

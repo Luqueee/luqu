@@ -1,4 +1,5 @@
 import { addProject, parseAdd } from '../add';
+import { createDemo } from '../create';
 import { log } from '../report';
 import { composeInfra } from './compose';
 import { checkProjects, generateProjects } from './generate';
@@ -6,7 +7,7 @@ import { cleanProjects, introspectProject } from './maintenance';
 import { testProjects } from './test';
 
 const usage =
-  'Usage: luqu [--verbose] <add <path> [--yes] [--run=local|container]|generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]|clean>';
+  'Usage: luqu [--verbose] <create demo|add <path> [--yes] [--run=local|container]|generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]|clean>';
 
 const runners = ['vitest', 'node:test'] as const;
 
@@ -98,6 +99,14 @@ async function add(args: readonly string[]): Promise<void> {
   await addProject(options);
 }
 
+async function runDemo(args: readonly string[], signal: AbortSignal): Promise<void> {
+  if (args.length !== 2 || args[1] !== 'demo') throw new Error(usage);
+  const { cwd, manager } = await createDemo(process.cwd(), signal);
+  await testProjects({ cwd, runner: 'node:test', files: ['greeting.test.ts'], signal });
+  const command = manager === 'bun' ? 'bun run test' : `${manager} test`;
+  log.success(`Demo ready in luqu-demo. Run cd luqu-demo && ${command} to try it again.`);
+}
+
 type Parsed = ReturnType<typeof parse>;
 
 function runOptions(parsed: Parsed, signal: AbortSignal) {
@@ -112,6 +121,7 @@ function runOptions(parsed: Parsed, signal: AbortSignal) {
 }
 
 export async function main(args: readonly string[], signal: AbortSignal): Promise<void> {
+  if (args[0] === 'create') return runDemo(args, signal);
   if (args[0] === 'add') return add(args.slice(1));
   const parsed = parse(args);
   const { command, check, project, files } = parsed;

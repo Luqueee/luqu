@@ -4,6 +4,20 @@ Luqu is a TypeScript-first, contract-driven toolkit for testing infrastructure a
 
 > **Status: experimental and unpublished.** The HTTP adapter and optional OpenAPI compiler are under development; public APIs and runtime support are not yet stable.
 
+## Try the demo
+
+Once the experimental release is published, run one of these with Node 24:
+
+```sh
+npx luqu@alpha create demo
+pnpm dlx luqu@alpha create demo
+bunx luqu@alpha create demo
+```
+
+Luqu creates `./luqu-demo` and runs an HTTP test. Edit the project and run
+`npm test`, `pnpm test`, or `bun run test` there using the same package manager.
+No Docker needed.
+
 ## Start where you need to
 
 | Approach           | Use case                                                                       |

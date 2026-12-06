@@ -178,4 +178,4 @@ The composition across projects needs a way to include one `Luqu` project in ano
 
 **Tests:** the guide's example script type-checks and runs against a sample project.
 
-- [ ] 5.1 A Markdown guide and the example script; `verify:checks`.
+- [x] 5.1 A Markdown guide and the example script; `verify:checks`.

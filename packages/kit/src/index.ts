@@ -27,5 +27,5 @@ export type {
   ServiceSpec,
   Value,
 } from './manifest';
-export { write } from './render';
-export type { WriteOptions, WriteResult } from './render';
+export { workspace, write } from './render';
+export type { WorkspaceProject, WriteOptions, WriteResult } from './render';

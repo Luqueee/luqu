@@ -4,4 +4,5 @@ export { check, fromDefinition, invoke, withSource } from './declare';
 export { environment, isResource } from './environment';
 export { rank } from './entries';
 export type { Entry, ResourceEntry, State, ValueEntry } from './entries';
+export { include } from './include';
 export { keepClient, withoutIsolation } from './settings';

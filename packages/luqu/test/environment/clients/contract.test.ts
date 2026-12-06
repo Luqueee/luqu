@@ -3,7 +3,7 @@ import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { external } from '@luqu/runtime';
 import { http } from '@luqu/http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { luqu } from '../../src/environment';
+import { luqu } from '../../../src/environment';
 
 const text: StandardSchemaV1<unknown, string> = {
   '~standard': {

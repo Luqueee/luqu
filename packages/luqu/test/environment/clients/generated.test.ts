@@ -2,8 +2,8 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { external } from '@luqu/runtime';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { generated, luqu } from '../../src';
-import type { ServiceSource } from '../../src/config';
+import { generated, luqu } from '../../../src';
+import type { ServiceSource } from '../../../src/config';
 
 interface Client {
   get(input: { path: { id: unknown }; query: { tag: unknown } }): Promise<unknown>;

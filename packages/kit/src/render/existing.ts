@@ -47,11 +47,8 @@ function chainEnd(text: string, from: number): number | undefined {
   return undefined;
 }
 
-/** Imports that are not there yet, as lines, and the position after the last import. */
-function newImports(
-  text: string,
-  parts: Pieces,
-): { readonly lines: string[]; readonly at: number } {
+/** Imports that are not there yet, as lines. */
+function newImports(text: string, parts: Pieces): string[] {
   const have = (module: string, name: string) =>
     new RegExp(
       `import\\s+(?:type\\s+)?\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*['"]${module}['"]`,
@@ -62,30 +59,41 @@ function newImports(
       names.filter((name) => !have(module, name)),
     ]),
   );
-  const ends = [...text.matchAll(/^import[\s\S]*?from\s*['"][^'"]+['"];?[ \t]*$/gm)];
-  const last = ends.at(-1);
-  return { lines: importLines(missing), at: last ? last.index + last[0].length : 0 };
+  return importLines(missing);
+}
+
+/** Puts lines after the last import of the file, or at its top when it has none. */
+export function insertTop(text: string, lines: readonly string[]): string {
+  const top = lines.join('\n');
+  if (top === '') return text;
+  const last = [...text.matchAll(/^import[\s\S]*?from\s*['"][^'"]+['"];?[ \t]*$/gm)].at(-1);
+  const at = last ? last.index + last[0].length : 0;
+  return at === 0 ? `${top}\n\n${text}` : `${text.slice(0, at)}\n${top}${text.slice(at)}`;
+}
+
+/**
+ * Appends lines to the chain of an existing configuration (`export default luqu...;` or
+ * `const x = luqu...;`). Returns undefined when the file does not hold a chain that can be extended.
+ */
+export function appendToChain(text: string, additions: readonly string[]): string | undefined {
+  const start = /^(?:export default luqu|const\s+\w+\s*=\s*luqu)\b/m.exec(text);
+  const end = start ? chainEnd(text, start.index) : undefined;
+  if (end === undefined) return undefined;
+  if (additions.length === 0) return text;
+  return `${text.slice(0, end).trimEnd()}\n${additions.join('\n')}${text.slice(end)}`;
 }
 
 /**
  * Adds a manifest's bindings to the chain of an existing configuration, with the imports and the
  * helper they need, and leaves everything else as it was. Returns undefined when the file does not
- * hold a chain this can extend (`export default luqu...;` or `const x = luqu...;`).
+ * hold a chain this can extend.
  */
 export function extend(text: string, parts: Pieces): string | undefined {
-  const start = /^(?:export default luqu|const\s+\w+\s*=\s*luqu)\b/m.exec(text);
-  const end = start ? chainEnd(text, start.index) : undefined;
-  if (end === undefined) return undefined;
   const use = parts.use && !/\.use\(\s*docker\(/.test(text) ? [parts.use] : [];
-  const additions = [...use, ...parts.binds.map((bind) => bind.text)];
-  const chain = additions.length
-    ? `${text.slice(0, end).trimEnd()}\n${additions.join('\n')}${text.slice(end)}`
-    : text;
-  const { lines, at } = newImports(chain, parts);
+  const chain = appendToChain(text, [...use, ...parts.binds.map((bind) => bind.text)]);
+  if (chain === undefined) return undefined;
   const helper = parts.helper && !/\bconst required\b/.test(chain) ? [parts.helper] : [];
-  const top = [...lines, ...helper].join('\n');
-  if (top === '') return chain;
-  return at === 0 ? `${top}\n\n${chain}` : `${chain.slice(0, at)}\n${top}${chain.slice(at)}`;
+  return insertTop(chain, [...newImports(chain, parts), ...helper]);
 }
 
 /** What to add by hand when the file cannot be extended. */

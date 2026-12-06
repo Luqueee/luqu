@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { plan, ref, secret, validate, write } from '@luqu/kit';
+import { plan, ref, secret, validate, workspace as compose, write } from '@luqu/kit';
 import { scratch } from '../scratch';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
@@ -19,7 +19,7 @@ beforeAll(() => {
     JSON.stringify({
       extends: '../../../tsconfig.base.json',
       compilerOptions: { noEmit: true, types: ['node'] },
-      include: ['*.ts'],
+      include: ['*.ts', '*/*.ts'],
     }),
   );
 });
@@ -93,4 +93,39 @@ console.log(await (await fetch(env.b.url)).text());
     expect(a).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
     expect(b).toBe(a);
   });
+}, 60_000);
+
+it('composes two projects that each have an `api` under their own prefix', async () => {
+  const api = (name: string) =>
+    plan().service('api', {
+      command: [process.execPath, join(root, 'server.cjs')],
+      env: { PORT: '{port}', UP: name },
+      ready: { type: 'http', path: '/', timeoutMs: 10_000 },
+    });
+  for (const name of ['billing', 'web']) {
+    mkdirSync(join(root, name), { recursive: true });
+    await write(api(name), join(root, name, 'luqu.config.ts'));
+  }
+  const file = join(root, 'workspace.config.ts');
+  const projects = [
+    { name: 'billing', dir: 'billing' },
+    { name: 'web', dir: 'web' },
+  ];
+  expect((await compose(projects, file)).status).toBe('created');
+  writeFileSync(
+    join(root, 'run-workspace.ts'),
+    `import lq from './workspace.config';
+await using env = await lq.start(['billing-api', 'web-api']);
+console.log(await (await fetch(env['billing-api'].url)).text());
+console.log(await (await fetch(env['web-api'].url)).text());
+`,
+  );
+  expect(typecheck()).toBe('');
+  const run = spawnSync('bun', ['run-workspace.ts'], {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  expect(run.stderr).toBe('');
+  expect(run.stdout.trim().split('\n')).toEqual(['billing', 'web']);
 }, 60_000);

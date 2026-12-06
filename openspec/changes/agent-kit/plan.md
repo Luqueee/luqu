@@ -171,8 +171,8 @@ The composition across projects needs a way to include one `Luqu` project in ano
 
 **Tests:** two projects with the same binding name composed under prefixes; a clash after prefixing is an error naming both; one project runs alone.
 
-- [ ] 4.1 The include-with-prefix API for `Luqu` (approval).
-- [ ] 4.2 The workspace configuration from the manifests of several projects.
+- [x] 4.1 The include-with-prefix API for `Luqu` (approval).
+- [x] 4.2 The workspace configuration from the manifests of several projects.
 
 ## Phase 5: the guide for the agent
 

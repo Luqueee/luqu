@@ -33,6 +33,18 @@ describe('openProject', () => {
     ]);
   });
 
+  it('lists the top of the project before a big subtree can use up the file limit', async () => {
+    const dir = await project({ 'package.json': '{}', Dockerfile: '' });
+    for (let index = 0; index < 5; index += 1) await writeFile(join(dir, `a-${index}.txt`), '');
+    await mkdir(join(dir, 'app'));
+    for (let index = 0; index < 20; index += 1)
+      await writeFile(join(dir, 'app', `f${index}.txt`), '');
+    const files = await openProject(dir, { maxFiles: 9 });
+    expect(files.paths).toContain('package.json');
+    expect(files.paths).toContain('Dockerfile');
+    expect(files.paths.filter((path) => path.startsWith('app/'))).toHaveLength(2);
+  });
+
   it('cuts a big file at the bound and reports it', async () => {
     const dir = await project({ 'big.txt': 'x'.repeat(100) });
     const files = await openProject(dir, { maxBytes: 10 });

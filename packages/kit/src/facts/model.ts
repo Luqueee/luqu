@@ -43,6 +43,8 @@ export interface Facts {
   readonly portSettings: readonly PortSetting[];
   /** Names (never values) of the environment variables the project reads without a default. */
   readonly requiredEnv: readonly string[];
+  /** Variable names in `.env` files (a real one or a template): configuration that exists, whether or not the code requires it. */
+  readonly configured: readonly string[];
   /** Infrastructure it appears to need, such as `mongo` or `postgres`. */
   readonly needs: readonly string[];
   /** Things worth knowing that fit no other field, such as a build context in a parent directory. */
@@ -62,6 +64,7 @@ export interface Detection {
   readonly starts?: readonly Start[];
   readonly portSettings?: readonly PortSetting[];
   readonly requiredEnv?: readonly string[];
+  readonly configured?: readonly string[];
   readonly needs?: readonly string[];
   readonly notes?: readonly string[];
   readonly untrusted?: readonly Untrusted[];

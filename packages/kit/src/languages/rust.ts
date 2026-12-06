@@ -1,8 +1,18 @@
 import { needsOf, portLike } from '../facts';
-import type { Detector, PortSetting, Start } from '../facts';
+import type { Detection, Detector, PortSetting, Start } from '../facts';
 import { envReads, sources, withoutDefault } from './scan';
 
 const servers = /^\s*(?:actix-web|axum|rocket|warp|hyper|tonic|poem)\b/m;
+
+function rustHints(
+  binary: boolean,
+  server: boolean,
+  lib: boolean,
+): NonNullable<Detection['hints']> {
+  if (binary) return [{ kind: 'service', evidence: 'has a binary target' }];
+  if (lib) return [{ kind: 'library', evidence: 'src/lib.rs and no binary target' }];
+  return server ? [{ kind: 'service', evidence: 'depends on a Rust web framework' }] : [];
+}
 
 /** `Cargo.toml`: binaries, a web framework or a library-only crate, and `env::var` reads. */
 export const rust: Detector = async (files) => {
@@ -37,16 +47,6 @@ export const rust: Detector = async (files) => {
     portSettings: ports,
     requiredEnv: withoutDefault(reads),
     needs: needsOf(manifest.split('\n')),
-    hints:
-      starts.length > 0 || server
-        ? [
-            {
-              kind: 'service',
-              evidence: server ? 'depends on a Rust web framework' : 'has a binary target',
-            },
-          ]
-        : hasLib
-          ? [{ kind: 'library', evidence: 'src/lib.rs and no binary target' }]
-          : [],
+    hints: rustHints(starts.length > 0, server, hasLib),
   };
 };

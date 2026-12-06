@@ -12,6 +12,10 @@ const skippedDirectories = new Set([
   '.venv',
   '__pycache__',
   '.next',
+  'playwright-report',
+  'test-results',
+  'coverage',
+  '.cache',
 ]);
 
 /** How much of a project is read. */
@@ -57,33 +61,46 @@ async function visitLink(walk: Walk, path: string): Promise<void> {
   if ((await stat(target)).isFile()) walk.paths.push(path);
 }
 
-async function visitEntry(walk: Walk, path: string, entry: Dirent, depth: number): Promise<void> {
-  if (entry.isSymbolicLink()) return visitLink(walk, path);
-  if (entry.isFile()) {
-    walk.paths.push(path);
-    return;
-  }
-  if (!entry.isDirectory() || skippedDirectories.has(entry.name)) return;
-  if (depth >= walk.limits.maxDepth) {
-    walk.skipped.add(`deeper than ${walk.limits.maxDepth} levels: ${path}`);
-    return;
-  }
-  await visit(walk, path, depth + 1);
+/** Lists a file or a link; returns the path when the entry is a directory to enter next. */
+async function visitEntry(walk: Walk, path: string, entry: Dirent): Promise<string | undefined> {
+  if (entry.isSymbolicLink()) await visitLink(walk, path);
+  else if (entry.isFile()) walk.paths.push(path);
+  else if (entry.isDirectory() && !skippedDirectories.has(entry.name)) return path;
+  return undefined;
 }
 
-async function visit(walk: Walk, directory: string, depth: number): Promise<void> {
+/** Lists one directory; returns the directories to enter next, or undefined when the file limit is hit. */
+async function list(walk: Walk, directory: string, depth: number): Promise<string[] | undefined> {
   const entries = await readdir(join(walk.root, directory), { withFileTypes: true });
+  const children: string[] = [];
   for (const entry of entries.toSorted((a, b) => a.name.localeCompare(b.name))) {
     if (walk.paths.length >= walk.limits.maxFiles) {
       walk.skipped.add(`more than ${walk.limits.maxFiles} files: the rest is not listed`);
-      return;
+      return undefined;
     }
-    await visitEntry(
-      walk,
-      directory === '' ? entry.name : `${directory}/${entry.name}`,
-      entry,
-      depth,
-    );
+    const path = directory === '' ? entry.name : `${directory}/${entry.name}`;
+    const child = await visitEntry(walk, path, entry);
+    if (child === undefined) continue;
+    if (depth < walk.limits.maxDepth) children.push(child);
+    else walk.skipped.add(`deeper than ${walk.limits.maxDepth} levels: ${child}`);
+  }
+  return children;
+}
+
+/**
+ * Level by level, so the files at the top of the project (its manifests) are listed before a big
+ * subtree can use up the file limit.
+ */
+async function visit(walk: Walk): Promise<void> {
+  let level = [''];
+  for (let depth = 0; level.length > 0; depth += 1) {
+    const next: string[] = [];
+    for (const directory of level) {
+      const children = await list(walk, directory, depth);
+      if (children === undefined) return;
+      next.push(...children);
+    }
+    level = next;
   }
 }
 
@@ -121,7 +138,7 @@ export async function openProject(
     paths: [],
     skipped: new Set(),
   };
-  await visit(walk, '', 0);
+  await visit(walk);
   const listed = new Set(walk.paths);
   return {
     paths: walk.paths.toSorted(),

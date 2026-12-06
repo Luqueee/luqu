@@ -38,9 +38,11 @@ function hints(
   const exported = ['main', 'module', 'exports', 'types'].find((key) => key in manifest);
   if (/(?:^|[-/])(?:plugin|loader|preset)(?:$|[-.])/.test(name))
     return [{ kind: 'module', evidence: `package.json name "${name}" is a plugin` }];
-  if (server) return [{ kind: 'service', evidence: `depends on ${server}` }];
-  if (exported && !started)
-    return [{ kind: 'library', evidence: `package.json "${exported}" and no start script` }];
+  // A web framework alone does not make a service: plugins and helpers depend on one too.
+  if (server && (!exported || started))
+    return [{ kind: 'service', evidence: `depends on ${server}` }];
+  if (exported)
+    return [{ kind: 'library', evidence: `package.json "${exported}" and nothing that serves` }];
   return [];
 }
 

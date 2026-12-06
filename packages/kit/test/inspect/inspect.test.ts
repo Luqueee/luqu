@@ -42,7 +42,7 @@ describe('inspect', () => {
       }),
     );
     expect(JSON.stringify(facts)).not.toContain('correct-horse');
-    expect(facts.requiredEnv).toEqual(['DB_PASSWORD']);
+    expect(facts.configured).toEqual(['DB_PASSWORD']);
     expect(facts.untrusted.every((item) => item.excerpt.length <= 160)).toBe(true);
   });
 

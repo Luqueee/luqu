@@ -28,6 +28,7 @@ export function combine(
       (a, b) => a.name.localeCompare(b.name) || a.file.localeCompare(b.file),
     ),
     requiredEnv: words(detections.flatMap((item) => item.requiredEnv ?? [])),
+    configured: words(detections.flatMap((item) => item.configured ?? [])),
     needs: words(detections.flatMap((item) => item.needs ?? [])),
     notes: words(detections.flatMap((item) => item.notes ?? [])),
     untrusted: unique(

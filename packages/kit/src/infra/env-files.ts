@@ -24,5 +24,5 @@ export const envFiles: Detector = async (files) => {
         ports.push({ name, default: Number(value), file });
     }
   }
-  return { found, requiredEnv: [...names].toSorted(), portSettings: ports };
+  return { found, configured: [...names].toSorted(), portSettings: ports };
 };

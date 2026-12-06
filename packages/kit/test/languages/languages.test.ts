@@ -84,6 +84,40 @@ describe('Node', () => {
     expect(plugin.classification.kind).toBe('module');
   });
 
+  it('a package with entry points is a library even when it has a watch script', async () => {
+    const facts = await inspect(
+      await project({
+        'package.json': JSON.stringify({
+          name: 'http-kit',
+          main: 'dist/index.js',
+          types: 'dist/index.d.ts',
+          scripts: { dev: 'tsx watch src/index.ts', start: 'node dist/index.js' },
+        }),
+      }),
+    );
+    expect(facts.classification.kind).toBe('library');
+    expect(facts.starts.map((start) => start.via)).toEqual(['npm run dev', 'npm run start']);
+  });
+
+  it('a helper that depends on a web framework but only exports code is a library', async () => {
+    const facts = await inspect(
+      await project({
+        'package.json': '{"name":"fastify-kit","main":"index.js","dependencies":{"fastify":"5"}}',
+      }),
+    );
+    expect(facts.classification.kind).toBe('library');
+  });
+
+  it('an entry-point package that ships a Dockerfile is still a service', async () => {
+    const facts = await inspect(
+      await project({
+        'package.json': '{"name":"api","main":"index.js","scripts":{"start":"node ."}}',
+        Dockerfile: 'FROM node\nCMD node .\n',
+      }),
+    );
+    expect(facts.classification.kind).toBe('service');
+  });
+
   it('survives a package.json that is not JSON', async () => {
     const facts = await inspect(await project({ 'package.json': '{oops' }));
     expect(facts.notes).toEqual(['package.json is not valid JSON']);
@@ -118,7 +152,10 @@ describe('Python and Rust', () => {
     expect(service.requiredEnv).toEqual(['TOKEN']);
     expect(service.portSettings).toEqual([{ name: 'PORT', default: 8080, file: 'src/main.rs' }]);
     const lib = await inspect(
-      await project({ 'Cargo.toml': '[package]\nname = "x"\n', 'src/lib.rs': '' }),
+      await project({
+        'Cargo.toml': '[package]\nname = "x"\n[dependencies]\ntonic = "0.12"\n',
+        'src/lib.rs': '',
+      }),
     );
     expect(lib.classification.kind).toBe('library');
   });

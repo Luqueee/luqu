@@ -14,6 +14,7 @@ facts.classification; // { kind: 'service', evidence: ['package main in cmd/api/
 facts.starts; // every way found to start it: [{ via: 'make run', file: 'Makefile', buildsFirst: true }, { via: 'Dockerfile', … }]
 facts.portSettings; // [{ name: 'BASE_PORT', default: 3340, file: 'config/config.go' }]
 facts.requiredEnv; // names only: ['DATABASE_MONGO_HOST', …]
+facts.configured; // names in .env files, whether or not the code requires them
 facts.needs; // ['mongo']
 ```
 

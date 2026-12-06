@@ -69,7 +69,8 @@ describe('.env files', () => {
         '.env.example': 'API_TOKEN=\nHTTP_PORT=8080\nexport DB_HOST=db\n',
       }),
     );
-    expect(facts.requiredEnv).toEqual(['API_TOKEN', 'DB_HOST', 'HTTP_PORT']);
+    expect(facts.configured).toEqual(['API_TOKEN', 'DB_HOST', 'HTTP_PORT']);
+    expect(facts.requiredEnv).toEqual([]);
     expect(facts.portSettings).toEqual([
       { name: 'HTTP_PORT', default: 8080, file: '.env.example' },
     ]);

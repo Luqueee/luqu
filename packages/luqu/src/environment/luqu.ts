@@ -1,14 +1,15 @@
-import { Effect } from 'effect';
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import { LuquError, reapOrphans } from '@luqu/runtime';
 import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
 import { hostState, startScopes } from './core';
-import { openChild, openSession, type Open } from './core';
+import { openSession } from './core';
+import { nested, plain } from './scope-object';
 import type { ClientOptions, Generated } from './clients';
 import {
   check,
   fromDefinition,
+  include,
   invoke,
   keepClient,
   environment,
@@ -20,7 +21,6 @@ import {
 import type {
   Bindings,
   ClientBinding,
-  CloseOptions,
   Handles,
   Host,
   Names,
@@ -38,37 +38,6 @@ import type { BindingOptions, Luqu, SourceBinding } from './types';
 import { introspectWithHost, type IntrospectOptions, type IntrospectResult } from './introspect';
 import { createTest } from './runner';
 import type { LuquTest, Runner } from './types';
-
-function nested(session: Open, names: readonly string[]) {
-  return Effect.gen(function* () {
-    const suite = yield* Effect.tryPromise({
-      try: () => openChild(session, 'suite', names),
-      catch: (error) => error,
-    });
-    return yield* Effect.tryPromise({
-      try: () => openChild(suite, 'test', names),
-      catch: (error) => error,
-    });
-  });
-}
-
-/** The untyped scope object; `Root` gives it its public type through overloads. */
-function plain(open: Open): object {
-  const values: Record<string, unknown> = {};
-  for (const name of open.names) if (open.all.has(name)) values[name] = open.all.get(name);
-  return {
-    kind: open.kind,
-    values: Object.freeze(values),
-    ...(open.kind === 'session'
-      ? { suite: async (names: readonly string[]) => plain(await openChild(open, 'suite', names)) }
-      : {}),
-    ...(open.kind === 'test'
-      ? {}
-      : { test: async (names: readonly string[]) => plain(await openChild(open, 'test', names)) }),
-    close: (options?: CloseOptions) => open.close(options),
-    [Symbol.asyncDispose]: () => open.close(),
-  };
-}
 
 class Root<B extends Bindings> implements Luqu<B> {
   readonly #state: State;
@@ -114,6 +83,15 @@ class Root<B extends Bindings> implements Luqu<B> {
     const entries = new Map(this.#state.entries);
     entries.set(name, fromDefinition(definition, options));
     return new Root({ ...this.#state, entries });
+  }
+
+  include<const P extends string, O extends Bindings>(
+    prefix: P,
+    project: Luqu<O>,
+  ): Root<B & { readonly [K in keyof O & string as `${P}-${K}`]: O[K] }> {
+    if (!(project instanceof Root))
+      throw new LuquError('invalid_binding', 'include() needs a project made with luqu');
+    return new Root(include(this.#state, prefix, project.#state));
   }
 
   sources(): Readonly<Record<string, SourceBinding>> {

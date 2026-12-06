@@ -201,6 +201,24 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     options: ValueOptions<S, Needs, Awaited<V>>,
   ): Luqu<B & { readonly [K in Name]: ValueBinding<Awaited<V>, S> }>;
   /**
+   * Adds every binding of another project under `prefix-`, so two projects can each have an `api`.
+   * References between the included bindings follow the new names; the project itself is
+   * unchanged and still works alone. A capability it registers is kept unless this one has it.
+   *
+   * @param prefix - Lowercase letters, digits and hyphens, starting with a letter.
+   * @param project - The project to include, for example the default export of its configuration.
+   * @returns A new `Luqu` whose bindings are this one's and the project's, as `prefix-name`.
+   * @throws If a prefixed name is already bound; the message names both.
+   * @example
+   * ```ts
+   * export default luqu.include('billing', billing).include('web', web);
+   * ```
+   */
+  include<const P extends string, O extends Bindings>(
+    prefix: P,
+    project: Luqu<O>,
+  ): Luqu<B & { readonly [K in keyof O & string as `${P}-${K}`]: O[K] }>;
+  /**
    * A child that explicitly redefines bindings, and optionally capabilities, by name. The parent is
    * unchanged, and every dependent follows the redefinition because references are by name.
    *

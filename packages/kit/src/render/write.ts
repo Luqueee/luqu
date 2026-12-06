@@ -29,14 +29,14 @@ export interface WriteResult {
   readonly text?: string;
 }
 
-async function current(file: string): Promise<string | undefined> {
+export async function current(file: string): Promise<string | undefined> {
   return readFile(file, 'utf8').catch((error: unknown) => {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
     throw error;
   });
 }
 
-function changed(file: string): KitError {
+export function changed(file: string): KitError {
   return new KitError(
     'file-changed',
     `${file} changed after it was read, so nothing was written`,
@@ -48,7 +48,7 @@ function changed(file: string): KitError {
  * Writes through a temporary file and a rename, after checking the file is still what was read.
  * The temporary file is removed on every path except the rename.
  */
-const replace = (file: string, text: string, expected: string | undefined) =>
+export const replace = (file: string, text: string, expected: string | undefined) =>
   Effect.scoped(
     Effect.gen(function* () {
       const temporary = join(dirname(file), `.${randomUUID().slice(0, 8)}.tmp`);

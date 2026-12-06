@@ -6,6 +6,7 @@ export {
   closure,
   environment,
   fromDefinition,
+  include,
   invoke,
   isResource,
   keepClient,

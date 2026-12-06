@@ -292,6 +292,27 @@ export type ProbeResult = {
  */
 export declare function probe(manifest: Manifest, options?: ProbeOptions): Promise<ProbeResult>;
 
+/** A project of a workspace: the prefix of its bindings and its directory under the workspace root. */
+export interface WorkspaceProject {
+    /** Lowercase letters, digits and hyphens, starting with a letter; `billing` gives `billing-api`. */
+    readonly name: string;
+    /** Where the project's `luqu.config.ts` is, relative to the workspace root. */
+    readonly dir: string;
+}
+
+/**
+ * Writes the workspace configuration that includes each project's configuration under its name,
+ * so two projects can each have an `api`. Like {@link write}, an existing file is never
+ * regenerated: the projects it does not include yet are added to its chain, or, when its shape is
+ * not one that can be extended, it is left alone and the lines to add are returned.
+ *
+ * @param projects - The projects, each with a prefix and a directory.
+ * @param file - The workspace configuration path; directories are relative to it.
+ * @param options - `read`: the content the caller last saw, to refuse over a newer edit.
+ * @throws {KitError} `invalid-workspace` or `file-changed`.
+ */
+export declare function workspace(projects: readonly WorkspaceProject[], file: string, options?: WriteOptions): Promise<WriteResult>;
+
 /** Options of {@link write}. */
 export interface WriteOptions {
     /**

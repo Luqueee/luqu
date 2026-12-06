@@ -44,3 +44,17 @@ if (!result.ok)
 When a binding fails, the problem says what to change: `missing-env` (variables the program reported, by name), `other-address` (the port opened on `::1` only), `no-listener` (nothing listened, with the end of the output and a hint about dependencies), `not-ready` (it answers but the check fails) or `exited` (the status). Output is cut to its end and values of `secret()` variables and secret-looking variables are replaced by `[redacted]`.
 
 Services inherit the environment of the calling process; run it in a clean one if that holds credentials.
+
+## Workspace
+
+```ts
+await workspace(
+  [
+    { name: 'billing', dir: 'services/billing' },
+    { name: 'web', dir: 'web' },
+  ],
+  'luqu.config.ts',
+);
+```
+
+Each project keeps its own `luqu.config.ts` and runs alone; the workspace file includes them with `luqu.include('billing', billing)`, so every binding is `billing-api`, `web-api`, and two projects can each have an `api`. References between a project's own bindings follow the prefix. As with `write`, an existing file is extended, not regenerated; a name that clashes after prefixing is an error that names both.

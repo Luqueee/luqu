@@ -1,0 +1,35 @@
+import { Effect } from 'effect';
+import { openChild } from './core';
+import type { Open } from './core';
+import type { CloseOptions } from './types';
+
+export function nested(session: Open, names: readonly string[]) {
+  return Effect.gen(function* () {
+    const suite = yield* Effect.tryPromise({
+      try: () => openChild(session, 'suite', names),
+      catch: (error) => error,
+    });
+    return yield* Effect.tryPromise({
+      try: () => openChild(suite, 'test', names),
+      catch: (error) => error,
+    });
+  });
+}
+
+/** The untyped scope object; `Root` gives it its public type through overloads. */
+export function plain(open: Open): object {
+  const values: Record<string, unknown> = {};
+  for (const name of open.names) if (open.all.has(name)) values[name] = open.all.get(name);
+  return {
+    kind: open.kind,
+    values: Object.freeze(values),
+    ...(open.kind === 'session'
+      ? { suite: async (names: readonly string[]) => plain(await openChild(open, 'suite', names)) }
+      : {}),
+    ...(open.kind === 'test'
+      ? {}
+      : { test: async (names: readonly string[]) => plain(await openChild(open, 'test', names)) }),
+    close: (options?: CloseOptions) => open.close(options),
+    [Symbol.asyncDispose]: () => open.close(),
+  };
+}

@@ -18,6 +18,7 @@ import {
 } from '@luqu/codegen';
 import { defineHttpContract as facadeContract } from 'luqu';
 import { checkProjects, cleanProjects, generateProjects, testProjects } from '@luqu/cli';
+import { inspect } from '@luqu/kit';
 import {
   fiberSourceImporter,
   fiberSourceAdapter,
@@ -94,6 +95,7 @@ assert.equal(resolveGoAnalyzer(execPath), execPath);
 for (const value of [generateProjects, checkProjects, testProjects, cleanProjects])
   assert.equal(typeof value, 'function');
 assert.equal(facadeContract, defineHttpContract);
+assert.equal(typeof (await inspect('.')).classification.kind, 'string');
 assert.equal(http.client, createHttpClient);
 assert.equal(http.define, defineHttpContract);
 const failure = new Response('', { status: 500 });

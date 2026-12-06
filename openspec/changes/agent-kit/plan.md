@@ -150,8 +150,8 @@ The composition across projects needs a way to include one `Luqu` project in ano
 
 **Tests:** per ecosystem a fixture project (Dockerfile with and without `EXPOSE`, Compose, Makefile, Node with several scripts, Go with nested environment prefixes, Python, Rust); classification of a library and a module; prefixes resolved; secrets absent; a symbolic link out of the root and a huge file bounded; nothing recognized.
 
-- [ ] 1.1 The package, its registry entry and policy profile (approval), and a bounded, root-confined file reader.
-- [ ] 1.2 The detectors and `inspect`.
+- [x] 1.1 The package, its registry entry and policy profile (approval), and a bounded, root-confined file reader.
+- [x] 1.2 The detectors and `inspect`.
 
 ## Phase 2: the manifest, validation and `write`
 

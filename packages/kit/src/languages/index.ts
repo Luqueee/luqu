@@ -1,0 +1,1 @@
+export { languageDetectors } from './detectors';

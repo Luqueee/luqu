@@ -9,6 +9,7 @@ Each project is a `luqu.config.ts` (the resources) plus a test file (which binds
 | [containers](containers) | A real Postgres started by `docker()`, shared by the service and the tests, released at the end               | Docker |
 | [compose](compose)       | A Docker Compose file as the infrastructure: every service is a binding, started by the real `docker compose` | Docker |
 | [node-test](node-test)   | The same project as `object`, run with `node:test` instead of Vitest (`--runner=node:test`)                   | Node   |
+| [kit](kit)               | `@luqu/kit`: the script an assistant writes to inspect a project, write its configuration and probe it        | Node   |
 | [database](database)     | `luqu introspect`: the schema of a real Postgres as a typed file, and the typed read client built on it       | Docker |
 
 From the repository root:
@@ -20,6 +21,6 @@ bun run example:object        # or example:http, example:node-test, example:cont
 
 Each script builds the workspace and then runs a `luqu` command inside that example (Node 24 or newer: the services are TypeScript files that Node runs directly): `luqu test` for most, `luqu compose` and then `luqu test` for `compose`, and `luqu introspect` for `database`. `example:containers`, `example:compose` and `example:database` need Docker.
 
-`object` and `http` run in CI (`tests/projects/examples`). `containers` pulls `postgres:17` and is run by hand.
+`object`, `http` and `kit` run in CI (`tests/projects/examples`). `containers` pulls `postgres:17` and is run by hand.
 
 Running a test file with plain `bunx vitest` fails on purpose: the resources are acquired by `luqu test`, which hands them to the Vitest workers. The workspace test script excludes this folder for that reason.

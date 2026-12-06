@@ -3,6 +3,8 @@ import { attempt, closeLifetime, run } from '../lifetime';
 import type { Lifetime } from '../lifetime';
 import type { State } from '../state';
 import type { CloseOptions, ScopeKind } from '../../types';
+import type { ScopedPlan } from '../hosting';
+import type { SessionOutputs } from '../../types';
 
 export type Values = Map<string, unknown>;
 
@@ -11,6 +13,8 @@ export interface Open {
   readonly kind: ScopeKind;
   readonly state: State;
   readonly all: Values;
+  readonly plan: ScopedPlan;
+  readonly outputs: SessionOutputs;
   readonly names: readonly string[];
   readonly children: Set<Open>;
   fail(options: CloseOptions): void;
@@ -21,6 +25,8 @@ export interface Parts {
   readonly kind: ScopeKind;
   readonly state: State;
   readonly all: Values;
+  readonly plan: ScopedPlan;
+  readonly outputs: SessionOutputs;
   readonly names: readonly string[];
   readonly lifetime: Lifetime;
   readonly parent?: Open;
@@ -33,6 +39,8 @@ export function assemble(parts: Parts): Open {
     kind: parts.kind,
     state: parts.state,
     all: parts.all,
+    plan: parts.plan,
+    outputs: parts.outputs,
     names: parts.names,
     children,
     fail(options) {

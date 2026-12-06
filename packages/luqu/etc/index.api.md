@@ -192,9 +192,9 @@ export interface StartOptions {
     /** Cancels the start, or a running session, and releases everything that was acquired. */
     readonly signal?: AbortSignal;
     /**
-     * Attaches to resources that a host process already acquired with `Luqu.host`: nothing is
-     * started or released here, only the values of the scope are built. Every resource the names need
-     * must be present.
+     * Attaches to shared resources acquired by `Luqu.host`. Shorter scopes still start and release
+     * their own dependents of isolated resources. Every requested resource must be present in the
+     * host's outputs; an empty record marks one that starts in a shorter scope.
      */
     readonly outputs?: SessionOutputs;
     /** Called while resources are acquired, for example with the lines of an image build. */
@@ -203,7 +203,7 @@ export interface StartOptions {
 
 /** Resources acquired by a process on behalf of others; see `Luqu.host`. */
 export interface Host extends AsyncDisposable {
-    /** What to hand to the processes that run the tests, as `StartOptions.outputs`. */
+    /** Shared outputs and deferred binding names, to pass unchanged as `StartOptions.outputs`. */
     readonly outputs: SessionOutputs;
     /** Releases the resources, in reverse order. Calling it again returns the same result. */
     close(): Promise<void>;
@@ -330,12 +330,13 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
      * a session opens, so keep it a pure description.
      * @param options - Optional deadline for acquiring the resource and waiting for readiness, and
      * `isolate: 'test' | 'suite'` to give each test, or each test file, a private copy of a resource that
-     * holds data (for example a PostgreSQL database), and `keep: 'on-failure'` (needs `isolate`) to leave the
-     * copy of a failed test in place and report where it is; `with` keeps all of them.
+     * holds data (for example a PostgreSQL database). Its owned dependents start in the same scope.
+     * `keep: 'on-failure'` (needs `isolate`) keeps the copy of a failed test and reports where it is;
+     * `with` keeps all of these binding options.
      * @returns A new `Luqu` that knows the name and the resource's outputs.
      * @throws If the name is already bound; redefine it in a child with `Luqu.with`. Using the binding
-     * later fails with `isolation_unsupported` if the resource cannot isolate itself, is borrowed, or
-     * another resource depends on it; a value that outlives the isolation scope cannot need it.
+     * later fails with `isolation_unsupported` if the resource cannot isolate itself or is borrowed.
+     * A value cannot depend on a binding that changes in a shorter scope.
      * @example
      * ```ts
      * luqu.bind('db', postgres()).bind('api', ({ db }) => service({ ..., env: { DB: ref(db, 'url') } }));
@@ -465,6 +466,14 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     with(overrides: Overrides<B>, options?: {
         readonly plugins?: readonly Plugin[];
     }): Luqu<B>;
+    /** Reads the configuration of this project's managed test runner. */
+    testing(): {
+        readonly inferNeeds: boolean;
+    };
+    /** Configures static inference of test dependencies in the managed runner. */
+    testing(options: {
+        readonly inferNeeds: boolean;
+    }): Luqu<B>;
     /** Returns the discovery sources declared on resource bindings. */
     sources(): Readonly<Record<string, SourceBinding>>;
     /**
@@ -511,6 +520,8 @@ export type LuquTestOptions<N extends readonly string[], O extends object> = O &
 /** Declares one test; the callback receives the bindings listed in `needs`, typed. */
 export interface LuquRegister<B extends Bindings, O extends object> {
     <const N extends readonly Names<B>[]>(name: string, options: LuquTestOptions<N, O>, fn: (values: Selected<B, N[number]>) => unknown): void;
+    /** Infer the callback bindings with `luqu test`, or use the standalone `use` helper. */
+    (name: string, fn: (values: TestBindings<B>) => unknown): void;
 }
 
 /** `test` of a project: declare tests that use its bindings. `skip` and `only` work as in the runner. */
@@ -609,6 +620,17 @@ export type SourceBinding = {
     readonly openapi?: string;
 };
 
+interface UseBindings<B extends Bindings> {
+    <N extends Names<B>>(name: N): Promise<Selected<B, N>[N]>;
+    <const N extends readonly Names<B>[]>(names: N): Promise<{
+        [I in keyof N]: Selected<B, N[I]>[N[I]];
+    }>;
+}
+
+type TestBindings<B extends Bindings> = Omit<Selected<B, Names<B>>, 'use'> & {
+    readonly use: UseBindings<B>;
+};
+
 /**
  * What a `Luqu` offers once it is described: start it, acquire its resources for other processes,
  * open scopes, connect it to a test runner or read the schema of a database.
@@ -639,10 +661,10 @@ export interface Running<B extends Bindings> {
      */
     start<const N extends readonly Names<B>[]>(names: N, options?: StartOptions): Promise<Selected<B, N[number]> & AsyncDisposable>;
     /**
-     * Acquires resources and nothing else, for a process that runs tests elsewhere.
+     * Acquires shared resources for a process that runs tests elsewhere.
      *
-     * A test runner with workers acquires the infrastructure once in its main process, hands
-     * the `outputs` of the {@link Host} to the workers, and each worker attaches with `session(names, { outputs })`. Values are never acquired here: they are built where the tests run.
+     * Pass the `outputs` to the workers, which attach with `session(names, { outputs })`. Each worker
+     * starts its own dependents of isolated bindings in the corresponding suite or test scope.
      *
      * @param names - Bindings to acquire, with what they need; every resource when omitted.
      * @param options - Cancellation.

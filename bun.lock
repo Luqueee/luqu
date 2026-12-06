@@ -62,7 +62,7 @@
       "name": "@luqu/cli",
       "version": "0.0.0",
       "bin": {
-        "luqu": "./dist/commands/bin.js",
+        "luqu-cli": "./dist/commands/bin.js",
       },
       "dependencies": {
         "@luqu/codegen": "workspace:*",
@@ -75,6 +75,7 @@
         "consola": "3.4.2",
         "effect": "4.2.0",
         "luqu": "workspace:*",
+        "typescript": "6.0.3",
         "vite": "8.4.1",
       },
       "peerDependencies": {
@@ -172,6 +173,9 @@
     "packages/luqu": {
       "name": "luqu",
       "version": "0.0.0",
+      "bin": {
+        "luqu": "./dist/launcher/bin.js",
+      },
       "dependencies": {
         "@luqu/contracts": "workspace:*",
         "@luqu/discovery": "workspace:*",

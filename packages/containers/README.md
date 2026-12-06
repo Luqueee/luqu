@@ -69,7 +69,7 @@ Defaults of `postgres()`: image `postgres:17`, user `postgres`, database `app`, 
 
 `keep: 'on-failure'` next to `isolate` leaves the database of a failed test in place: Luqu writes `Kept "db" of test "...": postgres://...` to standard error, and when `luqu test` finishes it lists what was kept and, in an interactive terminal, waits for Enter before removing the session, so you can connect with `psql`. Without a terminal (CI) it lists them and releases at once. Passing tests still drop their database. A test counts as failed when its body throws; a test that the runner abandons (a runner timeout) is not detected. The URL includes the password of the session's own container.
 
-Limits: a service that Luqu starts with `ref(db, 'url')` keeps using the shared database, so binding that resource fails with `isolation_unsupported`, and so does isolating a borrowed `external` database. Many workers with large pools can exhaust the server's `max_connections` (100 by default). A database is dropped when its test ends, so a failure leaves nothing to inspect.
+Services that reference the database with `ref(db, 'url')` start in the database's scope, including services downstream of them. Use free ports for scoped services so concurrent copies can run. Luqu stops those services before dropping the copy. A borrowed `external` database cannot be isolated. Many workers with large pools can exhaust PostgreSQL's `max_connections` (100 by default).
 
 ### Adding a technology
 

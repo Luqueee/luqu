@@ -851,6 +851,7 @@
       "entryPoints": ["packages/luqu/src/environment/core/hosting/index.ts"],
       "allowedModules": [
         "luqu/environment/core/lifetime",
+        "luqu/environment/core/state",
         "luqu/environment/types",
         "@luqu/runtime/resources",
         "@luqu/runtime/graph",
@@ -882,6 +883,7 @@
         "luqu/environment/core/lifetime",
         "luqu/environment/core/state",
         "luqu/environment/types",
+        "@luqu/runtime/providers",
         "@luqu/runtime/resources"
       ],
       "effectExecution": true

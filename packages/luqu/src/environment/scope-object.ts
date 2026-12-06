@@ -1,3 +1,4 @@
+import { LuquError } from '@luqu/runtime';
 import { Effect } from 'effect';
 import { openChild } from './core';
 import type { Open } from './core';
@@ -19,7 +20,22 @@ export function nested(session: Open, names: readonly string[]) {
 /** The untyped scope object; `Root` gives it its public type through overloads. */
 export function plain(open: Open): object {
   const values: Record<string, unknown> = {};
-  for (const name of open.names) if (open.all.has(name)) values[name] = open.all.get(name);
+  for (const name of open.names) {
+    if (open.all.has(name)) values[name] = open.all.get(name);
+    else {
+      const deferred = open.plan.deferred.get(name);
+      if (deferred)
+        Object.defineProperty(values, name, {
+          enumerable: true,
+          get() {
+            throw new LuquError(
+              'scope_violation',
+              `Resource "${name}" is not available in a ${open.kind} scope; it starts per ${deferred}`,
+            );
+          },
+        });
+    }
+  }
   return {
     kind: open.kind,
     values: Object.freeze(values),

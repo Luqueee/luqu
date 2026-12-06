@@ -1,8 +1,7 @@
 import { Effect } from 'effect';
-import type { Resource } from '@luqu/runtime';
+import type { Environment, Resource } from '@luqu/runtime';
 import { attempt, disposeOf, own } from '../lifetime';
 import type { Lifetime } from '../lifetime';
-import { environment } from '../state';
 import type { State } from '../state';
 import type { ScopeKind } from '../../types';
 import { forkTimeoutMs, settle } from './settle';
@@ -12,6 +11,8 @@ export interface ForkParts {
   readonly kind: ScopeKind;
   readonly state: State;
   readonly all: Map<string, unknown>;
+  readonly outputs: Record<string, Readonly<Record<string, string>>>;
+  readonly resources: Environment;
   readonly lifetime: Lifetime;
   readonly parent?: { readonly kind: ScopeKind };
 }
@@ -34,9 +35,8 @@ function forkOne(parts: ForkParts, name: string, resource: Resource) {
     if (entry?.kind !== 'resource' || !entry.isolate || !isolation) return;
     const { isolate, client: clientFactory } = entry;
     if (!forksHere(isolate, parts.kind, parts.parent)) return;
-    const shared = Object.fromEntries(
-      Object.entries(all.get(name) ?? {}).filter(([, value]) => typeof value === 'string'),
-    );
+    const shared = parts.outputs[name];
+    if (!shared) throw new Error(`Missing shared outputs for isolated binding "${name}"`);
     const copy = yield* own(
       lifetime,
       attempt(() =>
@@ -54,6 +54,7 @@ function forkOne(parts: ForkParts, name: string, resource: Resource) {
           disposeOf,
         )
       : undefined;
+    parts.outputs[name] = copy.outputs;
     all.set(name, client ? { ...copy.outputs, client } : copy.outputs);
   });
 }
@@ -61,9 +62,8 @@ function forkOne(parts: ForkParts, name: string, resource: Resource) {
 /** Replaces the shared outputs of isolated bindings with private copies. */
 export function fork(parts: ForkParts, resources: readonly string[]) {
   return Effect.gen(function* () {
-    const environments = environment(parts.state);
     for (const name of resources) {
-      const resource = environments[name];
+      const resource = parts.resources[name];
       if (resource) yield* forkOne(parts, name, resource);
     }
   });

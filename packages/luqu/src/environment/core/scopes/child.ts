@@ -1,12 +1,13 @@
 import { Effect, Exit, Scope } from 'effect';
 import { LuquError } from '@luqu/runtime';
-import { fork } from '../isolation';
+import { scopedResources } from '../hosting';
 import { closeLifetime, run } from '../lifetime';
 import type { Lifetime } from '../lifetime';
 import { closure, rank } from '../state';
 import type { Open, Values } from './open';
 import { fill } from './values';
 
+import { enterResources } from './scoped-resources';
 /** A suite or test scope inside `parent`: builds only the values of its own kind. */
 export async function openChild(
   parent: Open,
@@ -20,7 +21,7 @@ export async function openChild(
     );
   const needed = closure(parent.state, names);
   for (const name of needed.resources)
-    if (!parent.all.has(name))
+    if (!Object.hasOwn(parent.plan.resources, name))
       throw new LuquError(
         'missing_resource',
         `Resource "${name}" was not acquired by the session scope; add it to its names`,
@@ -37,9 +38,12 @@ export async function openChild(
     Effect.gen(function* () {
       const lifetime: Lifetime = { scope: yield* Scope.make(), errors: [] };
       const all: Values = new Map(parent.all);
-      const parts = { kind, state: parent.state, all, names, lifetime, parent };
+      const { plan } = parent;
+      const outputs = { ...parent.outputs };
+      const parts = { kind, state: parent.state, all, names, lifetime, parent, plan, outputs };
+      const resources = scopedResources(plan, needed.resources);
       return yield* Effect.gen(function* () {
-        yield* fork(parts, needed.resources);
+        yield* enterResources({ ...parts, resources: plan.resources }, resources);
         return yield* fill(parts, needed.values);
       }).pipe(
         Effect.onExit((exit) =>

@@ -2,15 +2,16 @@
 
 Each project is a `luqu.config.ts` (the resources) plus a test file (which binds Vitest with `lq.test(vitest)`; the config cannot, because `luqu test` loads it outside a test runner); the services they start live in [servers](servers), written in TypeScript only for convenience. They use the public API only (`luqu`, `luqu/vitest`, `@luqu/http`, `@luqu/postgres`, `@luqu/containers`).
 
-| Example                  | Shows                                                                                                         | Needs  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------- | ------ |
-| [object](object)         | `luqu.bind`, a borrowed resource, a service that reads it, a value built per test, `lq.test(vitest)`          | Node   |
-| [http](http)             | A manual HTTP contract (Standard Schema) and a typed client bound as a per-test value                         | Node   |
-| [containers](containers) | A real Postgres started by `docker()`, shared by the service and the tests, released at the end               | Docker |
-| [compose](compose)       | A Docker Compose file as the infrastructure: every service is a binding, started by the real `docker compose` | Docker |
-| [node-test](node-test)   | The same project as `object`, run with `node:test` instead of Vitest (`--runner=node:test`)                   | Node   |
-| [kit](kit)               | `@luqu/kit`: the script an assistant writes to inspect a project, write its configuration and probe it        | Node   |
-| [database](database)     | `luqu introspect`: the schema of a real Postgres as a typed file, and the typed read client built on it       | Docker |
+| Example                    | Shows                                                                                                         | Needs       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------- |
+| [object](object)           | `luqu.bind`, a borrowed resource, a service that reads it, a value built per test, `lq.test(vitest)`          | Node        |
+| [http](http)               | A manual HTTP contract (Standard Schema) and a typed client bound as a per-test value                         | Node        |
+| [containers](containers)   | A real Postgres started by `docker()`, shared by the service and the tests, released at the end               | Docker      |
+| [compose](compose)         | A Docker Compose file as the infrastructure: every service is a binding, started by the real `docker compose` | Docker      |
+| [node-test](node-test)     | The same project as `object`, run with `node:test` instead of Vitest (`--runner=node:test`)                   | Node        |
+| [kit](kit)                 | `@luqu/kit`: the script an assistant writes to inspect a project, write its configuration and probe it        | Node        |
+| [database](database)       | `luqu introspect`: the schema of a real Postgres as a typed file, and the typed read client built on it       | Docker      |
+| [go-checkout](go-checkout) | Two Go services and PostgreSQL: lose a committed billing reply, retry, and verify one invoice and one order   | Go + Docker |
 
 From the repository root:
 
@@ -19,7 +20,7 @@ bun install --frozen-lockfile
 bun run example:object        # or example:http, example:node-test, example:containers, example:compose, example:database
 ```
 
-Each script builds the workspace and then runs a `luqu` command inside that example (Node 24 or newer: the services are TypeScript files that Node runs directly): `luqu test` for most, `luqu compose` and then `luqu test` for `compose`, and `luqu introspect` for `database`. `example:containers`, `example:compose` and `example:database` need Docker.
+Most examples use `luqu test`; `compose` starts with `luqu compose` and `database` uses `luqu introspect`. The Go checkout uses `node:test` directly and starts its own Luqu sessions. Use Node 24 or newer. The container, Compose, database and Go checkout examples need Docker.
 
 `object`, `http` and `kit` run in CI (`tests/projects/examples`). `containers` pulls `postgres:17` and is run by hand.
 

@@ -32,7 +32,11 @@ export function prepareIsolated<E>(
         catch: (cause) => context.failure('release', cause),
       }).pipe(Effect.catch((error) => Effect.sync(() => context.collect(error)))),
   ).pipe(
-    Effect.tap((prepared) => Effect.sync(() => context.register(prepared))),
+    Effect.tap((prepared) =>
+      Effect.sync(() => {
+        if (resource.keep === 'on-failure') context.register(prepared);
+      }),
+    ),
     Effect.map((prepared) => prepared.outputs),
   );
 }

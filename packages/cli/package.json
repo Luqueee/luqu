@@ -27,6 +27,7 @@
     "consola": "3.4.2",
     "effect": "4.2.0",
     "luqu": "workspace:*",
+    "typescript": "6.0.3",
     "vite": "8.4.1"
   },
   "peerDependencies": {

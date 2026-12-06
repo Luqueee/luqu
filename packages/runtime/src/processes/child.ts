@@ -12,19 +12,66 @@ export interface OwnedChild {
 
 const grouped = process.platform !== 'win32';
 
+// Keep the app in the guard's process group. The IPC channel disappears even if the owner is killed.
+const serviceGuard = `
+const { spawn } = require('node:child_process');
+let running = false;
+let stopping = false;
+process.once('disconnect', () => process.kill(-process.pid, 'SIGKILL'));
+process.on('SIGTERM', () => {
+  stopping = true;
+  if (!running) process.exit(0);
+});
+process.once('message', ({ command, args, env }) => {
+  running = true;
+  const child = spawn(command, args, { env, stdio: ['ignore', 'inherit', 'inherit'] });
+  const done = (message) => {
+    running = false;
+    if (stopping) process.exit(0);
+    if (process.connected) process.send(message);
+  };
+  child.once('error', (error) => done({ message: error.message, code: error.code }));
+  child.once('exit', (code, signal) =>
+    done({ message: 'Service exited (code ' + code + ', signal ' + signal + ')' }));
+});
+`;
+
+function launch(command: string, args: readonly string[], service: ProcessConfig) {
+  const env = { ...process.env, ...service.env };
+  const stderr = service.observe?.output ? 'pipe' : 'inherit';
+  if (!grouped)
+    return spawn(command, args, { cwd: service.cwd, env, stdio: ['ignore', 'pipe', stderr] });
+  const owner = spawn(process.execPath, ['-e', serviceGuard], {
+    cwd: service.cwd,
+    env: { ...process.env, NODE_OPTIONS: undefined },
+    detached: true,
+    stdio: ['ignore', 'pipe', stderr, 'ipc'],
+  });
+  owner.send({ command, args, env }, (error) => {
+    if (error) owner.emit('error', error);
+  });
+  return owner;
+}
+
+function serviceError(report: unknown): Error | undefined {
+  if (typeof report !== 'object' || report === null || !('message' in report)) return undefined;
+  if (typeof report.message !== 'string') return undefined;
+  const error = new Error(report.message);
+  return 'code' in report && typeof report.code === 'string'
+    ? Object.assign(error, { code: report.code })
+    : error;
+}
+
 export function spawnService(service: ProcessConfig): OwnedChild {
   const [command, ...args] = service.command;
   if (!command) throw new Error('Service command must contain an executable');
-  const env = { ...process.env, ...service.env };
-  const child = spawn(command, args, {
-    cwd: service.cwd,
-    env,
-    stdio: ['ignore', 'pipe', service.observe?.output ? 'pipe' : 'inherit'],
-    // Its own process group, so a launcher such as `npm run` is stopped together with its server.
-    detached: grouped,
-  });
+  const child = launch(command, args, service);
   const stopped = new Promise<Error>((resolve) => {
     child.once('error', (error) => resolve(error));
+    child.on('message', (message) => {
+      const error = serviceError(message);
+      if (error) resolve(error);
+    });
     child.once('exit', (code, signal) =>
       resolve(new Error(`Service exited (code ${code}, signal ${signal})`)),
     );

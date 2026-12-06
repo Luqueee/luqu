@@ -24,30 +24,12 @@ function missing(binding: Binding, byName: ReadonlyMap<string, Binding>): Proble
   });
 }
 
-function isolated(binding: Binding, byName: ReadonlyMap<string, Binding>): Problem[] {
-  return refsOf(binding).flatMap((item): Problem[] => {
-    const target = byName.get(item.binding);
-    if (target?.kind !== 'database' || target.isolate === undefined) return [];
-    const every = target.isolate === 'test' ? 'test' : 'test file';
-    return [
-      {
-        code: 'isolated-dependency',
-        message: `${binding.name} starts once per session but uses "${target.name}", which has a private copy for each ${every}`,
-        hint: `Isolate "${target.name}" per session (remove isolate), or start "${binding.name}" per ${every} instead`,
-      },
-    ];
-  });
-}
-
-/** References between bindings: what they point at, a cycle, and a scope that cannot hold. */
+/** References between bindings and dependency cycles. */
 export function graphProblems(manifest: Manifest): Problem[] {
   const byName = new Map(manifest.bindings.map((binding) => [binding.name, binding]));
   const ordering = dependencyOrder(manifest);
   return [
-    ...manifest.bindings.flatMap((binding) => [
-      ...missing(binding, byName),
-      ...isolated(binding, byName),
-    ]),
+    ...manifest.bindings.flatMap((binding) => missing(binding, byName)),
     ...(ordering.ok
       ? []
       : [

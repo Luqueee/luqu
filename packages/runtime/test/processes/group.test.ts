@@ -1,6 +1,9 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withSession } from '../../src/execution';
@@ -59,5 +62,38 @@ describe('stopping a service', () => {
     await Effect.runPromise(stopService(child));
     expect(child.process.stdout?.destroyed).toBe(true);
     process.kill(Number(await readFile(file, 'utf8')), 'SIGKILL');
+  });
+
+  it('stops the service group when its owner is killed', async () => {
+    const pidFile = join(dir, 'orphan.pid');
+    const entry = pathToFileURL(join(import.meta.dirname, '../../src/processes/child.ts')).href;
+    const script = `
+import(${JSON.stringify(entry)}).then(async ({ spawnService }) => {
+  const service = spawnService({
+    cwd: ${JSON.stringify(dir)},
+    command: [process.execPath, '-e', ${JSON.stringify(launcher(pidFile, ''))}],
+    ready: { type: 'tcp' },
+  });
+  await Promise.race([service.marker, service.stopped.then((error) => { throw error; })]);
+  process.stdout.write('ready');
+});
+`;
+    const owner = spawn(process.execPath, ['-e', script], {
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    const exited = once(owner, 'exit');
+    let server: number | undefined;
+    try {
+      const state = await Promise.race([once(owner.stdout, 'data'), exited]);
+      expect(String(state[0])).toBe('ready');
+      server = Number(await readFile(pidFile, 'utf8'));
+      expect(alive(server)).toBe(true);
+      owner.kill('SIGKILL');
+      expect(await exited).toEqual([null, 'SIGKILL']);
+      expect(await gone(server)).toBe(true);
+    } finally {
+      if (owner.exitCode === null && owner.signalCode === null) owner.kill('SIGKILL');
+      if (server !== undefined && alive(server)) process.kill(server, 'SIGKILL');
+    }
   });
 });

@@ -143,6 +143,16 @@ func dropReply(target *url.URL) http.Handler {
 	return proxy
 }
 
+func initializeDatabase(ctx context.Context, db *sql.DB) error {
+	_, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS invoices (
+			id SERIAL PRIMARY KEY, idempotency_key TEXT NOT NULL UNIQUE, total_cents INTEGER NOT NULL
+		); CREATE TABLE IF NOT EXISTS orders (
+			id SERIAL PRIMARY KEY, idempotency_key TEXT NOT NULL UNIQUE, total_cents INTEGER NOT NULL,
+			invoice_id INTEGER NOT NULL REFERENCES invoices(id)
+		)`)
+	return err
+}
+
 func main() {
 	if len(os.Args) != 2 {
 		log.Fatal("usage: go run . billing|checkout|drop-reply")
@@ -170,12 +180,7 @@ func main() {
 		defer db.Close()
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		_, err = db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS invoices (
-			id SERIAL PRIMARY KEY, idempotency_key TEXT NOT NULL UNIQUE, total_cents INTEGER NOT NULL
-		); CREATE TABLE IF NOT EXISTS orders (
-			id SERIAL PRIMARY KEY, idempotency_key TEXT NOT NULL UNIQUE, total_cents INTEGER NOT NULL,
-			invoice_id INTEGER NOT NULL REFERENCES invoices(id)
-		)`)
+		err = initializeDatabase(ctx, db)
 		if err != nil {
 			log.Fatalf("initialize database: %v", err)
 		}

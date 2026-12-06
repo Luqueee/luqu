@@ -157,8 +157,8 @@ The composition across projects needs a way to include one `Luqu` project in ano
 
 **Tests:** each rejection of the validation requirement; deterministic output; a secret never written; atomic write and the refusal when the file changed; adding to an existing chain and printing when the shape is not recognized; the rendered file type-checks.
 
-- [ ] 2.1 The manifest builder and `validate` with structured problems.
-- [ ] 2.2 `write` and its rendering.
+- [x] 2.1 The manifest builder and `validate` with structured problems.
+- [x] 2.2 `write` and its rendering.
 
 ## Phase 3: `probe`
 

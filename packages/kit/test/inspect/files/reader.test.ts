@@ -1,7 +1,7 @@
 import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { openProject } from '../../src/files';
+import { openProject } from '../../../src/inspect/files';
 import { project } from './project';
 
 describe('openProject', () => {

@@ -18,7 +18,7 @@ import {
 } from '@luqu/codegen';
 import { defineHttpContract as facadeContract } from 'luqu';
 import { checkProjects, cleanProjects, generateProjects, testProjects } from '@luqu/cli';
-import { inspect } from '@luqu/kit';
+import { inspect, KitError, plan, ref as kitRef, secret, validate, write } from '@luqu/kit';
 import {
   fiberSourceImporter,
   fiberSourceAdapter,
@@ -96,6 +96,21 @@ for (const value of [generateProjects, checkProjects, testProjects, cleanProject
   assert.equal(typeof value, 'function');
 assert.equal(facadeContract, defineHttpContract);
 assert.equal(typeof (await inspect('.')).classification.kind, 'string');
+for (const value of [plan, kitRef, secret, validate, write]) assert.equal(typeof value, 'function');
+assert.deepEqual(
+  validate(
+    plan()
+      .container('db', { image: 'redis:7' })
+      .service('api', {
+        command: ['x'],
+        env: { D: kitRef('db', 'host'), T: secret('T') },
+        ready: { type: 'tcp' },
+      }),
+  ),
+  [],
+);
+assert.equal(validate(plan())[0]?.code, 'empty-manifest');
+assert.equal(new KitError('c', 'm', 'h').code, 'c');
 assert.equal(http.client, createHttpClient);
 assert.equal(http.define, defineHttpContract);
 const failure = new Response('', { status: 500 });

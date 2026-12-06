@@ -1,0 +1,164 @@
+import { normalizePath } from '../check';
+import type { Binding, Ready, Value } from '../manifest';
+import { block, identifier, key, quote, sorted, strings, template } from './source';
+
+/** What the rendered text needs imported or defined, as `module:name` tokens. */
+export interface Rendered {
+  readonly text: string;
+  readonly needs: readonly string[];
+}
+
+interface Context {
+  readonly needs: Set<string>;
+  readonly depth: number;
+}
+
+function location(path: string, context: Context): string {
+  context.needs.add('url:fileURLToPath');
+  const relative = normalizePath(path).replace(/^\.\//, '');
+  return `fileURLToPath(new URL(${quote(relative === '.' ? '.' : `./${relative}`)}, import.meta.url))`;
+}
+
+function value(item: Value, context: Context): string {
+  if (typeof item === 'string') return quote(item);
+  if (item.kind === 'secret') {
+    context.needs.add('helper:required');
+    return `required(${quote(item.name)})`;
+  }
+  context.needs.add('luqu:ref');
+  return `ref(${identifier(item.binding)}, ${quote(item.output)})`;
+}
+
+type Pair = readonly [string, string] | undefined;
+
+function pairs(...items: Pair[]): [string, string][] {
+  return items.flatMap((item) =>
+    item === undefined ? [] : [[item[0], item[1]] as [string, string]],
+  );
+}
+
+function env(record: Readonly<Record<string, Value>> | undefined, context: Context): Pair {
+  if (record === undefined) return undefined;
+  const rendered = Object.fromEntries(
+    Object.entries(record).map(([name, item]) => [name, value(item, context)]),
+  );
+  return ['env', block(sorted(rendered), context.depth + 1)];
+}
+
+function ready(item: Ready | undefined): Pair {
+  if (item === undefined) return undefined;
+  const parts: string[] = [`type: ${quote(item.type)}`];
+  if (item.type === 'http') parts.push(`path: ${quote(item.path)}`);
+  if (item.type === 'exec') parts.push(`command: ${strings(item.command)}`);
+  const wait = item.type === 'started' ? item.settleMs : item.timeoutMs;
+  if (wait !== undefined)
+    parts.push(`${item.type === 'started' ? 'settleMs' : 'timeoutMs'}: ${wait}`);
+  return ['ready', `{ ${parts.join(', ')} }`];
+}
+
+function expose(record: Readonly<Record<string, string>> | undefined, context: Context): Pair {
+  if (record === undefined) return undefined;
+  const entries = sorted(record).map(([name, text]): [string, string] => {
+    const { code, used } = template(text);
+    return [name, `({ ${used.join(', ')} }) => ${code}`];
+  });
+  return ['expose', block(entries, context.depth + 1)];
+}
+
+function optional(
+  name: string,
+  text: string | undefined,
+  render: (text: string) => string = quote,
+): Pair {
+  return text === undefined ? undefined : [name, render(text)];
+}
+
+type Build = NonNullable<Extract<Binding, { kind: 'container' }>['build']>;
+
+function buildBlock(build: Build, context: Context): string {
+  const inner = { ...context, depth: context.depth + 1 };
+  const args =
+    build.args === undefined
+      ? undefined
+      : block(
+          sorted(
+            Object.fromEntries(
+              Object.entries(build.args).map(([name, text]) => [name, quote(text)]),
+            ),
+          ),
+          inner.depth + 1,
+        );
+  return block(
+    pairs(
+      ['context', location(build.context, inner)],
+      optional('dockerfile', build.dockerfile, (text) => quote(normalizePath(text))),
+      optional('target', build.target),
+      args === undefined ? undefined : ['args', args],
+    ),
+    context.depth + 1,
+  );
+}
+
+function resource(binding: Binding, context: Context): string {
+  const { needs, depth } = context;
+  if (binding.kind === 'service') {
+    needs.add('luqu:service');
+    const cwd = binding.cwd;
+    return `service(${block(
+      pairs(
+        ['command', strings(binding.command)],
+        cwd === undefined ? undefined : ['cwd', location(cwd, context)],
+        env(binding.env, context),
+        ready(binding.ready),
+      ),
+      depth,
+    )})`;
+  }
+  if (binding.kind === 'database') {
+    needs.add(`containers:${binding.engine}`);
+    const options = pairs(optional('image', binding.image), optional('database', binding.database));
+    return `${binding.engine}(${options.length ? block(options, depth) : ''})`;
+  }
+  needs.add('luqu:container');
+  const build = binding.build;
+  const port = binding.port;
+  return `container(${block(
+    pairs(
+      optional('image', binding.image),
+      build === undefined ? undefined : ['build', buildBlock(build, context)],
+      port === undefined ? undefined : ['port', String(port)],
+      binding.command === undefined ? undefined : ['command', strings(binding.command)],
+      env(binding.env, context),
+      ready(binding.ready),
+      expose(binding.expose, context),
+    ),
+    depth,
+  )})`;
+}
+
+function destructure(names: readonly string[]): string {
+  const parts = names.map((name) =>
+    identifier(name) === name ? name : `${key(name)}: ${identifier(name)}`,
+  );
+  return `({ ${parts.join(', ')} })`;
+}
+
+/**
+ * One `.bind(...)` of the chain for a binding. A binding that refers to others is written as a
+ * factory over their handles, so a wrong name or output is a type error in the configuration.
+ */
+export function renderBinding(binding: Binding, dependencies: readonly string[]): Rendered {
+  const needs = new Set<string>();
+  const factory = dependencies.length > 0;
+  const body = resource(binding, { needs, depth: factory ? 3 : 2 });
+  const lines = [
+    '  .bind(',
+    `    ${quote(binding.name)},`,
+    ...(factory ? [`    ${destructure(dependencies)} =>`, `      ${body},`] : [`    ${body},`]),
+    ...(binding.kind === 'database' && binding.isolate !== undefined
+      ? [`    { isolate: ${quote(binding.isolate)} },`]
+      : []),
+    '  )',
+  ];
+  return { text: lines.join('\n'), needs: [...needs] };
+}

@@ -2,7 +2,7 @@ import { symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { inspect } from '../../src/inspect';
-import { project } from '../files/project';
+import { project } from './files/project';
 
 describe('inspect', () => {
   it('lists every way to start a project and chooses none', async () => {

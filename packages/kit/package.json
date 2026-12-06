@@ -12,5 +12,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     }
+  },
+  "dependencies": {
+    "effect": "4.2.0"
   }
 }

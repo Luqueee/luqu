@@ -11,7 +11,6 @@ import {
 } from '@luqu/runtime';
 
 for (const value of [
-  postgresDriver,
   postgresIsolation,
   defineRelationalDriver,
   isRow,
@@ -21,6 +20,7 @@ for (const value of [
   runRelationalDriverConformance,
 ])
   assert.equal(typeof value, 'function');
+assert.equal(typeof postgresDriver.connect, 'function');
 
 const violation = new ConstraintViolation('unique', 'users', 'email', new Error('native'));
 assert.equal(violation.code, 'constraint_violation');

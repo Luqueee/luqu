@@ -1,4 +1,5 @@
 import type { DatabaseSchema } from '../../schema';
+import type { InsertStatement } from '../driver';
 
 /** How one SQL technology writes the parts of a statement that differ between technologies. */
 export interface Dialect {
@@ -75,6 +76,11 @@ export interface RelationalDriverSpec<Conn> {
   close(connection: Conn): Promise<void>;
   /** Runs a query and returns its rows (those of `RETURNING` included). */
   query(connection: Conn, query: SqlQuery): Promise<readonly unknown[]>;
+  /**
+   * Stores one row and returns it as stored. Only for a technology whose `INSERT` cannot return the
+   * row (no `RETURNING`): Luqu otherwise builds `INSERT ... RETURNING *` from the dialect.
+   */
+  readonly insert?: (connection: Conn, statement: InsertStatement) => Promise<unknown>;
   /** Reads tables, columns and primary keys as the database declares them. */
   catalog(connection: Conn): Promise<DatabaseSchema>;
   /** Recognizes a native error that reports a broken integrity rule. */

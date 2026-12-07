@@ -17,9 +17,13 @@
     "@luqu/runtime": "workspace:*"
   },
   "peerDependencies": {
+    "mysql2": "^3.26.1",
     "pg": "^8.23.1"
   },
   "peerDependenciesMeta": {
+    "mysql2": {
+      "optional": true
+    },
     "pg": {
       "optional": true
     }

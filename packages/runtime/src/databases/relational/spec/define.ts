@@ -17,14 +17,16 @@ export function defineRelationalDriver<Conn>(spec: RelationalDriverSpec<Conn>): 
     async connect(outputs, options) {
       const native = await spec.connect(outputs, options);
       let closed = false;
-      const run = async (table: string, query: Parameters<typeof spec.query>[1]) => {
+      const guard = async <A>(table: string, operation: () => Promise<A>) => {
         try {
-          return await spec.query(native, query);
+          return await operation();
         } catch (cause) {
           const info = spec.constraint?.(cause);
           throw info ? new ConstraintViolation(info.kind, table, info.column, cause) : cause;
         }
       };
+      const run = (table: string, query: Parameters<typeof spec.query>[1]) =>
+        guard(table, () => spec.query(native, query));
       const connection: RelationalConnection = {
         catalog: () => spec.catalog(native),
         select: (statement) => run(statement.table, selectQuery(spec.dialect, statement)),
@@ -36,6 +38,8 @@ export function defineRelationalDriver<Conn>(spec: RelationalDriverSpec<Conn>): 
           return count;
         },
         async insert(statement) {
+          const custom = spec.insert;
+          if (custom) return guard(statement.table, () => custom(native, statement));
           return (await run(statement.table, insertQuery(spec.dialect, statement)))[0];
         },
         async [Symbol.asyncDispose]() {

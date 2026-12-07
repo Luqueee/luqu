@@ -45,7 +45,7 @@ Give an AI agent tools to describe a project's environment to Luqu: the tools re
 
 ### Requirement: A manifest is data that is checked before it is rendered
 
-A manifest SHALL describe bindings as data: services, containers, databases and what each needs from the others. Before anything is rendered, validation SHALL reject duplicate or unsafe names, dependency cycles, a reference to an output the target does not have, a binding that needs a resource isolated more narrowly than its own scope, unsupported database engines, absolute paths, and paths that leave the project root. Each rejection SHALL say what to change.
+A manifest SHALL describe bindings as data: services, containers, databases and what each needs from the others. Before anything is rendered, validation SHALL reject duplicate or unsafe names, dependency cycles, a reference to an output the target does not have, unsupported database engines, absolute paths and paths that leave the project root. Each rejection SHALL say what to change.
 
 #### Scenario: A cycle
 
@@ -55,7 +55,7 @@ A manifest SHALL describe bindings as data: services, containers, databases and 
 #### Scenario: A session service on a per-test database
 
 - **WHEN** a service needs a database isolated per test
-- **THEN** validation fails and says to isolate per session or to start the service per test
+- **THEN** validation accepts the dependency so Luqu can start the service in the test scope
 
 #### Scenario: An unsupported engine
 

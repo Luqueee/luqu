@@ -1,6 +1,6 @@
 ## Purpose
 
-Define how a relational database technology plugs into Luqu: one Effect contract that every driver implements, the guarantees the core gives every driver, the errors every driver reports, and the strict shape every driver package folder has. Describes an explicitly proposed change; none of it is implemented behavior yet. It supersedes the `database-driver` delta of the unarchived change `database-driver-port`, which defined a Promise-only port. Applicable: [ADR 0013](../../../../docs/decisions/0013-infrastructure-importers-and-database-types.md), "Generalize, do not specialize" and "Effect" in `AGENTS.md`.
+Define how a relational database technology plugs into Luqu: one Effect contract that every driver implements, the guarantees the core gives every driver, the errors every driver reports, and the strict shape every driver package folder has. It builds on the port of `database-driver`. Applicable: [ADR 0013](../../../../docs/decisions/0013-infrastructure-importers-and-database-types.md), "Generalize, do not specialize" and "Effect" in `AGENTS.md`.
 
 ## ADDED Requirements
 

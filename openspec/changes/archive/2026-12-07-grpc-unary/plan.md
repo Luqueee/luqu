@@ -39,9 +39,9 @@ The proposal approves neither new packages/modules/entry points nor public signa
 **Tests:** descriptor imports and missing transitive dependencies; recursive types, field numbers, presence, oneof, enum and 64-bit semantics; explicit diagnostics for unsupported selected streaming methods and unsupported message features.
 
 - [x] 2.1 Implement the approved portable model and local FileDescriptorSet importer with deterministic provenance and diagnostics, using the existing importer contract.
-- [ ] 2.2 Verify focused importer, type and negative tests; run `bun run verify:fast` and applicable §21 checks, recording results. Stop after this phase.
+- [x] 2.2 Verify focused importer, type and negative tests; run `bun run verify:fast` and applicable §21 checks, recording results. Stop after this phase.
 
-Verification so far: focused descriptor and compiler tests passed (16 tests), `bun run verify:checks` passed, and the actual local Kena registry descriptor imported with its two unary methods and reserved fields. The approved API reports are applied. `bun run verify:fast` has not been run, so task 2.2 remains open.
+Verification: focused descriptor and compiler tests passed (16 tests), the actual local Kena registry descriptor imported with its two unary methods and reserved fields, and the approved API reports were applied. After implementation, `bun run verify:fast` passed (175 files, 849 tests); the PR CI and clean packaged-consumer check passed.
 
 ## Phase 3: Scoped unary client and generation
 
@@ -51,9 +51,9 @@ Verification so far: focused descriptor and compiler tests passed (16 tests), `b
 
 - [x] 3.1 Implement the approved adapter and scoped client lifecycle with one transport implementation, preserving explicit security settings and wire evidence.
 - [x] 3.2 Implement generation and protocol-neutral CLI integration using the existing plan and artifact ownership mechanism; preserve HTTP APIs and do not start services during generation.
-- [ ] 3.3 Run focused adapter, generation, scope, HTTP regression and type tests, plus `bun run verify:fast` and applicable §21 checks; report results and stop after this phase.
+- [x] 3.3 Run focused adapter, generation, scope, HTTP regression and type tests, plus `bun run verify:fast` and applicable §21 checks; report results and stop after this phase.
 
-TLS to IP addresses now uses a bundled gRPC-JS patch to omit IP SNI and explicitly validates the IP subjectAltName without disabling CA verification. Fourteen client tests passed on Bun 1.3.14 and Node 24 and 25. A clean packed consumer passed IPv4, IPv6, DNS, invalid certificate, CA and mutual TLS cases on all three runtimes. Focused importer, client, generation, scope and HTTP tests passed (43 tests); build, formatting, architecture, specs, lint, built typecheck and approved API baselines passed. `verify:fast` was not run.
+TLS to IP addresses uses a bundled gRPC-JS patch to omit IP SNI and explicitly validates the IP subjectAltName without disabling CA verification. Fourteen client tests passed on Bun 1.3.14 and Node 24 and 25. A clean packed consumer passed IPv4, IPv6, DNS, invalid certificate, CA and mutual TLS cases on all three runtimes. Focused importer, client, generation, scope and HTTP tests passed (43 tests); `bun run verify:fast` passed (175 files, 849 tests), and the PR CI and packaged-consumer check passed with the updated Bun version.
 
 ## Phase 4: Real Kena interoperability
 
@@ -62,6 +62,6 @@ TLS to IP addresses now uses a bundled gRPC-JS patch to omit IP SNI and explicit
 **Tests:** real `api-music` registry implementation over loopback, `Register` and `Heartbeat`, incorrect key as an application rejection with gRPC OK, and cleanup. The local `Health` peer is a test dependency, not the real music-node process.
 
 - [x] 4.1 Exercise the generated Luqu client against the real registry implementation with local credentials, an in-memory store and a loopback-only health peer; ensure advertised addresses cannot reach production.
-- [ ] 4.2 Run the focused real-service integration and applicable `bun run verify:fast`/§21 checks; report runtime, isolation, failures and exact limits. Stop after this phase.
+- [x] 4.2 Run the focused real-service integration and applicable `bun run verify:fast`/§21 checks; report runtime, isolation, failures and exact limits. Stop after this phase.
 
-The generated client passed against the unchanged registry implementation in a disposable network namespace with loopback only, synthetic credentials and an in-memory store. Bun 1.3.14 and Node 25.9.0 passed registration, heartbeat, unknown registration and rejection of an incorrect key with gRPC OK; the server observed the maximum uint64 and both present and absent `advertise_host`. The Health peer was a local test double, leases were disabled, and the disposable harness was removed; returned uint64 values and the real music-node were not tested. `verify:fast` remains unrun.
+The generated client passed against the unchanged registry implementation in a disposable network namespace with loopback only, synthetic credentials and an in-memory store. Bun 1.3.14 and Node 25.9.0 passed registration, heartbeat, unknown registration and rejection of an incorrect key with gRPC OK; the server observed the maximum uint64 and both present and absent `advertise_host`. The Health peer was a local test double, leases were disabled, and the disposable harness was removed; returned uint64 values and the real music-node were not tested. After implementation, `bun run verify:fast` passed (175 files, 849 tests) and PR CI passed; no production service was tested.

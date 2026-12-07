@@ -29,6 +29,17 @@ export function fromDefinition(definition: unknown, options?: ClientOptions & Se
   };
 }
 
+/** A binding cannot need a resource that changes per scope for something that lives longer. */
+function checkPerScope(name: string, scope: ScopeKind, need: string, entry: Entry): void {
+  if (entry.kind !== 'resource') return;
+  const per = entry.isolate ?? entry.fresh;
+  if (per && rank[per] > rank[scope])
+    throw new LuquError(
+      'scope_violation',
+      `Binding "${name}" (${scope}) cannot need "${need}": it is ${entry.isolate ? 'isolated' : 'fresh'} per ${per}, so it changes ${per === 'test' ? 'for every test' : 'for every test file'}`,
+    );
+}
+
 export function check(
   state: State,
   name: string,
@@ -47,11 +58,7 @@ export function check(
         'unknown_binding',
         `Binding "${name}" needs "${need}", which is not bound before it`,
       );
-    if (entry.kind === 'resource' && entry.isolate && rank[entry.isolate] > rank[scope])
-      throw new LuquError(
-        'scope_violation',
-        `Binding "${name}" (${scope}) cannot need "${need}": it is isolated per ${entry.isolate}, so it changes ${entry.isolate === 'test' ? 'for every test' : 'for every test file'}`,
-      );
+    checkPerScope(name, scope, need, entry);
     if (entry.kind === 'value' && rank[entry.scope] > rank[scope])
       throw new LuquError(
         'scope_violation',

@@ -11,6 +11,8 @@ export interface ResourceEntry {
   readonly timeoutMs?: number;
   /** A private copy of the resource per scope of this kind; see `Resource.isolate`. */
   readonly isolate?: IsolationScope;
+  /** A new instance of the resource per scope of this kind; see `Resource.fresh`. */
+  readonly fresh?: IsolationScope;
   readonly keep?: 'on-failure';
   readonly source?: ServiceSource;
   readonly openapi?: string;

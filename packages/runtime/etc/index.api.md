@@ -1242,6 +1242,8 @@ export interface Resource<Outputs extends Record<string, string> = Record<string
     readonly isolation?: Isolation;
     /** Set by `bind(..., { isolate })`: the scope that gets its own copy. */
     readonly isolate?: IsolationScope;
+    /** Set by `bind(..., { fresh })`: the scope that starts its own new instance of the resource. */
+    readonly fresh?: IsolationScope;
     /** Set by `bind(..., { keep })`: keep the copy of a scope that failed instead of removing it. */
     readonly keep?: 'on-failure';
 }

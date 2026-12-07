@@ -8,7 +8,19 @@ export interface ScopedPlan {
   readonly deferred: ReadonlyMap<string, IsolationScope>;
 }
 
+function checkFresh(id: string, resource: Resource): void {
+  if (resource.fresh === undefined) return;
+  const why =
+    resource.provider.ownership === 'borrowed'
+      ? 'it is borrowed and Luqu must not start a new one'
+      : resource.isolate !== undefined
+        ? 'it is also isolated: choose one'
+        : undefined;
+  if (why) throw new LuquError('isolation_unsupported', `Resource "${id}" cannot be fresh: ${why}`);
+}
+
 function checkIsolation(id: string, resource: Resource): void {
+  checkFresh(id, resource);
   if (resource.isolate === undefined) return;
   const why = !resource.isolation
     ? 'this kind of resource cannot isolate itself'
@@ -58,7 +70,9 @@ function deferredResources(
   for (const id of levels.flat()) {
     const resource = resources[id];
     if (!resource) throw new Error(`Planned resource "${id}" is missing`);
-    const scope = dependencyScope(resource, scopes);
+    const dependency = dependencyScope(resource, scopes);
+    const scope =
+      dependency === 'test' || resource.fresh === 'test' ? 'test' : (dependency ?? resource.fresh);
     if (scope !== undefined) {
       checkScoped(id, resource, scope);
       deferred.set(id, scope);

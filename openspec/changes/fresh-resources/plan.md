@@ -24,9 +24,9 @@ Delta spec: `environment-lifecycle` (added requirements). A proposal approves no
 
 ## Phase 1: The option and the plan
 
-- [ ] 1.1 Add `fresh` to `BindingOptions`, `Resource` and `bind`, and the planning rules and refusals.
-- [ ] 1.2 Tests: a fake resource started per test and per suite, dependents restarted, release on failure, refusals, client disposed before release.
-- [ ] 1.3 Verify with `verify:checks`, unit tests, distribution consumer coverage and the API report of `luqu`.
+- [x] 1.1 Add `fresh` to `BindingOptions`, `Resource` and `bind`, and the planning rules and refusals.
+- [x] 1.2 Tests: a fake resource started per test and per suite, dependents restarted, release on failure, refusals, client disposed before release.
+- [x] 1.3 Verify with `verify:checks`, unit tests, distribution consumer coverage and the API report of `luqu`.
 
 ## Phase 2: Real servers and documentation
 

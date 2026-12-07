@@ -1,39 +1,67 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { createInterface } from 'node:readline';
 import { Effect } from 'effect';
+import { http } from '@luqu/http';
+import { service } from '@luqu/runtime';
+import { luqu } from 'luqu';
 import { createClient } from './.luqu/health/client';
 
-const test = Effect.gen(function* () {
-  const server = yield* Effect.acquireRelease(
-    Effect.sync(() => spawn('/work/bin/external-service', { stdio: ['ignore', 'pipe', 'inherit'] })),
-    (child) => Effect.promise(async () => {
-      if (child.exitCode === null && child.signalCode === null) {
-        const stopped = once(child, 'exit');
-        child.kill('SIGTERM');
-        await stopped;
-      }
-    }),
-  );
-  const lines = yield* Effect.acquireRelease(
-    Effect.sync(() => createInterface({ input: server.stdout })),
-    (reader) => Effect.sync(() => reader.close()),
-  );
-  const [line] = yield* Effect.promise(() => once(lines, 'line')).pipe(Effect.timeout('5 seconds'));
-  const address = String(line);
-  assert.match(address, /^127\.0\.0\.1:\d+$/);
-  const client = yield* Effect.acquireRelease(
-    Effect.promise(() => createClient({ security: { kind: 'insecure' } })({ url: `http://${address}` })),
-    (value) => Effect.promise(() => value[Symbol.asyncDispose]()),
-  );
-  const method = client['grpc.health.v1.Health'].check;
-  const healthy = yield* Effect.promise(() => method.result({ service: '' }, { timeoutMs: 5000 }));
-  assert.equal(healthy.status.code, 0);
-  assert.equal(healthy.data?.status, 1);
-  const missing = yield* Effect.promise(() => method.result({ service: 'missing' }, { timeoutMs: 5000 }));
-  assert.equal(missing.status.code, 5);
-  assert.ok('error' in missing);
-});
+const nodeService = `
+  const http = require('node:http');
+  console.log('PID ' + process.pid);
+  http.createServer((request, response) => {
+    response.writeHead(request.url === '/health' ? 200 : 404, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ service: 'node-http', healthy: request.url === '/health' }));
+  }).listen(Number(process.env.PORT), '127.0.0.1');
+`;
 
-await Effect.runPromise(Effect.scoped(test));
+async function run(fail: boolean): Promise<void> {
+  const pids: number[] = [];
+  const observe = {
+    output: (line: string) => {
+      const match = /^PID (\d+)$/.exec(line);
+      if (match?.[1]) pids.push(Number(match[1]));
+    },
+  };
+  const project = luqu
+    .bind('grpc', service({
+      command: ['/work/bin/external-service', '{port}'],
+      ready: { type: 'tcp', timeoutMs: 5000 },
+      observe,
+    }), { client: createClient({ security: { kind: 'insecure' } }) })
+    .bind('http', service({
+      command: ['node', '-e', nodeService],
+      env: { PORT: '{port}' },
+      ready: { type: 'http', path: '/health', timeoutMs: 5000 },
+      observe,
+    }));
+  const state: {
+    check?: Awaited<ReturnType<ReturnType<typeof createClient>>>['grpc.health.v1.Health']['check'];
+  } = {};
+  const test = Effect.gen(function* () {
+    const env = yield* Effect.acquireRelease(
+      Effect.promise(() => project.start(['grpc', 'http'])),
+      (value) => Effect.promise(() => value[Symbol.asyncDispose]()),
+    );
+    const check = env.grpc.client['grpc.health.v1.Health'].check;
+    state.check = check;
+    const healthy = yield* Effect.promise(() => check.result({ service: '' }, { timeoutMs: 5000 }));
+    assert.equal(healthy.status.code, 0);
+    assert.equal(healthy.data?.status, 1);
+    const missing = yield* Effect.promise(() => check.result({ service: 'missing' }, { timeoutMs: 5000 }));
+    assert.equal(missing.status.code, 5);
+    assert.ok('error' in missing);
+    const response = yield* Effect.promise(() => http.client({ baseUrl: env.http.url }).get('/health'));
+    assert.equal(response.status, 200);
+    assert.deepEqual(yield* Effect.promise(() => response.json()), { service: 'node-http', healthy: true });
+    if (fail) return yield* Effect.fail(new Error('intentional failure'));
+  });
+  if (fail) await assert.rejects(Effect.runPromise(Effect.scoped(test)), /intentional failure/);
+  else await Effect.runPromise(Effect.scoped(test));
+  assert.equal(pids.length, 2);
+  for (const pid of pids) assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  assert.ok(state.check);
+  await assert.rejects(() => state.check!.result({ service: '' }), /disposed/);
+}
+
+await run(false);
+await run(true);

@@ -10,6 +10,7 @@
   },
   "files": [
     "consumer.ts",
+    "rpc/consumer-rpc.ts",
     "consumer-gin.ts",
     "consumer-cli.ts",
     "consumer-resources.ts",

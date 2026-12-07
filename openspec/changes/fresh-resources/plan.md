@@ -30,5 +30,5 @@ Delta spec: `environment-lifecycle` (added requirements). A proposal approves no
 
 ## Phase 2: Real servers and documentation
 
-- [ ] 2.1 `examples/cache` uses `fresh: 'test'` and proves two tests see different servers on Docker (Redis, Valkey, Dragonfly).
-- [ ] 2.2 Document it in the `luqu` and containers READMEs, including when to prefer `isolate`.
+- [x] 2.1 `examples/cache` uses `fresh: 'test'` and proves two tests see different servers on Docker (Redis, Valkey, Dragonfly).
+- [x] 2.2 Document it in the `luqu` and containers READMEs, including when to prefer `isolate`.

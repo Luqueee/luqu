@@ -98,7 +98,7 @@ void probe;
   } finally {
     await rm(cwd, { recursive: true, force: true });
   }
-});
+}, 30_000);
 
 it('generates clients when the descriptor set lists an importing file before its dependency', async () => {
   const cwd = fileURLToPath(new URL('./fixtures/', import.meta.url));

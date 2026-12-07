@@ -22,14 +22,25 @@ test/<driver>/      mirrors the files above
 import { mysqlDriver, mysqlIsolation, postgresDriver, postgresIsolation } from '@luqu/databases';
 ```
 
-`redisDriver` is the key-value driver of the Redis protocol (`src/redis/`, family `keyvalue` in the registry: `index`, `driver`, `errors` and an optional `loader`, with a `conformance` test that runs `runKeyValueDriverConformance`). One driver serves Redis, Valkey and Dragonfly, and its test runs the same suite against all three.
-
 Containerized databases (`postgres()` in `@luqu/containers`) receive their driver from here.
 
 ## Add a driver
 
+A driver belongs to one of two families, declared by its module in `tooling/policies/registry.json` (`family`, `relational` when omitted). Relational drivers implement `RelationalDriverSpec`; key-value drivers implement `KeyValueDriverSpec` (see below).
+
 Create `src/<driver>/` with the files above, register the module in `tooling/policies/registry.json`, export it from `src/index.ts` and mirror its tests under `test/<driver>/`. `bun run check:architecture` enforces the shape:
 
-- `DRIVER-001`: exactly `index`, `driver`, `dialect`, `catalog`, `isolation`, `errors` and, optionally, `loader`.
-- `DRIVER-002`: `dialect`, `catalog` and `conformance` tests (and `loader` when it has a loader). The conformance test runs `runRelationalDriverConformance` from `@luqu/runtime` against a real server; the PostgreSQL one starts its own with Docker.
+- `DRIVER-001` (relational): exactly `index`, `driver`, `dialect`, `catalog`, `isolation`, `errors` and, optionally, `loader`.
+- `DRIVER-002` (relational): `dialect`, `catalog` and `conformance` tests (and `loader` when it has a loader). The conformance test runs `runRelationalDriverConformance` from `@luqu/runtime` against a real server; the PostgreSQL one starts its own with Docker.
 - `DRIVER-003`: `dialect.ts` imports only types.
+
+## Add a key-value driver
+
+A key-value driver serves a protocol, not a product: `redisDriver` (`src/redis/`) speaks RESP, so one value serves Redis, Valkey, Dragonfly and KeyDB, and a resource of each differs only in image and readiness. Name a driver after the protocol it speaks.
+
+1. Create `src/<driver>/` with `index`, `driver`, `errors` and, optionally, `loader` (lazy client library). `driver.ts` exports `defineKeyValueDriver<Conn>({ name, connect, close, get, set, delete, exists, scan, ttl })`; Luqu validates keys, values and lifetimes and closes each connection once.
+2. Register the module with `"family": "keyvalue"` and `allowedModules: ["@luqu/runtime/databases"]`, export it from `src/index.ts` and add the client library as an optional peer dependency.
+3. Add `test/<driver>/conformance.test.ts` (plus `loader.test.ts` with a loader): start a real server with Docker and run `runKeyValueDriverConformance` against it. A protocol shared by several servers runs the same suite on each.
+4. Give a container resource `keyValueDriver: <driver>`; `luqu.bind(name, resource, { store: true })` then yields a typed `client`.
+
+`check:architecture` enforces it: `DRIVER-001` requires exactly `index`, `driver`, `errors` and optionally `loader` (no dialect or catalog), and `DRIVER-002` requires the `conformance` test (and `loader` when it has a loader).

@@ -55,5 +55,5 @@ interface KeyValueDriverSpec<Conn> {
 
 ## Phase 3: Enforce the shape of both families
 
-- [ ] 3.1 Document "add a key-value driver" (the rules already follow the declared family).
-- [ ] 3.2 Verify with `check:architecture` and `verify:fast`.
+- [x] 3.1 Document "add a key-value driver" (the rules already follow the declared family).
+- [x] 3.2 Verify with `check:architecture` and `verify:fast`.

@@ -1,6 +1,6 @@
 import { createServer } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { fillPort, freePort, wantsPort } from '../../src/processes/port';
+import { fillPort, freePort, wantsPort } from '../../../src/providers/processes/port';
 
 describe('port placeholder', () => {
   it('is found in any string and replaced everywhere', () => {

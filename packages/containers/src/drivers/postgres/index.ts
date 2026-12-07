@@ -1,3 +1,2 @@
-export { introspectPostgres } from './introspect';
-export { postgresClient } from './client';
+export { postgresDriver } from './driver';
 export { postgresIsolation } from './isolation';

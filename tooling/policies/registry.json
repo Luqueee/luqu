@@ -119,7 +119,8 @@
       "dependencies": [],
       "entryPoints": ["packages/runtime/src/index.ts"],
       "modules": [
-        "@luqu/runtime/processes",
+        "@luqu/runtime/providers/processes",
+        "@luqu/runtime/databases",
         "@luqu/runtime/resources",
         "@luqu/runtime/graph",
         "@luqu/runtime/execution",
@@ -537,10 +538,10 @@
       "effectExecution": true
     },
     {
-      "id": "@luqu/runtime/processes",
+      "id": "@luqu/runtime/providers/processes",
       "package": "@luqu/runtime",
-      "path": "packages/runtime/src/processes",
-      "entryPoints": ["packages/runtime/src/processes/index.ts"],
+      "path": "packages/runtime/src/providers/processes",
+      "entryPoints": ["packages/runtime/src/providers/processes/index.ts"],
       "allowedModules": [
         "@luqu/runtime/resources",
         "@luqu/runtime/execution",
@@ -549,11 +550,19 @@
       "effectExecution": true
     },
     {
+      "id": "@luqu/runtime/databases",
+      "package": "@luqu/runtime",
+      "path": "packages/runtime/src/databases",
+      "entryPoints": ["packages/runtime/src/databases/index.ts"],
+      "allowedModules": [],
+      "effectExecution": true
+    },
+    {
       "id": "@luqu/runtime/resources",
       "package": "@luqu/runtime",
       "path": "packages/runtime/src/resources",
       "entryPoints": ["packages/runtime/src/resources/index.ts"],
-      "allowedModules": ["@luqu/runtime/containers"],
+      "allowedModules": ["@luqu/runtime/containers", "@luqu/runtime/databases"],
       "pure": true
     },
     {
@@ -664,7 +673,7 @@
         "@luqu/kit/manifest",
         "@luqu/kit/check",
         "@luqu/kit/errors",
-        "@luqu/runtime/processes",
+        "@luqu/runtime/providers/processes",
         "@luqu/runtime/providers",
         "@luqu/runtime/resources",
         "@luqu/runtime/graph",
@@ -781,7 +790,7 @@
       "package": "luqu",
       "path": "packages/luqu/src/environment/introspect",
       "entryPoints": ["packages/luqu/src/environment/introspect/index.ts"],
-      "allowedModules": ["@luqu/runtime/resources"],
+      "allowedModules": ["@luqu/runtime/resources", "@luqu/runtime/databases"],
       "effectExecution": true
     },
     {
@@ -796,7 +805,8 @@
         "@luqu/http/request",
         "@luqu/http/response",
         "@luqu/http/validation",
-        "luqu/client-manifest"
+        "luqu/client-manifest",
+        "@luqu/runtime/databases"
       ]
     },
     {
@@ -810,7 +820,8 @@
         "luqu/environment/introspect",
         "@luqu/runtime/resources",
         "@luqu/http/client",
-        "@luqu/contracts/http"
+        "@luqu/contracts/http",
+        "@luqu/runtime/databases"
       ]
     },
     {
@@ -1103,6 +1114,7 @@
       "allowedModules": [
         "@luqu/runtime/providers",
         "@luqu/runtime/resources",
+        "@luqu/runtime/databases",
         "@luqu/containers/drivers"
       ],
       "pure": true
@@ -1119,7 +1131,7 @@
       "package": "@luqu/containers",
       "path": "packages/containers/src/drivers/postgres",
       "entryPoints": ["packages/containers/src/drivers/postgres/index.ts"],
-      "allowedModules": ["@luqu/runtime/resources"],
+      "allowedModules": ["@luqu/runtime/resources", "@luqu/runtime/databases"],
       "effectExecution": true
     },
     {
@@ -1137,7 +1149,8 @@
         "@luqu/contracts/http",
         "luqu/config",
         "luqu/environment/core",
-        "@luqu/runtime/containers"
+        "@luqu/runtime/containers",
+        "@luqu/runtime/databases"
       ],
       "effectExecution": true
     }

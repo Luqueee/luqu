@@ -66,7 +66,7 @@ Out of scope (each with its reason):
 ## Target
 
 ```ts
-// @luqu/runtime/processes: no new option; `{port}` is recognised in what already exists
+// @luqu/runtime/providers/processes: no new option; `{port}` is recognised in what already exists
 export interface ServiceOptions {
   /** Executable and arguments; `{port}` is replaced by a free loopback port chosen for this run. */
   readonly command: readonly string[];
@@ -111,7 +111,7 @@ export interface ContainerOptions {
 
 **Tests:** a service that starts a grandchild leaves no process after release and a descendant that left the group does not keep the output pipe open after release; a worker with `started` becomes ready after the settling time and fails if it exits first; `{port}` in an argument and in an env value is replaced by the same free port, the service becomes ready without an announcement and exposes the right `url`; two services get different ports; an announcement still works without `{port}`; a launcher script that execs a server in another language stand-in is stopped with it.
 
-- [x] 1.1 Spawn in a process group, signal the group and close the child's output (`@luqu/runtime/processes`).
+- [x] 1.1 Spawn in a process group, signal the group and close the child's output (`@luqu/runtime/providers/processes`).
 - [x] 1.3 `ready: { type: 'started' }` for a service without a port.
 - [x] 1.2 `{port}` substitution in `command` and `env`, the process config and readiness; README and an example in a non-Node language; API report with approval if any signature changes.
 

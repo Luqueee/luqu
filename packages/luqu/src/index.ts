@@ -33,7 +33,7 @@ export { LuquError, container, external, handle, ref, service } from '@luqu/runt
 export type {
   ColumnSchema,
   ColumnType,
-  DatabaseClient,
+  RelationalClient,
   DatabaseSchema,
   Importer,
   Plugin,

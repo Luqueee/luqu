@@ -14,7 +14,8 @@
     }
   },
   "dependencies": {
-    "@luqu/runtime": "workspace:*"
+    "@luqu/runtime": "workspace:*",
+    "effect": "4.2.0"
   },
   "peerDependencies": {
     "@balena/dockerignore": "^1.0.2",

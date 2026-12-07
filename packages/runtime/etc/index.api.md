@@ -187,6 +187,283 @@ export declare function reapOrphans(runtime: ContainerRuntime, options: {
 }): Promise<readonly string[]>;
 
 /**
+ * Typed access to the rows of a database, generated from its schema. For assertions on persisted
+ * state and for inserting fixtures; there is no update or delete.
+ *
+ * @typeParam S - The generated `schema`, so table names, keys, filters and rows are checked.
+ * @remarks Disposing it (`await using`, or the scope that built it) closes its connection.
+ */
+export interface RelationalClient<S extends DatabaseSchema> extends AsyncDisposable {
+    /**
+     * One row by primary key.
+     *
+     * @param table - A table of the schema; it needs a primary key.
+     * @param key - The key value, or an object of the key columns when the key has several.
+     * @returns The row, or `undefined` when none has that key.
+     * @throws If the table has no primary key, or the row does not match the schema (stale `schema.ts`).
+     */
+    get<const T extends keyof S & string>(table: T, key: Key<S[T]>): Promise<Row<S[T]> | undefined>;
+    /**
+     * The rows whose columns equal the filter, ordered by primary key.
+     *
+     * @param table - A table of the schema.
+     * @param where - Equality filter; every row when omitted.
+     * @returns The rows.
+     * @throws If a row does not match the schema (stale `schema.ts`).
+     */
+    find<const T extends keyof S & string>(table: T, where?: Where<S[T]>): Promise<readonly Row<S[T]>[]>;
+    /**
+     * How many rows equal the filter.
+     *
+     * @param table - A table of the schema.
+     * @param where - Equality filter; every row when omitted.
+     * @returns The count.
+     */
+    count<const T extends keyof S & string>(table: T, where?: Where<S[T]>): Promise<number>;
+    /**
+     * Inserts one row and returns it as stored, with the values the database generated.
+     *
+     * @param table - A table of the schema.
+     * @param values - The columns to set; the database fills defaults and identities for the rest.
+     * @returns The stored row.
+     * @throws If a column is unknown or always generated, or the database rejects the row (constraint).
+     * @remarks Only resources that Luqu itself starts offer a client, so fixtures are never written to
+     * a borrowed database.
+     */
+    insert<const T extends keyof S & string>(table: T, values: Insert<S[T]>): Promise<Row<S[T]>>;
+}
+
+/**
+ * How a resource tells its schema, for `Luqu.introspect`. Only resources that hold structured data
+ * (databases) offer it.
+ */
+export interface SchemaSource {
+    /**
+     * Command that brings the database to its current schema, run on this machine with the
+     * connection URL in `DATABASE_URL`, after the resource is ready and before it is read.
+     */
+    readonly migrate?: readonly string[];
+    /**
+     * Reads the schema of the running resource.
+     *
+     * @param outputs - The outputs of the acquired resource, such as `url`.
+     * @param options - `signal` aborts when the run is cancelled.
+     * @returns The tables with their columns and primary keys.
+     */
+    introspect(outputs: Readonly<Record<string, string>>, options: {
+        readonly signal: AbortSignal;
+    }): Promise<DatabaseSchema>;
+    /**
+     * Opens read access to the running resource, typed by its generated schema; see `Luqu.bind` with `schema`.
+     *
+     * @param outputs - The outputs of the acquired resource, such as `url`.
+     * @param schema - The generated `schema`, which names the tables, columns and keys to read.
+     * @returns The client; the scope that holds it disposes it.
+     */
+    client?<S extends DatabaseSchema>(outputs: Readonly<Record<string, string>>, schema: S): Promise<RelationalClient<S>>;
+}
+
+/**
+ * Opens typed access to a database through its driver.
+ *
+ * @typeParam S - The generated schema type.
+ * @param driver - The technology of the database.
+ * @param outputs - The outputs of the acquired resource, such as `url`.
+ * @param schema - The generated table and column definitions.
+ * @returns A connected client; disposing it closes the connection.
+ * @throws If the driver cannot connect; the message is the driver's.
+ * @remarks Everything that does not depend on the technology is checked here, before the driver
+ * is called: tables, filter columns, keys and the shape of every row returned.
+ */
+export declare function relationalClient<S extends DatabaseSchema>(driver: RelationalDriver, outputs: Readonly<Record<string, string>>, schema: S): Promise<RelationalClient<S>>;
+
+/** What the database under test must already contain. */
+export interface RelationalConformanceOptions {
+    /** The outputs of the running database, such as `url`. */
+    readonly outputs: Readonly<Record<string, string>>;
+    /** A table that exists, has a primary key and holds `rows`. */
+    readonly table: string;
+    /** The columns and primary key the catalog must report for `table`. */
+    readonly schema: TableSchema;
+    /** Every row of `table`, ordered by its first primary key column; at least two. */
+    readonly rows: readonly Readonly<Record<string, unknown>>[];
+}
+
+/** One check of the conformance suite. */
+export interface RelationalConformanceCheck {
+    readonly name: string;
+    /** Rejects when the driver breaks the contract. */
+    run(): Promise<void>;
+}
+
+/**
+ * The checks every {@link RelationalDriver} must pass: catalog, ordered and filtered selects, counts,
+ * a connection attempt that is already cancelled, and a connection that closes twice.
+ *
+ * @param driver - The driver under test.
+ * @param options - A running database with a known table.
+ * @returns Checks to run one by one from your test runner; they need the database in `options`.
+ * @example
+ * ```ts
+ * for (const check of runRelationalDriverConformance(driver, { outputs, table, schema, rows }))
+ *   it(check.name, () => check.run());
+ * ```
+ */
+export declare function runRelationalDriverConformance(driver: RelationalDriver, options: RelationalConformanceOptions): readonly RelationalConformanceCheck[];
+
+/**
+ * Rows of one table, in the order the statement asks for. A statement is data, not SQL: the client
+ * has already checked the table, the columns and the values against the generated schema.
+ */
+export interface SelectStatement {
+    readonly table: string;
+    /** Columns that must equal a value; `null` matches `NULL`. Never holds `undefined`. */
+    readonly where: Readonly<Record<string, unknown>>;
+    /** Columns to order by, ascending; empty for no particular order. */
+    readonly orderBy: readonly string[];
+    readonly limit?: number;
+}
+
+/** How many rows of one table match. */
+export interface CountStatement {
+    readonly table: string;
+    /** Same meaning as in {@link SelectStatement}. */
+    readonly where: Readonly<Record<string, unknown>>;
+}
+
+/** One row to store; the database fills every column that `values` leaves out. */
+export interface InsertStatement {
+    readonly table: string;
+    /** Column and value; never holds `undefined`. May be empty: the row is made of defaults. */
+    readonly values: Readonly<Record<string, unknown>>;
+}
+
+/** One open connection to a database; disposing it closes the connection. */
+export interface RelationalConnection extends AsyncDisposable {
+    /**
+     * Reads the tables, columns and primary keys of the database.
+     *
+     * @returns The schema as the database declares it.
+     */
+    catalog(): Promise<DatabaseSchema>;
+    /**
+     * Reads rows. Values always travel as parameters, never inside the text of a query.
+     *
+     * @param statement - What to read; the client has already checked it against the schema.
+     * @returns The matching rows.
+     */
+    select(statement: SelectStatement): Promise<readonly unknown[]>;
+    /**
+     * Counts rows.
+     *
+     * @param statement - What to count; the client has already checked it against the schema.
+     * @returns How many rows match.
+     */
+    count(statement: CountStatement): Promise<number>;
+    /**
+     * Stores one row.
+     *
+     * @param statement - What to store; the client has already checked it against the schema.
+     * @returns The row as the database stored it, generated values included.
+     */
+    insert(statement: InsertStatement): Promise<unknown>;
+}
+
+/**
+ * How Luqu talks to one database technology. A technology is a value that implements this port; the
+ * client and introspection import no technology, so a driver can live outside this repository.
+ */
+export interface RelationalDriver {
+    /**
+     * Opens a connection to a running database.
+     *
+     * @param outputs - The outputs of the acquired resource, such as `url`.
+     * @param options - `signal` aborts the connection attempt.
+     * @returns The connection; the caller disposes it.
+     * @throws With a message that never includes the connection URL or credentials.
+     */
+    connect(outputs: Readonly<Record<string, string>>, options: {
+        readonly signal: AbortSignal;
+    }): Promise<RelationalConnection>;
+}
+
+/**
+ * The {@link SchemaSource} of a resource whose database is reached through `driver`: reads its
+ * catalog and builds its schema-aware client.
+ *
+ * @param driver - The technology of the database.
+ * @param options - `migrate` is the command that brings the database to its current schema.
+ * @returns A schema source for `Resource.schema`.
+ */
+export declare function relationalSchemaSource(driver: RelationalDriver, options?: {
+    readonly migrate?: readonly string[];
+}): SchemaSource;
+
+/** The kinds of value a column holds in TypeScript, whatever its database type is. */
+export type ColumnType = 'string' | 'number' | 'boolean' | 'json' | 'date' | 'bytes';
+
+/** One column of a table. */
+export interface ColumnSchema {
+    readonly type: ColumnType;
+    /** Whether the column accepts `NULL`, so its value is `T | null`. */
+    readonly nullable: boolean;
+    /** The database fills the column when an insert omits it (default, serial, identity). */
+    readonly default?: boolean;
+    /** The database always computes the column (generated expression, `GENERATED ALWAYS` identity): inserts cannot set it. */
+    readonly generated?: boolean;
+}
+
+/** One table: its columns by name and the columns of its primary key, in key order. */
+export interface TableSchema {
+    readonly columns: Readonly<Record<string, ColumnSchema>>;
+    readonly primaryKey: readonly string[];
+}
+
+/** The tables of a database by name; what introspection reads and generation writes. */
+export type DatabaseSchema = Readonly<Record<string, TableSchema>>;
+
+/**
+ * The row type of a table: one property per column, `null` where the column is nullable.
+ *
+ * @typeParam T - A table of a {@link DatabaseSchema}, usually `typeof schema.users` of a generated file.
+ */
+export type Row<T extends TableSchema> = {
+    readonly [K in keyof T['columns']]: T['columns'][K]['nullable'] extends true ? ValueOf<T['columns'][K]> | null : ValueOf<T['columns'][K]>;
+};
+
+/**
+ * The values of an insert: columns that need one are required; nullable columns and columns with a
+ * database default may be omitted; columns the database always generates are not accepted.
+ */
+export type Insert<T extends TableSchema> = {
+    readonly [K in keyof T['columns'] as InsertMode<T['columns'][K]> extends 'required' ? K : never]: Row<T>[K];
+} & {
+    readonly [K in keyof T['columns'] as InsertMode<T['columns'][K]> extends 'optional' ? K : never]?: Row<T>[K];
+};
+
+/**
+ * Equality filter of a table: columns and the value each must have (`null` matches `NULL`).
+ * `json` and `bytes` columns cannot be compared and are not offered.
+ */
+export type Where<T extends TableSchema> = {
+    readonly [K in keyof T['columns'] as T['columns'][K]['type'] extends Comparable ? K : never]?: Row<T>[K & keyof Row<T>];
+};
+
+/** The primary key of a table: the value of a single-column key, or an object of its columns. */
+export type Key<T extends TableSchema> = T['primaryKey'] extends readonly [infer K] ? K extends keyof Row<T> ? Row<T>[K] : never : Pick<Row<T>, T['primaryKey'][number] & keyof Row<T>>;
+
+/**
+ * Whether `value` has the shape the table declares: every column present with a value of its type,
+ * `null` only where it is nullable. A guard, not a conversion: it is how a client tells a row it
+ * can trust from a stale schema.
+ *
+ * @param table - The table of the generated schema.
+ * @param value - A row as the driver returned it.
+ * @returns `true` when `value` is a `Row<T>`.
+ */
+export declare function isRow<T extends TableSchema>(table: T, value: unknown): value is Row<T>;
+
+/**
  * A resource failed while the session was running.
  *
  * `cause` is the original error from the provider. `cleanup` holds the failures of releasing what
@@ -279,76 +556,6 @@ export declare function plan(environment: Environment): readonly (readonly strin
  */
 export declare function select(environment: Environment, names: readonly string[]): Environment;
 
-/** Readiness for a service that never listens, such as a background worker. */
-export interface StartedReady {
-    readonly type: 'started';
-    /** How long the process must stay alive to count as ready; defaults to 1000 ms. */
-    readonly settleMs?: number;
-}
-
-/** What a caller can watch of a service while it starts; callbacks must not throw. */
-export interface ServiceObserver {
-    /**
-     * Each line the process prints on standard output or error. Giving it means the process's error
-     * output is no longer shown on this process's own: the caller decides what to do with it.
-     */
-    readonly output?: (line: string) => void;
-    /** The free port chosen for `{port}`, before the process starts. */
-    readonly port?: (port: number) => void;
-}
-
-export interface ServiceOptions {
-    /**
-     * Executable and arguments; no shell is involved. Every `{port}` is replaced by a free loopback
-     * port chosen for this run, and then the process does not need to announce one.
-     */
-    readonly command: readonly string[];
-    /** Working directory; defaults to the current one. */
-    readonly cwd?: string;
-    /** Environment of the process; values may be references to other resources, and `{port}` is replaced as in `command`. */
-    readonly env?: Readonly<Record<string, string | Ref>>;
-    /** Probe the announced or given URL (30 seconds by default), or `started` for a process with no port. */
-    readonly ready: PortReady | StartedReady;
-    /** Watches the process: its output line by line and the port it was given. */
-    readonly observe?: ServiceObserver;
-}
-
-/**
- * A local process that Luqu starts for the session and stops afterwards, together with the
- * processes it started (it runs in its own process group).
- *
- * Either the process picks its own port and prints `LUQU_READY http://127.0.0.1:<port>` on stdout,
- * or Luqu picks a free loopback port and puts it where `{port}` appears in `command` or `env`.
- * Luqu then runs the readiness probe and exposes the base URL as the `url` output. With
- * `ready: { type: 'started' }` the process has no port and no `url`.
- *
- * @param options - Command, working directory, environment and readiness.
- * @returns A resource with the output `url`, or none with `started`. Put references in `env` to
- * start after other resources.
- * @example
- * ```ts
- * service({
- *   command: ['go', 'run', '.'],
- *   cwd: './backend',
- *   env: { DATABASE_URL: ref(db, 'url') },
- *   ready: { type: 'http', path: '/health' },
- * });
- * service({
- *   command: ['uvicorn', 'app:app', '--port', '{port}'],
- *   ready: { type: 'http', path: '/health' },
- * });
- * ```
- */
-export declare function service(options: ServiceOptions & {
-    readonly ready: StartedReady;
-}): Resource<Record<string, never>, ProcessConfig>;
-
-export declare function service(options: ServiceOptions & {
-    readonly ready: PortReady;
-}): Resource<{
-    url: string;
-}, ProcessConfig>;
-
 /** Where a published container port is reachable from the test process. */
 export interface Address {
     readonly host: string;
@@ -428,6 +635,76 @@ export declare function container<const Extra extends string = never>(options: C
 export declare function external<const O extends Record<string, string>>(outputs: O): Resource<{
     readonly [K in keyof O]: string;
 }, O>;
+
+/** Readiness for a service that never listens, such as a background worker. */
+export interface StartedReady {
+    readonly type: 'started';
+    /** How long the process must stay alive to count as ready; defaults to 1000 ms. */
+    readonly settleMs?: number;
+}
+
+/** What a caller can watch of a service while it starts; callbacks must not throw. */
+export interface ServiceObserver {
+    /**
+     * Each line the process prints on standard output or error. Giving it means the process's error
+     * output is no longer shown on this process's own: the caller decides what to do with it.
+     */
+    readonly output?: (line: string) => void;
+    /** The free port chosen for `{port}`, before the process starts. */
+    readonly port?: (port: number) => void;
+}
+
+export interface ServiceOptions {
+    /**
+     * Executable and arguments; no shell is involved. Every `{port}` is replaced by a free loopback
+     * port chosen for this run, and then the process does not need to announce one.
+     */
+    readonly command: readonly string[];
+    /** Working directory; defaults to the current one. */
+    readonly cwd?: string;
+    /** Environment of the process; values may be references to other resources, and `{port}` is replaced as in `command`. */
+    readonly env?: Readonly<Record<string, string | Ref>>;
+    /** Probe the announced or given URL (30 seconds by default), or `started` for a process with no port. */
+    readonly ready: PortReady | StartedReady;
+    /** Watches the process: its output line by line and the port it was given. */
+    readonly observe?: ServiceObserver;
+}
+
+/**
+ * A local process that Luqu starts for the session and stops afterwards, together with the
+ * processes it started (it runs in its own process group).
+ *
+ * Either the process picks its own port and prints `LUQU_READY http://127.0.0.1:<port>` on stdout,
+ * or Luqu picks a free loopback port and puts it where `{port}` appears in `command` or `env`.
+ * Luqu then runs the readiness probe and exposes the base URL as the `url` output. With
+ * `ready: { type: 'started' }` the process has no port and no `url`.
+ *
+ * @param options - Command, working directory, environment and readiness.
+ * @returns A resource with the output `url`, or none with `started`. Put references in `env` to
+ * start after other resources.
+ * @example
+ * ```ts
+ * service({
+ *   command: ['go', 'run', '.'],
+ *   cwd: './backend',
+ *   env: { DATABASE_URL: ref(db, 'url') },
+ *   ready: { type: 'http', path: '/health' },
+ * });
+ * service({
+ *   command: ['uvicorn', 'app:app', '--port', '{port}'],
+ *   ready: { type: 'http', path: '/health' },
+ * });
+ * ```
+ */
+export declare function service(options: ServiceOptions & {
+    readonly ready: StartedReady;
+}): Resource<Record<string, never>, ProcessConfig>;
+
+export declare function service(options: ServiceOptions & {
+    readonly ready: PortReady;
+}): Resource<{
+    url: string;
+}, ProcessConfig>;
 
 /** A readiness check; HTTP accepts any 2xx unless a status is specified. */
 export type Ready = {
@@ -718,143 +995,29 @@ export declare function handle<O extends Record<string, string>>(binding: string
  * ```
  */
 export declare function ref<O extends Record<string, string>, C, K extends keyof NoInfer<O> & string>(target: Resource<O, C> | Handle<O>, output: K): Ref<K>;
-
-/** The kinds of value a column holds in TypeScript, whatever its database type is. */
-export type ColumnType = 'string' | 'number' | 'boolean' | 'json' | 'date' | 'bytes';
-
-/** One column of a table. */
-export interface ColumnSchema {
-    readonly type: ColumnType;
-    /** Whether the column accepts `NULL`, so its value is `T | null`. */
-    readonly nullable: boolean;
-}
-
-/** One table: its columns by name and the columns of its primary key, in key order. */
-export interface TableSchema {
-    readonly columns: Readonly<Record<string, ColumnSchema>>;
-    readonly primaryKey: readonly string[];
-}
-
-/** The tables of a database by name; what introspection reads and generation writes. */
-export type DatabaseSchema = Readonly<Record<string, TableSchema>>;
-
-/**
- * The row type of a table: one property per column, `null` where the column is nullable.
- *
- * @typeParam T - A table of a {@link DatabaseSchema}, usually `typeof schema.users` of a generated file.
- */
-export type Row<T extends TableSchema> = {
-    readonly [K in keyof T['columns']]: T['columns'][K]['nullable'] extends true ? ValueOf<T['columns'][K]> | null : ValueOf<T['columns'][K]>;
-};
-
-/**
- * Equality filter of a table: columns and the value each must have (`null` matches `NULL`).
- * `json` and `bytes` columns cannot be compared and are not offered.
- */
-export type Where<T extends TableSchema> = {
-    readonly [K in keyof T['columns'] as T['columns'][K]['type'] extends Comparable ? K : never]?: Row<T>[K & keyof Row<T>];
-};
-
-/** The primary key of a table: the value of a single-column key, or an object of its columns. */
-export type Key<T extends TableSchema> = T['primaryKey'] extends readonly [infer K] ? K extends keyof Row<T> ? Row<T>[K] : never : Pick<Row<T>, T['primaryKey'][number] & keyof Row<T>>;
-
-/**
- * Read-only access to the rows of a database, typed by its generated schema. For assertions on
- * persisted state; there are no writes.
- *
- * @typeParam S - The generated `schema`, so table names, keys, filters and rows are checked.
- * @remarks Disposing it (`await using`, or the scope that built it) closes its connection.
- */
-export interface DatabaseClient<S extends DatabaseSchema> extends AsyncDisposable {
-    /**
-     * One row by primary key.
-     *
-     * @param table - A table of the schema; it needs a primary key.
-     * @param key - The key value, or an object of the key columns when the key has several.
-     * @returns The row, or `undefined` when none has that key.
-     * @throws If the table has no primary key, or the row does not match the schema (stale `schema.ts`).
-     */
-    get<const T extends keyof S & string>(table: T, key: Key<S[T]>): Promise<Row<S[T]> | undefined>;
-    /**
-     * The rows whose columns equal the filter, ordered by primary key.
-     *
-     * @param table - A table of the schema.
-     * @param where - Equality filter; every row when omitted.
-     * @returns The rows.
-     * @throws If a row does not match the schema (stale `schema.ts`).
-     */
-    find<const T extends keyof S & string>(table: T, where?: Where<S[T]>): Promise<readonly Row<S[T]>[]>;
-    /**
-     * How many rows equal the filter.
-     *
-     * @param table - A table of the schema.
-     * @param where - Equality filter; every row when omitted.
-     * @returns The count.
-     */
-    count<const T extends keyof S & string>(table: T, where?: Where<S[T]>): Promise<number>;
-}
-
-/**
- * Whether `value` has the shape the table declares: every column present with a value of its type,
- * `null` only where it is nullable. A guard, not a conversion: it is how a client tells a row it
- * can trust from a stale schema.
- *
- * @param table - The table of the generated schema.
- * @param value - A row as the driver returned it.
- * @returns `true` when `value` is a `Row<T>`.
- */
-export declare function isRow<T extends TableSchema>(table: T, value: unknown): value is Row<T>;
-
-/**
- * How a resource tells its schema, for `Luqu.introspect`. Only resources that hold structured data
- * (databases) offer it.
- */
-export interface SchemaSource {
-    /**
-     * Command that brings the database to its current schema, run on this machine with the
-     * connection URL in `DATABASE_URL`, after the resource is ready and before it is read.
-     */
-    readonly migrate?: readonly string[];
-    /**
-     * Reads the schema of the running resource.
-     *
-     * @param outputs - The outputs of the acquired resource, such as `url`.
-     * @param options - `signal` aborts when the run is cancelled.
-     * @returns The tables with their columns and primary keys.
-     */
-    introspect(outputs: Readonly<Record<string, string>>, options: {
-        readonly signal: AbortSignal;
-    }): Promise<DatabaseSchema>;
-    /**
-     * Opens read access to the running resource, typed by its generated schema; see `Luqu.bind` with `schema`.
-     *
-     * @param outputs - The outputs of the acquired resource, such as `url`.
-     * @param schema - The generated `schema`, which names the tables, columns and keys to read.
-     * @returns The client; the scope that holds it disposes it.
-     */
-    client?<S extends DatabaseSchema>(outputs: Readonly<Record<string, string>>, schema: S): Promise<DatabaseClient<S>>;
-}
 ````
 
 ## Referenced, not exported
 
 ```text
-/** Readiness for a service that announces or is given a loopback port. */
-export type PortReady = Exclude<Ready, {
-    type: 'exec';
-}>;
+type ValueOf<C extends ColumnSchema> = {
+    string: string;
+    number: number;
+    boolean: boolean;
+    json: unknown;
+    date: Date;
+    bytes: Uint8Array;
+}[C['type']];
 
-/** How to start a local process and when it counts as ready. */
-export interface ProcessConfig {
-    /** Working directory. */
-    readonly cwd: string;
-    /** Executable and arguments; no shell is involved. */
-    readonly command: readonly string[];
-    readonly env?: Readonly<Record<string, string>>;
-    /** Probe after the process prints `LUQU_READY <url>` or is given `{port}`; 30 second timeout by default. */
-    readonly ready: PortReady | StartedReady;
-    readonly observe?: ServiceObserver;
-}
+type InsertMode<C extends ColumnSchema> = C extends {
+    readonly generated: true;
+} ? 'never' : C extends {
+    readonly default: true;
+} | {
+    readonly nullable: true;
+} ? 'optional' : 'required';
+
+type Comparable = 'string' | 'number' | 'boolean' | 'date';
 
 interface ContainerCommon<Extra extends string> {
     /** Image pull policy for `image`; defaults to `missing`. Not allowed with `build`. */
@@ -877,14 +1040,20 @@ interface ContainerCommon<Extra extends string> {
     readonly expose?: Readonly<Record<Extra, (address: Address) => string>>;
 }
 
-type ValueOf<C extends ColumnSchema> = {
-    string: string;
-    number: number;
-    boolean: boolean;
-    json: unknown;
-    date: Date;
-    bytes: Uint8Array;
-}[C['type']];
+/** Readiness for a service that announces or is given a loopback port. */
+export type PortReady = Exclude<Ready, {
+    type: 'exec';
+}>;
 
-type Comparable = 'string' | 'number' | 'boolean' | 'date';
+/** How to start a local process and when it counts as ready. */
+export interface ProcessConfig {
+    /** Working directory. */
+    readonly cwd: string;
+    /** Executable and arguments; no shell is involved. */
+    readonly command: readonly string[];
+    readonly env?: Readonly<Record<string, string>>;
+    /** Probe after the process prints `LUQU_READY <url>` or is given `{port}`; 30 second timeout by default. */
+    readonly ready: PortReady | StartedReady;
+    readonly observe?: ServiceObserver;
+}
 ```

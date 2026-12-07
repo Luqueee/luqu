@@ -155,14 +155,14 @@ func initializeDatabase(ctx context.Context, db *sql.DB) error {
 
 func main() {
 	if len(os.Args) != 2 {
-		log.Fatal("usage: go run . billing|checkout|drop-reply")
+		log.Fatal("usage: go run . billing|checkout|drop-reply|migrate")
 	}
 	mode := os.Args[1]
-	if mode != "billing" && mode != "checkout" && mode != "drop-reply" {
+	if mode != "billing" && mode != "checkout" && mode != "drop-reply" && mode != "migrate" {
 		log.Fatal("unknown mode")
 	}
 	port := os.Getenv("PORT")
-	if port == "" {
+	if port == "" && mode != "migrate" {
 		log.Fatal("PORT is required")
 	}
 	mux := http.NewServeMux()
@@ -183,6 +183,9 @@ func main() {
 		err = initializeDatabase(ctx, db)
 		if err != nil {
 			log.Fatalf("initialize database: %v", err)
+		}
+		if mode == "migrate" {
+			return
 		}
 	}
 	if mode == "billing" {

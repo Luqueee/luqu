@@ -1,4 +1,4 @@
-import type { Ref, Resource } from '../resources';
+import type { Ref, Resource } from '../../resources';
 import type { PortReady, ProcessConfig, ServiceObserver, StartedReady } from './model';
 import { processProvider, startedProvider } from './provider';
 

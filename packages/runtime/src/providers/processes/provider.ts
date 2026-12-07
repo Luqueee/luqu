@@ -1,5 +1,5 @@
 import { Effect, Result } from 'effect';
-import type { Lease, Provider } from '../resources';
+import type { Lease, Provider } from '../../resources';
 import { spawnService, stopService } from './child';
 import type { OwnedChild } from './child';
 import type { ProcessConfig } from './model';

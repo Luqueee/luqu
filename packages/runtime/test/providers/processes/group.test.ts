@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withSession } from '../../src/execution';
-import { service } from '../../src/processes';
-import { spawnService, stopService } from '../../src/processes/child';
+import { withSession } from '../../../src/execution';
+import { service } from '../../../src/providers/processes';
+import { spawnService, stopService } from '../../../src/providers/processes/child';
 
 let dir = '';
 beforeAll(async () => void (dir = await mkdtemp(join(tmpdir(), 'luqu-group-'))));
@@ -66,7 +66,9 @@ describe('stopping a service', () => {
 
   it('stops the service group when its owner is killed', async () => {
     const pidFile = join(dir, 'orphan.pid');
-    const entry = pathToFileURL(join(import.meta.dirname, '../../src/processes/child.ts')).href;
+    const entry = pathToFileURL(
+      join(import.meta.dirname, '../../../src/providers/processes/child.ts'),
+    ).href;
     const script = `
 import(${JSON.stringify(entry)}).then(async ({ spawnService }) => {
   const service = spawnService({

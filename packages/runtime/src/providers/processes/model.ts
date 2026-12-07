@@ -1,4 +1,4 @@
-import type { Ready } from '../providers';
+import type { Ready } from '..';
 
 /** Readiness for a service that announces or is given a loopback port. */
 export type PortReady = Exclude<Ready, { type: 'exec' }>;

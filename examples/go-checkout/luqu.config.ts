@@ -5,6 +5,7 @@ import type { Ref } from '@luqu/runtime';
 import { luqu, ref, service } from 'luqu';
 import { Pool } from 'pg';
 import { z } from 'zod';
+import { schema } from '#schema';
 
 const contract = http.define({
   createOrder: {
@@ -42,7 +43,25 @@ const checkoutService = (databaseUrl: Ref<'url'>, billingUrl: Ref<'url'>) =>
 const lq = luqu
   .testing({ inferNeeds: true })
   .use(docker())
-  .bind('db', postgres({ image: 'postgres:17' }), { isolate: 'test' })
+  .bind(
+    'db',
+    postgres({
+      image: 'postgres:17',
+      // The Go binary owns the DDL; `migrate` applies it without starting a service.
+      migrate: [
+        'env',
+        'PGSSLMODE=disable',
+        'go',
+        '-C',
+        'go',
+        'run',
+        '-mod=readonly',
+        '.',
+        'migrate',
+      ],
+    }),
+    { isolate: 'test', schema },
+  )
   .bind('billing', ({ db }) =>
     service({
       cwd,

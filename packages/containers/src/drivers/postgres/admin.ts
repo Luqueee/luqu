@@ -1,3 +1,4 @@
+import { Effect, Exit, Result } from 'effect';
 import type { Client } from 'pg';
 import { loadPostgres } from './loader';
 
@@ -11,24 +12,41 @@ export function urlOf(url: string, database: string): string {
   return next.toString();
 }
 
+const refused = () => new Error('Postgres client connection failed');
+
 /**
- * Runs `use` with a connection to the maintenance database of the server at `url`, and always
- * closes it. Aborting `signal` closes the connection, which rejects whatever is in flight.
+ * Opens a connected client. A client that fails to connect, or whose attempt is interrupted, is
+ * closed; one that connects belongs to the caller.
  */
-export async function withAdmin<T>(
-  url: string,
-  signal: AbortSignal,
-  use: (client: Client) => Promise<T>,
-): Promise<T> {
-  const Client = await loadPostgres();
-  const client = new Client({ connectionString: urlOf(url, 'postgres') });
-  const abort = () => void client.end().catch(() => {});
-  signal.addEventListener('abort', abort, { once: true });
-  try {
-    await client.connect();
-    return await use(client);
-  } finally {
-    signal.removeEventListener('abort', abort);
-    await client.end().catch(() => {});
-  }
+export const openClient = (url: string | undefined) =>
+  Effect.gen(function* () {
+    const Client = yield* Effect.tryPromise({ try: loadPostgres, catch: (cause) => cause });
+    const client = yield* Effect.try({
+      try: () => new Client({ connectionString: url }),
+      catch: refused,
+    });
+    yield* Effect.tryPromise({ try: () => client.connect(), catch: refused }).pipe(
+      Effect.onExit((exit) =>
+        Exit.isSuccess(exit)
+          ? Effect.void
+          : Effect.promise(() => client.end().catch(() => undefined)),
+      ),
+    );
+    return client;
+  });
+
+/**
+ * A connection to the maintenance database of the server at `url`, closed when the scope ends.
+ * Interrupting the program closes it, which rejects whatever is in flight.
+ */
+export const adminClient = (url: string) =>
+  Effect.acquireRelease(openClient(urlOf(url, 'postgres')), (client: Client) =>
+    Effect.promise(() => client.end().catch(() => undefined)),
+  );
+
+/** Runs an Effect at the edge: its failure rejects as it is, and `signal` interrupts it. */
+export async function settle<A, E>(program: Effect.Effect<A, E>, signal?: AbortSignal): Promise<A> {
+  const result = await Effect.runPromise(Effect.result(program), signal ? { signal } : undefined);
+  if (Result.isFailure(result)) throw result.failure;
+  return result.success;
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { isRow } from '../../src/resources';
+import { isRow } from '../../src/databases';
 
 const table = {
   columns: {

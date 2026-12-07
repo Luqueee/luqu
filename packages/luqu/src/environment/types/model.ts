@@ -1,5 +1,5 @@
 import type {
-  DatabaseClient,
+  RelationalClient,
   DatabaseSchema,
   Importer,
   IsolationScope,
@@ -152,7 +152,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * @param name - Unique in this scope.
    * @param definition - A resource that offers a client, such as `postgres()`.
    * @param options - `schema` and optional `timeoutMs` deadline; `with` keeps both.
-   * @returns A new `Luqu` whose `name` yields `{ url, client }`, a `DatabaseClient<S>` for assertions.
+   * @returns A new `Luqu` whose `name` yields `{ url, client }`, a `RelationalClient<S>` for assertions.
    * @throws If the name is already bound, or at session start if the resource offers no client.
    * @example
    * ```ts
@@ -164,7 +164,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
     options: BindingOptions & { readonly schema: S },
-  ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, DatabaseClient<S>> }>;
+  ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, RelationalClient<S>> }>;
   /**
    * Declares a value built in the test process: a database helper, a generated client, a fake clock.
    *

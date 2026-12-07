@@ -1,5 +1,5 @@
 import type { ContainerRuntime } from '../containers';
-import type { SchemaSource } from '../databases';
+import type { KeyValueSource, SchemaSource } from '../databases';
 
 /**
  * Platform services a provider may ask the session for.
@@ -170,6 +170,8 @@ export interface Resource<
   readonly timeoutMs?: number;
   /** Present on resources that hold structured data; read by `Luqu.introspect`. */
   readonly schema?: SchemaSource;
+  /** Present on resources that hold keys; read by `Luqu.bind` with `store`. */
+  readonly store?: KeyValueSource;
   /** Present on resources that can give each test or file a private copy of themselves. */
   readonly isolation?: Isolation;
   /** Set by `bind(..., { isolate })`: the scope that gets its own copy. */

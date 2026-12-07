@@ -21,7 +21,6 @@ interface KeyValueDriverSpec<Conn> {
   exists(conn, key): Promise<boolean>;
   scan(conn, pattern): Promise<readonly string[]>; // count(pattern) is built on it
   ttl(conn, key): Promise<number | undefined>;
-  readonly isolation?: KeyValueIsolationSpec<Conn>;
 }
 ```
 
@@ -29,21 +28,21 @@ interface KeyValueDriverSpec<Conn> {
 
 **Isolation.** Redis has no template. An index of a logical database per test (`SELECT n`, `COPY key key DB n` for a migrated template) is the only option the service under test also sees, because the URL carries `/n`; it caps concurrency at the server's `databases` setting (16 by default). A key prefix is respected only by Luqu's own client. Whether Dragonfly supports `COPY ... DB` and 16 databases must be measured before promising it.
 
-**Needs approval (decisions pending):**
+**Decisions (approved by the maintainer):**
 
-1. The family layout: `src/<driver>/` with a declared family in the registry, or `src/relational/<driver>/` and `src/keyvalue/<driver>/` (moves `postgres` and `mysql`, mechanical but wide). `DRIVER-001..003` must tell families apart either way.
-2. First-version isolation: logical database index (limit 15) or none.
-3. Client surface: strings only, or also hashes (`hget`, `hgetall`, `hset`).
-4. The client library: `ioredis` (optional peer of `@luqu/databases`, external dependency allowlist) or `redis`.
-5. A new field on `Resource` next to `schema`, and the wiring in `luqu` to expose `cache.client` without a schema.
+1. Family layout: `src/<driver>/` with the family declared in the registry; `postgres` and `mysql` do not move.
+2. First-version isolation: none. A logical database index per test comes after measuring Dragonfly (`COPY ... DB`, 16 databases); `providers/isolation` is not generalized until then.
+3. Client surface: strings only (`get`, `set` with `ttlSeconds`, `delete`, `exists`, `count`).
+4. Client library: `ioredis`, an optional peer of `@luqu/databases`, added to the external-dependency allowlist in Phase 2.
+5. A `store` field on `Resource` next to `schema`; `Luqu.bind(name, resource, { store: true })` yields `{ url, client }`.
 
 **Risks.** A contract this small can still be too relational-flavoured: the in-memory driver and a second server are what prove it. Dragonfly and Valkey differ from Redis in commands (`COPY`, `OBJECT`, `SCAN` ordering); the suite must use only what all of them share. A type system without a schema makes `client.get` always `string | undefined`.
 
 ## Phase 1: Specification and client in the core
 
-- [ ] 1.1 Add `KeyValueDriverSpec`, `defineKeyValueDriver` and the shared client, with an in-memory driver as the second implementation and a conformance suite.
-- [ ] 1.2 Generalize the isolation lifecycle (decision 2) and the `Resource` field (decision 5); reflect it in `luqu`.
-- [ ] 1.3 Verify with `verify:checks`, the unit tests and the distribution consumer coverage.
+- [x] 1.1 Add `KeyValueDriverSpec`, `defineKeyValueDriver` and the shared client, with an in-memory driver as the second implementation and a conformance suite.
+- [x] 1.2 Add the `Resource.store` field and `ContainerResourceSpec.keyValueDriver` (decision 5), and `bind(..., { store: true })` in `luqu`. Isolation is deferred (decision 2).
+- [x] 1.3 Verify with `verify:checks`, the unit tests and the distribution consumer coverage.
 
 ## Phase 2: `redisDriver` and its servers
 

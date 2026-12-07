@@ -27,6 +27,8 @@ export type { Importer } from '@luqu/runtime';
 
 export type { Key } from '@luqu/runtime';
 
+export type { KeyValueClient } from '@luqu/runtime';
+
 export { LuquError } from '@luqu/runtime';
 
 export type { Plugin } from '@luqu/runtime';
@@ -402,6 +404,12 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     }): Luqu<B & {
         readonly [K in Name]: ClientBinding<OutputsOf<R>, RelationalClient<S>>;
     }>;
+    /** Declares a key-value store whose `KeyValueClient` the test receives: `{ url, client }`. */
+    bind<const Name extends string, R extends Resource>(name: Name, definition: R | ((handles: Handles<B>) => R), options: BindingOptions & {
+        readonly store: true;
+    }): Luqu<B & {
+        readonly [K in Name]: ClientBinding<OutputsOf<R>, KeyValueClient>;
+    }>;
     /**
      * Declares a value built in the test process: a database helper, a generated client, a fake clock.
      *
@@ -609,6 +617,7 @@ type SourceOptions = {
     readonly openapi?: string;
 };
 
+/** What a binding can set next to its definition: a source, a deadline, isolation and keeping. */
 export type BindingOptions = SourceOptions & {
     readonly timeoutMs?: number;
     readonly isolate?: IsolationScope;

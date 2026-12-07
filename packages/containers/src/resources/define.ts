@@ -1,8 +1,9 @@
-import { container, relationalSchemaSource } from '@luqu/runtime';
+import { container, keyValueSource, relationalSchemaSource } from '@luqu/runtime';
 import type {
   Address,
   ContainerOptions,
   ContainerOutputs,
+  KeyValueDriver,
   RelationalDriver,
   Isolation,
   Ref,
@@ -70,6 +71,11 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
    * resource starts offer it, so the client never reaches a borrowed database.
    */
   readonly relationalDriver?: RelationalDriver;
+  /**
+   * The key-value technology: lets Luqu open a typed client of the keys. Only stores a resource
+   * starts offer it, so the client never reaches a borrowed store. Not combined with `relationalDriver`.
+   */
+  readonly keyValueDriver?: KeyValueDriver;
   /**
    * Gives each test or test file a private copy of the resource, for `bind(..., { isolate })`.
    *
@@ -142,7 +148,10 @@ export function defineContainerResource<Options, const Extra extends string>(
   const make = (options?: Options & ContainerOverrides) => {
     const own = spec.build(options);
     const base = container(compose(spec, options ?? {}, own));
-    const resource = spec.isolation ? { ...base, isolation: spec.isolation(own.migrate) } : base;
+    const isolated = spec.isolation ? { ...base, isolation: spec.isolation(own.migrate) } : base;
+    const resource = spec.keyValueDriver
+      ? { ...isolated, store: keyValueSource(spec.keyValueDriver) }
+      : isolated;
     if (!spec.relationalDriver) return resource;
     return {
       ...resource,

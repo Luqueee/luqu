@@ -4,11 +4,13 @@ import { isGenerated } from '../../client-manifest';
 import type { Generated } from '../../client-manifest';
 import { databaseClient } from './database';
 import { httpClient } from './http';
+import { storeClient } from './store';
 
 /** What a binding can add next to the outputs of its resource. */
 export interface ClientOptions {
   readonly contract?: HttpContract | Generated<unknown>;
   readonly schema?: DatabaseSchema;
+  readonly store?: true;
 }
 
 /** Builds the `client` the test receives for a resource, from its outputs and the resource itself. */
@@ -31,5 +33,6 @@ export function clientOf(options: ClientOptions | undefined): ClientFactory | un
   }
   if (options?.contract) return httpClient(options.contract);
   if (options?.schema) return databaseClient(options.schema);
+  if (options?.store) return storeClient;
   return undefined;
 }

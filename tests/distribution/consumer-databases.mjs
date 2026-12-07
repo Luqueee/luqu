@@ -3,22 +3,30 @@ import { mysql } from '@luqu/containers';
 import { mysqlDriver, mysqlIsolation, postgresDriver, postgresIsolation } from '@luqu/databases';
 import {
   ConstraintViolation,
+  defineKeyValueDriver,
   defineRelationalDriver,
   isRow,
+  keyValueClient,
+  keyValueSource,
   relationalClient,
   relationalIsolation,
   relationalSchemaSource,
+  runKeyValueDriverConformance,
   runRelationalDriverConformance,
 } from '@luqu/runtime';
 
 for (const value of [
   postgresIsolation,
   mysqlIsolation,
+  defineKeyValueDriver,
   defineRelationalDriver,
   isRow,
+  keyValueClient,
+  keyValueSource,
   relationalClient,
   relationalIsolation,
   relationalSchemaSource,
+  runKeyValueDriverConformance,
   runRelationalDriverConformance,
 ])
   assert.equal(typeof value, 'function');

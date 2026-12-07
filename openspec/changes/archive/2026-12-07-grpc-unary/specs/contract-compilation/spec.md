@@ -4,7 +4,7 @@
 
 ### Requirement: Import static Protobuf descriptors
 
-For this proposed future capability, the compiler SHALL import a local Protobuf FileDescriptorSet, including its transitive dependencies, into a versioned portable gRPC contract without starting a service or requiring network access. ADR 0005 and LUQU-SPECIFICATION §6 apply; existing HTTP requirements remain unchanged.
+The compiler SHALL import a local Protobuf FileDescriptorSet, including its transitive dependencies, into a versioned portable gRPC contract without starting a service or requiring network access. ADR 0005 and LUQU-SPECIFICATION §6 apply; existing HTTP requirements remain unchanged.
 
 #### Scenario: Import a unary method
 

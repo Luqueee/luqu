@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Proposed future behavior for invoking unary gRPC services through Luqu without requiring a Luqu SDK in the service. This does not describe implemented functionality or approve a public API or package boundary. ADR 0005 and the protocol-fidelity requirements of LUQU-SPECIFICATION §6 remain applicable.
+Invoke unary gRPC services through Luqu without requiring a Luqu SDK in the service. ADR 0005 and the protocol-fidelity requirements of LUQU-SPECIFICATION §6 apply.
 
 ## ADDED Requirements
 

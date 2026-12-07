@@ -1,8 +1,10 @@
+# database-driver Specification
+
 ## Purpose
 
-Define the port that lets one database technology be a value passed to Luqu: how a driver connects, reads its catalog and runs the statements the schema-aware client needs, and what every driver must guarantee. Describes an explicitly proposed change; none of it is implemented behavior yet. Applicable decisions: [ADR 0013](../../../../docs/decisions/0013-infrastructure-importers-and-database-types.md) and the "Generalize, do not specialize" and "Effect" rules of `AGENTS.md`.
+Define the port that lets one database technology be a value passed to Luqu: how a driver connects, reads its catalog and runs the statements the schema-aware client needs, and what every driver must guarantee. The shared contract that builds drivers from a specification is in `relational-drivers`. Applicable decisions: [ADR 0013](../../../../docs/decisions/0013-infrastructure-importers-and-database-types.md) and the "Generalize, do not specialize" and "Effect" rules of `AGENTS.md`.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Drive a database through a driver port
 

@@ -2,7 +2,7 @@
 
 ### Requirement: Limit database introspection and query behavior
 
-Introspection SHALL read catalog schema information including columns, nullability, whether the database fills a column when it is omitted or always computes it, and ordered primary keys, through the driver of the resource. Schema-aware helpers SHALL expose `get`, `find` and `count` rather than claiming arbitrary ORM support. This describes an explicitly proposed change to implemented behavior.
+Introspection SHALL read catalog schema information including columns, nullability, whether the database fills a column when it is omitted or always computes it, and ordered primary keys, through the driver of the resource. Schema-aware helpers SHALL expose `get`, `find` and `count` rather than claiming arbitrary ORM support.
 
 #### Scenario: Read a PostgreSQL schema
 
@@ -18,7 +18,7 @@ Introspection SHALL read catalog schema information including columns, nullabili
 
 ### Requirement: Insert fixture rows
 
-Schema-aware clients SHALL offer `insert(table, values)`, which stores one row and returns it as the database stored it, including values the database generated. Columns that the database fills when omitted or that are nullable SHALL be optional in the type; every other column SHALL be required; always-generated columns SHALL be rejected. The client SHALL offer no update or delete. This is an explicitly proposed change.
+Schema-aware clients SHALL offer `insert(table, values)`, which stores one row and returns it as the database stored it, including values the database generated. Columns that the database fills when omitted or that are nullable SHALL be optional in the type; every other column SHALL be required; always-generated columns SHALL be rejected. The client SHALL offer no update or delete.
 
 #### Scenario: Omit a generated identifier
 
@@ -38,4 +38,4 @@ Schema-aware clients SHALL offer `insert(table, values)`, which stores one row a
 #### Scenario: Respect database constraints
 
 - **WHEN** an insert violates a foreign key
-- **THEN** the call rejects with the database error and stores nothing
+- **THEN** the call rejects with a `ConstraintViolation` of kind `foreignKey` that keeps the database error as its cause, and stores nothing

@@ -82,6 +82,7 @@ function moduleProperties(value: Record<string, unknown>): boolean {
         'allowedModules',
         'pure',
         'effectExecution',
+        'family',
       ].includes(key),
     ) &&
     typeof value.id === 'string' &&
@@ -92,12 +93,16 @@ function moduleProperties(value: Record<string, unknown>): boolean {
   );
 }
 
+const optionalFamily = (family: unknown) =>
+  family === undefined || family === 'relational' || family === 'keyvalue';
+
 function isModule(value: unknown): value is ModuleRecord {
   return (
     object(value) &&
     moduleProperties(value) &&
     (value.pure === undefined || typeof value.pure === 'boolean') &&
     (value.effectExecution === undefined || typeof value.effectExecution === 'boolean') &&
+    optionalFamily(value.family) &&
     !(value.pure && value.effectExecution)
   );
 }

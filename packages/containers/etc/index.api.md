@@ -65,11 +65,20 @@ export type DockerOptions = CliOptions | ApiOptions;
  */
 export declare function testcontainers(): ContainerPlugin;
 
-/** Options specific to Redis. */
-export interface RedisOptions {
-    /** Requires this password (`--requirepass`); by default the server is open on 127.0.0.1 for one session. */
-    readonly password?: string;
-}
+/**
+ * A Dragonfly server in a container, ready when it answers `PING`.
+ *
+ * Needs the `containers` capability. It speaks the Redis protocol, so it takes the same options and
+ * the same client as `redis()`.
+ *
+ * @param options - `password`, plus the common overrides; all optional.
+ * @returns A resource with the outputs `url`, `host`, `port` and `address`.
+ * @example
+ * ```ts
+ * const lq = luqu.use(docker()).bind('cache', dragonfly(), { store: true });
+ * ```
+ */
+export declare const dragonfly: import("../index.js").ContainerResourceFactory<RedisOptions, "url">;
 
 /**
  * A Redis server in a container, ready when it answers `PING`.
@@ -79,13 +88,29 @@ export interface RedisOptions {
  * @param options - `password`, plus the common overrides (`image`, `port`, `hostPort`, `env`,
  * `command`, `ready`); all optional.
  * @returns A resource with the outputs `url` (the password, if any, is URL-encoded), `host`, `port` and `address`.
- * @remarks A `command` override replaces the one that sets the password.
+ * @remarks A `command` override replaces the one that sets the password. Bind it with
+ * `{ store: true }` for a typed `client` of its keys.
  * @example
  * ```ts
- * const lq = luqu.use(docker()).bind('cache', redis({ password: 's3cret' }));
+ * const lq = luqu.use(docker()).bind('cache', redis({ password: 's3cret' }), { store: true });
  * ```
  */
 export declare const redis: import("../index.js").ContainerResourceFactory<RedisOptions, "url">;
+
+/**
+ * A Valkey server in a container, ready when it answers `PING`.
+ *
+ * Needs the `containers` capability. It speaks the Redis protocol, so it takes the same options and
+ * the same client as `redis()`.
+ *
+ * @param options - `password`, plus the common overrides; all optional.
+ * @returns A resource with the outputs `url`, `host`, `port` and `address`.
+ * @example
+ * ```ts
+ * const lq = luqu.use(docker()).bind('cache', valkey(), { store: true });
+ * ```
+ */
+export declare const valkey: import("../index.js").ContainerResourceFactory<RedisOptions, "url">;
 
 /**
  * The rules every container resource must follow, as a list of violations (empty when it conforms).
@@ -269,6 +294,12 @@ export type ContainerResourceFactory<Options, Extra extends string> = ((options?
  * ```
  */
 export declare function defineContainerResource<Options, const Extra extends string>(spec: ContainerResourceSpec<Options, Extra>): ContainerResourceFactory<Options, Extra>;
+
+/** Options of a server that speaks the Redis protocol (Redis, Valkey, Dragonfly). */
+export interface RedisOptions {
+    /** Requires this password (`--requirepass`); by default the server is open on 127.0.0.1 for one session. */
+    readonly password?: string;
+}
 ````
 
 ## Referenced, not exported

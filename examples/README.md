@@ -12,13 +12,14 @@ Each project is a `luqu.config.ts` (the resources) plus a test file (which binds
 | [kit](kit)                 | `@luqu/kit`: the script an assistant writes to inspect a project, write its configuration and probe it        | Node        |
 | [database](database)       | `luqu introspect`: the schema of a real Postgres as a typed file, and the typed read client built on it       | Docker      |
 | [mysql](mysql)             | The same typed schema and per-test isolation on MySQL 8, with its own `mysql()` resource                      | Docker      |
+| [cache](cache)             | `store: true`: one key-value client for Redis, Valkey and Dragonfly, served by a single driver                | Docker      |
 | [go-checkout](go-checkout) | Two Go services and PostgreSQL: lose a committed billing reply, retry, and verify one invoice and one order   | Go + Docker |
 
 From the repository root:
 
 ```sh
 bun install --frozen-lockfile
-bun run example:object        # or example:http, example:node-test, example:containers, example:compose, example:database, example:mysql
+bun run example:object        # or example:http, example:node-test, example:containers, example:compose, example:database, example:mysql, example:cache
 ```
 
 Most examples use `luqu test`; `compose` starts with `luqu compose` and `database` uses `luqu introspect`. The Go checkout uses `node:test` directly and starts its own Luqu sessions. Use Node 24 or newer. The container, Compose, database and Go checkout examples need Docker.

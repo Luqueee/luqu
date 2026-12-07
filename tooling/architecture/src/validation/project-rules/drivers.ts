@@ -4,13 +4,24 @@ import ts from 'typescript';
 import type { Diagnostic } from '../registry/model';
 import { children, folder } from './engines';
 
-/** The files every driver folder has; `loader.ts` exists only when a client library loads lazily. */
-const driverFiles = {
-  required: ['index', 'driver', 'dialect', 'catalog', 'isolation', 'errors'],
-  optional: ['loader'],
+/**
+ * What every driver folder of a family has: files (`loader.ts` exists only when a client library
+ * loads lazily) and the tests mirrored under `test/<driver>/`. Only a relational driver has a dialect.
+ */
+const families = {
+  relational: {
+    files: {
+      required: ['index', 'driver', 'dialect', 'catalog', 'isolation', 'errors'],
+      optional: ['loader'],
+    },
+    tests: ['dialect', 'catalog', 'conformance'],
+  },
+  keyvalue: {
+    files: { required: ['index', 'driver', 'errors'], optional: ['loader'] },
+    tests: ['conformance'],
+  },
 };
-/** The tests every driver must have, mirrored under `test/<driver>/`. */
-const requiredTests = ['dialect', 'catalog', 'conformance'];
+type Family = keyof typeof families;
 
 /** A runtime import means the file could do I/O; a dialect only imports types. */
 function valueImports(file: string): string[] {
@@ -37,7 +48,13 @@ function valueImports(file: string): string[] {
     .map((statement) => statement.moduleSpecifier.getText(source));
 }
 
-function driverDiagnostics(root: string, base: string, driver: string): Diagnostic[] {
+function driverDiagnostics(
+  root: string,
+  base: string,
+  driver: string,
+  family: Family,
+): Diagnostic[] {
+  const { files, tests: requiredTests } = families[family];
   const dir = `${base}/src/${driver}`;
   const tests = `${base}/test/${driver}`;
   const missing = requiredTests
@@ -57,14 +74,15 @@ function driverDiagnostics(root: string, base: string, driver: string): Diagnost
       message: `Missing test: ${dir}/loader.ts must have it, mirrored under test/.`,
     });
   const dialect = path.join(root, dir, 'dialect.ts');
-  const impure = existsSync(dialect)
-    ? valueImports(dialect).map((specifier) => ({
-        ruleId: 'DRIVER-003',
-        path: `${dir}/dialect.ts`,
-        message: `A dialect is pure and imports only types; found a runtime import of ${specifier}.`,
-      }))
-    : [];
-  return [...folder(root, dir, 'DRIVER-001', driverFiles), ...missing, ...impure];
+  const impure =
+    family === 'relational' && existsSync(dialect)
+      ? valueImports(dialect).map((specifier) => ({
+          ruleId: 'DRIVER-003',
+          path: `${dir}/dialect.ts`,
+          message: `A dialect is pure and imports only types; found a runtime import of ${specifier}.`,
+        }))
+      : [];
+  return [...folder(root, dir, 'DRIVER-001', files), ...missing, ...impure];
 }
 
 /** Every driver folder of a `driver` package has the same files, tests and a pure dialect. */
@@ -72,13 +90,20 @@ export function driverShapeDiagnostics(
   root: string,
   registry: {
     readonly packages: readonly { readonly profile?: string | undefined; readonly path: string }[];
+    readonly modules?: readonly { readonly path: string; readonly family?: Family }[];
   },
 ): Diagnostic[] {
   return registry.packages
     .filter((pkg) => pkg.profile === 'driver')
     .flatMap((pkg) =>
       children(root, `${pkg.path}/src`).flatMap((driver) =>
-        driverDiagnostics(root, pkg.path, driver),
+        driverDiagnostics(
+          root,
+          pkg.path,
+          driver,
+          registry.modules?.find((m) => m.path === `${pkg.path}/src/${driver}`)?.family ??
+            'relational',
+        ),
       ),
     );
 }

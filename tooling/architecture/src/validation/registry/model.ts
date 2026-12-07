@@ -27,6 +27,8 @@ export type ModuleRecord = {
   allowedModules: string[];
   pure?: boolean;
   effectExecution?: boolean;
+  /** Of a driver folder: which family of drivers its shape follows; `relational` when omitted. */
+  family?: 'relational' | 'keyvalue';
 };
 
 export type Registry = {

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
-import { mysql } from '@luqu/containers';
-import { mysqlDriver, mysqlIsolation, postgresDriver, postgresIsolation } from '@luqu/databases';
+import { dragonfly, mysql, redis, valkey } from '@luqu/containers';
+import {
+  mysqlDriver,
+  mysqlIsolation,
+  postgresDriver,
+  postgresIsolation,
+  redisDriver,
+} from '@luqu/databases';
 import {
   ConstraintViolation,
   defineKeyValueDriver,
@@ -33,6 +39,8 @@ for (const value of [
 assert.equal(typeof postgresDriver.connect, 'function');
 assert.equal(typeof mysqlDriver.connect, 'function');
 assert.equal(typeof mysql, 'function');
+assert.equal(typeof redisDriver.connect, 'function');
+for (const resource of [redis, valkey, dragonfly]) assert.equal(typeof resource, 'function');
 
 const violation = new ConstraintViolation('unique', 'users', 'email', new Error('native'));
 assert.equal(violation.code, 'constraint_violation');

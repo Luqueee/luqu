@@ -4,7 +4,7 @@
 
 ## Exports
 
-```text
+````text
 /** MySQL as a {@link RelationalDriver}: connects with `mysql2` and reads `information_schema`. */
 export declare const mysqlDriver: RelationalDriver;
 
@@ -30,4 +30,16 @@ export declare const postgresDriver: RelationalDriver;
  * @remarks Needs PostgreSQL 13 or later and a role that may create databases.
  */
 export declare const postgresIsolation: (command?: readonly string[]) => Isolation;
-```
+
+/**
+ * The key-value driver of the Redis protocol (RESP), so it serves Redis, Valkey, Dragonfly and KeyDB.
+ *
+ * Needs the optional peer `ioredis`. It only uses commands those servers share.
+ *
+ * @example
+ * ```ts
+ * await using client = await keyValueClient(redisDriver, { url: 'redis://127.0.0.1:6379' });
+ * ```
+ */
+export declare const redisDriver: import("@luqu/runtime").KeyValueDriver;
+````

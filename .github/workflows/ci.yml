@@ -82,11 +82,12 @@ jobs:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.6.0'
@@ -99,6 +100,23 @@ jobs:
           cache-dependency-path: '**/go.sum'
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - name: Download analyzer modules for external case
+        working-directory: packages/discovery/go/analyzer
+        env:
+          GOTOOLCHAIN: local
+          GOENV: 'off'
+          GOPROXY: https://proxy.golang.org
+          GOSUMDB: sum.golang.org
+          GOPRIVATE: ''
+          GONOPROXY: ''
+          GONOSUMDB: ''
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          unset GOPATH GOMODCACHE
+          go mod download
+          git diff --exit-code -- go.mod go.sum
+      - name: Test external gRPC health
+        run: bun run test:external -- externalGrpcHealth
       - name: Test concurrent Go billing with isolated PostgreSQL
         working-directory: examples/go-checkout
         run: node --test go-test.test.ts

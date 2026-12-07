@@ -1,4 +1,4 @@
-import { introspectPostgres, postgresClient, postgresIsolation } from '../../drivers';
+import { postgresDriver, postgresIsolation } from '../../drivers';
 import { defineContainerResource } from '../define';
 
 /** Options specific to PostgreSQL. */
@@ -34,8 +34,7 @@ export const postgres = defineContainerResource({
   defaultImage: 'postgres:17',
   defaultPort: 5432,
   outputs: ['url'],
-  introspect: introspectPostgres,
-  client: postgresClient,
+  relationalDriver: postgresDriver,
   isolation: postgresIsolation,
   build: (options: PostgresOptions = {}) => {
     const { database = 'app', user = 'postgres', password = 'luqu' } = options;

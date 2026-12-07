@@ -1,8 +1,5 @@
-export { service } from './processes';
-export type { ServiceObserver, ServiceOptions, StartedReady } from './processes';
-export { container, external } from './providers';
-export type { Address, ContainerOptions, ContainerOutputs, Ready } from './providers';
-export { LuquError, handle, isRow, ref } from './resources';
+// resources
+export { LuquError, handle, ref } from './resources';
 export type {
   AcquireContext,
   ProgressEvent,
@@ -19,21 +16,45 @@ export type {
   Plugin,
   Provider,
   Ref,
-  ColumnSchema,
-  ColumnType,
-  DatabaseClient,
-  DatabaseSchema,
-  Key,
   Resource,
   ResourceRef,
-  Row,
-  SchemaSource,
-  TableSchema,
-  Where,
 } from './resources';
+
+// graph
 export { CycleError, plan, select } from './graph';
+
+// execution
 export { ResourceError, withSession } from './execution';
 export type { Session, SessionOptions } from './execution';
+
+// databases
+export {
+  isRow,
+  relationalClient,
+  relationalSchemaSource,
+  runRelationalDriverConformance,
+} from './databases';
+export type {
+  ColumnSchema,
+  ColumnType,
+  CountStatement,
+  DatabaseSchema,
+  Insert,
+  InsertStatement,
+  Key,
+  RelationalClient,
+  RelationalConformanceCheck,
+  RelationalConformanceOptions,
+  RelationalConnection,
+  RelationalDriver,
+  Row,
+  SchemaSource,
+  SelectStatement,
+  TableSchema,
+  Where,
+} from './databases';
+
+// containers
 export {
   buildFailure,
   imageTag,
@@ -51,3 +72,9 @@ export type {
   ContainerSpec,
   RunningContainer,
 } from './containers';
+
+// providers
+export { container, external } from './providers';
+export type { Address, ContainerOptions, ContainerOutputs, Ready } from './providers';
+export { service } from './providers/processes';
+export type { ServiceObserver, ServiceOptions, StartedReady } from './providers/processes';

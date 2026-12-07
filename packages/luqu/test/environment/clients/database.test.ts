@@ -1,5 +1,5 @@
 import { external } from '@luqu/runtime';
-import type { DatabaseClient, DatabaseSchema, SchemaSource } from '@luqu/runtime';
+import type { RelationalClient, DatabaseSchema, SchemaSource } from '@luqu/runtime';
 import { expect, it } from 'vitest';
 import { luqu } from '../../../src/environment';
 
@@ -16,10 +16,11 @@ function database(order: string[]) {
     introspect: async () => schema,
     client: async (outputs, given) => {
       order.push(`open ${outputs['url']} ${Object.keys(given).join()}`);
-      const client: DatabaseClient<typeof given> = {
+      const client: RelationalClient<typeof given> = {
         get: async () => undefined,
         find: async () => [],
         count: async () => 0,
+        insert: () => Promise.reject(new Error('not used')),
         [Symbol.asyncDispose]: async () => void order.push('close client'),
       };
       return client;

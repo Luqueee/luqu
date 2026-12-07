@@ -6,6 +6,10 @@ export interface ColumnSchema {
   readonly type: ColumnType;
   /** Whether the column accepts `NULL`, so its value is `T | null`. */
   readonly nullable: boolean;
+  /** The database fills the column when an insert omits it (default, serial, identity). */
+  readonly default?: boolean;
+  /** The database always computes the column (generated expression, `GENERATED ALWAYS` identity): inserts cannot set it. */
+  readonly generated?: boolean;
 }
 
 /** One table: its columns by name and the columns of its primary key, in key order. */
@@ -37,6 +41,26 @@ export type Row<T extends TableSchema> = {
     : ValueOf<T['columns'][K]>;
 };
 
+type InsertMode<C extends ColumnSchema> = C extends { readonly generated: true }
+  ? 'never'
+  : C extends { readonly default: true } | { readonly nullable: true }
+    ? 'optional'
+    : 'required';
+
+/**
+ * The values of an insert: columns that need one are required; nullable columns and columns with a
+ * database default may be omitted; columns the database always generates are not accepted.
+ */
+export type Insert<T extends TableSchema> = {
+  readonly [
+    K in keyof T['columns'] as InsertMode<T['columns'][K]> extends 'required' ? K : never
+  ]: Row<T>[K];
+} & {
+  readonly [
+    K in keyof T['columns'] as InsertMode<T['columns'][K]> extends 'optional' ? K : never
+  ]?: Row<T>[K];
+};
+
 type Comparable = 'string' | 'number' | 'boolean' | 'date';
 
 /**
@@ -55,45 +79,6 @@ export type Key<T extends TableSchema> = T['primaryKey'] extends readonly [infer
     ? Row<T>[K]
     : never
   : Pick<Row<T>, T['primaryKey'][number] & keyof Row<T>>;
-
-/**
- * Read-only access to the rows of a database, typed by its generated schema. For assertions on
- * persisted state; there are no writes.
- *
- * @typeParam S - The generated `schema`, so table names, keys, filters and rows are checked.
- * @remarks Disposing it (`await using`, or the scope that built it) closes its connection.
- */
-export interface DatabaseClient<S extends DatabaseSchema> extends AsyncDisposable {
-  /**
-   * One row by primary key.
-   *
-   * @param table - A table of the schema; it needs a primary key.
-   * @param key - The key value, or an object of the key columns when the key has several.
-   * @returns The row, or `undefined` when none has that key.
-   * @throws If the table has no primary key, or the row does not match the schema (stale `schema.ts`).
-   */
-  get<const T extends keyof S & string>(table: T, key: Key<S[T]>): Promise<Row<S[T]> | undefined>;
-  /**
-   * The rows whose columns equal the filter, ordered by primary key.
-   *
-   * @param table - A table of the schema.
-   * @param where - Equality filter; every row when omitted.
-   * @returns The rows.
-   * @throws If a row does not match the schema (stale `schema.ts`).
-   */
-  find<const T extends keyof S & string>(
-    table: T,
-    where?: Where<S[T]>,
-  ): Promise<readonly Row<S[T]>[]>;
-  /**
-   * How many rows equal the filter.
-   *
-   * @param table - A table of the schema.
-   * @param where - Equality filter; every row when omitted.
-   * @returns The count.
-   */
-  count<const T extends keyof S & string>(table: T, where?: Where<S[T]>): Promise<number>;
-}
 
 /**
  * Whether `value` has the shape the table declares: every column present with a value of its type,
@@ -119,38 +104,4 @@ export function isRow<T extends TableSchema>(table: T, value: unknown): value is
     const cell: unknown = Reflect.get(value, name);
     return cell === null ? column.nullable : check[column.type](cell);
   });
-}
-
-/**
- * How a resource tells its schema, for `Luqu.introspect`. Only resources that hold structured data
- * (databases) offer it.
- */
-export interface SchemaSource {
-  /**
-   * Command that brings the database to its current schema, run on this machine with the
-   * connection URL in `DATABASE_URL`, after the resource is ready and before it is read.
-   */
-  readonly migrate?: readonly string[];
-  /**
-   * Reads the schema of the running resource.
-   *
-   * @param outputs - The outputs of the acquired resource, such as `url`.
-   * @param options - `signal` aborts when the run is cancelled.
-   * @returns The tables with their columns and primary keys.
-   */
-  introspect(
-    outputs: Readonly<Record<string, string>>,
-    options: { readonly signal: AbortSignal },
-  ): Promise<DatabaseSchema>;
-  /**
-   * Opens read access to the running resource, typed by its generated schema; see `Luqu.bind` with `schema`.
-   *
-   * @param outputs - The outputs of the acquired resource, such as `url`.
-   * @param schema - The generated `schema`, which names the tables, columns and keys to read.
-   * @returns The client; the scope that holds it disposes it.
-   */
-  client?<S extends DatabaseSchema>(
-    outputs: Readonly<Record<string, string>>,
-    schema: S,
-  ): Promise<DatabaseClient<S>>;
 }

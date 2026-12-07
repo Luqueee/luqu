@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import { httpReady, tcpOpen, waitUntil } from '../providers';
+import { httpReady, tcpOpen, waitUntil } from '..';
 import type { OwnedChild } from './child';
 import type { PortReady, StartedReady } from './model';
 

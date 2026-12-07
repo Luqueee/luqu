@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { withSession } from '../../src/execution';
-import { service } from '../../src/processes';
+import { withSession } from '../../../src/execution';
+import { service } from '../../../src/providers/processes';
 
 const script = `
 console.log('to stdout');

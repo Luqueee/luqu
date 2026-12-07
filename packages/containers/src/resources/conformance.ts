@@ -106,7 +106,7 @@ export function checkResourceSpec<Options, const Extra extends string>(
     out.push('build() must be pure and deterministic');
   out.push(...readiness(first));
   if (
-    spec.introspect &&
+    spec.relationalDriver &&
     first.migrate !== undefined &&
     (!Array.isArray(first.migrate) ||
       first.migrate.length === 0 ||

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { withSession } from '../../src/execution';
-import { external } from '../../src/providers';
-import { service } from '../../src/processes';
-import { handle, ref } from '../../src/resources';
+import { withSession } from '../../../src/execution';
+import { external } from '../../../src/providers';
+import { service } from '../../../src/providers/processes';
+import { handle, ref } from '../../../src/resources';
 
 const server = `
 const http = require('node:http');

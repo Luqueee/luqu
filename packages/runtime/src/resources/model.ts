@@ -1,5 +1,5 @@
 import type { ContainerRuntime } from '../containers';
-import type { SchemaSource } from './schema';
+import type { SchemaSource } from '../databases';
 
 /**
  * Platform services a provider may ask the session for.

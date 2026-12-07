@@ -191,10 +191,11 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
     readonly outputs: readonly Extra[];
     /** Pure and deterministic: no I/O, the same result for the same options. */
     build(options?: Options): ContainerBuild<Extra>;
-    /** Reads the schema from the acquired resource outputs. */
-    introspect?(outputs: Readonly<Record<string, string>>, options: {
-        readonly signal: AbortSignal;
-    }): Promise<DatabaseSchema>;
+    /**
+     * The database technology: lets Luqu read the schema and open a typed client. Only databases a
+     * resource starts offer it, so the client never reaches a borrowed database.
+     */
+    readonly relationalDriver?: RelationalDriver;
     /**
      * Gives each test or test file a private copy of the resource, for `bind(..., { isolate })`.
      *
@@ -202,14 +203,6 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
      * @returns The isolation port of the resource.
      */
     isolation?(migrate: readonly string[] | undefined): Isolation;
-    /**
-     * Opens typed read access to the acquired resource.
-     *
-     * @param outputs - The acquired resource outputs.
-     * @param schema - The generated database schema.
-     * @returns A client owned by the resource scope.
-     */
-    client?<S extends DatabaseSchema>(outputs: Readonly<Record<string, string>>, schema: S): Promise<DatabaseClient<S>>;
 }
 
 /** The function `defineContainerResource` returns: call it to describe the resource. */

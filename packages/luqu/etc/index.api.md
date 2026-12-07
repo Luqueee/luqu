@@ -11,8 +11,6 @@ export type { ColumnType } from '@luqu/runtime';
 
 export { container } from '@luqu/runtime';
 
-export type { DatabaseClient } from '@luqu/runtime';
-
 export type { DatabaseSchema } from '@luqu/runtime';
 
 export { defineHttpContract } from '@luqu/contracts';
@@ -34,6 +32,8 @@ export { LuquError } from '@luqu/runtime';
 export type { Plugin } from '@luqu/runtime';
 
 export { ref } from '@luqu/runtime';
+
+export type { RelationalClient } from '@luqu/runtime';
 
 export type { Row } from '@luqu/runtime';
 
@@ -389,7 +389,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
      * @param name - Unique in this scope.
      * @param definition - A resource that offers a client, such as `postgres()`.
      * @param options - `schema` and optional `timeoutMs` deadline; `with` keeps both.
-     * @returns A new `Luqu` whose `name` yields `{ url, client }`, a `DatabaseClient<S>` for assertions.
+     * @returns A new `Luqu` whose `name` yields `{ url, client }`, a `RelationalClient<S>` for assertions.
      * @throws If the name is already bound, or at session start if the resource offers no client.
      * @example
      * ```ts
@@ -400,7 +400,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     bind<const Name extends string, R extends Resource, const S extends DatabaseSchema>(name: Name, definition: R | ((handles: Handles<B>) => R), options: BindingOptions & {
         readonly schema: S;
     }): Luqu<B & {
-        readonly [K in Name]: ClientBinding<OutputsOf<R>, DatabaseClient<S>>;
+        readonly [K in Name]: ClientBinding<OutputsOf<R>, RelationalClient<S>>;
     }>;
     /**
      * Declares a value built in the test process: a database helper, a generated client, a fake clock.

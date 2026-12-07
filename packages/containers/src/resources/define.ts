@@ -1,10 +1,9 @@
-import { container } from '@luqu/runtime';
+import { container, relationalSchemaSource } from '@luqu/runtime';
 import type {
   Address,
   ContainerOptions,
   ContainerOutputs,
-  DatabaseClient,
-  DatabaseSchema,
+  RelationalDriver,
   Isolation,
   Ref,
   Ready,
@@ -66,11 +65,11 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
   readonly outputs: readonly Extra[];
   /** Pure and deterministic: no I/O, the same result for the same options. */
   build(options?: Options): ContainerBuild<Extra>;
-  /** Reads the schema from the acquired resource outputs. */
-  introspect?(
-    outputs: Readonly<Record<string, string>>,
-    options: { readonly signal: AbortSignal },
-  ): Promise<DatabaseSchema>;
+  /**
+   * The database technology: lets Luqu read the schema and open a typed client. Only databases a
+   * resource starts offer it, so the client never reaches a borrowed database.
+   */
+  readonly relationalDriver?: RelationalDriver;
   /**
    * Gives each test or test file a private copy of the resource, for `bind(..., { isolate })`.
    *
@@ -78,17 +77,6 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
    * @returns The isolation port of the resource.
    */
   isolation?(migrate: readonly string[] | undefined): Isolation;
-  /**
-   * Opens typed read access to the acquired resource.
-   *
-   * @param outputs - The acquired resource outputs.
-   * @param schema - The generated database schema.
-   * @returns A client owned by the resource scope.
-   */
-  client?<S extends DatabaseSchema>(
-    outputs: Readonly<Record<string, string>>,
-    schema: S,
-  ): Promise<DatabaseClient<S>>;
 }
 
 /** The function `defineContainerResource` returns: call it to describe the resource. */
@@ -155,14 +143,13 @@ export function defineContainerResource<Options, const Extra extends string>(
     const own = spec.build(options);
     const base = container(compose(spec, options ?? {}, own));
     const resource = spec.isolation ? { ...base, isolation: spec.isolation(own.migrate) } : base;
-    if (!spec.introspect) return resource;
+    if (!spec.relationalDriver) return resource;
     return {
       ...resource,
-      schema: {
-        ...(own.migrate === undefined ? {} : { migrate: own.migrate }),
-        introspect: spec.introspect.bind(spec),
-        ...(spec.client === undefined ? {} : { client: spec.client.bind(spec) }),
-      },
+      schema: relationalSchemaSource(
+        spec.relationalDriver,
+        own.migrate === undefined ? {} : { migrate: own.migrate },
+      ),
     };
   };
   return Object.assign(make, { spec });

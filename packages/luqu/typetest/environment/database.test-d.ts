@@ -6,9 +6,11 @@ import { luqu } from '../../src/environment';
 const schema = {
   users: {
     columns: {
-      id: { type: 'number', nullable: false },
+      id: { type: 'number', nullable: false, default: true },
       bio: { type: 'string', nullable: true },
       data: { type: 'json', nullable: false },
+      name: { type: 'string', nullable: false },
+      slug: { type: 'string', nullable: false, generated: true },
     },
     primaryKey: ['id'],
   },
@@ -29,7 +31,14 @@ async function checks() {
   expectTypeOf(env.db.url).toEqualTypeOf<string>();
   const user = await client.get('users', 1);
   expectTypeOf(user).toEqualTypeOf<
-    { readonly id: number; readonly bio: string | null; readonly data: unknown } | undefined
+    | {
+        readonly id: number;
+        readonly bio: string | null;
+        readonly data: unknown;
+        readonly name: string;
+        readonly slug: string;
+      }
+    | undefined
   >();
   await client.get('memberships', { user_id: 1, team: 'a' });
   // @ts-expect-error -- a composite key is an object of its columns
@@ -42,5 +51,18 @@ async function checks() {
   // @ts-expect-error -- wrong value type
   await client.count('users', { id: 'a' });
   expectTypeOf(await client.count('users')).toEqualTypeOf<number>();
+  await client.insert('users', { data: {}, name: 'Ana' });
+  await client.insert('users', { id: 3, bio: null, data: {}, name: 'Ana' });
+  // @ts-expect-error -- a column without default or null must be provided
+  await client.insert('users', { data: {} });
+  // @ts-expect-error -- the database always generates this column
+  await client.insert('users', { data: {}, name: 'Ana', slug: 'ana' });
+  expectTypeOf(await client.insert('users', { data: {}, name: 'Ana' })).toEqualTypeOf<{
+    readonly id: number;
+    readonly bio: string | null;
+    readonly data: unknown;
+    readonly name: string;
+    readonly slug: string;
+  }>();
 }
 export type Checks = typeof checks;

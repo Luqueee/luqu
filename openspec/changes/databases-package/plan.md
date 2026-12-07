@@ -78,9 +78,11 @@ packages/databases/test/<driver>/{dialect,catalog,conformance}.test.ts
 
 **Contracts:** none public.
 
-**Tests:** fixtures of invalid driver folders (missing file, extra file, missing conformance test, I/O in `dialect.ts`).
+**Tests:** `tooling/architecture/test/validation/shape/drivers.test.ts` (missing file, invented file, missing conformance test, loader without its test, dialect with a runtime import); `packages/databases/test/postgres/conformance.test.ts` against a real PostgreSQL.
 
-- [ ] 3.1 Add `DRIVER-001` (file names), `DRIVER-002` (mirrored tests, mandatory `conformance.test.ts`) and `DRIVER-003` (`dialect.ts` is pure) to the architecture check.
-- [ ] 3.2 Add a Docker-backed integration category for driver conformance and run it in CI for PostgreSQL.
-- [ ] 3.3 Document "add a driver" (the six files and the conformance test) in `packages/databases/README.md`.
-- [ ] 3.4 Verify with `bun run check:architecture` and `bun run verify:fast`.
+**Deviations:** the conformance test starts its own `postgres:17` with `docker run` instead of a new CI category, because `POLICY-002` forbids conditional skips and the maintainer chose no exception; it therefore needs Docker wherever `test:unit` runs, and the `verify` job of CI (ubuntu, Docker present) already runs it. `DRIVER-*` apply to every package with the `driver` profile. `DRIVER-003` approximates "no I/O" as "the dialect imports only types". The architecture tests for shapes moved to `test/validation/shape/` to stay inside the directory limit.
+
+- [x] 3.1 Add `DRIVER-001` (file names), `DRIVER-002` (mirrored tests, mandatory `conformance.test.ts`) and `DRIVER-003` (`dialect.ts` is pure) to the architecture check.
+- [x] 3.2 Run the shared conformance suite plus insert, generated values and `ConstraintViolation` against a real PostgreSQL.
+- [x] 3.3 Document "add a driver" in `packages/databases/README.md`.
+- [x] 3.4 Verify with `bun run check:architecture` and `bun run verify:fast`.

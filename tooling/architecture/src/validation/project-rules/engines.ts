@@ -22,11 +22,11 @@ function list(root: string, dir: string): Listing {
   };
 }
 
-function children(root: string, dir: string): string[] {
+export function children(root: string, dir: string): string[] {
   return existsSync(path.join(root, dir)) ? list(root, dir).dirs.toSorted() : [];
 }
 
-function folder(
+export function folder(
   root: string,
   dir: string,
   rule: string,

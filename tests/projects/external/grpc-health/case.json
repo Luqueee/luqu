@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/grpc/grpc-go.git",
+  "commit": "b4dc263cb692d1951a1842cc877d913d30de0559",
+  "mode": "e2e",
+  "toolchain": "go1.26.0"
+}

@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createInterface } from 'node:readline';
+import { Effect } from 'effect';
+import { createClient } from './.luqu/health/client';
+
+const test = Effect.gen(function* () {
+  const server = yield* Effect.acquireRelease(
+    Effect.sync(() => spawn('/work/bin/external-service', { stdio: ['ignore', 'pipe', 'inherit'] })),
+    (child) => Effect.promise(async () => {
+      if (child.exitCode === null && child.signalCode === null) {
+        const stopped = once(child, 'exit');
+        child.kill('SIGTERM');
+        await stopped;
+      }
+    }),
+  );
+  const lines = yield* Effect.acquireRelease(
+    Effect.sync(() => createInterface({ input: server.stdout })),
+    (reader) => Effect.sync(() => reader.close()),
+  );
+  const [line] = yield* Effect.promise(() => once(lines, 'line')).pipe(Effect.timeout('5 seconds'));
+  const address = String(line);
+  assert.match(address, /^127\.0\.0\.1:\d+$/);
+  const client = yield* Effect.acquireRelease(
+    Effect.promise(() => createClient({ security: { kind: 'insecure' } })({ url: `http://${address}` })),
+    (value) => Effect.promise(() => value[Symbol.asyncDispose]()),
+  );
+  const method = client['grpc.health.v1.Health'].check;
+  const healthy = yield* Effect.promise(() => method.result({ service: '' }, { timeoutMs: 5000 }));
+  assert.equal(healthy.status.code, 0);
+  assert.equal(healthy.data?.status, 1);
+  const missing = yield* Effect.promise(() => method.result({ service: 'missing' }, { timeoutMs: 5000 }));
+  assert.equal(missing.status.code, 5);
+  assert.ok('error' in missing);
+});
+
+await Effect.runPromise(Effect.scoped(test));

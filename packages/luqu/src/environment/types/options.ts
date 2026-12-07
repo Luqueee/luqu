@@ -1,5 +1,6 @@
 import type { IsolationScope } from '@luqu/runtime';
 import type { ServiceSource } from '../../config';
+import type { ClientFactory } from '../clients';
 
 type SourceOptions =
   | { readonly source?: ServiceSource; readonly openapi?: never }
@@ -13,3 +14,10 @@ export type BindingOptions = SourceOptions & {
   readonly keep?: 'on-failure';
 };
 export type SourceBinding = { readonly source: ServiceSource; readonly openapi?: string };
+
+export type FactoryBindingOptions<Client> = BindingOptions & {
+  readonly client: ClientFactory<Client>;
+  readonly contract?: never;
+  readonly schema?: never;
+  readonly store?: never;
+};

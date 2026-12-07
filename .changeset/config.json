@@ -5,6 +5,7 @@
   "fixed": [
     [
       "@luqu/cli",
+      "@luqu/clients",
       "@luqu/codegen",
       "@luqu/compiler",
       "@luqu/compose",

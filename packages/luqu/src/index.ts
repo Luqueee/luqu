@@ -3,6 +3,7 @@ export type { GetOperation, HttpContract } from '@luqu/contracts';
 export type { LuquSources } from './config';
 export { generated } from './client-manifest';
 export type { Generated } from './client-manifest';
+export type { ClientFactory } from './environment/clients';
 export { luqu } from './environment';
 export type {
   Bindings,

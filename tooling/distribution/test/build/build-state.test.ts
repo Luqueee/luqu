@@ -20,6 +20,7 @@ function workspace() {
   };
   for (const file of [
     'bun.lock',
+    'patches/@grpc%2Fgrpc-js@1.14.3.patch',
     'package.json',
     'tsconfig.base.json',
     'tooling/policies/registry.json',
@@ -56,18 +57,22 @@ it('reuses unchanged packages but re-bundles a changed source even if its length
   }
 });
 
-it.each(['source removal', 'missing declaration', 'changed lockfile', 'interrupted build'])(
-  'discards incremental state on %s',
-  (event) => {
-    const { root, write } = workspace();
-    try {
-      if (event === 'source removal') rmSync(join(root, 'left/src/index.ts'));
-      if (event === 'missing declaration') rmSync(join(root, 'right/dist/index.d.ts'));
-      if (event === 'changed lockfile') write('bun.lock', 'new lock');
-      if (event === 'interrupted build') buildState(root, packages, false);
-      expect(buildState(root, packages, false).rebuild).toBe(true);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  },
-);
+it.each([
+  'source removal',
+  'missing declaration',
+  'changed lockfile',
+  'changed patch',
+  'interrupted build',
+])('discards incremental state on %s', (event) => {
+  const { root, write } = workspace();
+  try {
+    if (event === 'source removal') rmSync(join(root, 'left/src/index.ts'));
+    if (event === 'missing declaration') rmSync(join(root, 'right/dist/index.d.ts'));
+    if (event === 'changed lockfile') write('bun.lock', 'new lock');
+    if (event === 'changed patch') write('patches/@grpc%2Fgrpc-js@1.14.3.patch', 'new patch');
+    if (event === 'interrupted build') buildState(root, packages, false);
+    expect(buildState(root, packages, false).rebuild).toBe(true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

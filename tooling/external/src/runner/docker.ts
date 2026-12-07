@@ -82,7 +82,7 @@ function stageBun(temporary: string): void {
     '32',
     '--memory',
     '128m',
-    'oven/bun:1.3.14',
+    'oven/bun:1.4.2',
   ]).trim();
   try {
     docker(['cp', '-L', `${source}:/usr/local/bin/bun`, join(temporary, 'bun')]);

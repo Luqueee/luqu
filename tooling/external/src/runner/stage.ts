@@ -4,6 +4,8 @@ import { join } from 'node:path';
 
 const packages = [
   'contracts',
+  'cli',
+  'clients',
   'discovery/core',
   'discovery/ts',
   'discovery/go',
@@ -14,6 +16,7 @@ const packages = [
   'runtime',
   'databases',
   'containers',
+  'kit',
   'luqu',
 ];
 
@@ -22,7 +25,7 @@ export function copyCaseFiles(casePath: string, target: string): void {
   for (const entry of readdirSync(casePath, { withFileTypes: true })) {
     if (!entry.isFile()) continue;
     const name = entry.name.endsWith('.ts.txt') ? entry.name.slice(0, -4) : entry.name;
-    if (name !== 'case.json' && !name.endsWith('.ts')) continue;
+    if (name !== 'case.json' && !name.endsWith('.ts') && !name.endsWith('.go')) continue;
     if (destinations.has(name)) throw new Error('Duplicate staged case file');
     destinations.add(name);
     cpSync(join(casePath, entry.name), join(target, name));

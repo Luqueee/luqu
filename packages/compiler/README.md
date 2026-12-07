@@ -12,4 +12,18 @@ Cookie parameters, object-valued parameters, array path or header parameters, ot
 
 The existing Promise APIs remain the public interface. Internal Effect adapters expose typed errors and preserve their causes. The importer can obtain document sessions through `DocumentService` and `DocumentLive`; the underlying parser and generator operations do not currently support cooperative cancellation. Artifact filesystem operations are composed with Effect behind Promise boundaries. See ADR 0005 for the approved direction and limitations.
 
+`importDescriptorSet(path, { roots, methods? })` imports a local binary Protobuf
+`FileDescriptorSet` produced with transitive imports included. The file must resolve
+inside an explicit root and be at most 1 MiB. The result records the descriptor
+SHA-256, source file names, service and method identities, interaction kinds and
+message wire semantics, including recursive references, oneofs and 64-bit scalar
+types. Proto2 and proto3 descriptors are supported, including reserved names and
+number ranges. Editions, groups, extensions and descriptor options other than
+file `go_package`, field `packed`, message `map_entry` and enum `allow_alias` are
+rejected with a diagnostic.
+Supplying fully qualified `methods` validates that each selected method exists
+and is unary; unselected streaming methods remain in the contract.
+Import does not start a service or access a network.
+Failures reject with `DescriptorImportError` and preserve their cause.
+
 Static source discovery lives in `@luqu/discovery`, `@luqu/discovery-ts` (Express), and `@luqu/discovery-go` (Fiber and Gin). They produce the same portable HTTP contract as OpenAPI. `@luqu/codegen` owns generation and artifacts; this package continues to export the existing Promise APIs for OpenAPI and generated clients.

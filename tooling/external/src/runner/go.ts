@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { docker } from './docker';
+import { docker, execute } from './docker';
 
 function copySources(source: string, dest: string): void {
   mkdirSync(dest, { recursive: true });
@@ -89,4 +89,36 @@ export function stageGoProxy(cache: string, destination: string, sums: readonly 
   for (const sum of sums)
     for (const line of readFileSync(sum, 'utf8').trim().split('\n'))
       stageEntry(cache, destination, line);
+}
+export function testGrpcHealth(
+  container: string,
+  phase: (name: string) => void,
+  generate: () => void,
+): void {
+  phase('go-service-build');
+  execute(
+    container,
+    '/work/case/repo',
+    ['go', 'build', '-mod=readonly', '-o', '/work/bin/external-service', '/work/case/health.go'],
+    300_000,
+  );
+  phase('descriptor');
+  execute(container, '/work/case', ['/work/bin/external-service', 'descriptor']);
+  generate();
+  execute(container, '/work/case', ['mkdir', '-p', 'node_modules']);
+  execute(container, '/work/case', [
+    'ln',
+    '-s',
+    '/work/packages/clients/node_modules/@bufbuild',
+    'node_modules/@bufbuild',
+  ]);
+  phase('typecheck');
+  execute(container, '/work/case', [
+    'bun',
+    '/work/node_modules/typescript/bin/tsc',
+    '--project',
+    'tsconfig.json',
+  ]);
+  phase('test');
+  execute(container, '/work/case', ['bun', 'external-grpc-health.test.ts'], 120_000);
 }

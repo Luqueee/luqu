@@ -23,3 +23,7 @@ The maintainer approved the initial public APIs and package boundaries. The test
 The maintainer requested removal of GitHub branch protection while they are the sole contributor. This conflicts with the protected-review requirement in specification §19.4 and the Phase 0 gate in §23. CI still runs on pull requests and pushes to `main`, but its checks and CODEOWNERS review are not enforced by GitHub. A contributor with write access can change policy or merge failing code without review.
 
 Revisit branch protection when independent review is practical. The maintainer subsequently approved the other decisions in this ADR and the initial public APIs and package boundaries. The protected-review gate remains unmet.
+
+## Maintainer-approved Bun amendment
+
+The maintainer approved upgrading the pinned Bun version from 1.3.14 to 1.4.2. The original decision above records the version selected at the time.

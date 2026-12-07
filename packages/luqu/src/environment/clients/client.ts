@@ -11,28 +11,37 @@ export interface ClientOptions {
   readonly contract?: HttpContract | Generated<unknown>;
   readonly schema?: DatabaseSchema;
   readonly store?: true;
+  readonly client?: ClientFactory<unknown>;
 }
 
 /** Builds the `client` the test receives for a resource, from its outputs and the resource itself. */
-export type ClientFactory = (
+export type ResourceClientFactory = (
   outputs: Readonly<Record<string, string>>,
   resource: Resource,
 ) => Promise<unknown>;
 
+export type ClientFactory<Client> = (outputs: Readonly<Record<string, string>>) => Promise<Client>;
+
+function generatedClient(contract: Generated<unknown>): ResourceClientFactory {
+  return async (outputs) => {
+    if (outputs['url'] === undefined) throw new TypeError('A resource with a contract needs a url');
+    // Keep the HTTP adapter out of a cold import.
+    const { bindService } = await import('../../client-manifest');
+    return bindService(outputs['url'], contract.service);
+  };
+}
+
 /** The client factory of a binding's options, if it asked for one. */
-export function clientOf(options: ClientOptions | undefined): ClientFactory | undefined {
-  if (isGenerated(options?.contract)) {
-    const { service } = options.contract;
-    return async (outputs) => {
-      if (outputs['url'] === undefined)
-        throw new TypeError('A resource with a contract needs a url');
-      // Loading here keeps the HTTP adapter out of a cold import.
-      const { bindService } = await import('../../client-manifest');
-      return bindService(outputs['url'], service);
-    };
+export function clientOf(options: ClientOptions | undefined): ResourceClientFactory | undefined {
+  if (!options) return undefined;
+  if (options.client) {
+    if ([options.contract, options.schema, options.store].some(Boolean))
+      throw new TypeError('A client factory cannot be combined with contract, schema or store');
+    return options.client;
   }
-  if (options?.contract) return httpClient(options.contract);
-  if (options?.schema) return databaseClient(options.schema);
-  if (options?.store) return storeClient;
+  if (isGenerated(options.contract)) return generatedClient(options.contract);
+  if (options.contract) return httpClient(options.contract);
+  if (options.schema) return databaseClient(options.schema);
+  if (options.store) return storeClient;
   return undefined;
 }

@@ -7,8 +7,9 @@ import type { SourceContext } from '@luqu/discovery';
 import { sourceKey, readCached, readOwned, writeCached, writeChanged } from './cache';
 import { isOpenApiStale, openApiDocument, writeOpenApi } from './openapi';
 import type { OpenApiDocument } from './openapi';
-import { getAdapter } from './load';
+import { getAdapter, isPlanAdapter } from './load';
 import type { AdapterRegistry } from './load';
+import { prepareArtifacts } from './artifact-output';
 
 async function ownedDirectory(parent: string, name: string): Promise<string> {
   const directory = resolve(parent, name);
@@ -30,6 +31,7 @@ async function prepareService(
 ): Promise<PortableHttpContract> {
   const { source, registry, write } = config;
   const adapter = getAdapter(registry, source.kind);
+  if (isPlanAdapter(adapter)) throw new Error('Artifact adapters do not provide HTTP contracts');
   const cache = resolve(
     directory,
     `source-${createHash('sha256').update(service).digest('hex')}.json`,
@@ -72,6 +74,12 @@ export async function prepareBinding(options: {
   const directory = write
     ? await ownedDirectory(await ownedDirectory(cwd, '.luqu'), name)
     : resolve(cwd, '.luqu', name);
+  const adapter = getAdapter(registry, source.kind);
+  if (isPlanAdapter(adapter)) {
+    if (openapi !== undefined) throw new Error('OpenAPI output requires an HTTP source');
+    const plan = await adapter.plan(source, { cwd, signal });
+    return prepareArtifacts(plan, directory, `.luqu/${name}/`, write);
+  }
   let contract: PortableHttpContract;
   try {
     contract = await prepareService({ cwd, signal }, directory, name, { source, registry, write });

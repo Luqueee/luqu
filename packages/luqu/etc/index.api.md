@@ -72,7 +72,13 @@ export interface LuquSources {
     readonly fastify: FastifySourceOptions;
     readonly fiber: FiberSourceOptions;
     readonly gin: GinSourceOptions;
+    readonly descriptor: {
+        readonly path: string;
+        readonly methods?: readonly string[];
+    };
 }
+
+export type ClientFactory<Client> = (outputs: Readonly<Record<string, string>>) => Promise<Client>;
 
 /** Options of `Luqu.introspect`. */
 export interface IntrospectOptions {
@@ -281,9 +287,7 @@ export interface SuiteScope<B extends Bindings, N extends string> extends Scope<
 /**
  * An immutable project description: capabilities, resources and values, composed by name.
  *
- * Every method returns a new `Luqu`; nothing is mutated and importing registers nothing, so one
- * description can be extended or specialized without affecting the others. Nothing starts until
- * `Luqu.start` or `Luqu.scope` is called.
+ * Methods return new descriptions; importing starts nothing. Resources start through `start` or `scope`.
  *
  * @typeParam B - The bindings declared so far. It grows with every `bind`, which is what types
  * `start(['api'])` and the handles of the next factory.
@@ -382,6 +386,9 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     }>, Client>(name: Name, definition: R | ((handles: Handles<B>) => R), options: BindingOptions & {
         readonly contract: Generated<Client>;
     }): Luqu<B & {
+        readonly [K in Name]: ClientBinding<OutputsOf<R>, Client>;
+    }>;
+    bind<const Name extends string, R extends Resource, Client>(name: Name, definition: R | ((handles: Handles<B>) => R), options: FactoryBindingOptions<Client>): Luqu<B & {
         readonly [K in Name]: ClientBinding<OutputsOf<R>, Client>;
     }>;
     /**
@@ -628,6 +635,13 @@ export type BindingOptions = SourceOptions & {
 export type SourceBinding = {
     readonly source: ServiceSource;
     readonly openapi?: string;
+};
+
+export type FactoryBindingOptions<Client> = BindingOptions & {
+    readonly client: ClientFactory<Client>;
+    readonly contract?: never;
+    readonly schema?: never;
+    readonly store?: never;
 };
 
 interface UseBindings<B extends Bindings> {

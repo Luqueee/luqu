@@ -16,11 +16,13 @@ src/
 test/<driver>/      mirrors the files above
 ```
 
-`pg` and `mysql2` are optional peer dependencies, each loaded when its driver connects. Luqu owns everything that is the same for every technology (statements from the dialect, lifecycle, cancellation, the isolation template and copies, the migration command); a driver only provides what differs.
+`pg`, `mysql2` and `ioredis` are optional peer dependencies, each loaded when its driver connects. Luqu owns everything that is the same for every technology (statements from the dialect, lifecycle, cancellation, the isolation template and copies, the migration command); a driver only provides what differs.
 
 ```ts
 import { mysqlDriver, mysqlIsolation, postgresDriver, postgresIsolation } from '@luqu/databases';
 ```
+
+`redisDriver` is the key-value driver of the Redis protocol (`src/redis/`, family `keyvalue` in the registry: `index`, `driver`, `errors` and an optional `loader`, with a `conformance` test that runs `runKeyValueDriverConformance`). One driver serves Redis, Valkey and Dragonfly, and its test runs the same suite against all three.
 
 Containerized databases (`postgres()` in `@luqu/containers`) receive their driver from here.
 

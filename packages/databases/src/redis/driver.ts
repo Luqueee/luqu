@@ -1,0 +1,70 @@
+import { defineKeyValueDriver } from '@luqu/runtime';
+import type { Redis } from 'ioredis';
+import { refused } from './errors';
+import { loadRedis } from './loader';
+
+async function connect(outputs: Readonly<Record<string, string>>, signal: AbortSignal) {
+  const { Redis: Client } = await loadRedis();
+  // No retries: a store that is not there fails the attempt instead of waiting for it.
+  const client = new Client(outputs['url'] ?? '', {
+    lazyConnect: true,
+    retryStrategy: () => null,
+    maxRetriesPerRequest: 0,
+  });
+  // Errors reach the caller through the rejected command; an unhandled event would crash the process.
+  client.on('error', () => undefined);
+  const cancelled = new Promise<never>((_, reject) =>
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+  );
+  try {
+    signal.throwIfAborted();
+    await Promise.race([client.connect(), cancelled]);
+    return client;
+  } catch {
+    client.disconnect();
+    throw refused();
+  }
+}
+
+/** `SCAN` may repeat a key between pages, so the keys are collected in a set. */
+async function scan(client: Redis, pattern: string): Promise<readonly string[]> {
+  const keys = new Set<string>();
+  let cursor = '0';
+  do {
+    const [next, page] = await client.scan(cursor, 'MATCH', pattern, 'COUNT', 1000);
+    cursor = next;
+    for (const key of page) keys.add(key);
+  } while (cursor !== '0');
+  return [...keys];
+}
+
+/**
+ * The key-value driver of the Redis protocol (RESP), so it serves Redis, Valkey, Dragonfly and KeyDB.
+ *
+ * Needs the optional peer `ioredis`. It only uses commands those servers share.
+ *
+ * @example
+ * ```ts
+ * await using client = await keyValueClient(redisDriver, { url: 'redis://127.0.0.1:6379' });
+ * ```
+ */
+export const redisDriver = defineKeyValueDriver<Redis>({
+  name: 'redis',
+  connect: (outputs, { signal }) => connect(outputs, signal),
+  close: async (client) => {
+    await client.quit().catch(() => client.disconnect());
+  },
+  get: async (client, key) => (await client.get(key)) ?? undefined,
+  set: async (client, key, value, { ttlSeconds }) => {
+    if (ttlSeconds === undefined) await client.set(key, value);
+    else await client.set(key, value, 'EX', ttlSeconds);
+  },
+  delete: async (client, key) => (await client.del(key)) > 0,
+  exists: async (client, key) => (await client.exists(key)) > 0,
+  scan,
+  // -1 means no expiry and -2 no key: neither has a lifetime.
+  ttl: async (client, key) => {
+    const left = await client.ttl(key);
+    return left < 0 ? undefined : left;
+  },
+});

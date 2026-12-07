@@ -1,7 +1,8 @@
-import type { mysql, MysqlOptions } from '@luqu/containers';
+import type { dragonfly, mysql, MysqlOptions, RedisOptions, redis, valkey } from '@luqu/containers';
 import type {
   mysqlDriver,
   mysqlIsolation,
+  redisDriver,
   postgresDriver,
   postgresIsolation,
 } from '@luqu/databases';
@@ -55,6 +56,13 @@ export type KeyValueExports = [
   [KeyValueDriver, KeyValueDriverSpec<null>, KeyValueSource, SetOptions],
 ];
 export const facadeKeyValue: Same<FacadeKeyValueClient, KeyValueClient> = true;
+export type RedisExports = [
+  typeof redisDriver,
+  typeof redis,
+  typeof valkey,
+  typeof dragonfly,
+  RedisOptions,
+];
 export type MysqlResourceExports = [typeof mysql, MysqlOptions];
 export type DatabaseExports = [
   typeof relationalClient,

@@ -19,6 +19,7 @@ afterEach(() => {
 });
 
 const registry = {
+  modules: [{ path: 'packages/db/src/kv', family: 'keyvalue' as const }],
   packages: [
     { profile: 'driver', path: 'packages/db' },
     { profile: 'engine', path: 'packages/other' },
@@ -70,4 +71,22 @@ it('rejects a dialect that imports a value', () => {
   expect(
     rules({ ...good, [`${p}/src/pg/dialect.ts`]: "import { readFileSync } from 'node:fs';\n" }),
   ).toEqual([`DRIVER-003 ${p}/src/pg/dialect.ts`]);
+});
+
+const kv = (name: string) => `${p}/src/kv/${name}.ts`;
+const keyvalue: Record<string, string> = {
+  ...Object.fromEntries(['index', 'driver', 'errors'].map((n) => [kv(n), ''])),
+  [`${p}/test/kv/conformance.test.ts`]: '',
+};
+
+it('holds a driver of a declared key-value family to its own shape, with no dialect or catalog', () => {
+  expect(rules(keyvalue)).toEqual([]);
+  expect(rules({ ...keyvalue, [kv('dialect')]: '' })).toEqual([
+    `DRIVER-001 ${p}/src/kv/dialect.ts`,
+  ]);
+});
+
+it('still requires the conformance test of a key-value driver', () => {
+  const { [`${p}/test/kv/conformance.test.ts`]: _, ...rest } = keyvalue;
+  expect(rules(rest)).toEqual([`DRIVER-002 ${p}/test/kv/conformance.test.ts`]);
 });

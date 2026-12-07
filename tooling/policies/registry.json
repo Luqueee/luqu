@@ -207,7 +207,7 @@
       "path": "packages/databases",
       "dependencies": ["@luqu/runtime"],
       "entryPoints": ["packages/databases/src/index.ts"],
-      "modules": ["@luqu/databases/mysql", "@luqu/databases/postgres"]
+      "modules": ["@luqu/databases/mysql", "@luqu/databases/postgres", "@luqu/databases/redis"]
     },
     {
       "name": "@luqu/containers",
@@ -1131,9 +1131,18 @@
         "@luqu/runtime/resources",
         "@luqu/runtime/databases",
         "@luqu/databases/postgres",
-        "@luqu/databases/mysql"
+        "@luqu/databases/mysql",
+        "@luqu/databases/redis"
       ],
       "pure": true
+    },
+    {
+      "id": "@luqu/databases/redis",
+      "package": "@luqu/databases",
+      "path": "packages/databases/src/redis",
+      "entryPoints": ["packages/databases/src/redis/index.ts"],
+      "allowedModules": ["@luqu/runtime/databases"],
+      "family": "keyvalue"
     },
     {
       "id": "@luqu/databases/mysql",
@@ -1205,6 +1214,7 @@
     "testcontainers",
     "pg",
     "mysql2",
+    "ioredis",
     "consola"
   ]
 }

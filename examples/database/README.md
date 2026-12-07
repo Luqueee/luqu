@@ -13,7 +13,7 @@ bun run example:database
 **2. Bind the schema.** Pass the generated `schema` to `bind` and the test gets a typed `client`:
 
 ```ts
-import { schema } from './.luqu/db/schema';
+import { schema } from './schema';
 
 export default luqu.use(docker()).bind('db', postgres({ migrate: [...] }), { schema });
 ```
@@ -31,4 +31,4 @@ The client has `get(table, key)`, `find(table, where?)` and `count(table, where?
 
 **3. Isolate each test.** `isolate: 'test'` in `luqu.config.ts` gives every test its own copy of the migrated database, so `isolation.test.ts` can write a row in one test and find none in the next. `luqu test` runs `migrate` once on a template and copies it per test; see `@luqu/containers`. With `keep: 'on-failure'` the copy of a failed test stays: `luqu test` lists it and waits for Enter so you can connect to it.
 
-The config of step 1 has no `schema` yet because the file does not exist until step 1 has run; this folder keeps that form so the example can run from a clean checkout.
+Here `schema.ts` is written by hand, so a clean checkout type-checks without Docker (the generated `.luqu/` is git-ignored, and a committed copy would be a second source of truth). `schema.test.ts` compares it with what `luqu introspect` just read, so it fails when the migration and the file drift apart; in your project, commit the generated file instead.

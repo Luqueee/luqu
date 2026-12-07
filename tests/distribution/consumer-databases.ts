@@ -1,3 +1,4 @@
+import type { mysql, MysqlOptions } from '@luqu/containers';
 import type {
   mysqlDriver,
   mysqlIsolation,
@@ -32,6 +33,7 @@ type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
 export type PostgresDriverExports = [typeof postgresDriver, typeof postgresIsolation];
 export type MysqlDriverExports = [typeof mysqlDriver, typeof mysqlIsolation];
+export type MysqlResourceExports = [typeof mysql, MysqlOptions];
 export type DatabaseExports = [
   typeof relationalClient,
   typeof relationalSchemaSource,

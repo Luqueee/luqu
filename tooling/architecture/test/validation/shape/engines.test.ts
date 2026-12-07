@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, it } from 'vitest';
-import { engineShapeDiagnostics } from '../../src/validation/project-rules/engines';
+import { engineShapeDiagnostics } from '../../../src/validation/project-rules/engines';
 
 const roots: string[] = [];
 const resource = 'export const db = defineContainerResource({});\n';

@@ -15,6 +15,7 @@ import { sourceEscapeDiagnostics } from './project-rules/source-escape';
 import { profileDiagnostics } from './registry/profiles';
 import { moduleCycleDiagnostics } from './registry/module-cycles';
 import { executionDiagnostics } from './project-rules/execution';
+import { driverShapeDiagnostics } from './project-rules/drivers';
 import { engineShapeDiagnostics } from './project-rules/engines';
 import { publicEffectDiagnostics } from './project-rules/public-effect';
 
@@ -149,6 +150,7 @@ export function validateArchitecture(root = process.cwd()): Diagnostic[] {
     ...executionDiagnostics(root, inventory.files, registry),
     ...publicEffectDiagnostics(root, registry),
     ...engineShapeDiagnostics(root),
+    ...driverShapeDiagnostics(root, registry),
     ...graph.diagnostics,
     ...cycleDiagnostics(root, graph.edges),
     ...separationDiagnostics(root, inventory.files, registry),

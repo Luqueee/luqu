@@ -26,4 +26,8 @@ Containerized databases (`postgres()` in `@luqu/containers`) receive their drive
 
 ## Add a driver
 
-Create `src/<driver>/` with the files above, register the module in `tooling/policies/registry.json`, export it from `src/index.ts` and mirror its tests under `test/<driver>/`. A driver is accepted when it passes `runRelationalDriverConformance` from `@luqu/runtime`.
+Create `src/<driver>/` with the files above, register the module in `tooling/policies/registry.json`, export it from `src/index.ts` and mirror its tests under `test/<driver>/`. `bun run check:architecture` enforces the shape:
+
+- `DRIVER-001`: exactly `index`, `driver`, `dialect`, `catalog`, `isolation`, `errors` and, optionally, `loader`.
+- `DRIVER-002`: `dialect`, `catalog` and `conformance` tests (and `loader` when it has a loader). The conformance test runs `runRelationalDriverConformance` from `@luqu/runtime` against a real server; the PostgreSQL one starts its own with Docker.
+- `DRIVER-003`: `dialect.ts` imports only types.

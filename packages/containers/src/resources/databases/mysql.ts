@@ -1,0 +1,61 @@
+import { mysqlDriver, mysqlIsolation } from '@luqu/databases';
+import { defineContainerResource } from '../define';
+
+/** Options specific to MySQL. */
+export interface MysqlOptions {
+  /** Defaults to `app`. */
+  readonly database?: string;
+  /** Password of the `root` account. Defaults to `luqu`: the container only listens on 127.0.0.1 and lives for one session. */
+  readonly password?: string;
+  /** Command applying migrations on the host with the connection URL in `DATABASE_URL`. */
+  readonly migrate?: readonly string[];
+}
+
+/**
+ * A MySQL 8 server in a container, ready when it answers over TCP.
+ *
+ * @remarks Needs the `containers` capability. Data lives and dies with the session. The account
+ * is `root`, the only one that may create the databases that `isolate` needs. Migrations run
+ * during explicit introspection and on the template of an isolated binding, not when starting the
+ * resource.
+ *
+ * @param options - Database, root password, migration command and common container overrides.
+ * @returns A resource with the outputs `url` (credentials are URL-encoded), `host`, `port` and `address`.
+ * @throws If container options are invalid.
+ * @example
+ * ```ts
+ * const lq = luqu.use(docker()).bind('db', mysql({ database: 'shop' }), { isolate: 'test' });
+ * ```
+ */
+export const mysql = defineContainerResource({
+  name: 'mysql',
+  defaultImage: 'mysql:8.4',
+  defaultPort: 3306,
+  outputs: ['url'],
+  relationalDriver: mysqlDriver,
+  isolation: mysqlIsolation,
+  build: (options: MysqlOptions = {}) => {
+    const { database = 'app', password = 'luqu' } = options;
+    const [p, d] = [password, database].map(encodeURIComponent);
+    return {
+      env: { MYSQL_ROOT_PASSWORD: password, MYSQL_DATABASE: database },
+      ...(options.migrate === undefined ? {} : { migrate: options.migrate }),
+      // -h forces TCP: the temporary server of the image's init phase only listens on a socket.
+      ready: {
+        type: 'exec',
+        command: [
+          'mysqladmin',
+          'ping',
+          '-h',
+          '127.0.0.1',
+          '-u',
+          'root',
+          `-p${password}`,
+          '--silent',
+        ],
+        timeoutMs: 120_000,
+      },
+      expose: { url: ({ host, port }) => `mysql://root:${p}@${host}:${port}/${d}` },
+    };
+  },
+});

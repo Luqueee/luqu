@@ -1130,7 +1130,8 @@
         "@luqu/runtime/providers",
         "@luqu/runtime/resources",
         "@luqu/runtime/databases",
-        "@luqu/databases/postgres"
+        "@luqu/databases/postgres",
+        "@luqu/databases/mysql"
       ],
       "pure": true
     },

@@ -104,6 +104,34 @@ export declare const redis: import("../index.js").ContainerResourceFactory<Redis
  */
 export declare function checkResourceSpec<Options, const Extra extends string>(spec: ContainerResourceSpec<Options, Extra>): readonly string[];
 
+/** Options specific to MySQL. */
+export interface MysqlOptions {
+    /** Defaults to `app`. */
+    readonly database?: string;
+    /** Password of the `root` account. Defaults to `luqu`: the container only listens on 127.0.0.1 and lives for one session. */
+    readonly password?: string;
+    /** Command applying migrations on the host with the connection URL in `DATABASE_URL`. */
+    readonly migrate?: readonly string[];
+}
+
+/**
+ * A MySQL 8 server in a container, ready when it answers over TCP.
+ *
+ * @remarks Needs the `containers` capability. Data lives and dies with the session. The account
+ * is `root`, the only one that may create the databases that `isolate` needs. Migrations run
+ * during explicit introspection and on the template of an isolated binding, not when starting the
+ * resource.
+ *
+ * @param options - Database, root password, migration command and common container overrides.
+ * @returns A resource with the outputs `url` (credentials are URL-encoded), `host`, `port` and `address`.
+ * @throws If container options are invalid.
+ * @example
+ * ```ts
+ * const lq = luqu.use(docker()).bind('db', mysql({ database: 'shop' }), { isolate: 'test' });
+ * ```
+ */
+export declare const mysql: import("../index.js").ContainerResourceFactory<MysqlOptions, "url">;
+
 /** Options specific to PostgreSQL. */
 export interface PostgresOptions {
     /** Defaults to `app`. */

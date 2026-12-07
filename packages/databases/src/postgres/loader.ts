@@ -1,11 +1,10 @@
 import type { Client } from 'pg';
 
-/** Loads the optional PostgreSQL driver only when introspection is requested. */
+/** Loads the optional PostgreSQL driver only when a connection is opened. */
 export async function loadPostgres(): Promise<typeof Client> {
   try {
-    const pg = await import('pg');
     // The optional peer must not be loaded when importing the containers package.
-    return pg.Client;
+    return (await import('pg')).Client;
   } catch {
     throw new Error('Install "pg" to use postgres schema introspection');
   }

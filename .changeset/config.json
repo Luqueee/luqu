@@ -10,6 +10,7 @@
       "@luqu/compose",
       "@luqu/containers",
       "@luqu/contracts",
+      "@luqu/databases",
       "@luqu/discovery",
       "@luqu/discovery-go",
       "@luqu/discovery-ts",

@@ -14,13 +14,12 @@
     }
   },
   "dependencies": {
-    "@luqu/runtime": "workspace:*",
-    "effect": "4.2.0"
+    "@luqu/databases": "workspace:*",
+    "@luqu/runtime": "workspace:*"
   },
   "peerDependencies": {
     "@balena/dockerignore": "^1.0.2",
     "dockerode": "^5.0.1",
-    "pg": "^8.23.1",
     "testcontainers": "12.2.2"
   },
   "peerDependenciesMeta": {
@@ -28,9 +27,6 @@
       "optional": true
     },
     "dockerode": {
-      "optional": true
-    },
-    "pg": {
       "optional": true
     },
     "testcontainers": {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { postgresIsolation } from '../../../src/drivers/postgres';
+import { postgresIsolation } from '../../src/postgres';
 
 const state = vi.hoisted(() => ({
   connect: vi.fn(),
@@ -166,11 +166,9 @@ describe('keep', () => {
   it('lists the copies that remain, never the template', async () => {
     healthy();
     const live = await postgresIsolation().prepare({ url: server }, context);
-    state.query.mockImplementation(async (sql: string, values?: string[]) => ({
+    state.query.mockImplementation(async (sql: string) => ({
       rows: sql.includes('starts_with')
-        ? [{ datname: 'luqu_aaaabbbbccccdddd_abc' }].filter(
-            () => values?.[1] === 'luqu_aaaabbbbccccdddd_template',
-          )
+        ? [{ datname: 'luqu_aaaabbbbccccdddd_template' }, { datname: 'luqu_aaaabbbbccccdddd_abc' }]
         : [],
     }));
     const urls = await live.kept?.();

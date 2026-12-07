@@ -120,6 +120,7 @@
       "entryPoints": ["packages/runtime/src/index.ts"],
       "modules": [
         "@luqu/runtime/providers/processes",
+        "@luqu/runtime/providers/isolation",
         "@luqu/runtime/databases",
         "@luqu/runtime/resources",
         "@luqu/runtime/graph",
@@ -201,10 +202,18 @@
       ]
     },
     {
+      "name": "@luqu/databases",
+      "profile": "driver",
+      "path": "packages/databases",
+      "dependencies": ["@luqu/runtime"],
+      "entryPoints": ["packages/databases/src/index.ts"],
+      "modules": ["@luqu/databases/postgres"]
+    },
+    {
       "name": "@luqu/containers",
       "profile": "integration",
       "path": "packages/containers",
-      "dependencies": ["@luqu/runtime"],
+      "dependencies": ["@luqu/runtime", "@luqu/databases"],
       "entryPoints": ["packages/containers/src/index.ts"],
       "modules": [
         "@luqu/containers/build",
@@ -214,8 +223,6 @@
         "@luqu/containers/engines/docker/api",
         "@luqu/containers/engines/testcontainers",
         "@luqu/containers/engines/testcontainers/api",
-        "@luqu/containers/drivers",
-        "@luqu/containers/drivers/postgres",
         "@luqu/containers/resources",
         "@luqu/containers/reaper"
       ]
@@ -547,6 +554,14 @@
         "@luqu/runtime/execution",
         "@luqu/runtime/providers"
       ],
+      "effectExecution": true
+    },
+    {
+      "id": "@luqu/runtime/providers/isolation",
+      "package": "@luqu/runtime",
+      "path": "packages/runtime/src/providers/isolation",
+      "entryPoints": ["packages/runtime/src/providers/isolation/index.ts"],
+      "allowedModules": ["@luqu/runtime/resources", "@luqu/runtime/databases"],
       "effectExecution": true
     },
     {
@@ -1115,24 +1130,20 @@
         "@luqu/runtime/providers",
         "@luqu/runtime/resources",
         "@luqu/runtime/databases",
-        "@luqu/containers/drivers"
+        "@luqu/databases/postgres"
       ],
       "pure": true
     },
     {
-      "id": "@luqu/containers/drivers",
-      "package": "@luqu/containers",
-      "path": "packages/containers/src/drivers",
-      "entryPoints": ["packages/containers/src/drivers/index.ts"],
-      "allowedModules": ["@luqu/containers/drivers/postgres"]
-    },
-    {
-      "id": "@luqu/containers/drivers/postgres",
-      "package": "@luqu/containers",
-      "path": "packages/containers/src/drivers/postgres",
-      "entryPoints": ["packages/containers/src/drivers/postgres/index.ts"],
-      "allowedModules": ["@luqu/runtime/resources", "@luqu/runtime/databases"],
-      "effectExecution": true
+      "id": "@luqu/databases/postgres",
+      "package": "@luqu/databases",
+      "path": "packages/databases/src/postgres",
+      "entryPoints": ["packages/databases/src/postgres/index.ts"],
+      "allowedModules": [
+        "@luqu/runtime/resources",
+        "@luqu/runtime/databases",
+        "@luqu/runtime/providers/isolation"
+      ]
     },
     {
       "id": "luqu/environment",

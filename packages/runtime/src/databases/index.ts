@@ -24,3 +24,14 @@ export type {
   RelationalConformanceCheck,
   RelationalConformanceOptions,
 } from './relational/conformance';
+export { ConstraintViolation } from './relational/errors';
+export { defineRelationalDriver } from './relational/spec/define';
+export type {
+  ConstraintInfo,
+  ConstraintKind,
+  Dialect,
+  IsolatingSpec,
+  IsolationSpec,
+  RelationalDriverSpec,
+  SqlQuery,
+} from './relational/spec/model';

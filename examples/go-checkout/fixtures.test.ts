@@ -35,7 +35,7 @@ test('checkout reuses an invoice inserted as a fixture', async ({ db, checkout, 
 test('PostgreSQL enforces the foreign key of an inserted fixture', async ({ db }) => {
   await assert.rejects(
     db.client.insert('orders', { idempotency_key: 'orphan', total_cents: 1, invoice_id: 999_999 }),
-    /foreign key/,
+    { name: 'ConstraintViolation', kind: 'foreignKey', table: 'orders' },
   );
   assert.equal(await db.client.count('orders'), 0);
 });

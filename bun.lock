@@ -15,6 +15,7 @@
         "@luqu/compose": "workspace:*",
         "@luqu/containers": "workspace:*",
         "@luqu/contracts": "workspace:*",
+        "@luqu/databases": "workspace:*",
         "@luqu/discovery": "workspace:*",
         "@luqu/discovery-go": "workspace:*",
         "@luqu/discovery-ts": "workspace:*",
@@ -112,19 +113,17 @@
       "name": "@luqu/containers",
       "version": "0.0.0",
       "dependencies": {
+        "@luqu/databases": "workspace:*",
         "@luqu/runtime": "workspace:*",
-        "effect": "4.2.0",
       },
       "peerDependencies": {
         "@balena/dockerignore": "^1.0.2",
         "dockerode": "^5.0.1",
-        "pg": "^8.23.1",
         "testcontainers": "12.2.2",
       },
       "optionalPeers": [
         "@balena/dockerignore",
         "dockerode",
-        "pg",
         "testcontainers",
       ],
     },
@@ -134,6 +133,19 @@
       "dependencies": {
         "@standard-schema/spec": "1.1.0",
       },
+    },
+    "packages/databases": {
+      "name": "@luqu/databases",
+      "version": "0.0.0",
+      "dependencies": {
+        "@luqu/runtime": "workspace:*",
+      },
+      "peerDependencies": {
+        "pg": "^8.23.1",
+      },
+      "optionalPeers": [
+        "pg",
+      ],
     },
     "packages/discovery/core": {
       "name": "@luqu/discovery",
@@ -332,6 +344,8 @@
     "@luqu/containers": ["@luqu/containers@workspace:packages/containers"],
 
     "@luqu/contracts": ["@luqu/contracts@workspace:packages/contracts"],
+
+    "@luqu/databases": ["@luqu/databases@workspace:packages/databases"],
 
     "@luqu/discovery": ["@luqu/discovery@workspace:packages/discovery/core"],
 

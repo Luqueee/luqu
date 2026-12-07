@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { docker, mysql } from '@luqu/containers';
 import { luqu } from 'luqu';
+import { schema } from './schema';
 
 const lq = luqu
   .use(docker())
@@ -12,7 +13,7 @@ const lq = luqu
       migrate: [process.execPath, fileURLToPath(new URL('./migrate.ts', import.meta.url))],
     }),
     // Every test gets its own copy of the migrated database, removed when the test ends; the copy of a failed test is kept.
-    { isolate: 'test', keep: 'on-failure' },
+    { schema, isolate: 'test', keep: 'on-failure' },
   );
 
 export default lq;

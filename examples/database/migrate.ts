@@ -11,7 +11,7 @@ await client.query(`
     created_at timestamptz NOT NULL DEFAULT now()
   );
   CREATE TABLE IF NOT EXISTS memberships (
-    user_id integer NOT NULL,
+    user_id integer NOT NULL REFERENCES users (id),
     team text NOT NULL,
     active boolean NOT NULL DEFAULT true,
     PRIMARY KEY (user_id, team)

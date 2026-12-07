@@ -21,14 +21,26 @@ const httpServer = `
   }).listen(Number(process.env.PORT), '127.0.0.1', () => console.log('PID ' + process.pid));
 `;
 
-async function run(fail) {
-  const pids = [];
-  const observe = {
+/** @param {number[]} pids */
+function observer(pids) {
+  return {
+    /** @param {string} line */
     output: (line) => {
       const match = /^PID (\d+)$/.exec(line);
       if (match) pids.push(Number(match[1]));
     },
   };
+}
+
+/** @param {number[]} pids */
+function assertStopped(pids) {
+  assert.equal(pids.length, 2);
+  for (const pid of pids) assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+}
+
+async function run(fail) {
+  /** @type {number[]} */
+  const pids = [];
   const project = luqu
     .bind(
       'grpc',
@@ -36,7 +48,7 @@ async function run(fail) {
         command: [process.execPath, 'multiprotocol-server.mjs'],
         env: { PORT: '{port}' },
         ready: { type: 'tcp', timeoutMs: 5000 },
-        observe,
+        observe: observer(pids),
       }),
       { client: async ({ url }) => grpcJs({ baseUrl: url, security: { kind: 'insecure' } }) },
     )
@@ -46,9 +58,10 @@ async function run(fail) {
         command: [process.execPath, '-e', httpServer],
         env: { PORT: '{port}' },
         ready: { type: 'http', path: '/health', timeoutMs: 5000 },
-        observe,
+        observe: observer(pids),
       }),
     );
+  /** @type {import('@luqu/clients').UnaryMethod<Record<string, unknown>, import('@bufbuild/protobuf').Message & { value: bigint }> | undefined} */
   let check;
   const test = Effect.gen(function* () {
     const env = yield* Effect.acquireRelease(
@@ -67,12 +80,11 @@ async function run(fail) {
       service: 'node-http',
       healthy: true,
     });
-    if (fail) return yield* Effect.fail(new Error('intentional failure'));
+    if (fail) yield* Effect.fail(new Error('intentional failure'));
   });
   if (fail) await assert.rejects(Effect.runPromise(Effect.scoped(test)), /intentional failure/);
   else await Effect.runPromise(Effect.scoped(test));
-  assert.equal(pids.length, 2);
-  for (const pid of pids) assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  assertStopped(pids);
   assert.ok(check);
   await assert.rejects(() => check.result({ value: 1n }), /disposed/);
 }

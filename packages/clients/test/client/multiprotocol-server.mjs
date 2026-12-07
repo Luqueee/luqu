@@ -15,15 +15,20 @@ server.addService(
       path: '/fixture.Tree/Get',
       requestStream: false,
       responseStream: false,
+      /** @param {import('@bufbuild/protobuf').Message} value */
       requestSerialize: (value) => Buffer.from(toBinary(method.input, value)),
       requestDeserialize: (bytes) => fromBinary(method.input, bytes),
+      /** @param {import('@bufbuild/protobuf').Message} value */
       responseSerialize: (value) => Buffer.from(toBinary(method.output, value)),
       responseDeserialize: (bytes) => fromBinary(method.output, bytes),
     },
   },
   {
-    get: (call, callback) =>
-      callback(null, create(method.output, { value: call.request.value + 1n })),
+    /** @param {import('@grpc/grpc-js').ServerUnaryCall<import('@bufbuild/protobuf').Message & { value: bigint }, import('@bufbuild/protobuf').Message>} call
+     * @param {import('@grpc/grpc-js').sendUnaryData<import('@bufbuild/protobuf').Message>} callback */
+    get: (call, callback) => {
+      callback(null, create(method.output, { value: call.request.value + 1n }));
+    },
   },
 );
 server.bindAsync(`127.0.0.1:${process.env.PORT}`, ServerCredentials.createInsecure(), (error) => {

@@ -28,8 +28,31 @@ function packArchives(temp: string): Record<string, string> {
   );
 }
 
+function localArchive(entry: unknown, path: string, consumer: string, local: Set<string>): string {
+  if (typeof entry !== 'object' || entry === null || !('resolved' in entry))
+    throw new Error(`Non-local Luqu package in npm lock: ${path}`);
+  const resolved: unknown = entry.resolved;
+  if (
+    typeof resolved !== 'string' ||
+    !resolved.startsWith('file:') ||
+    !local.has(resolve(consumer, resolved.slice(5)))
+  )
+    throw new Error(`Non-local Luqu package in npm lock: ${path} ${String(resolved)}`);
+  return resolve(consumer, resolved.slice(5));
+}
+
+function npmEntries(lock: string): [string, unknown][] {
+  const parsed: unknown = JSON.parse(lock);
+  if (typeof parsed !== 'object' || parsed === null || !('packages' in parsed))
+    throw new Error('Invalid npm lock');
+  const lockPackages = parsed.packages;
+  if (typeof lockPackages !== 'object' || lockPackages === null)
+    throw new Error('Invalid npm lock');
+  return Object.entries(lockPackages);
+}
+
 function checkNpmLock(lock: string, consumer: string, archives: Record<string, string>): void {
-  const entries = Object.entries(JSON.parse(lock).packages) as [string, { resolved?: string }][];
+  const entries = npmEntries(lock);
   const local = new Set(
     Object.values(archives).map((archive) => resolve(consumer, archive.slice(5))),
   );
@@ -41,12 +64,7 @@ function checkNpmLock(lock: string, consumer: string, archives: Record<string, s
       !path.includes('node_modules/@luqu/')
     )
       continue;
-    if (
-      !entry.resolved?.startsWith('file:') ||
-      !local.has(resolve(consumer, entry.resolved.slice(5)))
-    )
-      throw new Error(`Non-local Luqu package in npm lock: ${path} ${entry.resolved}`);
-    installed.add(resolve(consumer, entry.resolved.slice(5)));
+    installed.add(localArchive(entry, path, consumer, local));
   }
   if (installed.size !== local.size) throw new Error('Missing local Luqu package in npm lock');
 }
@@ -97,7 +115,7 @@ function runConsumer(temp: string, manager: string, archives: Record<string, str
   if (manager === 'npm') checkNpmLock(lock, consumer, archives);
   else checkPnpmLock(lock, archives);
   for (const name of ['multiprotocol-consumer.mjs', 'multiprotocol-server.mjs'])
-    copyFileSync(join(root, 'tests/distribution', name), join(consumer, name));
+    copyFileSync(join(root, 'packages/clients/test/client', name), join(consumer, name));
   copyFileSync(
     join(root, 'packages/compiler/test/importers/descriptors/fixtures/complete.pb'),
     join(consumer, 'complete.pb'),

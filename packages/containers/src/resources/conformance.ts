@@ -82,6 +82,24 @@ function readiness(build: ContainerBuild<string>): string[] {
   return [];
 }
 
+/** The checks that depend on the kind of driver a spec offers. */
+function drivers<Options, const Extra extends string>(
+  spec: ContainerResourceSpec<Options, Extra>,
+  first: ContainerBuild<Extra>,
+): string[] {
+  const out: string[] = [];
+  if (spec.relationalDriver && spec.keyValueDriver)
+    out.push('A spec offers either relationalDriver or keyValueDriver, not both');
+  const migrate = first.migrate;
+  if (
+    spec.relationalDriver &&
+    migrate !== undefined &&
+    (!Array.isArray(migrate) || migrate.length === 0 || migrate.some((p) => typeof p !== 'string'))
+  )
+    out.push('build().migrate must be a non-empty array of strings');
+  return out;
+}
+
 /**
  * The rules every container resource must follow, as a list of violations (empty when it conforms).
  *
@@ -105,14 +123,7 @@ export function checkResourceSpec<Options, const Extra extends string>(
   if (!isDeepStrictEqual(shape(first), shape(spec.build())))
     out.push('build() must be pure and deterministic');
   out.push(...readiness(first));
-  if (
-    spec.relationalDriver &&
-    first.migrate !== undefined &&
-    (!Array.isArray(first.migrate) ||
-      first.migrate.length === 0 ||
-      first.migrate.some((part) => typeof part !== 'string'))
-  )
-    out.push('build().migrate must be a non-empty array of strings');
+  out.push(...drivers(spec, first));
   out.push(...outputs(spec, first), ...overrides(spec, first));
   try {
     container(compose(spec, {}, first));

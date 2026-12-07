@@ -30,10 +30,14 @@ export type { Session, SessionOptions } from './execution';
 // databases
 export {
   ConstraintViolation,
+  defineKeyValueDriver,
   defineRelationalDriver,
   isRow,
+  keyValueClient,
+  keyValueSource,
   relationalClient,
   relationalSchemaSource,
+  runKeyValueDriverConformance,
   runRelationalDriverConformance,
 } from './databases';
 export type {
@@ -49,6 +53,13 @@ export type {
   IsolatingSpec,
   IsolationSpec,
   Key,
+  KeyValueClient,
+  KeyValueConformanceCheck,
+  KeyValueConformanceOptions,
+  KeyValueConnection,
+  KeyValueDriver,
+  KeyValueDriverSpec,
+  KeyValueSource,
   RelationalClient,
   RelationalConformanceCheck,
   RelationalConformanceOptions,
@@ -58,6 +69,7 @@ export type {
   Row,
   SchemaSource,
   SelectStatement,
+  SetOptions,
   SqlQuery,
   TableSchema,
   Where,

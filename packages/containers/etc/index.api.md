@@ -225,6 +225,11 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
      */
     readonly relationalDriver?: RelationalDriver;
     /**
+     * The key-value technology: lets Luqu open a typed client of the keys. Only stores a resource
+     * starts offer it, so the client never reaches a borrowed store. Not combined with `relationalDriver`.
+     */
+    readonly keyValueDriver?: KeyValueDriver;
+    /**
      * Gives each test or test file a private copy of the resource, for `bind(..., { isolate })`.
      *
      * @param migrate - The migration command of the build, run once on the template of the session.

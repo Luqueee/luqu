@@ -83,3 +83,58 @@ export interface SchemaSource {
     schema: S,
   ): Promise<RelationalClient<S>>;
 }
+
+/**
+ * Typed access to the keys of a key-value store, for assertions and fixtures. It offers no command
+ * outside this list, no schema and no pipeline.
+ *
+ * @remarks Disposing it (`await using`, or the scope that built it) closes its connection. Only
+ * resources that Luqu itself starts offer one, so a borrowed store is never written.
+ */
+export interface KeyValueClient extends AsyncDisposable {
+  /**
+   * The value of a key.
+   *
+   * @param key - A non-empty string.
+   * @returns The value, or `undefined` when there is none.
+   */
+  get(key: string): Promise<string | undefined>;
+  /**
+   * Stores a value, replacing any previous one and its lifetime.
+   *
+   * @param key - A non-empty string.
+   * @param value - A string.
+   * @param options - `ttlSeconds` makes the key expire; a whole number of at least 1.
+   */
+  set(key: string, value: string, options?: { readonly ttlSeconds?: number }): Promise<void>;
+  /**
+   * Removes a key.
+   *
+   * @param key - A non-empty string.
+   * @returns `true` when the key existed.
+   */
+  delete(key: string): Promise<boolean>;
+  /**
+   * Whether a key exists.
+   *
+   * @param key - A non-empty string.
+   */
+  exists(key: string): Promise<boolean>;
+  /**
+   * How many keys match a glob pattern.
+   *
+   * @param pattern - `*` and `?` wildcards; every key when omitted.
+   */
+  count(pattern?: string): Promise<number>;
+}
+
+/** How a resource that holds keys offers its {@link KeyValueClient}. */
+export interface KeyValueSource {
+  /**
+   * Opens access to the running resource; see `Luqu.bind` with `store`.
+   *
+   * @param outputs - The outputs of the acquired resource, such as `url`.
+   * @returns The client; the scope that holds it disposes it.
+   */
+  client(outputs: Readonly<Record<string, string>>): Promise<KeyValueClient>;
+}

@@ -1,7 +1,14 @@
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import { LuquError, reapOrphans } from '@luqu/runtime';
-import type { RelationalClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
+import type {
+  KeyValueClient,
+  RelationalClient,
+  DatabaseSchema,
+  Importer,
+  Plugin,
+  Resource,
+} from '@luqu/runtime';
 import { hostState, onDemand, openSession, startScopes } from './core';
 import { nested, plain } from './scope-object';
 import type { ClientOptions, Generated } from './clients';
@@ -77,6 +84,11 @@ class Root<B extends Bindings> implements Luqu<B> {
     definition: R | ((handles: Handles<B>) => R),
     options: BindingOptions & { readonly schema: S },
   ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, RelationalClient<S>> }>;
+  bind<const Name extends string, R extends Resource>(
+    name: Name,
+    definition: R | ((handles: Handles<B>) => R),
+    options: BindingOptions & { readonly store: true },
+  ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, KeyValueClient> }>;
   bind(name: string, definition: unknown, options?: ClientOptions & BindingOptions) {
     check(this.#state, name, 'session', []);
     const entries = new Map(this.#state.entries);

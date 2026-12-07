@@ -1,14 +1,13 @@
 import type {
+  KeyValueClient,
   RelationalClient,
   DatabaseSchema,
   Importer,
-  IsolationScope,
   Plugin,
   Resource,
 } from '@luqu/runtime';
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
-import type { ServiceSource } from '../../config';
 import type { Generated } from '../clients';
 import type {
   Bindings,
@@ -24,18 +23,8 @@ import type {
   ValueOptions,
   Values,
 } from './bindings';
-
+import type { BindingOptions, SourceBinding } from './options';
 import type { Running } from './runner';
-
-type SourceOptions =
-  | { readonly source?: ServiceSource; readonly openapi?: never }
-  | { readonly source: ServiceSource; readonly openapi?: string };
-export type BindingOptions = SourceOptions & {
-  readonly timeoutMs?: number;
-  readonly isolate?: IsolationScope;
-  readonly keep?: 'on-failure';
-};
-export type SourceBinding = { readonly source: ServiceSource; readonly openapi?: string };
 
 /**
  * An immutable project description: capabilities, resources and values, composed by name.
@@ -165,6 +154,12 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     definition: R | ((handles: Handles<B>) => R),
     options: BindingOptions & { readonly schema: S },
   ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, RelationalClient<S>> }>;
+  /** Declares a key-value store whose `KeyValueClient` the test receives: `{ url, client }`. */
+  bind<const Name extends string, R extends Resource>(
+    name: Name,
+    definition: R | ((handles: Handles<B>) => R),
+    options: BindingOptions & { readonly store: true },
+  ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, KeyValueClient> }>;
   /**
    * Declares a value built in the test process: a database helper, a generated client, a fake clock.
    *

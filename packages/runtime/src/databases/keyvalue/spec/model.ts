@@ -1,0 +1,38 @@
+import type { SetOptions } from '../driver';
+
+/**
+ * Everything one key-value technology provides. Luqu validates keys and options, closes each
+ * connection once and owns cancellation and lifecycle, so a technology is a value of this shape and
+ * nothing else.
+ *
+ * @typeParam Conn - The native connection of the technology.
+ * @remarks `signal` is only given to `connect`: cancelling an operation in flight is done by
+ * closing the connection, which every operation must therefore tolerate.
+ */
+export interface KeyValueDriverSpec<Conn> {
+  /** Stable lowercase name of the technology, used in messages. */
+  readonly name: string;
+  /**
+   * Opens a native connection.
+   *
+   * @throws With a message that never includes the connection URL or credentials.
+   */
+  connect(
+    outputs: Readonly<Record<string, string>>,
+    options: { readonly signal: AbortSignal },
+  ): Promise<Conn>;
+  /** Closes a connection once; Luqu never calls it twice. */
+  close(connection: Conn): Promise<void>;
+  /** The value of a key, or `undefined`. */
+  get(connection: Conn, key: string): Promise<string | undefined>;
+  /** Stores a value, replacing the previous one and its lifetime. */
+  set(connection: Conn, key: string, value: string, options: SetOptions): Promise<void>;
+  /** Removes a key; `true` when it existed. */
+  delete(connection: Conn, key: string): Promise<boolean>;
+  /** Whether a key exists. */
+  exists(connection: Conn, key: string): Promise<boolean>;
+  /** Every key matching a glob pattern. */
+  scan(connection: Conn, pattern: string): Promise<readonly string[]>;
+  /** The seconds left of a key, or `undefined` with no lifetime or no key. */
+  ttl(connection: Conn, key: string): Promise<number | undefined>;
+}

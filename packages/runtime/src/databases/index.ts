@@ -9,7 +9,14 @@ export type {
   TableSchema,
   Where,
 } from './schema';
-export type { RelationalClient, SchemaSource } from './model';
+export type { KeyValueClient, KeyValueSource, RelationalClient, SchemaSource } from './model';
+export { keyValueClient } from './keyvalue/client';
+export { runKeyValueDriverConformance } from './keyvalue/conformance';
+export { keyValueSource } from './keyvalue/source';
+export { defineKeyValueDriver } from './keyvalue/spec/define';
+export type { KeyValueConnection, KeyValueDriver, SetOptions } from './keyvalue/driver';
+export type { KeyValueConformanceCheck, KeyValueConformanceOptions } from './keyvalue/conformance';
+export type { KeyValueDriverSpec } from './keyvalue/spec/model';
 export { relationalClient } from './relational/client';
 export { runRelationalDriverConformance } from './relational/conformance';
 export { relationalSchemaSource } from './relational/source';

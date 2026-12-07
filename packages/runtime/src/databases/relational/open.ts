@@ -1,7 +1,14 @@
 import { Effect, Result } from 'effect';
-import type { RelationalConnection, RelationalDriver } from './driver';
 import { ConstraintViolation, DatabaseError } from './errors';
 import type { DatabaseFailure } from './errors';
+
+/** Anything that opens a connection from the outputs of a resource: a driver of any family. */
+export interface Connector<C extends AsyncDisposable> {
+  connect(
+    outputs: Readonly<Record<string, string>>,
+    options: { readonly signal: AbortSignal },
+  ): Promise<C>;
+}
 
 /**
  * Runs a driver call as an Effect that fails with the driver's message and keeps it as `cause`; a
@@ -26,15 +33,15 @@ export const refuse = (message: string) => Effect.fail(new DatabaseError({ messa
  * Opens a connection that the enclosing scope closes. A failure while closing goes to `report`
  * instead of replacing the error of whatever ran on the connection.
  */
-export function open(
-  driver: RelationalDriver,
+export function open<C extends AsyncDisposable>(
+  driver: Connector<C>,
   outputs: Readonly<Record<string, string>>,
   signal: AbortSignal,
   report: (error: DatabaseFailure) => void,
 ) {
   return Effect.acquireRelease(
     attempt(() => driver.connect(outputs, { signal })),
-    (connection: RelationalConnection) =>
+    (connection: C) =>
       attempt(async () => {
         await connection[Symbol.asyncDispose]();
       }).pipe(Effect.catch((error) => Effect.sync(() => report(error)))),

@@ -5,9 +5,14 @@ import type {
   postgresDriver,
   postgresIsolation,
 } from '@luqu/databases';
+import type { KeyValueClient as FacadeKeyValueClient } from 'luqu';
 import type {
   ConstraintViolation,
+  defineKeyValueDriver,
   defineRelationalDriver,
+  keyValueClient,
+  keyValueSource,
+  runKeyValueDriverConformance,
   relationalClient,
   relationalIsolation,
   relationalSchemaSource,
@@ -20,12 +25,20 @@ import type {
   InsertStatement,
   IsolatingSpec,
   IsolationSpec,
+  KeyValueClient,
+  KeyValueConformanceCheck,
+  KeyValueConformanceOptions,
+  KeyValueConnection,
+  KeyValueDriver,
+  KeyValueDriverSpec,
+  KeyValueSource,
   RelationalConformanceCheck,
   RelationalConformanceOptions,
   RelationalConnection,
   RelationalDriver,
   RelationalDriverSpec,
   SelectStatement,
+  SetOptions,
   SqlQuery,
 } from '@luqu/runtime';
 
@@ -33,6 +46,15 @@ type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
 export type PostgresDriverExports = [typeof postgresDriver, typeof postgresIsolation];
 export type MysqlDriverExports = [typeof mysqlDriver, typeof mysqlIsolation];
+export type KeyValueExports = [
+  typeof defineKeyValueDriver,
+  typeof keyValueClient,
+  typeof keyValueSource,
+  typeof runKeyValueDriverConformance,
+  [KeyValueClient, KeyValueConformanceCheck, KeyValueConformanceOptions, KeyValueConnection],
+  [KeyValueDriver, KeyValueDriverSpec<null>, KeyValueSource, SetOptions],
+];
+export const facadeKeyValue: Same<FacadeKeyValueClient, KeyValueClient> = true;
 export type MysqlResourceExports = [typeof mysql, MysqlOptions];
 export type DatabaseExports = [
   typeof relationalClient,

@@ -187,6 +187,141 @@ export declare function reapOrphans(runtime: ContainerRuntime, options: {
 }): Promise<readonly string[]>;
 
 /**
+ * Opens typed access to a key-value store through its driver.
+ *
+ * @param driver - The technology of the store.
+ * @param outputs - The outputs of the acquired resource, such as `url`.
+ * @returns A connected client; disposing it closes the connection.
+ * @throws If the driver cannot connect; the message is the driver's.
+ * @remarks Keys, values, patterns and lifetimes are checked here, before the driver is called.
+ */
+export declare function keyValueClient(driver: KeyValueDriver, outputs: Readonly<Record<string, string>>): Promise<KeyValueClient>;
+
+/** What the store under test needs. */
+export interface KeyValueConformanceOptions {
+    /** The outputs of the running store, such as `url`. */
+    readonly outputs: Readonly<Record<string, string>>;
+    /** Every key the suite touches starts with it, and the suite removes them; use one nobody else uses. */
+    readonly prefix: string;
+}
+
+/** One check of the conformance suite. */
+export interface KeyValueConformanceCheck {
+    readonly name: string;
+    /** Rejects when the driver breaks the contract. */
+    run(): Promise<void>;
+}
+
+/**
+ * The checks every {@link KeyValueDriver} must pass: values of any shape, missing keys, overwrite,
+ * delete, pattern scans, lifetimes, a connection attempt that is already cancelled, and a
+ * connection that closes twice.
+ *
+ * @param driver - The driver under test.
+ * @param options - A running store and a key prefix the suite may use and clean.
+ * @returns Checks to run one by one from your test runner; they need the store in `options`.
+ * @example
+ * ```ts
+ * for (const check of runKeyValueDriverConformance(driver, { outputs, prefix: 'luqu:conf:' }))
+ *   it(check.name, () => check.run());
+ * ```
+ */
+export declare function runKeyValueDriverConformance(driver: KeyValueDriver, options: KeyValueConformanceOptions): readonly KeyValueConformanceCheck[];
+
+/** The options of a write. */
+export interface SetOptions {
+    /** The key expires after this many seconds; a whole number of at least 1. */
+    readonly ttlSeconds?: number;
+}
+
+/** One open connection to a key-value store; disposing it closes the connection. */
+export interface KeyValueConnection extends AsyncDisposable {
+    /** The value of a key, or `undefined` when there is none. */
+    get(key: string): Promise<string | undefined>;
+    /** Stores a value, replacing any previous one and its lifetime. */
+    set(key: string, value: string, options: SetOptions): Promise<void>;
+    /** Removes a key; `true` when it existed. */
+    delete(key: string): Promise<boolean>;
+    /** Whether a key exists. */
+    exists(key: string): Promise<boolean>;
+    /** Every key that matches a glob pattern (`*` and `?`). */
+    scan(pattern: string): Promise<readonly string[]>;
+    /** The seconds left of a key, or `undefined` when it has no lifetime or does not exist. */
+    ttl(key: string): Promise<number | undefined>;
+}
+
+/**
+ * How Luqu talks to one key-value store. A technology is a value that implements this port; the
+ * client imports no technology, so a driver can live outside this repository.
+ */
+export interface KeyValueDriver {
+    /**
+     * Opens a connection to a running store.
+     *
+     * @param outputs - The outputs of the acquired resource, such as `url`.
+     * @param options - `signal` aborts the connection attempt.
+     * @returns The connection; the caller disposes it.
+     * @throws With a message that never includes the connection URL or credentials.
+     */
+    connect(outputs: Readonly<Record<string, string>>, options: {
+        readonly signal: AbortSignal;
+    }): Promise<KeyValueConnection>;
+}
+
+/**
+ * The {@link KeyValueSource} of a resource whose store is reached through `driver`.
+ *
+ * @param driver - The technology of the store.
+ * @returns A source for `Resource.store`.
+ */
+export declare function keyValueSource(driver: KeyValueDriver): KeyValueSource;
+
+/**
+ * Turns the spec of a technology into the driver the client uses.
+ *
+ * @typeParam Conn - The native connection of the technology.
+ * @param spec - What the technology provides.
+ * @returns A driver whose connections delegate to the spec and close once.
+ */
+export declare function defineKeyValueDriver<Conn>(spec: KeyValueDriverSpec<Conn>): KeyValueDriver;
+
+/**
+ * Everything one key-value technology provides. Luqu validates keys and options, closes each
+ * connection once and owns cancellation and lifecycle, so a technology is a value of this shape and
+ * nothing else.
+ *
+ * @typeParam Conn - The native connection of the technology.
+ * @remarks `signal` is only given to `connect`: cancelling an operation in flight is done by
+ * closing the connection, which every operation must therefore tolerate.
+ */
+export interface KeyValueDriverSpec<Conn> {
+    /** Stable lowercase name of the technology, used in messages. */
+    readonly name: string;
+    /**
+     * Opens a native connection.
+     *
+     * @throws With a message that never includes the connection URL or credentials.
+     */
+    connect(outputs: Readonly<Record<string, string>>, options: {
+        readonly signal: AbortSignal;
+    }): Promise<Conn>;
+    /** Closes a connection once; Luqu never calls it twice. */
+    close(connection: Conn): Promise<void>;
+    /** The value of a key, or `undefined`. */
+    get(connection: Conn, key: string): Promise<string | undefined>;
+    /** Stores a value, replacing the previous one and its lifetime. */
+    set(connection: Conn, key: string, value: string, options: SetOptions): Promise<void>;
+    /** Removes a key; `true` when it existed. */
+    delete(connection: Conn, key: string): Promise<boolean>;
+    /** Whether a key exists. */
+    exists(connection: Conn, key: string): Promise<boolean>;
+    /** Every key matching a glob pattern. */
+    scan(connection: Conn, pattern: string): Promise<readonly string[]>;
+    /** The seconds left of a key, or `undefined` with no lifetime or no key. */
+    ttl(connection: Conn, key: string): Promise<number | undefined>;
+}
+
+/**
  * Typed access to the rows of a database, generated from its schema. For assertions on persisted
  * state and for inserting fixtures; there is no update or delete.
  *
@@ -261,6 +396,63 @@ export interface SchemaSource {
      * @returns The client; the scope that holds it disposes it.
      */
     client?<S extends DatabaseSchema>(outputs: Readonly<Record<string, string>>, schema: S): Promise<RelationalClient<S>>;
+}
+
+/**
+ * Typed access to the keys of a key-value store, for assertions and fixtures. It offers no command
+ * outside this list, no schema and no pipeline.
+ *
+ * @remarks Disposing it (`await using`, or the scope that built it) closes its connection. Only
+ * resources that Luqu itself starts offer one, so a borrowed store is never written.
+ */
+export interface KeyValueClient extends AsyncDisposable {
+    /**
+     * The value of a key.
+     *
+     * @param key - A non-empty string.
+     * @returns The value, or `undefined` when there is none.
+     */
+    get(key: string): Promise<string | undefined>;
+    /**
+     * Stores a value, replacing any previous one and its lifetime.
+     *
+     * @param key - A non-empty string.
+     * @param value - A string.
+     * @param options - `ttlSeconds` makes the key expire; a whole number of at least 1.
+     */
+    set(key: string, value: string, options?: {
+        readonly ttlSeconds?: number;
+    }): Promise<void>;
+    /**
+     * Removes a key.
+     *
+     * @param key - A non-empty string.
+     * @returns `true` when the key existed.
+     */
+    delete(key: string): Promise<boolean>;
+    /**
+     * Whether a key exists.
+     *
+     * @param key - A non-empty string.
+     */
+    exists(key: string): Promise<boolean>;
+    /**
+     * How many keys match a glob pattern.
+     *
+     * @param pattern - `*` and `?` wildcards; every key when omitted.
+     */
+    count(pattern?: string): Promise<number>;
+}
+
+/** How a resource that holds keys offers its {@link KeyValueClient}. */
+export interface KeyValueSource {
+    /**
+     * Opens access to the running resource; see `Luqu.bind` with `store`.
+     *
+     * @param outputs - The outputs of the acquired resource, such as `url`.
+     * @returns The client; the scope that holds it disposes it.
+     */
+    client(outputs: Readonly<Record<string, string>>): Promise<KeyValueClient>;
 }
 
 /**
@@ -1044,6 +1236,8 @@ export interface Resource<Outputs extends Record<string, string> = Record<string
     readonly timeoutMs?: number;
     /** Present on resources that hold structured data; read by `Luqu.introspect`. */
     readonly schema?: SchemaSource;
+    /** Present on resources that hold keys; read by `Luqu.bind` with `store`. */
+    readonly store?: KeyValueSource;
     /** Present on resources that can give each test or file a private copy of themselves. */
     readonly isolation?: Isolation;
     /** Set by `bind(..., { isolate })`: the scope that gets its own copy. */

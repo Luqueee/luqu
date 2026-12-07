@@ -21,7 +21,8 @@ export type {
   ValueOptions,
   Values,
 } from './bindings';
-export type { BindingOptions, Luqu, SourceBinding } from './model';
+export type { Luqu } from './model';
+export type { BindingOptions, SourceBinding } from './options';
 export type {
   LuquRegister,
   LuquTest,

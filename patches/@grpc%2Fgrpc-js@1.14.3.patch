@@ -1,0 +1,13 @@
+diff --git a/build/src/channel-credentials.js b/build/src/channel-credentials.js
+--- a/build/src/channel-credentials.js
++++ b/build/src/channel-credentials.js
+@@ -21,2 +21,3 @@
+ const tls_1 = require("tls");
++const net_1 = require("net");
+ const call_credentials_1 = require("./call-credentials");
+@@ -159,4 +160,4 @@
+     }
+-    else {
++    else if (!(0, net_1.isIP)(remoteHost)) {
+         connectionOptions.servername = remoteHost;
+     }

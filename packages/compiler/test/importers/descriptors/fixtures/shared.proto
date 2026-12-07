@@ -1,0 +1,22 @@
+syntax = "proto3";
+package fixture;
+option go_package = "example.test/fixture;fixture";
+
+enum Status {
+  reserved 5 to 9;
+  reserved "STATUS_OLD";
+  STATUS_UNSPECIFIED = 0;
+  STATUS_READY = 1;
+}
+message Node {
+  reserved 7, 9 to 11;
+  reserved "old_value";
+  int64 value = 1;
+  optional uint64 limit = 2;
+  Node next = 3;
+  oneof choice {
+    string text = 4;
+    bytes data = 5;
+  }
+  Status status = 6;
+}

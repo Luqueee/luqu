@@ -49,7 +49,7 @@ For CLI project configuration and third-party framework source adapters, see the
 
 ## Contributing
 
-Use Bun **1.3.14** and install the pinned dependencies:
+Use Bun **1.4.2** and install the pinned dependencies:
 
 ```sh
 bun install --frozen-lockfile

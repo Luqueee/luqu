@@ -31,6 +31,7 @@ function configuration(root: string, packages: readonly DistributionPackage[]): 
     root,
     [
       'bun.lock',
+      'patches/@grpc%2Fgrpc-js@1.14.3.patch',
       'package.json',
       'tsconfig.base.json',
       'tooling/policies/registry.json',

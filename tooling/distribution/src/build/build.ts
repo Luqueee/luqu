@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { distributionPackages } from '../workspaces';
 import { buildState } from './build-state';
+import { finishClientsBundle } from './clients-bundle';
 import { declarationSpecifier } from './declaration-specifier';
 
 const root = resolve(import.meta.dirname, '../../../..');
@@ -70,6 +71,8 @@ for (const [index, item] of packages.entries()) {
   if (!state.bundle(index)) continue;
   const bin = item.bin ?? [];
   for (const entry of [...item.entries, ...bin]) {
+    const clients = item.name === '@luqu/clients';
+    const metafile = resolve(root, item.path, 'dist/grpc-metafile.json');
     execFileSync(
       'bun',
       [
@@ -77,11 +80,14 @@ for (const [index, item] of packages.entries()) {
         entry.source,
         '--target=node',
         '--format=esm',
-        '--packages=external',
+        ...(clients
+          ? ['--external=@bufbuild/protobuf', '--external=effect', `--metafile=${metafile}`]
+          : ['--packages=external']),
         `--outfile=${entry.output}`,
       ],
       { cwd: root, stdio: 'inherit' },
     );
+    if (clients) finishClientsBundle(root, entry.output, metafile, item.path);
     if (bin.includes(entry)) chmodSync(resolve(root, entry.output), 0o755);
   }
 }

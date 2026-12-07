@@ -1,0 +1,48 @@
+import type { DescMethodUnary, MessageInitShape, MessageShape } from '@bufbuild/protobuf';
+
+export type Metadata = Readonly<Record<string, readonly (string | Uint8Array)[]>>;
+export interface UnaryOptions {
+  readonly metadata?: Metadata;
+  readonly signal?: AbortSignal;
+  readonly timeoutMs?: number;
+}
+export interface UnaryStatus {
+  readonly code: number;
+  readonly message: string;
+}
+export type UnaryResult<T> =
+  | {
+      readonly status: UnaryStatus;
+      readonly headers: Metadata;
+      readonly trailers: Metadata;
+      readonly data: T;
+    }
+  | {
+      readonly status: UnaryStatus;
+      readonly headers: Metadata;
+      readonly trailers: Metadata;
+      readonly error: Error;
+      readonly data?: T;
+      readonly decodeError?: Error;
+    };
+export interface UnaryMethod<I, O> {
+  call(input: I, options?: UnaryOptions): Promise<O>;
+  result(input: I, options?: UnaryOptions): Promise<UnaryResult<O>>;
+}
+export type ClientSecurity =
+  | { readonly kind: 'insecure' }
+  | {
+      readonly kind: 'tls';
+      readonly ca?: string | Uint8Array;
+      readonly cert?: string | Uint8Array;
+      readonly key?: string | Uint8Array;
+    };
+export interface GrpcClientOptions {
+  readonly baseUrl: string;
+  readonly security: ClientSecurity;
+}
+export interface GrpcClient extends AsyncDisposable {
+  bind<M extends DescMethodUnary>(
+    method: M,
+  ): UnaryMethod<MessageInitShape<M['input']>, MessageShape<M['output']>>;
+}

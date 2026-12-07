@@ -6,3 +6,4 @@ export {
   writeGenerated,
 } from './http';
 export type { GeneratedArtifacts } from './http';
+export { generateClients } from './clients';

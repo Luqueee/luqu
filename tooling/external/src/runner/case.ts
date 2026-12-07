@@ -1,3 +1,10 @@
+export const cases: Readonly<Record<string, string>> = Object.fromEntries(
+  ['Express', 'Fiber', 'Fastify', 'Gin', 'GrpcHealth'].map((name) => [
+    `external${name}`,
+    `tests/projects/external/${name === 'GrpcHealth' ? 'grpc-health' : name.toLowerCase()}`,
+  ]),
+);
+
 export interface ExternalCase {
   readonly repository: string;
   readonly commit: string;

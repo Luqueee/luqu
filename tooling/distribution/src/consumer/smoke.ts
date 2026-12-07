@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import {
   chmodSync,
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -180,6 +181,13 @@ try {
       { cwd: temp, stdio: 'inherit' },
     );
   }
+  cpSync(resolve(root, 'packages/clients/test/client/fixtures'), join(temp, 'clients-tls'), {
+    recursive: true,
+  });
+  copyFileSync(
+    resolve(root, 'packages/compiler/test/importers/descriptors/fixtures/complete.pb'),
+    join(temp, 'clients-tls/complete.pb'),
+  );
   for (const name of [
     'consumer.mjs',
     'consumer-resources.mjs',
@@ -195,8 +203,14 @@ try {
   ]) {
     copyFileSync(resolve(root, 'tests/distribution', name), join(temp, name));
   }
+  copyFileSync(
+    resolve(root, 'packages/clients/test/client/clients-tls.mjs'),
+    join(temp, 'clients-tls.mjs'),
+  );
   execFileSync('node', ['consumer.mjs'], { cwd: temp, stdio: 'inherit' });
   execFileSync('bun', ['consumer.mjs'], { cwd: temp, stdio: 'inherit' });
+  for (const runtime of ['node', 'bun'])
+    execFileSync(runtime, ['clients-tls.mjs'], { cwd: temp, stdio: 'inherit' });
   for (const runner of ['node', 'bun'])
     for (const script of ['consumer-resources.mjs', 'consumer-databases.mjs'])
       execFileSync(runner, [script], { cwd: temp, stdio: 'inherit' });

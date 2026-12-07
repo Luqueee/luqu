@@ -2,20 +2,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { parseCase } from './case';
+import { cases, parseCase } from './case';
 import { artifact, createContainer, docker, execute } from './docker';
 import type { ExternalCase } from './case';
 import { dirty, revision, stage } from './stage';
-import { stageGo } from './go';
+import { stageGo, testGrpcHealth } from './go';
 import { bindings, withoutContract } from './generation';
 
 const root = resolve(import.meta.dirname, '../../../..');
-const cases: Readonly<Record<string, string>> = Object.fromEntries(
-  ['Express', 'Fiber', 'Fastify', 'Gin'].map((name) => [
-    `external${name}`,
-    `tests/projects/external/${name.toLowerCase()}`,
-  ]),
-);
 const git = [
   'git',
   '-c',
@@ -89,7 +83,7 @@ function prepareSource(context: Context, spec: ExternalCase): void {
   }
   phase('isolation');
   docker(['network', 'disconnect', 'bridge', container]);
-  if (spec.toolchain === 'go1.26.0') {
+  if (spec.toolchain === 'go1.26.0' && context.id !== 'externalGrpcHealth') {
     phase('go-helper');
     execute(
       container,
@@ -172,12 +166,12 @@ function createReport(id: string) {
   );
   mkdirSync(resultDirectory, { recursive: true });
   const toolchain = {
-    bun: '1.3.14',
-    bunImage: 'oven/bun:1.3.14',
+    bun: '1.4.2',
+    bunImage: 'oven/bun:1.4.2',
     node: '24.21.0',
     image: 'node:24.21.0-bookworm',
     docker: 'unix socket',
-    ...(id === 'externalFiber' || id === 'externalGin'
+    ...(id === 'externalFiber' || id === 'externalGin' || id === 'externalGrpcHealth'
       ? { go: '1.26.0', goImage: 'golang:1.26.0-bookworm' }
       : {}),
   };
@@ -231,7 +225,8 @@ export function run(id: string): void {
     docker(['start', container]);
     const context = { container, id, resultDirectory, result, phase, save };
     prepareSource(context, spec);
-    testCase(context, spec);
+    if (id === 'externalGrpcHealth') testGrpcHealth(container, phase, () => generate(context));
+    else testCase(context, spec);
     result.status = 'passed';
     phase('complete');
   } catch (error) {

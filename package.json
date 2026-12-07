@@ -14,6 +14,7 @@
     "packages/databases",
     "packages/containers",
     "packages/luqu",
+    "packages/clients",
     "packages/cli",
     "packages/kit"
   ],
@@ -28,7 +29,7 @@
     "lint": "oxlint --type-aware --deny-warnings .",
     "typecheck": "bun run build && bun run typecheck:built",
     "typecheck:built": "tsc --noEmit",
-    "test:unit": "bun --bun vitest run --exclude 'examples/**'",
+    "test:unit": "bun --bun vitest run --exclude 'examples/**' --exclude 'build/tmp/**'",
     "test:external": "bun tooling/external/src/runner/cli.ts",
     "check:architecture": "bun tooling/architecture/src/validation/check.ts",
     "check:specs": "openspec schema validate luqu && openspec validate --all --strict",
@@ -56,6 +57,7 @@
     "@effect/vitest": "4.2.0",
     "@fission-ai/openspec": "2.3.0",
     "@luqu/cli": "workspace:*",
+    "@luqu/clients": "workspace:*",
     "@luqu/codegen": "workspace:*",
     "@luqu/compiler": "workspace:*",
     "@luqu/compose": "workspace:*",
@@ -88,8 +90,9 @@
     "vitest": "5.1.2",
     "zod": "4.6.7"
   },
-  "packageManager": "bun@1.3.14",
+  "packageManager": "bun@1.4.2",
   "patchedDependencies": {
+    "@grpc/grpc-js@1.14.3": "patches/@grpc%2Fgrpc-js@1.14.3.patch",
     "@apidevtools/json-schema-ref-parser@11.9.3": "patches/@apidevtools%2Fjson-schema-ref-parser@11.9.3.patch"
   }
 }

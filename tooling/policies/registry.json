@@ -9,6 +9,7 @@
       "entryPoints": ["packages/contracts/src/index.ts"],
       "modules": [
         "@luqu/contracts/http",
+        "@luqu/contracts/rpc",
         "@luqu/contracts/portable",
         "@luqu/contracts/json-schema",
         "@luqu/contracts/assembly"
@@ -63,11 +64,20 @@
       "entryPoints": ["packages/codegen/src/index.ts"],
       "modules": [
         "@luqu/codegen/generation",
+        "@luqu/codegen/generation/clients",
         "@luqu/codegen/generation/http",
         "@luqu/codegen/schemas",
         "@luqu/codegen/schemas/json-schema",
         "@luqu/codegen/artifacts"
       ]
+    },
+    {
+      "name": "@luqu/clients",
+      "profile": "adapter",
+      "path": "packages/clients",
+      "dependencies": [],
+      "entryPoints": ["packages/clients/src/index.ts"],
+      "modules": ["@luqu/clients/client"]
     },
     {
       "name": "@luqu/compiler",
@@ -81,6 +91,7 @@
         "@luqu/compiler/schemas/json-schema",
         "@luqu/compiler/importers",
         "@luqu/compiler/importers/openapi",
+        "@luqu/compiler/importers/descriptors",
         "@luqu/compiler/generation",
         "@luqu/compiler/compilation"
       ]
@@ -164,6 +175,7 @@
       "path": "packages/cli",
       "dependencies": [
         "@luqu/codegen",
+        "@luqu/compiler",
         "@luqu/compose",
         "@luqu/contracts",
         "@luqu/discovery",
@@ -230,11 +242,27 @@
   ],
   "modules": [
     {
+      "id": "@luqu/clients/client",
+      "package": "@luqu/clients",
+      "path": "packages/clients/src/client",
+      "entryPoints": ["packages/clients/src/client/index.ts"],
+      "allowedModules": [],
+      "effectExecution": true
+    },
+    {
       "id": "@luqu/contracts/http",
       "package": "@luqu/contracts",
       "path": "packages/contracts/src/http",
       "entryPoints": ["packages/contracts/src/http/index.ts"],
       "allowedModules": ["@luqu/contracts/portable", "@luqu/contracts/json-schema"]
+    },
+    {
+      "id": "@luqu/contracts/rpc",
+      "package": "@luqu/contracts",
+      "path": "packages/contracts/src/rpc",
+      "entryPoints": ["packages/contracts/src/rpc/index.ts"],
+      "allowedModules": ["@luqu/contracts/portable"],
+      "pure": true
     },
     {
       "id": "@luqu/contracts/portable",
@@ -309,7 +337,7 @@
       "package": "@luqu/compiler",
       "path": "packages/compiler/src/importers",
       "entryPoints": ["packages/compiler/src/importers/index.ts"],
-      "allowedModules": ["@luqu/compiler/importers/openapi"]
+      "allowedModules": ["@luqu/compiler/importers/openapi", "@luqu/compiler/importers/descriptors"]
     },
     {
       "id": "@luqu/compiler/importers/openapi",
@@ -322,6 +350,14 @@
         "@luqu/codegen/schemas/json-schema",
         "@luqu/compiler/schemas/json-schema"
       ]
+    },
+    {
+      "id": "@luqu/compiler/importers/descriptors",
+      "package": "@luqu/compiler",
+      "path": "packages/compiler/src/importers/descriptors",
+      "entryPoints": ["packages/compiler/src/importers/descriptors/index.ts"],
+      "allowedModules": ["@luqu/contracts/rpc", "@luqu/contracts/portable"],
+      "effectExecution": true
     },
     {
       "id": "@luqu/discovery-ts/frameworks",
@@ -409,7 +445,15 @@
       "package": "@luqu/codegen",
       "path": "packages/codegen/src/generation",
       "entryPoints": ["packages/codegen/src/generation/index.ts"],
-      "allowedModules": ["@luqu/codegen/generation/http"]
+      "allowedModules": ["@luqu/codegen/generation/http", "@luqu/codegen/generation/clients"]
+    },
+    {
+      "id": "@luqu/codegen/generation/clients",
+      "package": "@luqu/codegen",
+      "path": "packages/codegen/src/generation/clients",
+      "entryPoints": ["packages/codegen/src/generation/clients/index.ts"],
+      "allowedModules": ["@luqu/contracts/rpc", "@luqu/codegen/artifacts"],
+      "effectExecution": true
     },
     {
       "id": "@luqu/codegen/generation/http",
@@ -748,6 +792,10 @@
       "entryPoints": ["packages/cli/src/project/index.ts"],
       "allowedModules": [
         "@luqu/contracts/http",
+        "@luqu/contracts/rpc",
+        "@luqu/compiler/importers/descriptors",
+        "@luqu/codegen/generation/clients",
+        "@luqu/codegen/artifacts",
         "@luqu/discovery/adapter",
         "@luqu/discovery-go/fiber",
         "@luqu/discovery-go/gin",
@@ -1200,6 +1248,9 @@
     "tooling/external/src": "tooling"
   },
   "externalDependencies": [
+    "@bufbuild/protobuf",
+    "@bufbuild/protoc-gen-es",
+    "@grpc/grpc-js",
     "@standard-schema/spec",
     "typescript",
     "ajv",

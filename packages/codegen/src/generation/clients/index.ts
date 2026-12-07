@@ -1,0 +1,1 @@
+export { generateClients } from './generate';

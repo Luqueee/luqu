@@ -14,6 +14,8 @@
     }
   },
   "dependencies": {
+    "@bufbuild/protobuf": "2.10.2",
+    "@bufbuild/protoc-gen-es": "2.10.2",
     "@luqu/contracts": "workspace:*",
     "ajv": "8.17.1",
     "effect": "4.2.0",

@@ -1,0 +1,7 @@
+syntax = "proto3";
+package fixture;
+import "shared.proto";
+service Tree {
+  rpc Get(Node) returns (Node);
+  rpc Watch(Node) returns (stream Node);
+}

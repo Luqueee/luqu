@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@luqu/codegen": "workspace:*",
+    "@luqu/compiler": "workspace:*",
     "@luqu/compose": "workspace:*",
     "@luqu/contracts": "workspace:*",
     "@luqu/discovery": "workspace:*",

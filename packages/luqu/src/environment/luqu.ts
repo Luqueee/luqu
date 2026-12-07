@@ -40,7 +40,7 @@ import type {
   Values,
   SessionScope,
 } from './types';
-import type { BindingOptions, Luqu, SourceBinding } from './types';
+import type { BindingOptions, FactoryBindingOptions, Luqu, SourceBinding } from './types';
 import { introspectWithHost, type IntrospectOptions, type IntrospectResult } from './introspect';
 import { createTest } from './runner';
 import type { LuquTest, Runner } from './types';
@@ -78,6 +78,11 @@ class Root<B extends Bindings> implements Luqu<B> {
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
     options: BindingOptions & { readonly contract: Generated<Client> },
+  ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> }>;
+  bind<const Name extends string, R extends Resource, Client>(
+    name: Name,
+    definition: R | ((handles: Handles<B>) => R),
+    options: FactoryBindingOptions<Client>,
   ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> }>;
   bind<const Name extends string, R extends Resource, const S extends DatabaseSchema>(
     name: Name,

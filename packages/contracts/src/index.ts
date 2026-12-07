@@ -8,6 +8,17 @@ export type {
 } from './http';
 export type { JsonValue, PortableSchema } from './json-schema';
 export type { PortableContract, PortableSource } from './portable';
+export type {
+  PortableRpcFile,
+  PortableRpcContract,
+  PortableRpcService,
+  PortableRpcMethod,
+  PortableRpcMessage,
+  PortableRpcField,
+  PortableRpcEnum,
+  PortableRpcEnumValue,
+  RpcScalarType,
+} from './rpc';
 export { assembleHttpContract, ContractAssemblyError, validateHttpOperations } from './assembly';
 export type {
   DiscoveredSchema,

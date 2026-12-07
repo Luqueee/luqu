@@ -1,0 +1,6 @@
+import { luqu } from 'luqu';
+import { external } from '@luqu/runtime';
+
+export default luqu.bind('health', external({ url: 'http://127.0.0.1:1' }), {
+  source: { kind: 'descriptor', path: 'health.pb', methods: ['grpc.health.v1.Health.Check'] },
+});

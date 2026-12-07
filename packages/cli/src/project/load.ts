@@ -2,14 +2,36 @@ import { resolve } from 'node:path';
 import { loadConfigFromFile } from 'vite';
 import type { PortableHttpContract } from '@luqu/contracts';
 import type { SourceAdapter } from '@luqu/discovery';
+import type { ArtifactInputs } from '@luqu/codegen';
+import type { SourceContext } from '@luqu/discovery';
 import { fiberSourceAdapter, ginSourceAdapter } from '@luqu/discovery-go';
 import { expressSourceAdapter, fastifySourceAdapter } from '@luqu/discovery-ts';
 import type { Bindings, Luqu } from 'luqu';
+import { descriptorAdapter } from './descriptor';
+type PlanAdapter = {
+  readonly kind: string;
+  readonly plan: (source: unknown, context: SourceContext) => Promise<ArtifactInputs>;
+};
 
-type Adapter = SourceAdapter<PortableHttpContract>;
+type Adapter = SourceAdapter<PortableHttpContract> | PlanAdapter;
 export type AdapterRegistry = ReadonlyMap<string, Adapter>;
 
-function isAdapter(value: unknown): value is Adapter {
+export function isPlanAdapter(value: Adapter): value is PlanAdapter {
+  return 'plan' in value;
+}
+
+function isConfiguredAdapter(value: unknown): value is Adapter {
+  return (
+    isAdapter(value) ||
+    (typeof value === 'object' &&
+      value !== null &&
+      'kind' in value &&
+      typeof value.kind === 'string' &&
+      'plan' in value &&
+      typeof value.plan === 'function')
+  );
+}
+function isAdapter(value: unknown): value is SourceAdapter<PortableHttpContract> {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -29,7 +51,7 @@ function configuredAdapters(value: unknown): { adapters: readonly Adapter[]; con
     return { adapters: [], config: value };
   const { adapters, ...config } = value;
   if (adapters === undefined) return { adapters: [], config };
-  if (!Array.isArray(adapters) || !adapters.every(isAdapter))
+  if (!Array.isArray(adapters) || !adapters.every(isConfiguredAdapter))
     throw new Error(
       'Config adapters must be an array of source adapters with kind, version, discover and fingerprint',
     );
@@ -43,6 +65,7 @@ function adapterRegistry(adapters: readonly Adapter[]): AdapterRegistry {
     fastifySourceAdapter,
     fiberSourceAdapter,
     ginSourceAdapter,
+    descriptorAdapter,
     ...adapters,
   ]) {
     if (registry.has(adapter.kind))

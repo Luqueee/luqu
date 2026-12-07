@@ -5,6 +5,22 @@
 ## Exports
 
 ````text
+export interface ArtifactInputs {
+    readonly files: Readonly<Record<string, string>>;
+    readonly generator: string;
+    readonly dependencies: Readonly<Record<string, string>>;
+    readonly sources: readonly {
+        readonly id: string;
+        readonly sha256: string;
+    }[];
+}
+
+export declare function checkArtifacts(plan: ArtifactInputs, directory: string): Promise<readonly string[]>;
+
+export declare function writeArtifacts(plan: ArtifactInputs, directory: string): Promise<void>;
+
+export declare function generateClients(contract: PortableRpcContract, descriptorBytes: Uint8Array): Promise<ArtifactInputs>;
+
 export declare function checkGenerated(contract: PortableHttpContract, directory: string): Promise<readonly string[]>;
 
 export declare function writeGenerated(contract: PortableHttpContract, directory: string): Promise<void>;

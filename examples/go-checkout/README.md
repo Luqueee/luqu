@@ -2,7 +2,7 @@
 
 Checkout calls Billing to create an invoice before it records the order. Both are real Go HTTP services using the PostgreSQL 17 container owned by the Luqu session. This example creates invoices in a test database; it never charges a payment provider.
 
-From the Luqu repository root, with Bun 1.3.14, Node 24, Go 1.25 or newer, and a local Docker daemon:
+From the Luqu repository root, with Bun 1.4.2, Node 24, Go 1.25 or newer, and a local Docker daemon:
 
 ```sh
 bun install --frozen-lockfile

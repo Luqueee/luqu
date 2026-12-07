@@ -23,15 +23,13 @@ import type {
   ValueOptions,
   Values,
 } from './bindings';
-import type { BindingOptions, SourceBinding } from './options';
+import type { BindingOptions, FactoryBindingOptions, SourceBinding } from './options';
 import type { Running } from './runner';
 
 /**
  * An immutable project description: capabilities, resources and values, composed by name.
  *
- * Every method returns a new `Luqu`; nothing is mutated and importing registers nothing, so one
- * description can be extended or specialized without affecting the others. Nothing starts until
- * `Luqu.start` or `Luqu.scope` is called.
+ * Methods return new descriptions; importing starts nothing. Resources start through `start` or `scope`.
  *
  * @typeParam B - The bindings declared so far. It grows with every `bind`, which is what types
  * `start(['api'])` and the handles of the next factory.
@@ -133,6 +131,11 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
     options: BindingOptions & { readonly contract: Generated<Client> },
+  ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> }>;
+  bind<const Name extends string, R extends Resource, Client>(
+    name: Name,
+    definition: R | ((handles: Handles<B>) => R),
+    options: FactoryBindingOptions<Client>,
   ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> }>;
   /**
    * Declares a database whose generated schema types the read access: the test gets `{ url, client }`.

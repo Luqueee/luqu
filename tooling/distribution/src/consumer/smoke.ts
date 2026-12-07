@@ -31,7 +31,7 @@ checkConsumerCoverage(
   ]
     .map((name) => readFileSync(resolve(root, 'tests/distribution', name), 'utf8'))
     .join('\n'),
-  ['consumer.mjs', 'consumer-resources.mjs']
+  ['consumer.mjs', 'consumer-resources.mjs', 'consumer-databases.mjs']
     .map((name) => readFileSync(resolve(root, 'tests/distribution', name), 'utf8'))
     .join('\n'),
 );
@@ -183,6 +183,7 @@ try {
   for (const name of [
     'consumer.mjs',
     'consumer-resources.mjs',
+    'consumer-databases.mjs',
     'consumer-openapi.json',
     'consumer-runner.mjs.txt',
     'consumer.ts',
@@ -197,7 +198,8 @@ try {
   execFileSync('node', ['consumer.mjs'], { cwd: temp, stdio: 'inherit' });
   execFileSync('bun', ['consumer.mjs'], { cwd: temp, stdio: 'inherit' });
   for (const runner of ['node', 'bun'])
-    execFileSync(runner, ['consumer-resources.mjs'], { cwd: temp, stdio: 'inherit' });
+    for (const script of ['consumer-resources.mjs', 'consumer-databases.mjs'])
+      execFileSync(runner, [script], { cwd: temp, stdio: 'inherit' });
   execFileSync(resolve(root, 'node_modules/.bin/tsc'), ['--project', join(temp, 'tsconfig.json')], {
     cwd: temp,
     stdio: 'inherit',

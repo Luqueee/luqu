@@ -3,13 +3,13 @@ import { isRow } from '../schema';
 import type { RelationalClient } from '../model';
 import type { DatabaseSchema, Row, TableSchema } from '../schema';
 import type { RelationalConnection, RelationalDriver } from './driver';
-import type { DatabaseError } from './errors';
+import type { DatabaseFailure } from './errors';
 import { attempt, open, refuse, settle } from './open';
 
 function tableOf<S extends DatabaseSchema, T extends keyof S & string>(
   schema: S,
   name: T,
-): Effect.Effect<S[T], DatabaseError> {
+): Effect.Effect<S[T], DatabaseFailure> {
   return Object.hasOwn(schema, name)
     ? Effect.succeed(schema[name])
     : refuse(`Unknown table: ${name}`);
@@ -145,7 +145,7 @@ export async function relationalClient<S extends DatabaseSchema>(
   schema: S,
 ): Promise<RelationalClient<S>> {
   const scope = Effect.runSync(Scope.make());
-  const failures: DatabaseError[] = [];
+  const failures: DatabaseFailure[] = [];
   const connection = await settle(
     Scope.provide(
       open(driver, outputs, new AbortController().signal, (error) => failures.push(error)),

@@ -12,6 +12,7 @@ const packages = [
   'adapters/compose',
   'adapters/http',
   'runtime',
+  'databases',
   'containers',
   'luqu',
 ];

@@ -1,4 +1,4 @@
-import { postgresDriver, postgresIsolation } from '../../drivers';
+import { postgresDriver, postgresIsolation } from '@luqu/databases';
 import { defineContainerResource } from '../define';
 
 /** Options specific to PostgreSQL. */

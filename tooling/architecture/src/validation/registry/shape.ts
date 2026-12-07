@@ -2,6 +2,7 @@ const profileNames = [
   'foundation',
   'contracts',
   'engine',
+  'driver',
   'adapter',
   'integration',
   'facade',

@@ -46,6 +46,12 @@
       "typeTests": "when-applicable",
       "apiReports": "when-exported"
     },
+    "driver": {
+      "allowedProfiles": ["foundation", "contracts", "engine"],
+      "tests": "when-applicable",
+      "typeTests": "when-applicable",
+      "apiReports": "when-exported"
+    },
     "adapter": {
       "allowedProfiles": ["foundation", "contracts"],
       "tests": "when-applicable",
@@ -53,7 +59,7 @@
       "apiReports": "when-exported"
     },
     "integration": {
-      "allowedProfiles": ["foundation", "contracts", "engine"],
+      "allowedProfiles": ["foundation", "contracts", "engine", "driver"],
       "tests": "when-applicable",
       "typeTests": "when-applicable",
       "apiReports": "when-exported"
@@ -69,6 +75,7 @@
         "foundation",
         "contracts",
         "engine",
+        "driver",
         "adapter",
         "integration",
         "facade",

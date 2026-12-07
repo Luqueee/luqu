@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { Effect } from 'effect';
-import { LuquError } from '@luqu/runtime';
+import { LuquError } from '../../resources';
 
 /**
  * Runs the migration command with the template's URL in `DATABASE_URL`. Interrupting the program

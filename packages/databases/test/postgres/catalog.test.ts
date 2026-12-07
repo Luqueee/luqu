@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { readCatalog } from '../../../src/drivers/postgres/catalog';
+import { readCatalog } from '../../src/postgres/catalog';
 
 it('maps catalog columns and preserves primary key order', async () => {
   const query = vi

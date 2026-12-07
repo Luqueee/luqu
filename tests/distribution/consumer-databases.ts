@@ -1,22 +1,37 @@
+import type { postgresDriver, postgresIsolation } from '@luqu/databases';
 import type {
+  ConstraintViolation,
+  defineRelationalDriver,
   relationalClient,
+  relationalIsolation,
   relationalSchemaSource,
   runRelationalDriverConformance,
+  ConstraintInfo,
+  ConstraintKind,
   CountStatement,
+  Dialect,
   Insert,
   InsertStatement,
+  IsolatingSpec,
+  IsolationSpec,
   RelationalConformanceCheck,
   RelationalConformanceOptions,
   RelationalConnection,
   RelationalDriver,
+  RelationalDriverSpec,
   SelectStatement,
+  SqlQuery,
 } from '@luqu/runtime';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
+export type PostgresDriverExports = [typeof postgresDriver, typeof postgresIsolation];
 export type DatabaseExports = [
   typeof relationalClient,
   typeof relationalSchemaSource,
+  typeof defineRelationalDriver,
+  typeof ConstraintViolation,
+  typeof relationalIsolation,
   typeof runRelationalDriverConformance,
   RelationalConformanceCheck,
   RelationalConformanceOptions,
@@ -25,6 +40,8 @@ export type DatabaseExports = [
   CountStatement,
   SelectStatement,
   InsertStatement,
+  [Dialect, SqlQuery, ConstraintInfo, ConstraintKind],
+  [RelationalDriverSpec<null>, IsolatingSpec<null>, IsolationSpec<null>],
 ];
 
 type Users = {

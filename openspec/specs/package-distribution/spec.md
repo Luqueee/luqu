@@ -22,17 +22,22 @@ The `luqu` package SHALL contain what a project's `luqu.config.ts` and tests imp
 
 ### Requirement: The command is its own package
 
-The `luqu` executable, its commands (`generate`, `introspect`, `compose`, `test`) SHALL live in `@luqu/cli`, which depends on `luqu`, the discovery packages, the code generator, the Compose importer, `vite` and the logger. `vitest` SHALL be an optional peer of `@luqu/cli`, loaded only when the Vitest runner is used. Installing `@luqu/cli` SHALL provide the `luqu` binary.
+The `luqu` package SHALL provide the public `luqu` executable. The launcher SHALL use the initiating package manager (npm, pnpm or Bun) to resolve the exact matching version of the separately packaged CLI implementation on demand, without adding it to the library's install or import graph. The existing commands and their runners SHALL remain implemented in `@luqu/cli`; Vitest SHALL remain an optional peer loaded only when selected.
 
 #### Scenario: Running the command
 
-- **WHEN** a project installs `luqu` and `@luqu/cli` and runs `luqu test`
-- **THEN** the command behaves as before
+- **WHEN** a user runs a Luqu command through `npx luqu@alpha`, `pnpm dlx luqu@alpha`, or `bunx luqu@alpha`
+- **THEN** the same package manager resolves the matching CLI, passes the arguments and propagates its exit status without requiring the user to name or install `@luqu/cli`
+
+#### Scenario: Running with the matching CLI cached
+
+- **WHEN** the matching CLI and its dependencies are cached and npm runs offline
+- **THEN** the launcher runs the command without consulting the registry
 
 #### Scenario: A project without Vitest
 
-- **WHEN** `luqu test --runner=node:test` runs in a project where `vitest` is not installed
-- **THEN** it runs the tests and does not try to load `vitest`
+- **WHEN** `luqu test --runner=node:test` runs in a project where Vitest is not installed
+- **THEN** it runs the tests without loading Vitest
 
 ### Requirement: Runner integrations are subpaths of the library
 
@@ -66,3 +71,17 @@ The options of each built-in source kind (`express`, `fastify`, `fiber`, `gin`) 
 
 - **WHEN** a config binds a `source` whose kind is not in `LuquSources`
 - **THEN** the type check fails
+
+### Requirement: Create and run a demo project
+
+`luqu create demo` SHALL create a `luqu-demo` directory in the current directory and leave a runnable example project there. It SHALL use the initiating package manager to install the matching `luqu` package, declare a local HTTP service and run its Node test. Existing paths MUST NOT be overwritten.
+
+#### Scenario: First demo
+
+- **WHEN** a user runs `luqu create demo` through one of the three supported executors from an empty directory on Node
+- **THEN** Luqu creates the project and runs a passing HTTP test without requiring Docker or a separate CLI install, and pnpm and Bun do not require npm
+
+#### Scenario: Existing demo path
+
+- **WHEN** `luqu-demo` already exists as a file, directory or symbolic link
+- **THEN** the command fails without changing that path

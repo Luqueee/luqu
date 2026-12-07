@@ -5,6 +5,19 @@
 ## Exports
 
 ```text
+/** MySQL as a {@link RelationalDriver}: connects with `mysql2` and reads `information_schema`. */
+export declare const mysqlDriver: RelationalDriver;
+
+/**
+ * Gives each test or test file its own MySQL database, copied from a template that Luqu migrates
+ * once per session; see `Resource.isolation`.
+ *
+ * @param command - The migration command to run on the template, if the project declared one.
+ * @returns The isolation port of a MySQL resource.
+ * @remarks Needs MySQL 8 or later and an account that may create databases.
+ */
+export declare const mysqlIsolation: (command?: readonly string[]) => Isolation;
+
 /** PostgreSQL as a {@link RelationalDriver}: connects with `pg` and reads `information_schema`. */
 export declare const postgresDriver: RelationalDriver;
 

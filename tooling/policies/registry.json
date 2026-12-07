@@ -207,7 +207,7 @@
       "path": "packages/databases",
       "dependencies": ["@luqu/runtime"],
       "entryPoints": ["packages/databases/src/index.ts"],
-      "modules": ["@luqu/databases/postgres"]
+      "modules": ["@luqu/databases/mysql", "@luqu/databases/postgres"]
     },
     {
       "name": "@luqu/containers",
@@ -1135,6 +1135,17 @@
       "pure": true
     },
     {
+      "id": "@luqu/databases/mysql",
+      "package": "@luqu/databases",
+      "path": "packages/databases/src/mysql",
+      "entryPoints": ["packages/databases/src/mysql/index.ts"],
+      "allowedModules": [
+        "@luqu/runtime/resources",
+        "@luqu/runtime/databases",
+        "@luqu/runtime/providers/isolation"
+      ]
+    },
+    {
       "id": "@luqu/databases/postgres",
       "package": "@luqu/databases",
       "path": "packages/databases/src/postgres",
@@ -1192,6 +1203,7 @@
     "dockerode",
     "testcontainers",
     "pg",
+    "mysql2",
     "consola"
   ]
 }

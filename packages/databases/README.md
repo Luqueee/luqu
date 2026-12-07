@@ -16,10 +16,10 @@ src/
 test/<driver>/      mirrors the files above
 ```
 
-`pg` is an optional peer dependency, loaded when a PostgreSQL driver connects. Luqu owns everything that is the same for every technology (statements from the dialect, lifecycle, cancellation, the isolation template and copies, the migration command); a driver only provides what differs.
+`pg` and `mysql2` are optional peer dependencies, each loaded when its driver connects. Luqu owns everything that is the same for every technology (statements from the dialect, lifecycle, cancellation, the isolation template and copies, the migration command); a driver only provides what differs.
 
 ```ts
-import { postgresDriver, postgresIsolation } from '@luqu/databases';
+import { mysqlDriver, mysqlIsolation, postgresDriver, postgresIsolation } from '@luqu/databases';
 ```
 
 Containerized databases (`postgres()` in `@luqu/containers`) receive their driver from here.

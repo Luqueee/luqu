@@ -1,16 +1,20 @@
 export { runWebDriverConformance } from './driver';
 export type {
+  BodyCapabilities,
   ElementOptions,
   LaunchOptions,
   Locator,
   WebBrowser,
   WebConformanceCheck,
+  WebConformanceFixture,
   WebConformanceOptions,
   WebContext,
+  WebContextOptions,
   WebDriver,
   WebElement,
   WebPage,
 } from './driver';
+export { playwright, puppeteer } from './engines';
 export type {
   FailedEvent,
   Headers,

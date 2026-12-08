@@ -13,6 +13,8 @@ export interface RawRequest {
   readonly url: string;
   readonly resource: ResourceKind;
   readonly headers: Headers;
+  /** False when closure may have prevented complete headers; absent means complete. */
+  readonly headersComplete?: false;
   readonly body?: Uint8Array;
 }
 
@@ -24,6 +26,8 @@ export interface RawResponse {
   readonly url: string;
   readonly status: number;
   readonly headers: Headers;
+  /** False when closure may have prevented complete headers; absent means complete. */
+  readonly headersComplete?: false;
   readonly body?: Uint8Array;
 }
 

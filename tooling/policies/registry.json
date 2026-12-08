@@ -245,7 +245,12 @@
       "path": "packages/web",
       "dependencies": [],
       "entryPoints": ["packages/web/src/index.ts"],
-      "modules": ["@luqu/web/observation", "@luqu/web/driver", "@luqu/web/session"]
+      "modules": [
+        "@luqu/web/observation",
+        "@luqu/web/driver",
+        "@luqu/web/session",
+        "@luqu/web/engines"
+      ]
     }
   ],
   "modules": [
@@ -1264,6 +1269,14 @@
       "entryPoints": ["packages/web/src/session/index.ts"],
       "allowedModules": ["@luqu/web/driver", "@luqu/web/observation"],
       "effectExecution": true
+    },
+    {
+      "id": "@luqu/web/engines",
+      "package": "@luqu/web",
+      "path": "packages/web/src/engines",
+      "entryPoints": ["packages/web/src/engines/index.ts"],
+      "allowedModules": ["@luqu/web/driver", "@luqu/web/observation"],
+      "effectExecution": true
     }
   ],
   "toolingRoots": [
@@ -1293,6 +1306,8 @@
     "vitest",
     "@balena/dockerignore",
     "dockerode",
+    "playwright-core",
+    "puppeteer-core",
     "testcontainers",
     "pg",
     "mysql2",

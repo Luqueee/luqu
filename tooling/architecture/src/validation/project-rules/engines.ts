@@ -11,6 +11,8 @@ const transportFiles = {
   optional: ['loader', 'model', 'client', 'streams'],
 };
 
+const browserEngineFiles = { required: ['driver', 'events', 'page'], optional: [] };
+
 type Listing = { files: string[]; dirs: string[] };
 
 function list(root: string, dir: string): Listing {
@@ -65,6 +67,35 @@ function transportDiagnostics(root: string, base: string, engine: string, transp
         path: `${tests}/${name}.test.ts`,
         message: `Missing test: ${dir}/${name}.ts must have it, mirrored under test/.`,
       })),
+  ];
+}
+
+function browserEngineDiagnostics(root: string, base: string): Diagnostic[] {
+  const dir = `${base}/src/engines`;
+  if (!existsSync(path.join(root, dir))) return [];
+  const dirs = children(root, dir);
+  const unexpectedEntries = (folderPath: string, allowedDirs: string[]): Diagnostic[] =>
+    readdirSync(path.join(root, folderPath), { withFileTypes: true })
+      .filter((entry) =>
+        entry.isDirectory()
+          ? !allowedDirs.includes(entry.name)
+          : !entry.isFile() || !entry.name.endsWith('.ts'),
+      )
+      .map((entry) => ({
+        ruleId: 'ENGINE-001',
+        path: `${folderPath}/${entry.name}`,
+        message: 'Unexpected entry in browser engines.',
+      }));
+  return [
+    ...folder(root, dir, 'ENGINE-001', { required: ['index', 'lifecycle'], optional: [] }),
+    ...unexpectedEntries(dir, dirs),
+    ...dirs.flatMap((engine) => {
+      const engineDir = `${dir}/${engine}`;
+      return [
+        ...folder(root, engineDir, 'ENGINE-001', browserEngineFiles),
+        ...unexpectedEntries(engineDir, []),
+      ];
+    }),
   ];
 }
 
@@ -145,10 +176,12 @@ function resourceDiagnostics(root: string, base: string): Diagnostic[] {
   return out;
 }
 
-/** Engines and resources of every package follow one shape, so a new one is recognisable at a glance. */
+/** Validate engine and resource shapes for every package. */
 export function engineShapeDiagnostics(root: string): Diagnostic[] {
   return children(root, 'packages').flatMap((name) => [
-    ...engineDiagnostics(root, `packages/${name}`),
+    ...(name === 'web'
+      ? browserEngineDiagnostics(root, `packages/${name}`)
+      : engineDiagnostics(root, `packages/${name}`)),
     ...resourceDiagnostics(root, `packages/${name}`),
   ]);
 }

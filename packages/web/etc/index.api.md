@@ -9,6 +9,8 @@
 export interface WebConformanceOptions {
     /** Makes the page perform one request the driver reports, for example by navigating to a fixture. */
     readonly exercise?: (page: WebPage) => Promise<void>;
+    /** Enables real-page navigation, semantic locator and observation checks. */
+    readonly fixture?: WebConformanceFixture;
     /** How many browsers, contexts or processes the driver still holds open. */
     readonly openResources?: () => number | Promise<number>;
     /** How long the checks wait for events to end; defaults to 5000. */
@@ -23,14 +25,22 @@ export interface WebConformanceOptions {
  * @param driver - The driver under test.
  * @param options - What switches on the checks that need a page or a resource count.
  * @returns Checks to run one by one from your test runner; each rejects naming the rule it broke.
- * @remarks Checks that need a real page (navigation, locators, observed requests) join this suite
- * with the first engine.
+ * @remarks The fixture enables real-page checks; it is optional for browser-free drivers.
  * @example
  * ```ts
  * for (const check of runWebDriverConformance(driver)) it(check.name, () => check.run());
  * ```
  */
 export declare function runWebDriverConformance(driver: WebDriver, options?: WebConformanceOptions): readonly WebConformanceCheck[];
+
+/**
+ * URL of a page containing a "Name" labelled input, a "Send request" button,
+ * a `result` test id and "Ready" text. Clicking the button sends a GET to
+ * `/api/conformance` and changes the result text to the input's value.
+ */
+export interface WebConformanceFixture {
+    readonly url: string;
+}
 
 /** One check of the conformance suite. */
 export interface WebConformanceCheck {
@@ -85,6 +95,19 @@ export interface WebPage<Native = unknown> {
     url(): string;
 }
 
+/** Whether the driver can collect each body direction within a strict bound. */
+export interface BodyCapabilities {
+    readonly request: boolean;
+    readonly response: boolean;
+}
+
+/** Body collection requested for a context; omitted means no bodies are collected. */
+export interface WebContextOptions {
+    readonly bodies?: {
+        readonly maxBytes: number;
+    };
+}
+
 /**
  * An isolated browser session: cookies, storage and observed events belong to it alone.
  *
@@ -99,7 +122,8 @@ export interface WebContext<Native = unknown> extends AsyncDisposable {
 }
 
 export interface WebBrowser<Native = unknown> extends AsyncDisposable {
-    newContext(): Promise<WebContext<Native>>;
+    readonly bodyCapabilities: BodyCapabilities;
+    newContext(options?: WebContextOptions): Promise<WebContext<Native>>;
     /** Idempotent; also closes every context left open. */
     close(): Promise<void>;
 }
@@ -113,6 +137,7 @@ export interface LaunchOptions {
 /** A browser technology, as a value: Luqu never imports one. */
 export interface WebDriver<Native = unknown> {
     readonly name: string;
+    readonly bodyCapabilities: BodyCapabilities;
     /**
      * Starts a browser.
      *
@@ -122,6 +147,15 @@ export interface WebDriver<Native = unknown> {
         readonly signal: AbortSignal;
     }): Promise<WebBrowser<Native>>;
 }
+
+/**
+ * A Playwright driver; the optional peer and browser are loaded only at launch.
+ * Aborting navigation closes the native page to stop it.
+ */
+export declare function playwright(): WebDriver;
+
+/** A Chromium-only driver. Install puppeteer-core and Chrome explicitly before launch. */
+export declare function puppeteer(): WebDriver;
 
 /** What a request log keeps. */
 export interface ObserveOptions {
@@ -167,6 +201,8 @@ export interface RawRequest {
     readonly url: string;
     readonly resource: ResourceKind;
     readonly headers: Headers;
+    /** False when closure may have prevented complete headers; absent means complete. */
+    readonly headersComplete?: false;
     readonly body?: Uint8Array;
 }
 
@@ -178,6 +214,8 @@ export interface RawResponse {
     readonly url: string;
     readonly status: number;
     readonly headers: Headers;
+    /** False when closure may have prevented complete headers; absent means complete. */
+    readonly headersComplete?: false;
     readonly body?: Uint8Array;
 }
 
@@ -230,6 +268,7 @@ export interface LaunchSettings extends LaunchOptions {
 
 /** A browser started by `launch`. */
 export interface LaunchedBrowser<Native = unknown> extends AsyncDisposable {
+    readonly bodyCapabilities: WebDriver['bodyCapabilities'];
     /** A page in a context of its own; close it, or dispose it, when the test ends. */
     page(options: PageOptions): Promise<ObservedPage<Native>>;
     /** Idempotent; closes the contexts left open. */
@@ -261,6 +300,7 @@ export interface PageOptions {
 
 /** A page in a context of its own, with the log of what its browser sent. */
 export interface ObservedPage<Native = unknown> extends AsyncDisposable {
+    readonly bodyCapabilities: WebBrowser['bodyCapabilities'];
     /** The driver's own page object. */
     readonly native: Native;
     readonly requests: RequestLog;

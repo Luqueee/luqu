@@ -52,6 +52,72 @@ describe('launch', () => {
     await expect(browser.page({ baseUrl: base })).rejects.toThrow('newPage failed');
     expect(memory.closedContexts()).toBe(1);
   });
+});
+
+describe('body capture and launch failures', () => {
+  it('rejects unsupported body capture before opening a context', async () => {
+    const memory = memoryDriver();
+    await using browser = await launch(memory.driver);
+    expect(browser.bodyCapabilities).toEqual({ request: false, response: false });
+    await expect(
+      browser.page({ baseUrl: base, observe: { bodies: { maxBytes: 32 } } }),
+    ).rejects.toThrow('Body capture unavailable: request, response');
+    expect(memory.open()).toBe(1);
+    await using page = await browser.page({ baseUrl: base });
+    expect(page.bodyCapabilities).toEqual(browser.bodyCapabilities);
+  });
+  it('passes the requested bound to the driver and leaves capture off by default', async () => {
+    const memory = memoryDriver();
+    const limits: (number | undefined)[] = [];
+    const driver = {
+      ...memory.driver,
+      bodyCapabilities: { request: true, response: true },
+      async launch(
+        options: Parameters<typeof memory.driver.launch>[0],
+        context: Parameters<typeof memory.driver.launch>[1],
+      ) {
+        const browser = await memory.driver.launch(options, context);
+        return {
+          ...browser,
+          bodyCapabilities: { request: true, response: true },
+          async newContext(settings?: { readonly bodies?: { readonly maxBytes: number } }) {
+            limits.push(settings?.bodies?.maxBytes);
+            const opened = await browser.newContext();
+            return {
+              ...opened,
+              events: {
+                async *[Symbol.asyncIterator]() {
+                  for await (const event of opened.events) {
+                    if (event.kind === 'request' && settings?.bodies) {
+                      const bytes = new TextEncoder()
+                        .encode('abc')
+                        .subarray(0, settings.bodies.maxBytes);
+                      yield { ...event, body: bytes };
+                    } else {
+                      yield event;
+                    }
+                  }
+                },
+              },
+            };
+          },
+        };
+      },
+    };
+    await using browser = await launch(driver);
+    await using enabled = await browser.page({
+      baseUrl: base,
+      observe: { bodies: { maxBytes: 3 } },
+    });
+    await using disabled = await browser.page({ baseUrl: base });
+    await enabled.goto('/enabled');
+    await disabled.goto('/disabled');
+    await enabled.close();
+    expect(limits).toEqual([3, undefined]);
+    await disabled.close();
+    expect(enabled.requests.find()[0]?.body?.bytes).toEqual(new TextEncoder().encode('abc'));
+    expect(disabled.requests.find()[0]?.body).toBeUndefined();
+  });
 
   it('rejects a base URL that is not absolute, before opening anything', async () => {
     const memory = memoryDriver();

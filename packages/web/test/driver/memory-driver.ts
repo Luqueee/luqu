@@ -117,7 +117,10 @@ function browser(state: State, faults: Faults): WebBrowser<Native> {
   let closed = false;
   const contexts: WebContext<Native>[] = [];
   const self: WebBrowser<Native> = {
-    newContext() {
+    bodyCapabilities: { request: false, response: false },
+    newContext(options) {
+      if (options?.bodies)
+        return Promise.reject(new Error('Body capture unavailable: request, response'));
       const opened = context(state, faults);
       contexts.push(opened);
       return Promise.resolve(opened);
@@ -141,6 +144,7 @@ export function memoryDriver(faults: Faults = {}): MemoryDriver {
   const state: State = { open: 0, closed: 0, channels: [] };
   const driver: WebDriver<Native> = {
     name: 'memory',
+    bodyCapabilities: { request: false, response: false },
     async launch(_options, { signal }) {
       state.open += 1;
       await new Promise((resolve) => setTimeout(resolve, 0));

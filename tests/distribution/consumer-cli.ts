@@ -48,7 +48,10 @@ import type {
 } from '@luqu/kit';
 import type {
   launch,
+  playwright,
+  puppeteer,
   runWebDriverConformance,
+  BodyCapabilities,
   ElementOptions,
   FailedEvent,
   Headers as WebHeaders,
@@ -72,9 +75,11 @@ import type {
   ResourceKind,
   ResponseEvent,
   WebBrowser,
+  WebConformanceFixture,
   WebConformanceCheck,
   WebConformanceOptions,
   WebContext,
+  WebContextOptions,
   WebDriver,
   WebElement,
   WebEvent,
@@ -143,7 +148,10 @@ export const composeImporter: Same<
 
 export type WebExports = [
   typeof launch,
+  typeof playwright,
+  typeof puppeteer,
   typeof runWebDriverConformance,
+  BodyCapabilities,
   ElementOptions,
   FailedEvent,
   WebHeaders,
@@ -168,13 +176,19 @@ export type WebExports = [
   ResponseEvent,
   WebBrowser,
   WebConformanceCheck,
+  WebConformanceFixture,
   WebConformanceOptions,
   WebContext,
+  WebContextOptions,
   WebDriver,
   WebElement,
   WebEvent,
   WebPage,
 ];
+export const requestHeadersCompleteness: Same<RawRequest['headersComplete'], false | undefined> =
+  true;
+export const responseHeadersCompleteness: Same<RawResponse['headersComplete'], false | undefined> =
+  true;
 export type KitExports = [
   typeof inspect,
   typeof plan,

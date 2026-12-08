@@ -30,6 +30,16 @@ const good = {
   [`${p}/src/resources/dbs/db.ts`]: resource,
   [`${p}/test/resources/dbs/db.test.ts`]: '',
 };
+const web = 'packages/web/src/engines';
+const browser = {
+  [`${web}/index.ts`]: '',
+  [`${web}/lifecycle.ts`]: '',
+  ...Object.fromEntries(
+    ['playwright', 'puppeteer', 'another-engine'].flatMap((engine) =>
+      ['driver', 'events', 'page'].map((file) => [`${web}/${engine}/${file}.ts`, '']),
+    ),
+  ),
+};
 const without = (files: Record<string, string>, key: string) =>
   Object.fromEntries(Object.entries(files).filter(([file]) => file !== key));
 const rules = (files: Record<string, string>) =>
@@ -37,6 +47,58 @@ const rules = (files: Record<string, string>) =>
 
 it('accepts engines and resources with the standard shape', () => {
   expect(rules(good)).toEqual([]);
+});
+
+it('accepts the private browser engines alongside standard engines', () => {
+  expect(rules({ ...good, ...browser })).toEqual([]);
+});
+
+it('requires all three implementation files in each browser engine folder', () => {
+  for (const engine of ['playwright', 'puppeteer', 'another-engine']) {
+    for (const file of ['driver', 'events', 'page']) {
+      expect(rules(without(browser, `${web}/${engine}/${file}.ts`))).toEqual([
+        `ENGINE-001 ${web}/${engine}`,
+      ]);
+    }
+  }
+});
+
+it('rejects extra browser engine files and folders', () => {
+  const files = {
+    ...browser,
+    [`${web}/extra.ts`]: '',
+    [`${web}/other/driver.ts`]: '',
+    [`${web}/playwright/index.ts`]: '',
+    [`${web}/puppeteer/nested/extra.ts`]: '',
+    [`${web}/puppeteer/extra.json`]: '',
+  };
+  expect(rules(files).toSorted()).toEqual(
+    [
+      `ENGINE-001 ${web}/extra.ts`,
+      `ENGINE-001 ${web}/other`,
+      `ENGINE-001 ${web}/other`,
+      `ENGINE-001 ${web}/playwright/index.ts`,
+      `ENGINE-001 ${web}/puppeteer/extra.json`,
+      `ENGINE-001 ${web}/puppeteer/nested`,
+    ].toSorted(),
+  );
+});
+
+it('does not allow browser engine files in another package', () => {
+  const files = {
+    [`${p}/src/engines/box/driver.ts`]: '',
+    [`${p}/src/engines/box/events.ts`]: '',
+    [`${p}/src/engines/box/page.ts`]: '',
+  };
+  expect(rules(files).toSorted()).toEqual(
+    [
+      `ENGINE-001 ${p}/src/engines/box`,
+      `ENGINE-001 ${p}/src/engines/box`,
+      `ENGINE-001 ${p}/src/engines/box/driver.ts`,
+      `ENGINE-001 ${p}/src/engines/box/events.ts`,
+      `ENGINE-001 ${p}/src/engines/box/page.ts`,
+    ].toSorted(),
+  );
 });
 
 it('rejects a transport that misses adapter.ts or invents a file name', () => {

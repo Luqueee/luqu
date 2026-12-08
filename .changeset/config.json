@@ -18,6 +18,7 @@
       "@luqu/http",
       "@luqu/kit",
       "@luqu/runtime",
+      "@luqu/web",
       "luqu"
     ]
   ],

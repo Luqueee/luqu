@@ -23,6 +23,7 @@
         "@luqu/http": "workspace:*",
         "@luqu/kit": "workspace:*",
         "@luqu/runtime": "workspace:*",
+        "@luqu/web": "workspace:*",
         "@standard-schema/spec": "1.1.0",
         "@types/dockerode": "4.0.2",
         "@types/node": "26.6.11",
@@ -232,6 +233,13 @@
         "effect": "4.2.0",
       },
     },
+    "packages/web": {
+      "name": "@luqu/web",
+      "version": "0.0.0",
+      "dependencies": {
+        "effect": "4.2.0",
+      },
+    },
   },
   "patchedDependencies": {
     "@grpc/grpc-js@1.14.3": "patches/@grpc%2Fgrpc-js@1.14.3.patch",
@@ -389,6 +397,8 @@
     "@luqu/kit": ["@luqu/kit@workspace:packages/kit"],
 
     "@luqu/runtime": ["@luqu/runtime@workspace:packages/runtime"],
+
+    "@luqu/web": ["@luqu/web@workspace:packages/web"],
 
     "@manypkg/find-root": ["@manypkg/find-root@1.1.0", "", { "dependencies": { "@babel/runtime": "^7.5.5", "@types/node": "^12.7.1", "find-up": "^4.1.0", "fs-extra": "^8.1.0" } }, "sha512-mki5uBvhHzO8kYYix/WRy2WX8S3B5wdVSc9D6KcU5lQNglP2yt58/VfLuAK49glRXChosY8ap2oJ1qgma3GUVA=="],
 

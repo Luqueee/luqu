@@ -35,6 +35,7 @@ import {
   workspace,
   write,
 } from '@luqu/kit';
+import { launch, runWebDriverConformance } from '@luqu/web';
 import {
   fiberSourceImporter,
   fiberSourceAdapter,
@@ -112,6 +113,8 @@ for (const value of [generateProjects, checkProjects, testProjects, cleanProject
   assert.equal(typeof value, 'function');
 assert.equal(facadeContract, defineHttpContract);
 assert.equal(typeof (await inspect('.')).classification.kind, 'string');
+assert.equal(typeof launch, 'function');
+assert.equal(typeof runWebDriverConformance, 'function');
 for (const value of [plan, kitRef, secret, validate, write, probe, workspace])
   assert.equal(typeof value, 'function');
 assert.deepEqual(

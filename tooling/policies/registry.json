@@ -238,6 +238,14 @@
         "@luqu/containers/resources",
         "@luqu/containers/reaper"
       ]
+    },
+    {
+      "name": "@luqu/web",
+      "profile": "adapter",
+      "path": "packages/web",
+      "dependencies": [],
+      "entryPoints": ["packages/web/src/index.ts"],
+      "modules": ["@luqu/web/observation", "@luqu/web/driver", "@luqu/web/session"]
     }
   ],
   "modules": [
@@ -1232,6 +1240,29 @@
         "@luqu/runtime/containers",
         "@luqu/runtime/databases"
       ],
+      "effectExecution": true
+    },
+    {
+      "id": "@luqu/web/observation",
+      "package": "@luqu/web",
+      "path": "packages/web/src/observation",
+      "entryPoints": ["packages/web/src/observation/index.ts"],
+      "allowedModules": []
+    },
+    {
+      "id": "@luqu/web/driver",
+      "package": "@luqu/web",
+      "path": "packages/web/src/driver",
+      "entryPoints": ["packages/web/src/driver/index.ts"],
+      "allowedModules": ["@luqu/web/observation"],
+      "effectExecution": true
+    },
+    {
+      "id": "@luqu/web/session",
+      "package": "@luqu/web",
+      "path": "packages/web/src/session",
+      "entryPoints": ["packages/web/src/session/index.ts"],
+      "allowedModules": ["@luqu/web/driver", "@luqu/web/observation"],
       "effectExecution": true
     }
   ],

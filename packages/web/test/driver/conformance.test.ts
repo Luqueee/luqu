@@ -37,6 +37,20 @@ describe('runWebDriverConformance', () => {
   ])('rejects a driver that breaks a rule (%o)', async (faults, rule) => {
     expect(await failures(faults)).toContain(rule);
   });
+  it('reports a broken real-page rule and releases its resources', async () => {
+    const memory = memoryDriver();
+    const check = runWebDriverConformance(memory.driver, {
+      fixture: { url: 'http://fixture.test/' },
+    }).find(
+      (item) =>
+        item.name === 'navigates, resolves semantic locators and observes correlated requests',
+    );
+    if (!check) throw new Error('fixture check missing');
+    await expect(check.run()).rejects.toThrow(
+      'navigates, resolves semantic locators and observes correlated requests',
+    );
+    expect(memory.open()).toBe(0);
+  });
 
   it('lists only the checks the options allow', () => {
     const { driver } = memoryDriver();
@@ -46,6 +60,12 @@ describe('runWebDriverConformance', () => {
     expect(names()).not.toContain('leaves nothing open after an aborted launch');
     expect(names({ exercise, openResources: () => 0 })).toContain(
       'keeps the events of one context out of another',
+    );
+    expect(names({ fixture: { url: 'http://fixture.test/' } })).toContain(
+      'navigates, resolves semantic locators and observes correlated requests',
+    );
+    expect(names()).not.toContain(
+      'navigates, resolves semantic locators and observes correlated requests',
     );
   });
 });

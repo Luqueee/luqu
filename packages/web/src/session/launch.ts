@@ -11,6 +11,7 @@ export interface LaunchSettings extends LaunchOptions {
 
 /** A browser started by `launch`. */
 export interface LaunchedBrowser<Native = unknown> extends AsyncDisposable {
+  readonly bodyCapabilities: WebDriver['bodyCapabilities'];
   /** A page in a context of its own; close it, or dispose it, when the test ends. */
   page(options: PageOptions): Promise<ObservedPage<Native>>;
   /** Idempotent; closes the contexts left open. */
@@ -45,6 +46,7 @@ export function launch<Native>(
         return yield* Effect.fail(signal.reason);
       }
       return {
+        bodyCapabilities: driver.bodyCapabilities,
         page: (pageOptions: PageOptions) => openPage(browser, pageOptions),
         close: () => browser.close(),
         [Symbol.asyncDispose]: () => browser.close(),

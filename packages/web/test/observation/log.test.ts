@@ -62,6 +62,34 @@ describe('request log', () => {
       'proxy-authorization': redacted,
     });
   });
+});
+
+describe('request log headers and buffering', () => {
+  it('retains the incomplete-header marker while redacting available credentials', () => {
+    const log = recorded([
+      request('pending', {
+        headersComplete: false,
+        headers: { authorization: 'secret', 'x-visible': 'value' },
+      }),
+      {
+        kind: 'response',
+        id: 'pending',
+        method: 'GET',
+        url: 'http://app.test/api/pending',
+        status: 200,
+        headersComplete: false,
+        headers: { 'set-cookie': 'secret' },
+      },
+    ]);
+    const event = log.events()[0];
+    if (!event || event.kind !== 'request') throw new Error('Request missing');
+    expect(event.headersComplete).toBe(false);
+    expect(event.headers).toEqual({ authorization: redacted, 'x-visible': 'value' });
+    const response = log.events()[1];
+    if (!response || response.kind !== 'response') throw new Error('Response missing');
+    expect(response.headersComplete).toBe(false);
+    expect(response.headers['set-cookie']).toBe(redacted);
+  });
 
   it('keeps no body unless asked, and cuts it to the limit', () => {
     const payload = new Uint8Array([1, 2, 3, 4]);

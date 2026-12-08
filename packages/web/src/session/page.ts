@@ -14,6 +14,7 @@ export interface PageOptions {
 
 /** A page in a context of its own, with the log of what its browser sent. */
 export interface ObservedPage<Native = unknown> extends AsyncDisposable {
+  readonly bodyCapabilities: WebBrowser['bodyCapabilities'];
   /** The driver's own page object. */
   readonly native: Native;
   readonly requests: RequestLog;
@@ -57,7 +58,19 @@ export function openPage<Native>(
         try: () => createRequestLog(options.observe),
         catch: (error) => error,
       });
-      const context = yield* attempt(() => browser.newContext());
+      if (options.observe?.bodies) {
+        const missing = (['request', 'response'] as const).filter(
+          (direction) => !browser.bodyCapabilities[direction],
+        );
+        if (missing.length) {
+          return yield* Effect.fail(new Error(`Body capture unavailable: ${missing.join(', ')}`));
+        }
+      }
+      const context = yield* attempt(() =>
+        browser.newContext(
+          options.observe?.bodies ? { bodies: options.observe.bodies } : undefined,
+        ),
+      );
       const settled = drain(context, record);
       const closeContext = async () => {
         await context.close();
@@ -70,6 +83,7 @@ export function openPage<Native>(
       let closing: Promise<void> | undefined;
       const close = () => (closing ??= closeContext());
       return {
+        bodyCapabilities: browser.bodyCapabilities,
         native: page.native,
         requests: log,
         goto: (path, gotoOptions) => page.goto(new URL(path, base).href, gotoOptions),

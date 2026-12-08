@@ -39,6 +39,17 @@ export interface WebPage<Native = unknown> {
   url(): string;
 }
 
+/** Whether the driver can collect each body direction within a strict bound. */
+export interface BodyCapabilities {
+  readonly request: boolean;
+  readonly response: boolean;
+}
+
+/** Body collection requested for a context; omitted means no bodies are collected. */
+export interface WebContextOptions {
+  readonly bodies?: { readonly maxBytes: number };
+}
+
 /**
  * An isolated browser session: cookies, storage and observed events belong to it alone.
  *
@@ -53,7 +64,8 @@ export interface WebContext<Native = unknown> extends AsyncDisposable {
 }
 
 export interface WebBrowser<Native = unknown> extends AsyncDisposable {
-  newContext(): Promise<WebContext<Native>>;
+  readonly bodyCapabilities: BodyCapabilities;
+  newContext(options?: WebContextOptions): Promise<WebContext<Native>>;
   /** Idempotent; also closes every context left open. */
   close(): Promise<void>;
 }
@@ -67,6 +79,7 @@ export interface LaunchOptions {
 /** A browser technology, as a value: Luqu never imports one. */
 export interface WebDriver<Native = unknown> {
   readonly name: string;
+  readonly bodyCapabilities: BodyCapabilities;
   /**
    * Starts a browser.
    *

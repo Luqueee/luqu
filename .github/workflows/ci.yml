@@ -187,3 +187,5 @@ jobs:
       - run: bun run test:distribution
       - name: Test packed proxy consumers
         run: bun tests/distribution/proxy-smoke.mjs
+      - name: Test packed multiprotocol consumers
+        run: bun tooling/distribution/src/consumer/multiprotocol.ts

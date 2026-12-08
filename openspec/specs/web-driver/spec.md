@@ -1,10 +1,10 @@
-# Specification Delta
+# web-driver Specification
 
 ## Purpose
 
-Drive a browser from Luqu tests through a technology-neutral port, with isolated contexts, semantic locators and redacted evidence of what the browser actually sent. Every requirement below is an explicitly proposed future behavior (ADR 0014, status proposed); none is implemented until a maintainer approves the ADR and the phase is applied. LUQU-SPECIFICATION §6.3, §8.3 and §10.5 apply.
+Drive a browser from Luqu tests through a technology-neutral port, with isolated contexts, semantic locators and redacted evidence of what the browser actually sent. This describes the port, request log, launch values and conformance suite of `@luqu/web`; no browser engine ships yet (ADR 0014). LUQU-SPECIFICATION §6.3, §8.3 and §10.5 apply.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Launch and release browsers through a port
 

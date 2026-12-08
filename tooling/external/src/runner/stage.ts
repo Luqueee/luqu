@@ -17,6 +17,7 @@ const packages = [
   'databases',
   'containers',
   'kit',
+  'web',
   'luqu',
 ];
 

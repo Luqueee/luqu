@@ -102,8 +102,13 @@ jobs:
         with:
           node-version: '26.6.0'
       - run: echo "PUPPETEER_EXECUTABLE_PATH=$(node -e "import('playwright-core').then(({chromium}) => process.stdout.write(chromium.executablePath()))")" >> "$GITHUB_ENV"
+      - run: |
+          sandbox="$(dirname "$PUPPETEER_EXECUTABLE_PATH")/chrome_sandbox"
+          sudo chown root:root "$sandbox"
+          sudo chmod 4755 "$sandbox"
+          echo "CHROME_DEVEL_SANDBOX=$sandbox" >> "$GITHUB_ENV"
       - run: bun run build
-      - run: bun --bun vitest run packages/web/test/engines
+      - run: bun --bun vitest run packages/web/test/engines --no-file-parallelism
 
   integration:
     name: integration

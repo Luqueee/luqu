@@ -16,7 +16,8 @@
     "packages/luqu",
     "packages/clients",
     "packages/cli",
-    "packages/kit"
+    "packages/kit",
+    "packages/web"
   ],
   "type": "module",
   "scripts": {
@@ -70,6 +71,7 @@
     "@luqu/http": "workspace:*",
     "@luqu/kit": "workspace:*",
     "@luqu/runtime": "workspace:*",
+    "@luqu/web": "workspace:*",
     "@standard-schema/spec": "1.1.0",
     "@types/dockerode": "4.0.2",
     "@types/node": "26.6.11",

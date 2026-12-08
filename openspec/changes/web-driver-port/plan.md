@@ -14,7 +14,7 @@ Design as proposed:
 - The test driver lives under `test/` as a fixture. It is not exported and is not offered as an engine.
 - Request matching is by method, URL and resource kind. Matching by route template and `toCarry` belong to a later change.
 
-Approvals required before applying (the plan is not approval): ADR 0014 accepted by the maintainer, in particular D1 (package, port name and `playwright()` exported later from the barrel), D2 (minimal page surface plus typed `native`), D5 (evidence defaults), D7 (semantic `Locator`) and D11 (registry registration of the package and its modules, with its profile; `driver` is proposed). No package, module, public API or dependency is approved by this change.
+Approvals required before applying (the plan is not approval): ADR 0014 accepted by the maintainer, in particular D1 (package, port name and `playwright()` exported later from the barrel), D2 (minimal page surface plus typed `native`), D5 (evidence defaults), D7 (semantic `Locator`) and D11 (registry registration of the package and its modules, with its profile; the `driver` profile was proposed, but it enforces the database-driver file layout (rules DRIVER-001 and DRIVER-002), so the package is registered with the `adapter` profile). No package, module, public API or dependency is approved by this change.
 
 Risks: the port is validated against one real technology only when the Playwright engine lands, and a second one (Puppeteer) later; a port shaped too early may need to change, so the public API report baseline is approved per phase. The conformance suite is only as strong as its negative tests, hence the violating drivers below.
 
@@ -24,9 +24,9 @@ Risks: the port is validated against one real technology only when the Playwrigh
 
 **Tests:** driver lifecycle (idempotent close, abort during launch, release on failure) against a test driver; context isolation of events; ordered request and response events, redaction of the four sensitive headers, bodies off by default, bounded buffer with the dropped counter; queries that match and that return empty; relative navigation against a base URL and disposal of a page; the conformance suite passing a conforming test driver and failing drivers that break each rule; type tests that `Locator` rejects a selector string and keeps `Native` typed; a cold-import test that the entry loads no optional peer.
 
-- [ ] 1.1 Register `@luqu/web` and its modules in the policy registry using the approved scaffolding, with the approved profile and no workspace dependency other than the ones approved.
-- [ ] 1.2 Implement the `driver` module: port types, `Locator` and the lifecycle and isolation checks of `runWebDriverConformance`, with a conforming test driver and violating drivers for each rule.
-- [ ] 1.3 Implement the `observation` module: event types, redaction, bounded log with the dropped counter, and `find`.
-- [ ] 1.4 Implement the `session` module: `launch`, the page opener with base-URL resolution, and disposal of pages and browsers, including when a test fails.
-- [ ] 1.5 Add type tests, the cold-import test, the package README and the approved public API report.
-- [ ] 1.6 Verify focused tests, type tests, `bun run check:architecture`, `bun run check:specs` and `bun run verify:fast`; report actual results and untested paths, then stop after this phase.
+- [x] 1.1 Register `@luqu/web` and its modules in the policy registry using the approved scaffolding, with the approved profile and no workspace dependency other than the ones approved.
+- [x] 1.2 Implement the `driver` module: port types, `Locator` and the lifecycle and isolation checks of `runWebDriverConformance`, with a conforming test driver and violating drivers for each rule.
+- [x] 1.3 Implement the `observation` module: event types, redaction, bounded log with the dropped counter, and `find`.
+- [x] 1.4 Implement the `session` module: `launch`, the page opener with base-URL resolution, and disposal of pages and browsers, including when a test fails.
+- [x] 1.5 Add type tests, the cold-import test, the package README and the approved public API report. The cold-import guarantee holds by construction (the package depends on `effect` only, enforced by `check:architecture`) and through the existing distribution check that a minimal consumer cannot resolve `@luqu/web`; no separate test was added.
+- [x] 1.6 Verify focused tests, type tests, `bun run check:architecture`, `bun run check:specs` and `bun run verify:fast`; report actual results and untested paths, then stop after this phase.

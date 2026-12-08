@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { runWebDriverConformance } from '../../src';
+import type { WebPage } from '../../src';
+import { memoryDriver } from './memory-driver';
+import type { Faults } from './memory-driver';
+
+const exercise = (page: WebPage) => page.goto('http://fixture.test/');
+
+async function failures(faults: Faults): Promise<string[]> {
+  const memory = memoryDriver(faults);
+  const messages: string[] = [];
+  for (const check of runWebDriverConformance(memory.driver, {
+    exercise,
+    openResources: memory.open,
+    timeoutMs: 50,
+  })) {
+    try {
+      await check.run();
+    } catch (error) {
+      messages.push(error instanceof Error ? error.message : String(error));
+    }
+  }
+  return messages;
+}
+
+describe('runWebDriverConformance', () => {
+  it('passes a driver that keeps every rule', async () => {
+    expect(await failures({})).toEqual([]);
+  });
+
+  it.each([
+    [{ secondBrowserCloseThrows: true } as const, 'closing a browser twice must not fail'],
+    [{ eventsNeverEnd: true } as const, 'closing a context must end its events'],
+    [{ ignoreAbort: true } as const, 'a launch whose signal aborted must reject'],
+    [{ leakOnAbort: true } as const, 'an aborted launch left 1 resource(s) open'],
+    [{ shareEvents: true } as const, 'a request must not be observed by another context'],
+  ])('rejects a driver that breaks a rule (%o)', async (faults, rule) => {
+    expect(await failures(faults)).toContain(rule);
+  });
+
+  it('lists only the checks the options allow', () => {
+    const { driver } = memoryDriver();
+    const names = (options = {}) =>
+      runWebDriverConformance(driver, options).map(({ name }) => name);
+    expect(names()).not.toContain('keeps the events of one context out of another');
+    expect(names()).not.toContain('leaves nothing open after an aborted launch');
+    expect(names({ exercise, openResources: () => 0 })).toContain(
+      'keeps the events of one context out of another',
+    );
+  });
+});

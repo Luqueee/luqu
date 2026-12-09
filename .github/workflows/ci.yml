@@ -148,12 +148,12 @@ jobs:
           const job = WindowsJob.create();
           let child;
           try {
-            child = job.spawn({ executable: process.execPath, commandLine: `${JSON.stringify(process.execPath)} ${JSON.stringify(launcher)}` });
+            child = job.spawn({ executable: process.execPath, commandLine: `"${process.execPath}" "${launcher}"` });
             let port;
             for (let i = 0; i < 100; i++) {
               try { port = Number(await readFile(portFile, 'utf8')); break; } catch { await sleep(50); }
             }
-            if (!port) throw new Error('Server did not start');
+            if (!port) throw new Error(`Server did not start: ${child.readStderr(65536)?.toString()}`);
             for (let i = 0; i < 100 && child.exitCode() === null; i++) await sleep(50);
             if (child.exitCode() === null) throw new Error('Launcher did not exit');
             job.close();

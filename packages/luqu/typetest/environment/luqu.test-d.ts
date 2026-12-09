@@ -102,3 +102,25 @@ expectTypeOf(generatedEnv.api.client).toEqualTypeOf<GeneratedClient>();
 expectTypeOf<keyof typeof generatedEnv.api.client>().toEqualTypeOf<keyof GeneratedClient>();
 const sourceOnly = await luqu.bind('api', external({ url: 'u' }), { source }).start(['api']);
 expectTypeOf(sourceOnly.api).not.toHaveProperty('client');
+
+const scopedClient = luqu.bind('site', external({ url: 'u' }), {
+  clientScope: 'test',
+  client: async (_outputs, { signal }) => ({ signal, open: () => 'page' }),
+});
+const clientSession = await scopedClient.session(['site']);
+expectTypeOf(clientSession.values.site).not.toHaveProperty('client');
+const clientSuite = await clientSession.suite(['site']);
+expectTypeOf(clientSuite.values.site).not.toHaveProperty('client');
+const clientTest = await clientSuite.test(['site']);
+expectTypeOf(clientTest.values.site.client.open()).toEqualTypeOf<'page'>();
+scopedClient.value(
+  'suiteHelper',
+  ({ site }) => {
+    expectTypeOf(site).not.toHaveProperty('client');
+  },
+  { scope: 'suite', needs: ['site'] },
+);
+scopedClient.value('testHelper', ({ site }) => site.client.open(), {
+  scope: 'test',
+  needs: ['site'],
+});

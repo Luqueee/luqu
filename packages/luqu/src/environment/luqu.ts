@@ -14,6 +14,7 @@ import { nested, plain } from './scope-object';
 import type { ClientOptions, Generated } from './clients';
 import {
   check,
+  declareValue,
   fromDefinition,
   include,
   invoke,
@@ -79,11 +80,21 @@ class Root<B extends Bindings> implements Luqu<B> {
     definition: R | ((handles: Handles<B>) => R),
     options: BindingOptions & { readonly contract: Generated<Client> },
   ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> }>;
-  bind<const Name extends string, R extends Resource, Client>(
+  bind<
+    const Name extends string,
+    R extends Resource,
+    Client,
+    const S extends 'test' | undefined = undefined,
+  >(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: FactoryBindingOptions<Client>,
-  ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> }>;
+    options: FactoryBindingOptions<Client> & { readonly clientScope?: S },
+  ): Root<
+    B & {
+      readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> &
+        (S extends 'test' ? { readonly clientScope: 'test' } : unknown);
+    }
+  >;
   bind<const Name extends string, R extends Resource, const S extends DatabaseSchema>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
@@ -132,19 +143,7 @@ class Root<B extends Bindings> implements Luqu<B> {
     options: ValueOptions<S, Needs, Awaited<V>>,
   ): Root<B & { readonly [K in Name]: ValueBinding<Awaited<V>, S> }>;
   value(name: string, factory: unknown, options: ValueOptions<ScopeKind, readonly string[]>) {
-    const needs = options.needs ?? [];
-    check(this.#state, name, options.scope, needs);
-    if (typeof factory !== 'function')
-      throw new LuquError('invalid_binding', `Value binding "${name}" needs a factory function`);
-    const entries = new Map(this.#state.entries);
-    entries.set(name, {
-      kind: 'value',
-      scope: options.scope,
-      needs,
-      build: (values) => invoke(factory, values),
-      ...(options.dispose === undefined ? {} : { dispose: options.dispose }),
-    });
-    return new Root({ ...this.#state, entries });
+    return new Root(declareValue(this.#state, name, factory, options));
   }
 
   with(

@@ -1,3 +1,4 @@
+import { external } from '@luqu/runtime';
 import { expect, it } from 'vitest';
 import { luqu } from '../../../src/environment';
 
@@ -40,4 +41,121 @@ it('disposes the factory client before its owned resource, including on failure'
   await first[Symbol.asyncDispose]();
   await second[Symbol.asyncDispose]();
   expect(events).toEqual(['client', 'release', 'client', 'release', 'client', 'release']);
+});
+
+it('creates a separate test client without changing the shared resource lifetime', async () => {
+  const events: string[] = [];
+  const resource = {
+    kind: 'fake',
+    config: {},
+    inputs: {},
+    provider: {
+      kind: 'fake',
+      ownership: 'owned' as const,
+      outputs: ['url'],
+      acquire: async () => {
+        events.push('acquire');
+        return {
+          outputs: { url: 'shared' },
+          ready: async () => {},
+          release: async () => void events.push('release'),
+        };
+      },
+    },
+  };
+  let next = 0;
+  const project = luqu.bind('site', resource, {
+    clientScope: 'test',
+    client: async ({ url }) => {
+      const id = ++next;
+      events.push(`open:${url}:${id}`);
+      return { id, [Symbol.asyncDispose]: async () => void events.push(`close:${id}`) };
+    },
+  });
+  const session = await project.session(['site']);
+  const suite = await session.suite(['site']);
+  expect(session.values.site).toEqual({ url: 'shared' });
+  expect(suite.values.site).toEqual({ url: 'shared' });
+  const first = await suite.test(['site']);
+  const second = await suite.test(['site']);
+  expect(first.values.site.client.id).toBe(1);
+  expect(second.values.site.client.id).toBe(2);
+  await first.close();
+  await second.close();
+  await session.close();
+  expect(events).toEqual([
+    'acquire',
+    'open:shared:1',
+    'open:shared:2',
+    'close:1',
+    'close:2',
+    'release',
+  ]);
+});
+
+it('cleans up a test client if another test value fails and keeps its option on with and include', async () => {
+  const events: string[] = [];
+  const project = luqu
+    .bind('site', external({ url: 'original' }), {
+      clientScope: 'test',
+      client: async ({ url }) => ({
+        url,
+        [Symbol.asyncDispose]: async () => void events.push(`closed:${url}`),
+      }),
+    })
+    .with({ site: external({ url: 'replacement' }) });
+  const included = luqu.include('web', project).value(
+    'failure',
+    () => {
+      throw new Error('test failure');
+    },
+    { scope: 'test', needs: ['web-site'] },
+  );
+  await expect(included.start(['failure'])).rejects.toThrow('test failure');
+  expect(events).toEqual(['closed:replacement']);
+});
+
+it('creates clients in attached workers rather than in the host or session', async () => {
+  let created = 0;
+  const project = luqu.bind('site', external({ url: 'shared' }), {
+    clientScope: 'test',
+    client: async () => ({ id: ++created }),
+  });
+  const host = await project.host(['site']);
+  const session = await project.session(['site'], { outputs: host.outputs });
+  expect(created).toBe(0);
+  const test = await session.test(['site']);
+  expect(test.values.site.client.id).toBe(1);
+  await session.close();
+  await host.close();
+});
+
+it('aborts a pending test client factory when start is cancelled', async () => {
+  const controller = new AbortController();
+  let start!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    start = resolve;
+  });
+  let aborted = false;
+  const project = luqu.bind('site', external({ url: 'u' }), {
+    clientScope: 'test',
+    client: async (_outputs, { signal }) => {
+      return new Promise<never>((_resolve, reject) => {
+        signal.addEventListener(
+          'abort',
+          () => {
+            aborted = true;
+            reject(new Error('cancelled'));
+          },
+          { once: true },
+        );
+        start();
+      });
+    },
+  });
+  const pending = project.start(['site'], { signal: controller.signal });
+  await ready;
+  controller.abort();
+  await expect(pending).rejects.toBeDefined();
+  expect(aborted).toBe(true);
 });

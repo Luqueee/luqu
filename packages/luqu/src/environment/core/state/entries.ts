@@ -8,6 +8,7 @@ export interface ResourceEntry {
   readonly build: (handles: Readonly<Record<string, Handle>>) => unknown;
   /** Adds `client` to what the test receives for this resource, built from its outputs. */
   readonly client?: ResourceClientFactory;
+  readonly clientScope?: 'test';
   readonly timeoutMs?: number;
   /** A private copy of the resource per scope of this kind; see `Resource.isolate`. */
   readonly isolate?: IsolationScope;

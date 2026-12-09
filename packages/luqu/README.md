@@ -40,6 +40,14 @@ To omit `needs`, opt in with `lq.testing({ inferNeeds: true })` in `luqu.config.
 
 Outside `luqu test`, use `test('creates an order', async ({ use }) => { … })`. `await use('checkout')` returns the typed binding; `await use(['checkout', 'sql'])` returns an ordered, typed tuple. Requests in one test share acquired dependencies and Luqu closes them when the test ends.
 
+For a factory client that must not be shared between tests, bind it with
+`{ clientScope: 'test', client: async (outputs, { signal }) => ... }`. The
+resource still lives in its usual scope; each test creates and disposes its own
+client. Session and suite values expose the resource outputs, but not the
+test-scoped client. Factories must honor `signal` and clean up any partially
+acquired resources when cancelled. Returned clients can implement
+`Symbol.asyncDispose` or `Symbol.dispose` for cleanup.
+
 The command reports with levels (`Starting resources`, `Ready: db, api`, `Wrote ...`), as plain text without a terminal or with `NO_COLOR`; an error prints its message only, and `luqu --verbose <command>` adds the stack and causes.
 Services start once per session. The server prints `LUQU_READY http://127.0.0.1:<port>` on
 stdout, or the command or `env` holds `{port}` and Luqu hands over a free port, in any language

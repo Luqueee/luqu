@@ -22,14 +22,20 @@ export function withClients(
     for (const [name, ownOutputs] of Object.entries(outputs)) {
       const entry = state.entries.get(name);
       const resource = resources[name];
-      if (entry?.kind !== 'resource' || !entry.client || entry.isolate || !resource) {
+      if (
+        entry?.kind !== 'resource' ||
+        !entry.client ||
+        entry.clientScope === 'test' ||
+        entry.isolate ||
+        !resource
+      ) {
         all.set(name, ownOutputs);
         continue;
       }
       const clientFactory = entry.client;
       const client = yield* own(
         lifetime,
-        attempt(() => clientFactory(ownOutputs, resource)),
+        attempt((signal) => clientFactory(ownOutputs, resource, signal)),
         disposeOf,
       );
       all.set(name, { ...ownOutputs, client });
@@ -81,11 +87,45 @@ export function newOutputs(outputs: SessionOutputs, known: SessionOutputs): Sess
   );
 }
 
+function testClient(parts: ForkParts, name: string) {
+  return Effect.gen(function* () {
+    const entry = parts.state.entries.get(name);
+    const resource = parts.resources[name];
+    const outputs = parts.outputs[name];
+    if (
+      entry?.kind !== 'resource' ||
+      entry.clientScope !== 'test' ||
+      !entry.client ||
+      !resource ||
+      !outputs ||
+      parts.testClients?.has(name)
+    )
+      return;
+    const clientFactory = entry.client;
+    const client = yield* own(
+      parts.lifetime,
+      attempt((signal) => clientFactory(outputs, resource, signal)),
+      disposeOf,
+      true,
+    );
+    parts.all.set(name, { ...outputs, client });
+    parts.testClients?.add(name);
+  });
+}
+
+function testClients(parts: ForkParts, names: readonly string[]) {
+  return Effect.gen(function* () {
+    if (parts.kind !== 'test') return;
+    for (const name of names) yield* testClient(parts, name);
+  });
+}
+
 export function enterResources(
   parts: ForkParts,
   requested: {
     readonly forks: readonly string[];
     readonly deferred: ReadonlyMap<string, ScopeKind>;
+    readonly clients: readonly string[];
   },
 ) {
   return Effect.gen(function* () {
@@ -102,5 +142,6 @@ export function enterResources(
         );
     }
     yield* startScoped(parts, roots);
+    yield* testClients(parts, requested.clients);
   });
 }

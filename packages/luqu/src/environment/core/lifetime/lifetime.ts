@@ -13,16 +13,20 @@ export function own<A>(
   lifetime: Lifetime,
   acquireValue: Effect.Effect<A, SessionError>,
   release: (value: A) => void | Promise<void>,
+  interruptible = false,
 ) {
   return Scope.provide(
-    Effect.acquireRelease(acquireValue, (value) =>
-      attempt(async () => release(value)).pipe(
-        Effect.catch((error) =>
-          Effect.sync(() => {
-            lifetime.errors.push(error.cause);
-          }),
+    Effect.acquireRelease(
+      acquireValue,
+      (value) =>
+        attempt(async () => release(value)).pipe(
+          Effect.catch((error) =>
+            Effect.sync(() => {
+              lifetime.errors.push(error.cause);
+            }),
+          ),
         ),
-      ),
+      { interruptible },
     ),
     lifetime.scope,
   );

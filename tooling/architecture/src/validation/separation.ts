@@ -1,4 +1,5 @@
-import { readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { constants, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type { Diagnostic, Registry } from './registry/model';
 
@@ -30,6 +31,93 @@ function isApprovedTestLocation(file: string, registry: Registry): boolean {
     roots.some((base) => file.startsWith(`${base}/test/`))
   );
 }
+function regularBytes(root: string, file: string): Buffer {
+  const absolute = path.resolve(root, file);
+  if (
+    !absolute.startsWith(`${root}${path.sep}`) ||
+    realpathSync(absolute) !== absolute ||
+    !lstatSync(absolute).isFile()
+  )
+    throw new Error('Unsafe artifact path');
+  return readFileSync(absolute, { flag: constants.O_RDONLY | constants.O_NOFOLLOW });
+}
+function object(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+function sha256(bytes: Buffer): string {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+function webManifest(value: unknown): value is {
+  files: Record<string, unknown>;
+  sources: unknown[];
+} {
+  if (
+    !object(value) ||
+    Object.keys(value).toSorted().join(',') !== 'dependencies,files,generator,sources,version' ||
+    value.version !== 1 ||
+    value.generator !== 'luqu-web-model-2' ||
+    !object(value.dependencies) ||
+    Object.keys(value.dependencies).length !== 0
+  )
+    return false;
+  return (
+    object(value.files) &&
+    Object.keys(value.files).toSorted().join(',') === 'registry.d.ts,web.json,web.ts' &&
+    Array.isArray(value.sources) &&
+    value.sources.length === 1
+  );
+}
+function portableSourceId(id: string): boolean {
+  return (
+    id !== '' &&
+    !id.includes('\\') &&
+    !/^[A-Za-z]:/.test(id) &&
+    id.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
+  );
+}
+function validSource(root: string, project: string, source: unknown): boolean {
+  if (
+    !object(source) ||
+    Object.keys(source).toSorted().join(',') !== 'id,sha256' ||
+    typeof source.id !== 'string' ||
+    !portableSourceId(source.id) ||
+    typeof source.sha256 !== 'string' ||
+    !/^[a-f0-9]{64}$/.test(source.sha256)
+  )
+    return false;
+  return sha256(regularBytes(root, path.join(project, source.id))) === source.sha256;
+}
+function webArtifactPath(parts: string[], marker: number): boolean {
+  return (
+    marker >= 0 &&
+    !parts.slice(0, marker).some((part) => part.startsWith('.')) &&
+    parts.length === marker + 3 &&
+    /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(parts[marker + 1] ?? '') &&
+    ['web.ts', 'registry.d.ts'].includes(parts[marker + 2] ?? '')
+  );
+}
+// Manifest ownership and hashes detect drift, not forgery by a local author.
+function ownedWebArtifacts(root: string, file: string): boolean {
+  const parts = file.split('/');
+  const marker = parts.indexOf('.luqu');
+  if (!webArtifactPath(parts, marker)) return false;
+  const project = parts.slice(0, marker).join('/');
+  const directory = parts.slice(0, marker + 2).join('/');
+  try {
+    const manifest: unknown = JSON.parse(
+      regularBytes(root, `${directory}/luqu-manifest.json`).toString('utf8'),
+    );
+    if (!webManifest(manifest) || !validSource(root, project, manifest.sources[0])) return false;
+    return Object.entries(manifest.files).every(
+      ([name, hash]) =>
+        typeof hash === 'string' &&
+        /^[a-f0-9]{64}$/.test(hash) &&
+        sha256(regularBytes(root, `${directory}/${name}`)) === hash,
+    );
+  } catch {
+    return false;
+  }
+}
 function scan(directory: string, root: string, result: string[], links: string[]): void {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     if (skipped.has(entry.name)) continue;
@@ -49,7 +137,9 @@ function scan(directory: string, root: string, result: string[], links: string[]
 export function repositorySources(root: string): string[] {
   const files: string[] = [];
   scan(root, root, files, []);
-  return files.map((file) => path.join(root, file));
+  return files
+    .filter((file) => !ownedWebArtifacts(path.resolve(root), file))
+    .map((file) => path.join(root, file));
 }
 export function separationDiagnostics(
   root: string,
@@ -67,7 +157,7 @@ export function separationDiagnostics(
   const authorized = new Set(
     authorizedSources.map((file) => path.relative(root, file).split(path.sep).join('/')),
   );
-  for (const file of files) {
+  for (const file of files.filter((item) => !ownedWebArtifacts(path.resolve(root), item))) {
     if (isExample(file)) continue;
     const test = isTestFile(file);
     if (file.split('/').some((part) => part.startsWith('.')))

@@ -35,8 +35,16 @@ export type {
   ResponseEvent,
   WebEvent,
 } from './observation';
-export { launch } from './session';
-export type { LaunchedBrowser, LaunchSettings, ObservedPage, PageOptions } from './session';
+export { launch, webClient } from './session';
+export type {
+  LaunchedBrowser,
+  LaunchSettings,
+  ObservedPage,
+  PageOptions,
+  WebClient,
+  WebClientPage,
+  WebModels,
+} from './session';
 export { observeWebAdapter } from './discovery';
 export type {
   WebObservationLimits,

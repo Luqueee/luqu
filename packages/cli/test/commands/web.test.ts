@@ -24,6 +24,48 @@ const contract = {
   ],
 };
 
+async function prepareTypedConsumer(cwd: string) {
+  await writeFile(
+    join(cwd, 'typed.ts'),
+    [
+      "import { webClient } from '@luqu/web';",
+      "import type { WebDriver } from '@luqu/web';",
+      'declare const driver: WebDriver;',
+      "const factory = webClient({ driver, model: 'site', root: new URL('.', import.meta.url) });",
+      "const client = await factory({url:'http://localhost'}, {signal: new AbortController().signal});",
+      "const home = await client.open('home');",
+      "await home.click('login');",
+    ].join('\n'),
+  );
+  await writeFile(
+    join(cwd, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: {
+        noEmit: true,
+        skipLibCheck: true,
+        strict: true,
+        target: 'ES2022',
+        module: 'ESNext',
+        moduleResolution: 'Bundler',
+        lib: ['ESNext', 'DOM'],
+        types: ['node'],
+        typeRoots: [resolve('node_modules/@types')],
+        paths: { '@luqu/web': [resolve('packages/web/src/index.ts')] },
+      },
+      files: ['typed.ts', '.luqu/site/registry.d.ts'],
+    }),
+  );
+  await writeFile(
+    join(cwd, 'tsconfig.consumer.json'),
+    JSON.stringify({ extends: './tsconfig.json', files: ['consumer.ts'] }),
+  );
+  return () =>
+    spawnSync(resolve('node_modules/.bin/tsc'), ['-p', 'tsconfig.json'], {
+      cwd,
+      encoding: 'utf8',
+    });
+}
+
 it('checks without writing, writes a typed model and protects owned files', async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'luqu-web-'));
   try {
@@ -35,7 +77,15 @@ it('checks without writing, writes a typed model and protects owned files', asyn
       `import { luqu, external } from ${JSON.stringify(entry)};\nexport default luqu.bind('site', external({url:'http://127.0.0.1:1'}), {source:{kind:'web',path:'web.json'}});`,
     );
     expect(await checkProjects({ cwd })).toEqual([
-      { project: 'site', stale: ['.luqu/site/luqu-manifest.json', '.luqu/site/web.ts'] },
+      {
+        project: 'site',
+        stale: [
+          '.luqu/site/luqu-manifest.json',
+          '.luqu/site/registry.d.ts',
+          '.luqu/site/web.json',
+          '.luqu/site/web.ts',
+        ],
+      },
     ]);
     const bin = resolve('packages/cli/dist/commands/bin.js');
     const run = (...args: string[]) => spawnSync('node', [bin, ...args], { cwd, encoding: 'utf8' });
@@ -49,25 +99,19 @@ it('checks without writing, writes a typed model and protects owned files', asyn
     expect(run('generate', 'site', '--check').status).toBe(0);
     const model = join(cwd, '.luqu/site/web.ts');
     const original = await readFile(model, 'utf8');
+    expect(await readFile(join(cwd, '.luqu/site/registry.d.ts'), 'utf8')).toContain(
+      '"site": typeof web',
+    );
+    const typed = await prepareTypedConsumer(cwd);
+    const typedResult = typed();
+    expect(typedResult.status, typedResult.stdout + typedResult.stderr).toBe(0);
     const consumer = `import { web } from './.luqu/site/web';\nconst role: 'button' = web.home.elements.login.role;\n`;
     await writeFile(join(cwd, 'consumer.ts'), consumer);
     const typecheck = () =>
-      spawnSync(
-        resolve('node_modules/.bin/tsc'),
-        [
-          '--noEmit',
-          '--skipLibCheck',
-          '--strict',
-          '--target',
-          'es2022',
-          '--module',
-          'esnext',
-          '--moduleResolution',
-          'bundler',
-          'consumer.ts',
-        ],
-        { cwd, encoding: 'utf8' },
-      );
+      spawnSync(resolve('node_modules/.bin/tsc'), ['-p', 'tsconfig.consumer.json'], {
+        cwd,
+        encoding: 'utf8',
+      });
     const types = typecheck();
     expect(types.status, types.stdout + types.stderr).toBe(0);
     await writeFile(join(cwd, 'consumer.ts'), `${consumer}web.home.elements.removed;\n`);
@@ -82,6 +126,7 @@ it('checks without writing, writes a typed model and protects owned files', asyn
     expect((await checkProjects({ cwd }))[0]?.stale).toContain('.luqu/site/web.ts');
     expect(await readFile(model, 'utf8')).toBe(original);
     await generateProjects({ cwd });
+    expect(typed().status).not.toBe(0);
     const removed = typecheck();
     expect(removed.status).not.toBe(0);
     expect(removed.stdout).toContain("Property 'login' does not exist");

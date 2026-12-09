@@ -67,10 +67,16 @@ export type Handles<B extends Bindings> = {
 };
 
 /** What a binding yields to the test: the outputs of a resource, or the value its factory built. */
-export type ValueOf<Binding> =
+export type ValueOf<Binding, S extends ScopeKind = 'test'> =
   Binding extends ResourceBinding<infer O>
     ? Readonly<O> &
-        (Binding extends { readonly client: infer C } ? { readonly client: C } : unknown)
+        (Binding extends { readonly client: infer C }
+          ? Binding extends { readonly clientScope: 'test' }
+            ? S extends 'test'
+              ? { readonly client: C }
+              : unknown
+            : { readonly client: C }
+          : unknown)
     : Binding extends ValueBinding<infer V, ScopeKind>
       ? V
       : never;
@@ -83,7 +89,7 @@ export type Values<B extends Bindings, S extends ScopeKind = 'test'> = {
         ? K
         : never
       : K
-  ]: ValueOf<B[K]>;
+  ]: ValueOf<B[K], S>;
 };
 
 /** Options of a value binding. */
@@ -142,8 +148,8 @@ export interface Host extends AsyncDisposable {
 }
 
 /** The values of the requested names `N`, typed per binding. */
-export type Selected<B extends Bindings, N extends string> = {
-  readonly [K in N & keyof B]: ValueOf<B[K]>;
+export type Selected<B extends Bindings, N extends string, S extends ScopeKind = 'test'> = {
+  readonly [K in N & keyof B]: ValueOf<B[K], S>;
 };
 
 /** What `Luqu.with` accepts: a new definition for any name already bound. */
@@ -163,11 +169,15 @@ export type NoBindings = { readonly [none]: never };
  *
  * @remarks `AsyncDisposable`: `await using scope = await lq.session([...])` closes it for you.
  */
-export interface Scope<B extends Bindings, N extends string> extends AsyncDisposable {
+export interface Scope<
+  B extends Bindings,
+  N extends string,
+  S extends ScopeKind = 'test',
+> extends AsyncDisposable {
   /** Which level this is. */
-  readonly kind: ScopeKind;
+  readonly kind: S;
   /** The requested bindings that exist at this level or an enclosing one. */
-  readonly values: Selected<B, N>;
+  readonly values: Selected<B, N, S>;
   /**
    * Closes the open scopes inside this one, then releases what this one opened, in reverse order.
    * Calling it again returns the same result. If several cleanups fail, the errors are aggregated.
@@ -178,7 +188,7 @@ export interface Scope<B extends Bindings, N extends string> extends AsyncDispos
 }
 
 /** The longest-lived scope, opened with `Luqu.session`: one per run. */
-export interface SessionScope<B extends Bindings, N extends string> extends Scope<B, N> {
+export interface SessionScope<B extends Bindings, N extends string> extends Scope<B, N, 'session'> {
   /**
    * Opens the scope of one test file inside this session. It builds only the `suite` values and
    * reuses what the session opened.
@@ -203,7 +213,7 @@ export interface SessionScope<B extends Bindings, N extends string> extends Scop
 }
 
 /** The scope of one test file, opened with `SessionScope.suite`. */
-export interface SuiteScope<B extends Bindings, N extends string> extends Scope<B, N> {
+export interface SuiteScope<B extends Bindings, N extends string> extends Scope<B, N, 'suite'> {
   /**
    * Opens the scope of one test: every `test` value is built fresh and released with it.
    *

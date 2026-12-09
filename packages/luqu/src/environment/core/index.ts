@@ -4,6 +4,7 @@ export type { Open } from './scopes';
 export {
   check,
   closure,
+  declareValue,
   environment,
   fromDefinition,
   include,

@@ -172,4 +172,13 @@ export interface Running<B extends Bindings> {
    * ```
    */
   introspect(name: Names<B>, options: IntrospectOptions): Promise<IntrospectResult>;
+  /**
+   * Removes the containers that earlier runs left behind and whose process no longer exists; the
+   * same sweep a session does when it starts (`luqu clean`).
+   *
+   * @param options - `signal`: cancels the sweep; by default it gives up after 30 s.
+   * @returns The ids of the containers it removed.
+   * @throws If no container platform is registered with `use`.
+   */
+  clean(options?: Pick<StartOptions, 'signal'>): Promise<readonly string[]>;
 }

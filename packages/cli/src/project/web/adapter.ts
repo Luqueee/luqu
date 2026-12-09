@@ -25,7 +25,7 @@ function projectPath(cwd: string, source: string): { path: string; name: string 
 
 export const webAdapter = {
   kind: 'web',
-  async plan(source: unknown, context: SourceContext) {
+  async plan(source: unknown, context: SourceContext & { readonly name: string }) {
     const { path, name } = projectPath(context.cwd, sourcePath(source));
     if (!(await lstat(path)).isFile() || (await realpath(path)) !== path)
       throw new Error('Web contract must be a regular file without symbolic links');
@@ -33,6 +33,6 @@ export const webAdapter = {
       signal: context.signal,
       flag: constants.O_RDONLY | constants.O_NOFOLLOW,
     });
-    return generateWebModel({ id: name.split(sep).join('/'), bytes });
+    return generateWebModel({ id: name.split(sep).join('/'), model: context.name, bytes });
   },
 };

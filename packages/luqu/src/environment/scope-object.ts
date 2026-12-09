@@ -7,11 +7,11 @@ import type { CloseOptions } from './types';
 export function nested(session: Open, names: readonly string[]) {
   return Effect.gen(function* () {
     const suite = yield* Effect.tryPromise({
-      try: () => openChild(session, 'suite', names),
+      try: (signal) => openChild(session, 'suite', names, signal),
       catch: (error) => error,
     });
     return yield* Effect.tryPromise({
-      try: () => openChild(suite, 'test', names),
+      try: (signal) => openChild(suite, 'test', names, signal),
       catch: (error) => error,
     });
   });

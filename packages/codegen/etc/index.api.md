@@ -52,6 +52,7 @@ export declare function generateServiceContract(name: string, contract: Portable
 /** Generate a portable, literal-typed model from a reviewed JSON contract. */
 export declare function generateWebModel(source: {
     readonly id: string;
+    readonly model?: string;
     readonly bytes: Uint8Array;
 }): ArtifactInputs;
 

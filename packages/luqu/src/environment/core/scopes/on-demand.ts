@@ -33,6 +33,7 @@ function extend(state: State, current: Snapshot, names: readonly string[], lifet
     const outputs = { ...current.outputs, ...fresh };
     const all = new Map([...current.all, ...opened]);
     const forked = new Set(current.forked);
+    const testClients = new Set(current.testClients);
     const scoped = scopedResources(plan, needed.resources);
     for (const kind of kinds) {
       const forks = scoped.forks.filter((name) => !forked.has(name));
@@ -44,13 +45,14 @@ function extend(state: State, current: Snapshot, names: readonly string[], lifet
           outputs,
           resources: plan.resources,
           lifetime,
+          testClients,
         },
-        { forks, deferred: scoped.deferred },
+        { forks, deferred: scoped.deferred, clients: needed.resources },
       );
       for (const name of forks) if (plan.resources[name]?.isolate === kind) forked.add(name);
       yield* buildMissing(state, kind, needed.values, { all, lifetime });
     }
-    return { all, outputs, forked };
+    return { all, outputs, forked, testClients };
   });
 }
 
@@ -73,6 +75,7 @@ interface Snapshot {
   readonly all: Map<string, unknown>;
   readonly outputs: SessionOutputs;
   readonly forked: ReadonlySet<string>;
+  readonly testClients: ReadonlySet<string>;
 }
 
 async function closeAll(lifetimes: readonly Lifetime[], options: CloseOptions) {
@@ -90,7 +93,12 @@ async function closeAll(lifetimes: readonly Lifetime[], options: CloseOptions) {
 }
 
 export function onDemand(state: State) {
-  let current: Snapshot = { all: new Map(), outputs: {}, forked: new Set() };
+  let current: Snapshot = {
+    all: new Map(),
+    outputs: {},
+    forked: new Set(),
+    testClients: new Set(),
+  };
   const lifetimes: Lifetime[] = [];
   const requested = new Set<string>();
   let pending = Promise.resolve();

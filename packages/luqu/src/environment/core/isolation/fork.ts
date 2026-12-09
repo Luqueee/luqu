@@ -14,6 +14,7 @@ export interface ForkParts {
   readonly outputs: Record<string, Readonly<Record<string, string>>>;
   readonly resources: Environment;
   readonly lifetime: Lifetime;
+  readonly testClients?: Set<string>;
   readonly parent?: { readonly kind: ScopeKind };
 }
 
@@ -47,13 +48,14 @@ function forkOne(parts: ForkParts, name: string, resource: Resource) {
       ),
       (value) => settle(name, value, lifetime.failed, entry.keep !== undefined),
     );
-    const client = clientFactory
-      ? yield* own(
-          lifetime,
-          attempt(() => clientFactory(copy.outputs, resource)),
-          disposeOf,
-        )
-      : undefined;
+    const client =
+      clientFactory && entry.clientScope !== 'test'
+        ? yield* own(
+            lifetime,
+            attempt((signal) => clientFactory(copy.outputs, resource, signal)),
+            disposeOf,
+          )
+        : undefined;
     parts.outputs[name] = copy.outputs;
     all.set(name, client ? { ...copy.outputs, client } : copy.outputs);
   });

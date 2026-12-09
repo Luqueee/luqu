@@ -8,12 +8,7 @@ import type { Open, Values } from './open';
 import { fill } from './values';
 
 import { enterResources } from './scoped-resources';
-/** A suite or test scope inside `parent`: builds only the values of its own kind. */
-export async function openChild(
-  parent: Open,
-  kind: 'suite' | 'test',
-  names: readonly string[],
-): Promise<Open> {
+function checkChild(parent: Open, kind: 'suite' | 'test', names: readonly string[]) {
   if (rank[kind] <= rank[parent.kind])
     throw new LuquError(
       'scope_violation',
@@ -34,6 +29,17 @@ export async function openChild(
         `Binding "${name}" (${entry.scope}) was not opened by an enclosing scope; add it to its names`,
       );
   }
+  return needed;
+}
+
+/** A suite or test scope inside `parent`: builds only the values of its own kind. */
+export async function openChild(
+  parent: Open,
+  kind: 'suite' | 'test',
+  names: readonly string[],
+  signal?: AbortSignal,
+): Promise<Open> {
+  const needed = checkChild(parent, kind, names);
   return run(
     Effect.gen(function* () {
       const lifetime: Lifetime = { scope: yield* Scope.make(), errors: [] };
@@ -43,7 +49,10 @@ export async function openChild(
       const parts = { kind, state: parent.state, all, names, lifetime, parent, plan, outputs };
       const resources = scopedResources(plan, needed.resources);
       return yield* Effect.gen(function* () {
-        yield* enterResources({ ...parts, resources: plan.resources }, resources);
+        yield* enterResources(
+          { ...parts, resources: plan.resources },
+          { ...resources, clients: needed.resources },
+        );
         return yield* fill(parts, needed.values);
       }).pipe(
         Effect.onExit((exit) =>
@@ -53,5 +62,6 @@ export async function openChild(
         ),
       );
     }),
+    signal,
   );
 }

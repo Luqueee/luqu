@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "protocol": "web",
+  "pages": [
+    {
+      "id": "home",
+      "path": "/",
+      "provenance": { "kind": "declared", "source": "web-contract.json" },
+      "elements": [
+        {
+          "id": "heading",
+          "provenance": { "kind": "declared", "source": "web-contract.json" },
+          "locator": { "by": "role", "role": "heading", "name": "Server-rendered Next.js" }
+        },
+        {
+          "id": "renderId",
+          "provenance": { "kind": "declared", "source": "web-contract.json" },
+          "locator": { "by": "testId", "id": "render-id" }
+        },
+        {
+          "id": "name",
+          "provenance": { "kind": "declared", "source": "web-contract.json" },
+          "locator": { "by": "label", "label": "Your name" }
+        },
+        {
+          "id": "greet",
+          "provenance": { "kind": "declared", "source": "web-contract.json" },
+          "locator": { "by": "role", "role": "button", "name": "Greet" }
+        },
+        {
+          "id": "greeting",
+          "provenance": { "kind": "declared", "source": "web-contract.json" },
+          "locator": { "by": "testId", "id": "greeting" }
+        }
+      ]
+    }
+  ]
+}

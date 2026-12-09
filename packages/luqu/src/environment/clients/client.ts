@@ -12,15 +12,20 @@ export interface ClientOptions {
   readonly schema?: DatabaseSchema;
   readonly store?: true;
   readonly client?: ClientFactory<unknown>;
+  readonly clientScope?: 'test';
 }
 
 /** Builds the `client` the test receives for a resource, from its outputs and the resource itself. */
 export type ResourceClientFactory = (
   outputs: Readonly<Record<string, string>>,
   resource: Resource,
+  signal: AbortSignal,
 ) => Promise<unknown>;
 
-export type ClientFactory<Client> = (outputs: Readonly<Record<string, string>>) => Promise<Client>;
+export type ClientFactory<Client> = (
+  outputs: Readonly<Record<string, string>>,
+  context: { readonly signal: AbortSignal },
+) => Promise<Client>;
 
 function generatedClient(contract: Generated<unknown>): ResourceClientFactory {
   return async (outputs) => {
@@ -37,7 +42,8 @@ export function clientOf(options: ClientOptions | undefined): ResourceClientFact
   if (options.client) {
     if ([options.contract, options.schema, options.store].some(Boolean))
       throw new TypeError('A client factory cannot be combined with contract, schema or store');
-    return options.client;
+    const factory = options.client;
+    return (outputs, _resource, signal) => factory(outputs, { signal });
   }
   if (isGenerated(options.contract)) return generatedClient(options.contract);
   if (options.contract) return httpClient(options.contract);

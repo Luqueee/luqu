@@ -126,7 +126,7 @@ jobs:
           bun-version: '1.4.2'
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: bun --bun vitest run tests/projects/lifecycle/frontend.test.ts
+      - run: bun --bun vitest run tests/projects/lifecycle/frontend.test.ts packages/runtime/test/providers/processes/orphan.test.ts
 
   integration:
     name: integration

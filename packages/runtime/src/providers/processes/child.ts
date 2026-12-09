@@ -36,18 +36,41 @@ process.once('message', ({ command, args, env }) => {
 });
 `;
 
+// The guard owns a kill-on-close Windows Job so descendants cannot outlive it.
+const windowsGuard = `
+process.once('disconnect', () => process.exit(1));
+process.once('message', async ({ command, args, env, jobModule, spawnModule }) => {
+  try {
+    const [{ WindowsJob, retainCurrentProcessJobUntilExit }, { default: spawn }] =
+      await Promise.all([import(jobModule), import(spawnModule)]);
+    retainCurrentProcessJobUntilExit(WindowsJob.create());
+    const child = spawn(command, args, { env, stdio: ['ignore', 'inherit', 'inherit'] });
+    const report = (message) => { if (process.connected) process.send(message); };
+    child.once('error', (error) => report({ message: error.message, code: error.code }));
+    child.once('exit', (code, signal) =>
+      report({ message: 'Service exited (code ' + code + ', signal ' + signal + ')' }));
+  } catch (error) {
+    if (process.connected) process.send({ message: error.message, code: error.code });
+  }
+});
+`;
+
 function launch(command: string, args: readonly string[], service: ProcessConfig) {
   const env = { ...process.env, ...service.env };
   const stderr = service.observe?.output ? 'pipe' : 'inherit';
-  if (!grouped)
-    return spawn(command, args, { cwd: service.cwd, env, stdio: ['ignore', 'pipe', stderr] });
-  const owner = spawn(process.execPath, ['-e', serviceGuard], {
+  const modules = grouped
+    ? {}
+    : {
+        jobModule: import.meta.resolve('@openclaw/proc-safe/windows-job'),
+        spawnModule: import.meta.resolve('cross-spawn'),
+      };
+  const owner = spawn(process.execPath, ['-e', grouped ? serviceGuard : windowsGuard], {
     cwd: service.cwd,
     env: { ...process.env, NODE_OPTIONS: undefined },
-    detached: true,
+    detached: grouped,
     stdio: ['ignore', 'pipe', stderr, 'ipc'],
   });
-  owner.send({ command, args, env }, (error) => {
+  owner.send({ command, args, env, ...modules }, (error) => {
     if (error) owner.emit('error', error);
   });
   return owner;
@@ -150,6 +173,7 @@ export function stopService(child: OwnedChild) {
         if (!(yield* gone(child)))
           yield* Effect.fail(new Error(`Service ${child.process.pid} did not exit after SIGKILL`));
       }
+      if (!grouped) yield* Effect.promise(() => child.closed);
     }
     child.process.stdout?.destroy();
   });

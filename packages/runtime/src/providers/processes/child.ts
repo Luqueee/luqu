@@ -42,7 +42,7 @@ process.once('disconnect', () => process.exit(1));
 process.once('message', async ({ command, args, env, jobModule, spawnModule }) => {
   try {
     const { WindowsJob, retainCurrentProcessJobUntilExit } = await import(jobModule);
-    const spawn = require(require('node:url').fileURLToPath(spawnModule));
+    const { spawn } = require(require('node:url').fileURLToPath(spawnModule));
     retainCurrentProcessJobUntilExit(WindowsJob.create());
     const child = spawn(command, args, { env, stdio: ['ignore', 'inherit', 'inherit'] });
     const report = (message) => { if (process.connected) process.send(message); };

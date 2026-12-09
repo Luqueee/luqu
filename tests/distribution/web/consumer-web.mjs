@@ -6,6 +6,7 @@ import { decodeWebContract } from '@luqu/contracts';
 import { generateWebModel } from '@luqu/codegen';
 import { resolveWebDiscovery } from '@luqu/discovery';
 import { nextAppRouter, reactRouterFramework } from '@luqu/discovery-ts';
+import { compareStartPlan, serviceFromStartPlan } from '@luqu/kit';
 import { observeWebAdapter } from '@luqu/web';
 
 /** @param {string} left @param {string} right */
@@ -80,6 +81,17 @@ assert.match(notice.value.coverage, /origin/i);
 
 const root = mkdtempSync(join(tmpdir(), 'luqu-web-consumer-'));
 try {
+  const frontendPlan = {
+    command: ['npm', 'run', 'dev'],
+    cwd: root,
+    env: {},
+    port: { kind: 'fixed', value: 3000 },
+    readiness: { type: 'http', path: '/' },
+    diagnostics: [],
+  };
+  const frontendService = await serviceFromStartPlan(frontendPlan, root);
+  assert.equal(frontendService.port, 3000);
+  assert.deepEqual((await compareStartPlan(frontendPlan, frontendService, root)).differences, []);
   mkdirSync(join(root, 'node_modules', 'next'), { recursive: true });
   mkdirSync(join(root, 'node_modules', 'react-router'), { recursive: true });
   mkdirSync(join(root, 'app', 'users', '[id]'), { recursive: true });

@@ -3,10 +3,8 @@ import type { Lease, Provider } from '../../resources';
 import { spawnService, stopService } from './child';
 import type { OwnedChild } from './child';
 import type { ProcessConfig } from './model';
-import { fillPort, freePort, wantsPort } from './port';
+import { checkPort, fillPort, freePort, wantsPort } from './port';
 import { waitForReady, waitStarted } from './readiness';
-
-type Context = { readonly id: string };
 
 /** Runs an effect that may fail and rethrows its failure, or the abort reason when `signal` fired. */
 async function settle<A>(program: Effect.Effect<A, unknown>, signal: AbortSignal): Promise<A> {
@@ -24,13 +22,32 @@ async function release(child: OwnedChild): Promise<void> {
   await settle(stopService(child), new AbortController().signal);
 }
 
-/** The process, with `{port}` replaced by a free loopback port when the service asks for one. */
-async function launch(config: ProcessConfig, inputs: Readonly<Record<string, string>>) {
-  const port = wantsPort([...config.command, ...Object.values(inputs)])
-    ? await freePort()
-    : undefined;
+async function resolvePort(config: ProcessConfig, placeholder: boolean, signal: AbortSignal) {
+  if (config.port !== undefined) {
+    if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535)
+      throw new RangeError('Service port must be an integer from 1 to 65535');
+    if (config.ready.type === 'started')
+      throw new Error('A fixed port requires HTTP or TCP readiness');
+    if (placeholder) throw new Error('A fixed port cannot be combined with {port}');
+    await settle(checkPort(config.port), signal);
+    return config.port;
+  }
+  return placeholder ? await freePort() : undefined;
+}
+
+/** Resolves and checks the port before spawning. */
+async function launch(
+  config: ProcessConfig,
+  inputs: Readonly<Record<string, string>>,
+  signal: AbortSignal,
+) {
+  const placeholder = wantsPort([...config.command, ...Object.values(inputs)]);
+  const port = await resolvePort(config, placeholder, signal);
+  signal.throwIfAborted();
   if (port !== undefined) config.observe?.port?.(port);
-  if (port === undefined) return { port, child: spawnService({ ...config, env: inputs }) };
+  signal.throwIfAborted();
+  if (port === undefined || !placeholder)
+    return { port, child: spawnService({ ...config, env: inputs }) };
   const env = Object.fromEntries(
     Object.entries(inputs).map(([key, value]) => [key, fillPort(value, port)]),
   );
@@ -57,8 +74,8 @@ export const processProvider: Provider<ProcessConfig, { url: string }> = {
   kind: 'process',
   ownership: 'owned',
   outputs: ['url'],
-  async acquire(config, inputs, context: Context) {
-    const { child, port } = await launch(config, inputs);
+  async acquire(config, inputs, context) {
+    const { child, port } = await launch(config, inputs, context.signal);
     const outputs = { url: '' };
     return lease(child, outputs, async (signal) => {
       const { ready } = config;
@@ -73,8 +90,8 @@ export const startedProvider: Provider<ProcessConfig, Record<string, never>> = {
   kind: 'process',
   ownership: 'owned',
   outputs: [],
-  async acquire(config, inputs) {
-    const { child } = await launch(config, inputs);
+  async acquire(config, inputs, context) {
+    const { child } = await launch(config, inputs, context.signal);
     return lease(child, {}, async (signal) => {
       const { ready } = config;
       if (ready.type !== 'started') throw new Error('A service without a port needs `started`');

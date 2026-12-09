@@ -59,6 +59,44 @@ describe.each(adapters)('$id start plan', (adapter) => {
     expect(result.ok && result.plan.env).toEqual({});
     expect(result.ok && result.plan.diagnostics).toEqual(facts.diagnostics);
   });
+});
+
+describe.each(adapters)('$id fixed port evidence', (adapter) => {
+  it('accepts a caller-confirmed fixed port without changing the script', () => {
+    const facts: FrontendEvidence = {
+      ...evidence('npm'),
+      scripts: [{ name: 'dev', source: scriptSource }],
+      diagnostics: [
+        { code: 'FRONTEND_SCRIPT_PORT_UNKNOWN', message: 'Unknown', source: scriptSource },
+      ],
+    };
+    const result = adapter.planStart({
+      projectRoot: '/project',
+      manager: 'npm',
+      script: 'dev',
+      fixedPort: 5173,
+      evidence: facts,
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      plan: { command: ['npm', 'run', 'dev'], env: {}, port: { kind: 'fixed', value: 5173 } },
+    });
+    expect(result.ok && result.plan.diagnostics).toEqual(facts.diagnostics);
+  });
+
+  it('rejects a caller-confirmed port that conflicts with evidence or is invalid', () => {
+    const base = {
+      projectRoot: '/project',
+      manager: 'npm',
+      script: 'dev',
+      evidence: evidence('npm'),
+    } as const;
+    expect(adapter.planStart({ ...base, fixedPort: 5173 })).toMatchObject({
+      ok: false,
+      diagnostics: [{ code: 'FRONTEND_SCRIPT_PORT_CONFLICT' }],
+    });
+    expect(adapter.planStart({ ...base, fixedPort: 0 }).ok).toBe(false);
+  });
 
   it('rejects missing or contradictory evidence, unsafe names and invalid ports', () => {
     const base = { projectRoot: '/project', manager: 'npm', script: 'dev' } as const;

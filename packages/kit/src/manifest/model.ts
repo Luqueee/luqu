@@ -38,8 +38,10 @@ export interface ImageBuild {
 export interface ServiceSpec {
   /** Working directory, relative to the project. */
   readonly cwd?: string;
+  /** Existing fixed listening port; omit for placeholder allocation or announced readiness. */
+  readonly port?: number;
   readonly command: readonly string[];
-  /** `{port}` in `command` or `env` is replaced by a free port. */
+  /** With no fixed port, `{port}` in `command` or `env` is replaced by a free port. */
   readonly env?: Readonly<Record<string, Value>>;
   readonly ready: Ready;
 }

@@ -108,6 +108,7 @@ function resource(binding: Binding, context: Context): string {
       pairs(
         ['command', strings(binding.command)],
         cwd === undefined ? undefined : ['cwd', location(cwd, context)],
+        binding.port === undefined ? undefined : ['port', String(binding.port)],
         env(binding.env, context),
         ready(binding.ready),
       ),

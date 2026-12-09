@@ -26,6 +26,22 @@ describe('validate', () => {
     expect(validate(valid)).toEqual([]);
   });
 
+  it('rejects fixed ports with placeholders or started readiness', () => {
+    const base = { command: ['server'], ready: health, port: 4173 };
+    expect(codes(plan().service('web', { ...base, command: ['server', '{port}'] }))).toContain(
+      'fixed-port-placeholder',
+    );
+    expect(codes(plan().service('web', { ...base, env: { PORT: '{port}' } }))).toContain(
+      'fixed-port-placeholder',
+    );
+    expect(codes(plan().service('web', { ...base, ready: { type: 'started' } }))).toContain(
+      'fixed-port-ready',
+    );
+    expect(
+      codes(plan().service('web', { command: ['server', '{port}'], ready: health })),
+    ).not.toContain('fixed-port-placeholder');
+  });
+
   it('gives every problem a code, what is wrong and what to change', () => {
     const problems = validate(plan().service('Bad Name', { command: [], ready: health }));
     expect(problems.length).toBeGreaterThan(1);
@@ -77,7 +93,9 @@ describe('validate', () => {
       .service('api', { command: ['x'], env: { D: ref('db', 'url') }, ready: health });
     expect(validate(manifest)).toEqual([]);
   });
+});
 
+describe('validate binding fields', () => {
   it('rejects a database engine Luqu has no resource for and suggests a container', () => {
     const [problem] = validate(plan().database('docs', { engine: 'mongo' }));
     expect(problem?.code).toBe('unsupported-engine');

@@ -24,11 +24,9 @@ export interface StartPlan {
   /** Executable and arguments, without a shell command string. */
   readonly command: readonly string[];
   readonly cwd: string;
-  /** Environment overrides; `{port}` denotes the allocated port. */
+  /** Environment overrides passed to the selected script. */
   readonly env: Readonly<Record<string, string>>;
-  readonly port:
-    | { readonly kind: 'allocated' }
-    | { readonly kind: 'fixed'; readonly value: number };
+  readonly port: { readonly kind: 'fixed'; readonly value: number };
   readonly readiness: { readonly type: 'http' | 'tcp'; readonly path?: string };
   readonly diagnostics: readonly FrontendDiagnostic[];
 }
@@ -46,5 +44,7 @@ export interface FrontendAdapter {
     readonly evidence: FrontendEvidence;
     readonly manager: FrontendManager;
     readonly script: string;
+    /** Application port explicitly confirmed by the caller when inspection cannot prove it. */
+    readonly fixedPort?: number;
   }) => StartPlanResult;
 }

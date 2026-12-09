@@ -778,6 +778,7 @@
       "path": "packages/kit/src/probe",
       "entryPoints": ["packages/kit/src/probe/index.ts"],
       "allowedModules": [
+        "@luqu/discovery/adapter",
         "@luqu/kit/manifest",
         "@luqu/kit/check",
         "@luqu/kit/errors",

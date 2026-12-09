@@ -47,6 +47,7 @@ function serviceResource(
   const base = {
     command: binding.command,
     cwd: resolve(context.root, binding.cwd ?? '.'),
+    ...(binding.port === undefined ? {} : { port: binding.port }),
     env: values(binding.env, context),
     observe: context.observe(binding.name),
   };

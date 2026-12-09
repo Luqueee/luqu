@@ -25,14 +25,14 @@ not cacheable. Configurations, rewrites and runtime state can change effective
 routes; static evidence does not establish reachability.
 
 Both web adapters also implement `FrontendAdapter.planStart`. Given unambiguous
-manager and script evidence with a known fixed port, they return
-`[manager, 'run', script]` as argv and HTTP readiness at `/`. The fixed port is
-preserved without setting `PORT`; this is data, not a promise that a provider
-can execute the plan. Missing, conflicting or unsafe script and manager evidence,
-invalid fixed ports and unknown selected-script ports prevent a plan; other
-inspection diagnostics remain visible. An absent fixed port does not prove that
-the script accepts `PORT` or arguments, so allocated-port plans cannot be produced
-from the current evidence contract. Planning never executes the command or
-verifies the effective port. Availability of a fixed port is not guaranteed.
-Consumers must resolve executables on each platform, especially Windows command
-shims; Windows descendant cleanup is not guaranteed by this plan.
+manager and script evidence, and a fixed port established by inspection or
+explicitly confirmed by the caller, they return `[manager, 'run', script]` as
+argv and HTTP readiness at `/`. An explicit port that conflicts with script
+evidence is rejected. Planning does not change the command or set `PORT`; the
+confirmed port must match what the application actually uses. Missing,
+conflicting or unsafe script and manager evidence and invalid ports prevent a
+plan; other inspection diagnostics remain visible. Planning never executes the
+command or verifies the effective port. Availability of a fixed port is not
+guaranteed, and a competing process can bind between a pre-start check and
+startup. Consumers must resolve executables on each platform, especially Windows
+command shims; Windows descendant cleanup is not guaranteed by this plan.

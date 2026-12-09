@@ -7,6 +7,70 @@
 ```text
 export declare function defineSourceAdapter<TOptions, TContract>(definition: SourceAdapterDefinition<TOptions, TContract>): SourceAdapter<TContract>;
 
+/** Package managers supported by frontend start plans. */
+export type FrontendManager = 'npm' | 'pnpm' | 'bun' | 'yarn';
+
+/** A limitation or conflict discovered while inspecting or planning a frontend. */
+export interface FrontendDiagnostic {
+    readonly code: string;
+    readonly message: string;
+    readonly source?: string;
+}
+
+/** Inspection facts with their source; these do not select or execute anything. */
+export interface FrontendEvidence {
+    readonly managers: readonly {
+        readonly name: FrontendManager;
+        readonly source: string;
+    }[];
+    readonly scripts: readonly {
+        readonly name: string;
+        readonly source: string;
+        readonly fixedPort?: number;
+    }[];
+    readonly diagnostics: readonly FrontendDiagnostic[];
+}
+
+/** Data for an explicitly authorized service start, not a running process. */
+export interface StartPlan {
+    /** Executable and arguments, without a shell command string. */
+    readonly command: readonly string[];
+    readonly cwd: string;
+    /** Environment overrides; `{port}` denotes the allocated port. */
+    readonly env: Readonly<Record<string, string>>;
+    readonly port: {
+        readonly kind: 'allocated';
+    } | {
+        readonly kind: 'fixed';
+        readonly value: number;
+    };
+    readonly readiness: {
+        readonly type: 'http' | 'tcp';
+        readonly path?: string;
+    };
+    readonly diagnostics: readonly FrontendDiagnostic[];
+}
+
+/** A start plan or the diagnostics preventing a plan. */
+export type StartPlanResult = {
+    readonly ok: true;
+    readonly plan: StartPlan;
+} | {
+    readonly ok: false;
+    readonly diagnostics: readonly FrontendDiagnostic[];
+};
+
+/** Explicit frontend planning capability, independent of process lifecycle. */
+export interface FrontendAdapter {
+    readonly id: string;
+    readonly planStart: (input: {
+        readonly projectRoot: string;
+        readonly evidence: FrontendEvidence;
+        readonly manager: FrontendManager;
+        readonly script: string;
+    }) => StartPlanResult;
+}
+
 export interface SourceContext {
     /** Directory of the Luqu configuration; relative paths in a source resolve against it. */
     readonly cwd: string;
@@ -37,6 +101,75 @@ export interface SourceAdapterDefinition<TOptions, TContract> {
     readonly discover: (options: TOptions, context: SourceContext) => Promise<ImportResult<TContract>>;
     readonly fingerprint: (options: TOptions, context: SourceContext) => Promise<string | undefined>;
 }
+
+export type WebDiscoveryLevel = 'N0' | 'N1';
+
+/** JSON-compatible evidence, independent of any framework or browser. */
+export type WebEvidenceValue = null | boolean | number | string | readonly WebEvidenceValue[] | {
+    readonly [key: string]: WebEvidenceValue;
+};
+
+export interface WebEvidence {
+    /** Facts with the same kind and subject describe the same thing. */
+    readonly kind: string;
+    readonly subject: string;
+    readonly value: WebEvidenceValue;
+    readonly provenance: {
+        readonly kind: 'static' | 'observed';
+        readonly source: string;
+    };
+}
+
+export interface WebDiscoveryDiagnostic {
+    readonly code: string;
+    readonly message: string;
+    readonly source?: string;
+}
+
+export interface WebDiscoveryContext {
+    readonly cwd: string;
+    readonly signal: AbortSignal;
+}
+
+export interface WebDiscoveryAdapter {
+    /** Stable adapter identity, unique within a resolver call. */
+    readonly id: string;
+    readonly level: WebDiscoveryLevel;
+    /** A non-match never invokes discovery or fingerprinting. */
+    readonly detect: (context: WebDiscoveryContext) => Promise<{
+        readonly matched: boolean;
+        readonly diagnostics: readonly WebDiscoveryDiagnostic[];
+    }>;
+    readonly discover: (context: WebDiscoveryContext) => Promise<{
+        readonly evidence: readonly WebEvidence[];
+        readonly diagnostics: readonly WebDiscoveryDiagnostic[];
+    }>;
+    /** Complete N1 digest including detection inputs and adapter version; absent disables caching. */
+    readonly fingerprint?: (context: WebDiscoveryContext) => Promise<string | undefined>;
+}
+
+export interface WebEvidenceConflict {
+    readonly kind: string;
+    readonly subject: string;
+    readonly evidence: readonly WebEvidence[];
+}
+
+export interface WebDiscoveryResult {
+    readonly level: WebDiscoveryLevel | undefined;
+    readonly evidence: readonly WebEvidence[];
+    readonly diagnostics: readonly WebDiscoveryDiagnostic[];
+    readonly conflicts: readonly WebEvidenceConflict[];
+    /** Matched N1 adapters only; undefined fingerprints disable caching for that adapter. */
+    readonly fingerprints: readonly {
+        readonly adapter: string;
+        readonly fingerprint: string | undefined;
+    }[];
+}
+
+/** Resolve explicitly supplied capabilities; it never caches or promotes facts to declarations. */
+export declare function resolveWebDiscovery(adapters: readonly WebDiscoveryAdapter[], options: WebDiscoveryContext & {
+    readonly levelCap: WebDiscoveryLevel;
+}): Promise<WebDiscoveryResult>;
 
 export declare function sha256(value: string | Uint8Array): string;
 

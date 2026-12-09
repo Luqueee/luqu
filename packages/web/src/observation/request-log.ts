@@ -8,7 +8,7 @@ import type {
   ResponseEvent,
   WebEvent,
 } from './model';
-import { redactHeaders } from './redact';
+import { redactHeaders } from './redaction';
 
 /** What a request log keeps. */
 export interface ObserveOptions {

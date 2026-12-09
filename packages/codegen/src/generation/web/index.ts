@@ -1,0 +1,1 @@
+export { generateWebModel } from './generate';

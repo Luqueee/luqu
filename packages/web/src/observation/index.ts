@@ -1,5 +1,5 @@
-export { createRequestLog } from './log';
-export type { ObserveOptions, RequestLog, RequestMatch } from './log';
+export { createRequestLog } from './request-log';
+export type { ObserveOptions, RequestLog, RequestMatch } from './request-log';
 export type {
   FailedEvent,
   Headers,
@@ -15,4 +15,4 @@ export type {
   ResponseEvent,
   WebEvent,
 } from './model';
-export { redactHeaders, redacted } from './redact';
+export { redactHeaders, redacted } from './redaction';

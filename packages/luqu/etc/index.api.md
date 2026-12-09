@@ -76,6 +76,9 @@ export interface LuquSources {
         readonly path: string;
         readonly methods?: readonly string[];
     };
+    readonly web: {
+        readonly path: string;
+    };
 }
 
 export type ClientFactory<Client> = (outputs: Readonly<Record<string, string>>) => Promise<Client>;

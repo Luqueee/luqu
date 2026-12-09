@@ -19,6 +19,11 @@ export function combine(
     (port) => `${port.name}\0${port.default ?? ''}\0${port.file}`,
   );
   return {
+    frontend: {
+      managers: detections.flatMap((item) => item.frontend?.managers ?? []),
+      scripts: detections.flatMap((item) => item.frontend?.scripts ?? []),
+      diagnostics: detections.flatMap((item) => item.frontend?.diagnostics ?? []),
+    },
     found: words(detections.flatMap((item) => item.found ?? [])),
     starts: unique(
       detections.flatMap((item) => item.starts ?? []),

@@ -1,10 +1,11 @@
-import { excerpt, needsOf, portLike } from '../facts';
-import type { Detection, Detector, Start, Untrusted } from '../facts';
+import type { FrontendDiagnostic, FrontendEvidence, FrontendManager } from '@luqu/discovery';
+import { needsOf, portLike } from '../facts';
+import type { Detection, Detector, Start } from '../facts';
 import { envReads, sources, withoutDefault } from './scan';
 
 const serverPackages =
   /^(?:express|fastify|koa|hono|restify|@nestjs\/core|@hapi\/hapi|next|nuxt|@trpc\/server)$/;
-const runScript = /^(?:start|dev|serve|server)(?::.+)?$/;
+const runScript = /^(?:start|dev|serve|server)(?::[\w.-]+)?$/;
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -85,10 +86,6 @@ export const node: Detector = async (files) => {
       .filter((match) => portLike(match[1] ?? ''))
       .map((match) => ({ name: match[1] ?? '', default: Number(match[2]), file: file.path })),
   );
-  const untrusted: Untrusted[] = picked.map((script) => ({
-    file: 'package.json',
-    excerpt: excerpt(`${script.name}: ${script.body}`),
-  }));
   return {
     found: ['package.json'],
     hints: hints(manifest, deps, picked.length > 0),
@@ -97,6 +94,108 @@ export const node: Detector = async (files) => {
     requiredEnv: withoutDefault(reads),
     needs: needsOf(deps),
     notes: tools(manifest),
-    untrusted,
+  };
+};
+
+const locks: readonly (readonly [string, FrontendManager])[] = [
+  ['package-lock.json', 'npm'],
+  ['npm-shrinkwrap.json', 'npm'],
+  ['pnpm-lock.yaml', 'pnpm'],
+  ['bun.lock', 'bun'],
+  ['bun.lockb', 'bun'],
+  ['yarn.lock', 'yarn'],
+];
+
+function literalPort(body: string, matches: readonly RegExpMatchArray[]): number | undefined {
+  const value = matches[0]?.[1] ?? '';
+  const number = Number(value);
+  return matches.length === 1 &&
+    /^\d+$/.test(value) &&
+    number >= 1 &&
+    number <= 65535 &&
+    /^(?:(?:PORT=\d+\s+)?(?:vite|next\s+(?:dev|start)|react-router\s+dev)\b)/.test(body.trim()) &&
+    !/[;&|`$\n\r"'<>]/.test(body)
+    ? number
+    : undefined;
+}
+
+function scriptEvidence(name: string, body: string, diagnostics: FrontendDiagnostic[]) {
+  const source = `package.json#scripts.${name}`;
+  const portHints = [...body.matchAll(/(?:\bPORT\s*=|--port(?:=|\s+)|(?:^|\s)-p\s+)([^\s;&|]*)/gi)];
+  if (portHints.length === 0 && !/(?:--port\b|(?:^|\s)-p(?:\s|$)|\bPORT\b)/i.test(body))
+    return { name, source };
+  const fixedPort = literalPort(body, portHints);
+  if (fixedPort !== undefined) return { name, source, fixedPort };
+  diagnostics.push({
+    code: 'FRONTEND_SCRIPT_PORT_UNKNOWN',
+    message: `The port used by script ${name} cannot be determined statically.`,
+    source,
+  });
+  return { name, source };
+}
+
+function declaredManager(
+  value: unknown,
+  diagnostics: FrontendDiagnostic[],
+): FrontendManager | undefined {
+  if (value === undefined) return undefined;
+  const declaration = typeof value === 'string' ? /^(npm|pnpm|bun|yarn)@[^\s]+$/.exec(value) : null;
+  const name = declaration?.[1];
+  if (name === 'npm' || name === 'pnpm' || name === 'bun' || name === 'yarn') return name;
+  diagnostics.push({
+    code: 'FRONTEND_MANAGER_UNKNOWN',
+    message: 'Unsupported or invalid package-manager declaration.',
+    source: 'package.json',
+  });
+  return undefined;
+}
+
+function managerEvidence(
+  paths: readonly string[],
+  manifest: Record<string, unknown>,
+  hasManifest: boolean,
+  diagnostics: FrontendDiagnostic[],
+): FrontendEvidence['managers'] {
+  const managers = locks
+    .filter(([file]) => paths.includes(file))
+    .map(([source, name]) => ({ name, source }));
+  const name = declaredManager(manifest.packageManager, diagnostics);
+  if (name) managers.unshift({ name, source: 'package.json' });
+  if (new Set(managers.map((item) => item.name)).size > 1)
+    diagnostics.push({
+      code: 'FRONTEND_MANAGER_CONFLICT',
+      message: 'Package-manager evidence conflicts.',
+    });
+  else if (managers.length === 0 && hasManifest && diagnostics.length === 0)
+    diagnostics.push({
+      code: 'FRONTEND_MANAGER_UNKNOWN',
+      message: 'No package-manager declaration or lockfile found.',
+    });
+  return managers;
+}
+
+/** Reads only root manifest and lockfile facts; never chooses a manager or runs a script. */
+export const frontend: Detector = async (files) => {
+  const text = await files.read('package.json');
+  const diagnostics: FrontendDiagnostic[] = [];
+  let manifest: Record<string, unknown> = {};
+  if (text !== undefined) {
+    try {
+      manifest = record(JSON.parse(text));
+    } catch {
+      diagnostics.push({
+        code: 'FRONTEND_MANAGER_UNKNOWN',
+        message: 'Cannot read package-manager declaration from invalid package.json.',
+        source: 'package.json',
+      });
+    }
+  }
+  const managers = managerEvidence(files.paths, manifest, text !== undefined, diagnostics);
+  return {
+    frontend: {
+      managers,
+      scripts: scripts(manifest).map(({ name, body }) => scriptEvidence(name, body, diagnostics)),
+      diagnostics,
+    },
   };
 };

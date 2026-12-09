@@ -10,6 +10,7 @@
       "modules": [
         "@luqu/contracts/http",
         "@luqu/contracts/rpc",
+        "@luqu/contracts/web",
         "@luqu/contracts/portable",
         "@luqu/contracts/json-schema",
         "@luqu/contracts/assembly"
@@ -40,6 +41,7 @@
         "@luqu/discovery-ts/frameworks",
         "@luqu/discovery-ts/frameworks/express",
         "@luqu/discovery-ts/frameworks/fastify",
+        "@luqu/discovery-ts/frameworks/web",
         "@luqu/discovery-ts/project"
       ]
     },
@@ -66,6 +68,7 @@
         "@luqu/codegen/generation",
         "@luqu/codegen/generation/clients",
         "@luqu/codegen/generation/http",
+        "@luqu/codegen/generation/web",
         "@luqu/codegen/schemas",
         "@luqu/codegen/schemas/json-schema",
         "@luqu/codegen/artifacts"
@@ -191,14 +194,15 @@
         "@luqu/cli/create",
         "@luqu/cli/report",
         "@luqu/cli/project",
-        "@luqu/cli/project/cache"
+        "@luqu/cli/project/cache",
+        "@luqu/cli/project/web"
       ]
     },
     {
       "name": "@luqu/kit",
       "profile": "cli",
       "path": "packages/kit",
-      "dependencies": ["@luqu/containers", "@luqu/runtime"],
+      "dependencies": ["@luqu/containers", "@luqu/discovery", "@luqu/runtime"],
       "entryPoints": ["packages/kit/src/index.ts"],
       "modules": [
         "@luqu/kit/inspect/files",
@@ -243,12 +247,13 @@
       "name": "@luqu/web",
       "profile": "adapter",
       "path": "packages/web",
-      "dependencies": [],
+      "dependencies": ["@luqu/discovery"],
       "entryPoints": ["packages/web/src/index.ts"],
       "modules": [
         "@luqu/web/observation",
         "@luqu/web/driver",
         "@luqu/web/session",
+        "@luqu/web/discovery",
         "@luqu/web/engines"
       ]
     }
@@ -276,6 +281,13 @@
       "entryPoints": ["packages/contracts/src/rpc/index.ts"],
       "allowedModules": ["@luqu/contracts/portable"],
       "pure": true
+    },
+    {
+      "id": "@luqu/contracts/web",
+      "package": "@luqu/contracts",
+      "path": "packages/contracts/src/web",
+      "entryPoints": ["packages/contracts/src/web/index.ts"],
+      "allowedModules": []
     },
     {
       "id": "@luqu/contracts/portable",
@@ -379,8 +391,17 @@
       "entryPoints": ["packages/discovery/ts/src/frameworks/index.ts"],
       "allowedModules": [
         "@luqu/discovery-ts/frameworks/express",
-        "@luqu/discovery-ts/frameworks/fastify"
+        "@luqu/discovery-ts/frameworks/fastify",
+        "@luqu/discovery-ts/frameworks/web"
       ]
+    },
+    {
+      "id": "@luqu/discovery-ts/frameworks/web",
+      "package": "@luqu/discovery-ts",
+      "path": "packages/discovery/ts/src/frameworks/web",
+      "entryPoints": ["packages/discovery/ts/src/frameworks/web/index.ts"],
+      "allowedModules": ["@luqu/discovery/adapter"],
+      "effectExecution": true
     },
     {
       "id": "@luqu/discovery-ts/frameworks/express",
@@ -458,7 +479,11 @@
       "package": "@luqu/codegen",
       "path": "packages/codegen/src/generation",
       "entryPoints": ["packages/codegen/src/generation/index.ts"],
-      "allowedModules": ["@luqu/codegen/generation/http", "@luqu/codegen/generation/clients"]
+      "allowedModules": [
+        "@luqu/codegen/generation/http",
+        "@luqu/codegen/generation/clients",
+        "@luqu/codegen/generation/web"
+      ]
     },
     {
       "id": "@luqu/codegen/generation/clients",
@@ -467,6 +492,13 @@
       "entryPoints": ["packages/codegen/src/generation/clients/index.ts"],
       "allowedModules": ["@luqu/contracts/rpc", "@luqu/codegen/artifacts"],
       "effectExecution": true
+    },
+    {
+      "id": "@luqu/codegen/generation/web",
+      "package": "@luqu/codegen",
+      "path": "packages/codegen/src/generation/web",
+      "entryPoints": ["packages/codegen/src/generation/web/index.ts"],
+      "allowedModules": ["@luqu/contracts/web", "@luqu/codegen/artifacts"]
     },
     {
       "id": "@luqu/codegen/generation/http",
@@ -678,7 +710,7 @@
       "package": "@luqu/kit",
       "path": "packages/kit/src/inspect/facts",
       "entryPoints": ["packages/kit/src/inspect/facts/index.ts"],
-      "allowedModules": ["@luqu/kit/inspect/files"]
+      "allowedModules": ["@luqu/discovery/adapter", "@luqu/kit/inspect/files"]
     },
     {
       "id": "@luqu/kit/inspect/infra",
@@ -692,7 +724,11 @@
       "package": "@luqu/kit",
       "path": "packages/kit/src/inspect/languages",
       "entryPoints": ["packages/kit/src/inspect/languages/index.ts"],
-      "allowedModules": ["@luqu/kit/inspect/files", "@luqu/kit/inspect/facts"]
+      "allowedModules": [
+        "@luqu/discovery/adapter",
+        "@luqu/kit/inspect/files",
+        "@luqu/kit/inspect/facts"
+      ]
     },
     {
       "id": "@luqu/kit/inspect",
@@ -816,6 +852,7 @@
         "@luqu/discovery-ts/frameworks/fastify",
         "@luqu/codegen/generation/http",
         "@luqu/cli/project/cache",
+        "@luqu/cli/project/web",
         "luqu/environment",
         "luqu/config",
         "luqu/environment/types"
@@ -827,6 +864,18 @@
       "path": "packages/cli/src/project/cache",
       "entryPoints": ["packages/cli/src/project/cache/index.ts"],
       "allowedModules": ["@luqu/contracts/http", "@luqu/discovery/adapter"]
+    },
+    {
+      "id": "@luqu/cli/project/web",
+      "package": "@luqu/cli",
+      "path": "packages/cli/src/project/web",
+      "entryPoints": ["packages/cli/src/project/web/index.ts"],
+      "allowedModules": [
+        "@luqu/codegen/generation/web",
+        "@luqu/contracts/web",
+        "@luqu/discovery/adapter",
+        "@luqu/discovery-ts/frameworks/web"
+      ]
     },
     {
       "id": "luqu/launcher",
@@ -1268,6 +1317,14 @@
       "path": "packages/web/src/session",
       "entryPoints": ["packages/web/src/session/index.ts"],
       "allowedModules": ["@luqu/web/driver", "@luqu/web/observation"],
+      "effectExecution": true
+    },
+    {
+      "id": "@luqu/web/discovery",
+      "package": "@luqu/web",
+      "path": "packages/web/src/discovery",
+      "entryPoints": ["packages/web/src/discovery/index.ts"],
+      "allowedModules": ["@luqu/web/driver", "@luqu/discovery/adapter"],
       "effectExecution": true
     },
     {

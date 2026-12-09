@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { runWebDriverConformance } from '../../src';
 import type { WebPage } from '../../src';
-import { memoryDriver } from './memory-driver';
-import type { Faults } from './memory-driver';
+import { memoryDriver } from './memory';
+import type { Faults } from './memory';
 
 const exercise = (page: WebPage) => page.goto('http://fixture.test/');
 

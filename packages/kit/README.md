@@ -12,6 +12,7 @@ import { inspect } from '@luqu/kit';
 const facts = await inspect('services/billing');
 facts.classification; // { kind: 'service', evidence: ['package main in cmd/api/main.go', …] }
 facts.starts; // every way found to start it: [{ via: 'make run', file: 'Makefile', buildsFirst: true }, { via: 'Dockerfile', … }]
+facts.frontend; // { managers: [{ name: 'pnpm', source: 'pnpm-lock.yaml' }], scripts: [...], diagnostics: [...] }
 facts.portSettings; // [{ name: 'BASE_PORT', default: 3340, file: 'config/config.go' }]
 facts.requiredEnv; // names only: ['DATABASE_MONGO_HOST', …]
 facts.configured; // names in .env files, whether or not the code requires them
@@ -19,6 +20,10 @@ facts.needs; // ['mongo']
 ```
 
 It recognizes Dockerfiles, Compose files, Makefiles, `.env` files and Node, Go, Python and Rust projects. It chooses nothing: which start to use, which port setting is the server's and whether it is a service at all is the assistant's call.
+
+`frontend` reports root `packageManager` declarations and npm, pnpm, Bun and Yarn lockfiles separately, with their sources. It never selects a manager or a script. Conflicting managers produce `FRONTEND_MANAGER_CONFLICT`; missing, invalid or unsupported declarations produce `FRONTEND_MANAGER_UNKNOWN`. Candidate `start`, `dev`, `serve` and `server` scripts (including named variants) have sources such as `package.json#scripts.dev`; their bodies are not returned. Literal ports in straightforward Vite, Next.js and React Router commands may appear as `fixedPort`. A port-looking argument that cannot be determined produces `FRONTEND_SCRIPT_PORT_UNKNOWN`. No `fixedPort` does not prove that the application will accept an allocated port: it may set one in code or in an unrecognized form.
+
+The older `starts` field uses `npm run` as a generic historical suggestion, not proof that npm is the project's manager. Check `frontend` and make an explicit choice instead. A selected adapter's start plan is data; construct a service manifest only when its command, environment, readiness and port strategy can be represented faithfully. In particular, the current service/probe interface allocates its own port and cannot faithfully probe a fixed-port plan. Probe remains optional and requires its existing consent. Configuration comparison without executing the configuration is not available here; do not treat an unverified configuration as matching or rewrite it automatically.
 
 Limits and safety:
 

@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import type { Locator as PlaywrightLocator, Page } from 'playwright-core';
-import { attempt, run } from '../../driver';
-import type { Locator, WebElement, WebPage } from '../../driver';
+import { attempt, pageEnumeration, run } from '../../driver';
+import type { Locator, WebElement, WebPage, WebPageFacts } from '../../driver';
 import { execute } from '../lifecycle';
 
 const roles: readonly Parameters<Page['getByRole']>[0][] = [
@@ -133,6 +133,13 @@ export function wrapPage(page: Page): WebPage<Page> {
         navigation?.signal,
       ),
     locate: (locator) => element(page, locator),
+    enumerate: (limits, enumeration) =>
+      execute(
+        attempt(() => page.evaluate<WebPageFacts>(pageEnumeration(limits))).pipe(
+          Effect.onInterrupt(() => Effect.ignore(attempt(() => page.close()))),
+        ),
+        enumeration?.signal,
+      ),
     url: () => page.url(),
   };
 }

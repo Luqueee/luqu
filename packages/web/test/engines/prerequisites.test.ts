@@ -91,6 +91,14 @@ void check;
   );
 }
 
+function packWorkspace(directory: string, archive: string) {
+  execFileSync('bun', ['pm', 'pack', '--filename', archive, '--ignore-scripts'], {
+    cwd: directory,
+    stdio: 'pipe',
+  });
+  return archive;
+}
+
 // Run against a packed, installed consumer, outside the workspace's node_modules tree.
 it('cold imports without the peer and reports missing peer and browser without downloading', () => {
   const root = resolve(import.meta.dirname, '../../../..');
@@ -109,7 +117,11 @@ it('cold imports without the peer and reports missing peer and browser without d
       ).trim();
       return join(temp, filename);
     };
-    const web = pack(join(root, 'packages/web'));
+    const web = packWorkspace(join(root, 'packages/web'), join(temp, 'web.tgz'));
+    const discovery = packWorkspace(
+      join(root, 'packages/discovery/core'),
+      join(temp, 'discovery.tgz'),
+    );
     const effect = pack(realpathSync(join(root, 'packages/web/node_modules/effect')));
     const peer = pack(realpathSync(join(root, 'packages/web/node_modules/playwright-core')));
     const puppeteerSource = realpathSync(join(root, 'packages/web/node_modules/puppeteer-core'));
@@ -128,7 +140,7 @@ it('cold imports without the peer and reports missing peer and browser without d
         ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', ...args],
         { cwd: consumer, stdio: 'pipe', env: npmEnv },
       );
-    npm(web, effect);
+    npm(web, discovery, effect);
     typecheck(consumer, root);
     const script = join(consumer, 'check.mjs');
     writeFileSync(

@@ -36,7 +36,10 @@ const browser = {
   [`${web}/lifecycle.ts`]: '',
   ...Object.fromEntries(
     ['playwright', 'puppeteer', 'another-engine'].flatMap((engine) =>
-      ['driver', 'events', 'page'].map((file) => [`${web}/${engine}/${file}.ts`, '']),
+      (engine === 'another-engine'
+        ? ['another-engine-driver', 'another-engine-events', 'another-engine-page']
+        : ['driver', 'event', 'page']
+      ).map((file) => [`${web}/${engine}/${file}.ts`, '']),
     ),
   ),
 };
@@ -53,9 +56,19 @@ it('accepts the private browser engines alongside standard engines', () => {
   expect(rules({ ...good, ...browser })).toEqual([]);
 });
 
+it('requires the browser engines root files', () => {
+  for (const file of ['index', 'lifecycle']) {
+    expect(rules(without(browser, `${web}/${file}.ts`))).toEqual([`ENGINE-001 ${web}`]);
+  }
+});
+
 it('requires all three implementation files in each browser engine folder', () => {
   for (const engine of ['playwright', 'puppeteer', 'another-engine']) {
-    for (const file of ['driver', 'events', 'page']) {
+    const files =
+      engine === 'another-engine'
+        ? ['another-engine-driver', 'another-engine-events', 'another-engine-page']
+        : ['driver', 'event', 'page'];
+    for (const file of files) {
       expect(rules(without(browser, `${web}/${engine}/${file}.ts`))).toEqual([
         `ENGINE-001 ${web}/${engine}`,
       ]);
@@ -66,20 +79,42 @@ it('requires all three implementation files in each browser engine folder', () =
 it('rejects extra browser engine files and folders', () => {
   const files = {
     ...browser,
-    [`${web}/extra.ts`]: '',
-    [`${web}/other/driver.ts`]: '',
+    [`${web}/engines-page-enumeration.ts`]: '',
+    [`${web}/other/other-driver.ts`]: '',
     [`${web}/playwright/index.ts`]: '',
     [`${web}/puppeteer/nested/extra.ts`]: '',
     [`${web}/puppeteer/extra.json`]: '',
   };
   expect(rules(files).toSorted()).toEqual(
     [
-      `ENGINE-001 ${web}/extra.ts`,
+      `ENGINE-001 ${web}/engines-page-enumeration.ts`,
       `ENGINE-001 ${web}/other`,
       `ENGINE-001 ${web}/other`,
       `ENGINE-001 ${web}/playwright/index.ts`,
       `ENGINE-001 ${web}/puppeteer/extra.json`,
       `ENGINE-001 ${web}/puppeteer/nested`,
+    ].toSorted(),
+  );
+});
+
+it('rejects legacy browser file names', () => {
+  const files = {
+    ...browser,
+    [`${web}/engines-lifecycle.ts`]: '',
+    ...Object.fromEntries(
+      ['playwright', 'puppeteer'].flatMap((engine) =>
+        ['driver', 'events', 'page'].map((file) => [`${web}/${engine}/${engine}-${file}.ts`, '']),
+      ),
+    ),
+  };
+  expect(rules(files).toSorted()).toEqual(
+    [
+      `ENGINE-001 ${web}/engines-lifecycle.ts`,
+      ...['playwright', 'puppeteer'].flatMap((engine) =>
+        ['driver', 'events', 'page'].map(
+          (file) => `ENGINE-001 ${web}/${engine}/${engine}-${file}.ts`,
+        ),
+      ),
     ].toSorted(),
   );
 });

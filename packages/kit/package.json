@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@luqu/containers": "workspace:*",
+    "@luqu/discovery": "workspace:*",
     "@luqu/runtime": "workspace:*",
     "effect": "4.2.0"
   }

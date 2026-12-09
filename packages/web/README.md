@@ -55,6 +55,36 @@ page.locate({ by: 'role', role: 'button', name: 'New user' });
 
 Accessible names and locator matching can differ between engines and browsers. Puppeteer observes page traffic through BiDi; worker traffic and errors emitted immediately by a popup may be missed.
 
+## Observe a running application
+
+`observeWebAdapter` contributes N0 evidence to `resolveWebDiscovery`. The `consent` callback receives the target, limits and risk notice before any browser starts; return `true` only after the user has reviewed them. No observation is authorized by default.
+
+```ts
+import { createInterface } from 'node:readline/promises';
+import { stdin, stdout } from 'node:process';
+import { resolveWebDiscovery } from '@luqu/discovery';
+import { observeWebAdapter, playwright } from '@luqu/web';
+
+const prompt = createInterface({ input: stdin, output: stdout });
+const adapter = observeWebAdapter(playwright(), {
+  target: 'http://localhost:3000/',
+  consent: async (notice) => {
+    console.log(notice);
+    return (await prompt.question('Allow observation? Type yes: ')) === 'yes';
+  },
+});
+const result = await resolveWebDiscovery([adapter], {
+  cwd: process.cwd(),
+  signal: new AbortController().signal,
+  levelCap: 'N0',
+});
+prompt.close();
+```
+
+Defaults are 25 pages, depth 2, 30 seconds, 200 elements and 100 links per page; `limits` can override them. Luqu follows only links on the initial origin and does not inspect a destination reached by an external redirect. It never clicks, fills or submits, but page JavaScript and ordinary requests, including POST and third-party requests, run normally and can cause real effects or disclose data. This is not network or host containment. The application is borrowed and never stopped.
+
+Enumeration is deliberately incomplete: it reports a subset of visible native controls and explicit roles with names that can be established conservatively. Nested labels, `aria-labelledby`, other semantics and dynamic content may be missed. URL query parameters, credentials and fragments are omitted from evidence and diagnostics but preserved in navigation; visible names and URL path segments may still contain sensitive data. Results carry observed provenance and coverage diagnostics, not authoritative declarations; review them before editing a contract.
+
 ## Observed requests
 
 Requests, responses, failures and page errors observed by the browser are recorded with sequence numbers and the label `evidence: 'observed'`. The values of `authorization`, `cookie`, `set-cookie` and `proxy-authorization` are redacted; the log keeps `observe.capacity` events (1000 by default), counting the ones it discards in `dropped`. Server-side requests, including SSR, are not browser observations.

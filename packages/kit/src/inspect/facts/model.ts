@@ -1,3 +1,4 @@
+import type { FrontendEvidence } from '@luqu/discovery';
 import type { ProjectFiles } from '../files';
 
 /** What a project is for the purpose of testing it. */
@@ -38,6 +39,8 @@ export interface Facts {
   /** Recognized project files (manifests, Dockerfiles, Makefile, `.env` files), relative to the project. */
   readonly found: readonly string[];
   readonly classification: { readonly kind: Kind; readonly evidence: readonly string[] };
+  /** Frontend manager and script evidence, without choosing either or executing project code. */
+  readonly frontend: FrontendEvidence;
   /** Every way found to start it; none is chosen. */
   readonly starts: readonly Start[];
   readonly portSettings: readonly PortSetting[];
@@ -61,6 +64,7 @@ export interface Detection {
     readonly kind: Exclude<Kind, 'unknown'>;
     readonly evidence: string;
   }[];
+  readonly frontend?: FrontendEvidence;
   readonly starts?: readonly Start[];
   readonly portSettings?: readonly PortSetting[];
   readonly requiredEnv?: readonly string[];

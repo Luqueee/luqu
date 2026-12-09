@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { decodeWebContract } from '@luqu/contracts';
+import { generateWebModel } from '@luqu/codegen';
+import { resolveWebDiscovery } from '@luqu/discovery';
+import { nextAppRouter, reactRouterFramework } from '@luqu/discovery-ts';
+import { observeWebAdapter } from '@luqu/web';
+
+/** @param {string} left @param {string} right */
+function compareSources(left, right) {
+  return left.localeCompare(right);
+}
+const webContract = {
+  version: 1,
+  protocol: 'web',
+  pages: [
+    {
+      id: 'home',
+      path: '/',
+      provenance: { kind: 'declared', source: 'web.json' },
+      elements: [
+        {
+          id: 'login',
+          provenance: { kind: 'declared', source: 'web.json' },
+          locator: { by: 'role', role: 'button', name: 'Log in' },
+        },
+        {
+          id: 'dynamic',
+          provenance: { kind: 'observed', source: 'browser' },
+          opaque: 'No stable locator',
+        },
+      ],
+    },
+  ],
+};
+assert.equal(decodeWebContract(webContract).pages[0].elements[0].id, 'login');
+assert.throws(() => decodeWebContract({ ...webContract, unexpected: true }));
+const webModel = generateWebModel({
+  id: 'web.json',
+  bytes: new TextEncoder().encode(JSON.stringify(webContract)),
+});
+assert.match(webModel.files['web.ts'], /"login":\s*\{\s*"by": "role"/);
+assert.doesNotMatch(webModel.files['web.ts'].split('export const facts')[0], /dynamic/);
+assert.match(webModel.files['web.ts'], /No stable locator/);
+assert.equal(webModel.generator, 'luqu-web-model-2');
+
+/** @type {{ value?: import('@luqu/web').WebObservationNotice }} */
+const notice = {};
+const observation = observeWebAdapter(
+  {
+    name: 'unused',
+    bodyCapabilities: { request: false, response: false },
+    launch() {
+      throw new Error('Denied observation must not launch a browser');
+    },
+  },
+  {
+    target: 'https://example.test/path?secret=hidden#fragment',
+    limits: { pages: 2 },
+    consent(value) {
+      notice.value = value;
+      return false;
+    },
+  },
+);
+const denied = await observation.detect({
+  cwd: process.cwd(),
+  signal: new AbortController().signal,
+});
+assert.equal(observation.level, 'N0');
+assert.equal(denied.matched, false);
+assert.ok(denied.diagnostics.some((diagnostic) => diagnostic.code === 'WEB-CONSENT-DENIED'));
+assert.ok(notice.value);
+assert.equal(notice.value.target, 'https://example.test/path');
+assert.equal(notice.value.limits.pages, 2);
+assert.match(notice.value.risks, /requests/i);
+assert.match(notice.value.coverage, /origin/i);
+
+const root = mkdtempSync(join(tmpdir(), 'luqu-web-consumer-'));
+try {
+  mkdirSync(join(root, 'node_modules', 'next'), { recursive: true });
+  mkdirSync(join(root, 'node_modules', 'react-router'), { recursive: true });
+  mkdirSync(join(root, 'app', 'users', '[id]'), { recursive: true });
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ dependencies: { next: '15.5.9', 'react-router': '7.14.2' } }),
+  );
+  writeFileSync(
+    join(root, 'node_modules', 'next', 'package.json'),
+    JSON.stringify({ version: '15.5.9' }),
+  );
+  writeFileSync(
+    join(root, 'node_modules', 'react-router', 'package.json'),
+    JSON.stringify({ version: '7.14.2' }),
+  );
+  writeFileSync(
+    join(root, 'app', 'users', '[id]', 'page.tsx'),
+    'export default function Page() {}',
+  );
+  writeFileSync(
+    join(root, 'app', 'routes.ts'),
+    'import { route } from "@react-router/dev/routes"; export default [route("users/:id", "routes/users.tsx")];',
+  );
+  const discovered = await resolveWebDiscovery([nextAppRouter(), reactRouterFramework()], {
+    cwd: root,
+    signal: new AbortController().signal,
+    levelCap: 'N1',
+  });
+  assert.equal(discovered.level, 'N1');
+  assert.deepEqual(
+    discovered.evidence.map((fact) => fact.provenance.source).toSorted(compareSources),
+    ['app/routes.ts', 'app/users/[id]/page.tsx'],
+  );
+  assert.equal(discovered.conflicts[0]?.subject, '/users/:id');
+  assert.ok(discovered.evidence.every((fact) => fact.provenance.kind === 'static'));
+} finally {
+  rmSync(root, { recursive: true, force: true });
+}

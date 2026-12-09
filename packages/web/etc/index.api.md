@@ -5,6 +5,65 @@
 ## Exports
 
 ````text
+/**
+ * Creates an explicitly authorized N0 adapter for a borrowed running application.
+ *
+ * The consent callback receives the target, risks and effective limits before any browser starts.
+ * JavaScript and browser traffic run normally and may cause effects or disclose data; no controls
+ * are clicked, filled or submitted. Results omit URL credentials, query and fragment, but paths
+ * and visible names can contain sensitive data. The application is never stopped.
+ *
+ * @param driver - Portable browser driver; both built-in drivers implement the same contract.
+ * @param options - Target, bounds and explicit consent callback.
+ * @returns An uncached discovery adapter; its evidence is observed, never authoritative.
+ * @throws If the target, limits or consent callback are invalid. Discovery can also reject on
+ * browser failure or cancellation through the resolver's signal.
+ * @example
+ * ```ts
+ * const adapter = observeWebAdapter(playwright(), {
+ *   target: 'http://localhost:3000/',
+ *   consent: (notice) => askForConsent(notice),
+ * });
+ * ```
+ */
+export declare function observeWebAdapter(driver: WebDriver, options: WebObservationOptions): WebDiscoveryAdapter;
+
+/** Limits on an explicitly authorized observation. All values are safe integers; depth may be zero. */
+export interface WebObservationLimits {
+    /** Maximum attempted page navigations; defaults to 25. */
+    readonly pages?: number;
+    /** Maximum link depth from the target; defaults to 2. */
+    readonly depth?: number;
+    /** Maximum observation time in milliseconds, including browser launch; defaults to 30000. */
+    readonly timeMs?: number;
+    /** Maximum semantic elements per page; defaults to 200. */
+    readonly elements?: number;
+    /** Maximum links per page; defaults to 100. */
+    readonly links?: number;
+}
+
+/** Disclosure shown to the consent callback before browser launch and returned in diagnostics. */
+export interface WebObservationNotice {
+    /** Target without URL credentials, query parameters, or fragment. */
+    readonly target: string;
+    /** Effective limits after applying defaults. */
+    readonly limits: Required<WebObservationLimits>;
+    /** Browser side effects and privacy risks, including limits on redaction. */
+    readonly risks: string;
+    /** What can be missed and how links and redirects are handled. */
+    readonly coverage: string;
+}
+
+/** Configuration for a borrowed application that is already running. */
+export interface WebObservationOptions {
+    /** Absolute HTTP(S) URL without credentials; query and fragment remain in navigation. */
+    readonly target: string;
+    /** Per-observation bounds; omitted values use their documented defaults. */
+    readonly limits?: WebObservationLimits;
+    /** Called before launch with the notice; only an explicit `true` grants observation. */
+    readonly consent: (notice: WebObservationNotice) => boolean | Promise<boolean>;
+}
+
 /** Optional inputs that switch on the checks that need them; without one the check is not listed. */
 export interface WebConformanceOptions {
     /** Makes the page perform one request the driver reports, for example by navigating to a fixture. */
@@ -83,6 +142,29 @@ export interface WebElement {
     waitFor(options?: ElementOptions): Promise<void>;
 }
 
+/** Bounded raw facts from one page. URLs and names may contain sensitive data. */
+export interface WebPageFacts {
+    /** Conservatively identified roles and names; unsupported semantics are omitted. */
+    readonly elements: readonly {
+        readonly role: string;
+        readonly name: string;
+    }[];
+    /** Anchor destinations as resolved by the browser, including any query or fragment. */
+    readonly links: readonly string[];
+    /** Whether more supported elements were observed than the requested bound. */
+    readonly elementsTruncated: boolean;
+    /** Whether more anchor destinations were observed than the requested bound. */
+    readonly linksTruncated: boolean;
+}
+
+/** Positive safe-integer per-page enumeration limits. */
+export interface WebPageFactLimits {
+    /** Maximum semantic elements returned. */
+    readonly elements: number;
+    /** Maximum anchor destinations returned. */
+    readonly links: number;
+}
+
 /** One page of a context. */
 export interface WebPage<Native = unknown> {
     /** The driver's own page object, for what the port does not offer. */
@@ -92,6 +174,17 @@ export interface WebPage<Native = unknown> {
         readonly signal?: AbortSignal;
     }): Promise<void>;
     locate(locator: Locator): WebElement;
+    /**
+     * Enumerates a conservative semantic subset and anchor links without interacting with controls.
+     *
+     * @param limits - Positive per-page bounds.
+     * @param options - An optional signal that interrupts enumeration.
+     * @returns Raw facts and truncation flags, not a complete accessibility tree.
+     * @throws If limits are invalid, enumeration fails, or the signal is aborted.
+     */
+    enumerate(limits: WebPageFactLimits, options?: {
+        readonly signal?: AbortSignal;
+    }): Promise<WebPageFacts>;
     url(): string;
 }
 
@@ -156,35 +249,6 @@ export declare function playwright(): WebDriver;
 
 /** A Chromium-only driver. Install puppeteer-core and Chrome explicitly before launch. */
 export declare function puppeteer(): WebDriver;
-
-/** What a request log keeps. */
-export interface ObserveOptions {
-    /** Most events kept; the oldest are discarded and counted in `dropped`. Defaults to 1000. */
-    readonly capacity?: number;
-    /** Keep bodies, cut to this many bytes. Bodies are not kept unless this is set. */
-    readonly bodies?: {
-        readonly maxBytes: number;
-    };
-}
-
-/** Which requests {@link RequestLog.find} returns; every field given must match. */
-export interface RequestMatch {
-    /** Compared without regard to case. */
-    readonly method?: string;
-    /** A string must equal the whole URL. */
-    readonly url?: string | RegExp;
-    readonly resource?: ResourceKind;
-}
-
-/** What a context's browser was seen doing, oldest first. */
-export interface RequestLog {
-    /** Events discarded because the log was full. */
-    readonly dropped: number;
-    /** Every kept event. */
-    events(): readonly WebEvent[];
-    /** The kept requests that match, oldest first; empty when nothing does. */
-    find(match?: RequestMatch): readonly RequestEvent[];
-}
 
 /** Header names and values as the browser reported them. */
 export type Headers = Readonly<Record<string, string>>;
@@ -260,6 +324,35 @@ export interface PageErrorEvent extends Stamp, RawPageError {
 
 /** What the log exposes: redacted, stamped, and with bodies only if the log was asked to keep them. */
 export type WebEvent = RequestEvent | ResponseEvent | FailedEvent | PageErrorEvent;
+
+/** What a request log keeps. */
+export interface ObserveOptions {
+    /** Most events kept; the oldest are discarded and counted in `dropped`. Defaults to 1000. */
+    readonly capacity?: number;
+    /** Keep bodies, cut to this many bytes. Bodies are not kept unless this is set. */
+    readonly bodies?: {
+        readonly maxBytes: number;
+    };
+}
+
+/** Which requests {@link RequestLog.find} returns; every field given must match. */
+export interface RequestMatch {
+    /** Compared without regard to case. */
+    readonly method?: string;
+    /** A string must equal the whole URL. */
+    readonly url?: string | RegExp;
+    readonly resource?: ResourceKind;
+}
+
+/** What a context's browser was seen doing, oldest first. */
+export interface RequestLog {
+    /** Events discarded because the log was full. */
+    readonly dropped: number;
+    /** Every kept event. */
+    events(): readonly WebEvent[];
+    /** The kept requests that match, oldest first; empty when nothing does. */
+    find(match?: RequestMatch): readonly RequestEvent[];
+}
 
 /** What `launch` accepts: the driver's options and a signal that cancels the launch. */
 export interface LaunchSettings extends LaunchOptions {

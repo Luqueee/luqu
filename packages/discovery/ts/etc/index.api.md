@@ -46,4 +46,10 @@ export declare const fastifySourceImporter: {
 };
 
 export declare const fastifySourceAdapter: import("@luqu/discovery").SourceAdapter<PortableHttpContract>;
+
+/** Static evidence for the verified Next.js App Router subset. */
+export declare function nextAppRouter(): WebDiscoveryAdapter & FrontendAdapter;
+
+/** Static evidence for the verified React Router Framework subset. */
+export declare function reactRouterFramework(): WebDiscoveryAdapter & FrontendAdapter;
 ```

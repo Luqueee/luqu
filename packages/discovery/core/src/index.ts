@@ -13,3 +13,22 @@ export type {
   GinSourceOptions,
   GoSourceOptions,
 } from './sources';
+export { resolveWebDiscovery } from './adapter';
+export type {
+  FrontendAdapter,
+  FrontendDiagnostic,
+  FrontendEvidence,
+  FrontendManager,
+  StartPlan,
+  StartPlanResult,
+} from './adapter';
+export type {
+  WebDiscoveryAdapter,
+  WebDiscoveryContext,
+  WebDiscoveryDiagnostic,
+  WebDiscoveryLevel,
+  WebDiscoveryResult,
+  WebEvidence,
+  WebEvidenceConflict,
+  WebEvidenceValue,
+} from './adapter';

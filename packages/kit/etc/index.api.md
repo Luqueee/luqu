@@ -69,6 +69,8 @@ export interface Facts {
         readonly kind: Kind;
         readonly evidence: readonly string[];
     };
+    /** Frontend manager and script evidence, without choosing either or executing project code. */
+    readonly frontend: FrontendEvidence;
     /** Every way found to start it; none is chosen. */
     readonly starts: readonly Start[];
     readonly portSettings: readonly PortSetting[];

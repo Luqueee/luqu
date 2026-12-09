@@ -18,7 +18,6 @@ import type {
   Overrides,
   ResourceBinding,
   ScopeKind,
-  StartOptions,
   ValueBinding,
   ValueOptions,
   Values,
@@ -132,11 +131,21 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     definition: R | ((handles: Handles<B>) => R),
     options: BindingOptions & { readonly contract: Generated<Client> },
   ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> }>;
-  bind<const Name extends string, R extends Resource, Client>(
+  bind<
+    const Name extends string,
+    R extends Resource,
+    Client,
+    const S extends 'test' | undefined = undefined,
+  >(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: FactoryBindingOptions<Client>,
-  ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> }>;
+    options: FactoryBindingOptions<Client> & { readonly clientScope?: S },
+  ): Luqu<
+    B & {
+      readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> &
+        (S extends 'test' ? { readonly clientScope: 'test' } : unknown);
+    }
+  >;
   /**
    * Declares a database whose generated schema types the read access: the test gets `{ url, client }`.
    *
@@ -239,13 +248,4 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
   testing(options: { readonly inferNeeds: boolean }): Luqu<B>;
   /** Returns the discovery sources declared on resource bindings. */
   sources(): Readonly<Record<string, SourceBinding>>;
-  /**
-   * Removes the containers that earlier runs left behind and whose process no longer exists; the
-   * same sweep a session does when it starts (`luqu clean`).
-   *
-   * @param options - `signal`: cancels the sweep; by default it gives up after 30 s.
-   * @returns The ids of the containers it removed.
-   * @throws If no container platform is registered with `use`.
-   */
-  clean(options?: Pick<StartOptions, 'signal'>): Promise<readonly string[]>;
 }

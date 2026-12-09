@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { decodeWebContract } from '@luqu/contracts';
-import { generateWebModel } from '@luqu/codegen';
+import { generateWebModel, writeArtifacts } from '@luqu/codegen';
 import { resolveWebDiscovery } from '@luqu/discovery';
 import { nextAppRouter, reactRouterFramework } from '@luqu/discovery-ts';
 import { compareStartPlan, serviceFromStartPlan } from '@luqu/kit';
-import { observeWebAdapter } from '@luqu/web';
+import { observeWebAdapter, webClient } from '@luqu/web';
 
 /** @param {string} left @param {string} right */
 function compareSources(left, right) {
@@ -81,6 +82,76 @@ assert.match(notice.value.coverage, /origin/i);
 
 const root = mkdtempSync(join(tmpdir(), 'luqu-web-consumer-'));
 try {
+  const bytes = new TextEncoder().encode(JSON.stringify(webContract));
+  const directory = join(root, '.luqu', 'site');
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(root, 'web.json'), bytes);
+  await writeArtifacts(generateWebModel({ id: 'web.json', model: 'site', bytes }), directory);
+  const calls = [];
+  let closed = false;
+  const driver = {
+    name: 'consumer',
+    bodyCapabilities: { request: false, response: false },
+    async launch() {
+      calls.push('launch');
+      return {
+        bodyCapabilities: this.bodyCapabilities,
+        async newContext() {
+          return {
+            events: (async function* () {})(),
+            async newPage() {
+              return {
+                native: null,
+                async goto(url) {
+                  calls.push(url);
+                },
+                locate(locator) {
+                  calls.push(locator);
+                  return {
+                    async fill(value) {
+                      calls.push(value);
+                    },
+                    async click() {
+                      calls.push('click');
+                    },
+                    async text() {
+                      return 'Welcome';
+                    },
+                    async waitFor() {},
+                  };
+                },
+              };
+            },
+            async close() {},
+          };
+        },
+        async close() {
+          closed = true;
+        },
+      };
+    },
+  };
+  const factory = webClient({ driver, model: 'site', root: pathToFileURL(`${root}/`) });
+  assert.deepEqual(calls, []);
+  const client = await factory(
+    { url: 'http://example.test' },
+    { signal: new AbortController().signal },
+  );
+  const home = await client.open('home');
+  await home.fill('login', 'Ada');
+  await home.click('login');
+  assert.equal(await home.text('login'), 'Welcome');
+  assert.deepEqual(calls, [
+    'launch',
+    'http://example.test/',
+    { by: 'role', role: 'button', name: 'Log in' },
+    'Ada',
+    { by: 'role', role: 'button', name: 'Log in' },
+    'click',
+    { by: 'role', role: 'button', name: 'Log in' },
+  ]);
+  await client[Symbol.asyncDispose]();
+  assert.equal(closed, true);
   const frontendPlan = {
     command: ['npm', 'run', 'dev'],
     cwd: root,

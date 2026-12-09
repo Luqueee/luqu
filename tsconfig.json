@@ -1,6 +1,13 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "noEmit": true, "types": ["node"] },
-  "include": ["packages/**/*.ts", "tooling/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"],
+  "compilerOptions": { "noEmit": true, "types": ["node"], "jsx": "preserve" },
+  "include": [
+    "packages/**/*.ts",
+    "tooling/**/*.ts",
+    "tests/**/*.ts",
+    "examples/**/*.ts",
+    "examples/**/*.tsx",
+    "examples/next-ssr/.luqu/site/registry.d.ts"
+  ],
   "exclude": ["**/node_modules", "**/dist"]
 }

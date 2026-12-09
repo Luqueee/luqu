@@ -23,6 +23,10 @@ it('generates literal bindings and retains opaque evidence deterministically', (
   expect(first.files['web.ts']).toContain('No stable locator');
   expect(first.files['web.ts']).toContain('as const');
   expect(first.files['web.ts']?.split('export const facts')[0]).not.toContain('dynamic');
+  expect(first.files['registry.d.ts']).toContain('"web.json": typeof web');
+  expect(JSON.parse(first.files['web.json'] ?? '')).toEqual({
+    home: { path: '/', elements: { login: { by: 'role', role: 'button', name: 'Log in' } } },
+  });
   const removed = generate({ ...contract, pages: [{ ...page, elements: [] }] });
   expect(removed.files['web.ts']).not.toContain('login');
   const reversed = generate({

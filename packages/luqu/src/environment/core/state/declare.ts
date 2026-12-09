@@ -2,7 +2,7 @@ import { LuquError } from '@luqu/runtime';
 import type { Importer, Plugin } from '@luqu/runtime';
 import { clientOf } from '../../clients';
 import type { ClientOptions } from '../../clients';
-import type { ScopeKind } from '../../types';
+import type { ScopeKind, ValueOptions } from '../../types';
 import { rank } from './entries';
 import type { Entry, State } from './entries';
 import { checkSource, settings } from './settings';
@@ -25,8 +25,30 @@ export function fromDefinition(definition: unknown, options?: ClientOptions & Se
     kind: 'resource',
     build,
     ...(client ? { client } : {}),
+    ...(options?.clientScope ? { clientScope: options.clientScope } : {}),
     ...settings(options),
   };
+}
+
+export function declareValue(
+  state: State,
+  name: string,
+  factory: unknown,
+  options: ValueOptions<ScopeKind, readonly string[]>,
+): State {
+  const needs = options.needs ?? [];
+  check(state, name, options.scope, needs);
+  if (typeof factory !== 'function')
+    throw new LuquError('invalid_binding', `Value binding "${name}" needs a factory function`);
+  const entries = new Map(state.entries);
+  entries.set(name, {
+    kind: 'value',
+    scope: options.scope,
+    needs,
+    build: (values) => invoke(factory, values),
+    ...(options.dispose === undefined ? {} : { dispose: options.dispose }),
+  });
+  return { ...state, entries };
 }
 
 /** A binding cannot need a resource that changes per scope for something that lives longer. */

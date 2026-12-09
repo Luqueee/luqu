@@ -77,7 +77,7 @@ export async function prepareBinding(options: {
   const adapter = getAdapter(registry, source.kind);
   if (isPlanAdapter(adapter)) {
     if (openapi !== undefined) throw new Error('OpenAPI output requires an HTTP source');
-    const plan = await adapter.plan(source, { cwd, signal });
+    const plan = await adapter.plan(source, { cwd, signal, name });
     return prepareArtifacts(plan, directory, `.luqu/${name}/`, write);
   }
   let contract: PortableHttpContract;

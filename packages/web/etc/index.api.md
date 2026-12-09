@@ -354,6 +354,29 @@ export interface RequestLog {
     find(match?: RequestMatch): readonly RequestEvent[];
 }
 
+/** Populated by the project's generated web model declarations. */
+export interface WebModels {
+}
+
+export interface WebClientPage<Element extends string> {
+    fill(element: Element, value: string): Promise<void>;
+    click(element: Element): Promise<void>;
+    text(element: Element): Promise<string>;
+}
+
+export interface WebClient<Model> extends AsyncDisposable {
+    open<Page extends keyof Model & string>(page: Page): Promise<WebClientPage<Elements<Model, Page>>>;
+}
+
+/** Creates a test-scoped client factory without loading the generated model or launching a browser. */
+export declare function webClient<Key extends Extract<keyof WebModels, string>>(options: {
+    readonly driver: WebDriver;
+    readonly model: Key;
+    readonly root: URL;
+}): (outputs: Readonly<Record<string, string>>, context: {
+    readonly signal: AbortSignal;
+}) => Promise<WebClient<WebModels[Key]>>;
+
 /** What `launch` accepts: the driver's options and a signal that cancels the launch. */
 export interface LaunchSettings extends LaunchOptions {
     readonly signal?: AbortSignal;
@@ -417,4 +440,8 @@ interface Stamp {
     /** Direct observation of the browser, never an inference (spec §8.3). */
     readonly evidence: 'observed';
 }
+
+type Elements<Model, Page extends keyof Model> = Model[Page] extends {
+    readonly elements: infer E;
+} ? keyof E & string : never;
 ```

@@ -91,3 +91,25 @@ it('reuses values across standalone requests and disposes them after a failure',
   await expect(async () => tests[0]?.fn()).rejects.toThrow('test failure');
   expect(closed).toEqual([saved]);
 });
+
+it('reuses a test-scoped factory client across standalone requests', async () => {
+  const { runner, tests } = fake(undefined);
+  let created = 0;
+  const closed: number[] = [];
+  const project = lq.bind('site', external({ url: 'u' }), {
+    clientScope: 'test',
+    client: async () => {
+      const id = ++created;
+      return { id, [Symbol.asyncDispose]: async () => void closed.push(id) };
+    },
+  });
+  project.test(runner)('standalone', async ({ use }) => {
+    const site = await use('site');
+    const [db, again] = await use(['db', 'site']);
+    expect(db.url).toBe('postgres://db');
+    expect(again.client).toBe(site.client);
+  });
+  await tests[0]?.fn();
+  expect(created).toBe(1);
+  expect(closed).toEqual([1]);
+});

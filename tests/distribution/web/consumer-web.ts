@@ -20,6 +20,10 @@ import type {
 import type { nextAppRouter, reactRouterFramework } from '@luqu/discovery-ts';
 import type {
   observeWebAdapter,
+  webClient,
+  WebClient,
+  WebClientPage,
+  WebModels,
   WebDriver,
   WebObservationLimits,
   WebObservationNotice,
@@ -28,6 +32,12 @@ import type {
   WebPageFactLimits,
   WebPageFacts,
 } from '@luqu/web';
+
+declare module '@luqu/web' {
+  interface WebModels {
+    distributionFixture: { readonly home: { readonly elements: { readonly login: {} } } };
+  }
+}
 
 type Equal<TActual, TExpected> = 0 extends 1 & TActual
   ? false
@@ -44,6 +54,22 @@ export type WebModelExports = [
   Assert<Equal<WebContract['pages'][number]['path'], string>>,
   Assert<Equal<ReturnType<typeof generateWebModel>, ArtifactInputs>>,
   Assert<Equal<Parameters<typeof generateWebModel>[0]['bytes'], Uint8Array>>,
+];
+
+export type WebClientExports = [
+  Assert<
+    Equal<Parameters<typeof webClient<'distributionFixture'>>[0]['model'], 'distributionFixture'>
+  >,
+  Assert<Equal<Parameters<typeof webClient<'distributionFixture'>>[0]['root'], URL>>,
+  Assert<Equal<WebModels['distributionFixture']['home']['elements'], { readonly login: {} }>>,
+  Assert<
+    Equal<
+      ReturnType<WebClient<WebModels['distributionFixture']>['open']>,
+      Promise<WebClientPage<'login'>>
+    >
+  >,
+  Assert<Equal<Parameters<WebClientPage<'login'>['fill']>, [element: 'login', value: string]>>,
+  Assert<Equal<ReturnType<WebClientPage<'login'>['text']>, Promise<string>>>,
 ];
 export type WebDiscoveryExports = [
   Assert<Equal<ReturnType<typeof resolveWebDiscovery>, Promise<WebDiscoveryResult>>>,

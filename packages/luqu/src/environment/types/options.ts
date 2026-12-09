@@ -17,6 +17,7 @@ export type SourceBinding = { readonly source: ServiceSource; readonly openapi?:
 
 export type FactoryBindingOptions<Client> = BindingOptions & {
   readonly client: ClientFactory<Client>;
+  readonly clientScope?: 'test';
   readonly contract?: never;
   readonly schema?: never;
   readonly store?: never;

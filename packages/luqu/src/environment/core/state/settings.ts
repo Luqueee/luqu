@@ -41,8 +41,14 @@ export function settings(options?: Settings): Settings {
   };
 }
 
-export function keepClient(entry: ResourceEntry): Pick<ResourceEntry, 'client'> & Settings {
-  return { ...(entry.client ? { client: entry.client } : {}), ...settings(entry) };
+export function keepClient(
+  entry: ResourceEntry,
+): Pick<ResourceEntry, 'client' | 'clientScope'> & Settings {
+  return {
+    ...(entry.client ? { client: entry.client } : {}),
+    ...(entry.clientScope ? { clientScope: entry.clientScope } : {}),
+    ...settings(entry),
+  };
 }
 
 /**

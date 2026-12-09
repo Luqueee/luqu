@@ -4,6 +4,40 @@ The port Luqu uses to drive a browser, with isolated contexts, semantic locators
 
 > **Status: experimental.** The API may change before the first release.
 
+## Typed project client
+
+Generate the reviewed web source with `luqu generate` before type-checking tests. Include
+`.luqu/*/registry.d.ts` in the project's `tsconfig.json` `include` array alongside its source
+and test files; tests do not import generated artifacts. Configure the binding in `luqu.config.ts`:
+
+```ts
+import { playwright, webClient } from '@luqu/web';
+
+// `site` is the binding name and the generated model key.
+luqu.bind('site', app, {
+  source: { kind: 'web', path: 'web.json' },
+  clientScope: 'test',
+  client: webClient({ driver: playwright(), model: 'site', root: new URL('.', import.meta.url) }),
+});
+```
+
+The root is the configuration directory, independent of the process working directory. Creating
+the factory does not load generated files or start a browser, so generation works on a clean
+checkout. Each test acquires a disposable client and its own browser contexts. Missing, modified,
+or stale artifacts fail with an instruction to regenerate.
+
+```ts
+test('greets', { needs: ['site'] }, async ({ site }) => {
+  const home = await site.client.open('home');
+  await home.fill('name', 'Ada');
+  await home.click('greet');
+  expect(await home.text('greeting')).toBe('Hello, Ada!');
+});
+```
+
+Only declared pages and declared elements with semantic locators are available; observed and
+opaque facts do not become executable expectations.
+
 ## Use a driver
 
 Install the optional peer and the browser explicitly:

@@ -87,6 +87,26 @@ async function serve(answer: string) {
 }
 
 describe('isolation', () => {
+  it('creates test clients from the isolated outputs and disposes them before the copy', async () => {
+    const log: string[] = [];
+    const lq = luqu.bind('db', database(log), {
+      isolate: 'test',
+      clientScope: 'test',
+      client: async (outputs: Readonly<Record<string, string>>) => ({
+        url: outputs['url'],
+        [Symbol.asyncDispose]: async () => void log.push(`client ${outputs['url']}`),
+      }),
+    });
+    const session = await lq.session(['db']);
+    const first = await session.test(['db']);
+    const second = await session.test(['db']);
+    expect(first.values.db.client.url).toBe('db/copy1');
+    expect(second.values.db.client.url).toBe('db/copy2');
+    await first.close();
+    expect(log.slice(-2)).toEqual(['client db/copy1', 'release copy1']);
+    await session.close();
+  });
+
   it('gives each test its own copy, removed when the test closes', async () => {
     const log: string[] = [];
     const lq = luqu.bind('db', database(log), { isolate: 'test' });

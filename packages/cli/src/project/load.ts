@@ -11,7 +11,10 @@ import { descriptorAdapter } from './descriptor';
 import { webAdapter } from './web';
 type PlanAdapter = {
   readonly kind: string;
-  readonly plan: (source: unknown, context: SourceContext) => Promise<ArtifactInputs>;
+  readonly plan: (
+    source: unknown,
+    context: SourceContext & { readonly name: string },
+  ) => Promise<ArtifactInputs>;
 };
 
 type Adapter = SourceAdapter<PortableHttpContract> | PlanAdapter;

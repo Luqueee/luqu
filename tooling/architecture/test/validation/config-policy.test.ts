@@ -1,11 +1,12 @@
+import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Registry } from '../../src/validation/registry/model';
 import { configPolicyDiagnostics } from '../../src/validation/project-rules/config-policy';
 import { sourceEscapeDiagnostics } from '../../src/validation/project-rules/source-escape';
-import { separationDiagnostics } from '../../src/validation/separation';
+import { repositorySources, separationDiagnostics } from '../../src/validation/separation';
 
 const roots: string[] = [];
 const registry: Registry = {
@@ -29,6 +30,35 @@ function fixture(files: string[]): string {
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
+const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+function generated(root: string): void {
+  const source = '{"pages":[]}';
+  const files = {
+    'web.ts': 'export const web = {} as const;\n',
+    'registry.d.ts': "import type { web } from './web.js';\n",
+    'web.json': '{}\n',
+  };
+  const directory = path.join(root, 'project/.luqu/site');
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(path.join(root, 'project/site.json'), source);
+  for (const [name, content] of Object.entries(files))
+    writeFileSync(path.join(directory, name), content);
+  writeFileSync(
+    path.join(directory, 'luqu-manifest.json'),
+    JSON.stringify({
+      version: 1,
+      generator: 'luqu-web-model-2',
+      dependencies: {},
+      sources: [{ id: 'site.json', sha256: hash(source) }],
+      files: Object.fromEntries(Object.entries(files).map(([name, value]) => [name, hash(value)])),
+    }),
+  );
+}
+function violations(root: string): string[] {
+  return separationDiagnostics(root, [], registry)
+    .filter((item) => item.path.startsWith('project/.luqu/') && item.ruleId === 'STRUCT-007')
+    .map((item) => item.path);
+}
 
 it('permits central and registered project configurations, ignoring installed or generated files', () => {
   const root = fixture([
@@ -147,4 +177,42 @@ it('lets examples keep their own sources and tests, but not hide them', () => {
     'examples/.hidden/value.ts',
     'scripts/value.ts',
   ]);
+});
+describe('owned web artifacts', () => {
+  it('accepts matching owned artifacts but rejects unrelated hidden TypeScript', () => {
+    const root = fixture([]);
+    generated(root);
+    expect(violations(root)).toEqual([]);
+    expect(repositorySources(root)).toEqual([]);
+    writeFileSync(path.join(root, 'project/.luqu/site/other.ts'), 'export {};\n');
+    expect(violations(root)).toContain('project/.luqu/site/other.ts');
+  });
+
+  it('rejects changed artifacts, source, and unsupported manifests', () => {
+    const root = fixture([]);
+    generated(root);
+    writeFileSync(path.join(root, 'project/.luqu/site/web.ts'), 'export const web = 1;\n');
+    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+    generated(root);
+    writeFileSync(path.join(root, 'project/site.json'), '{}');
+    expect(violations(root)).toContain('project/.luqu/site/registry.d.ts');
+    generated(root);
+    writeFileSync(path.join(root, 'project/.luqu/site/luqu-manifest.json'), '{}');
+    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+  });
+
+  it('rejects symlinked artifacts and sources', () => {
+    const root = fixture([]);
+    generated(root);
+    const artifact = path.join(root, 'project/.luqu/site/web.json');
+    rmSync(artifact);
+    symlinkSync(path.join(root, 'project/site.json'), artifact);
+    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+    rmSync(artifact);
+    generated(root);
+    const source = path.join(root, 'project/site.json');
+    rmSync(source);
+    symlinkSync(path.join(root, 'project/.luqu/site/web.json'), source);
+    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+  });
 });

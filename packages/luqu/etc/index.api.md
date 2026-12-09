@@ -81,7 +81,9 @@ export interface LuquSources {
     };
 }
 
-export type ClientFactory<Client> = (outputs: Readonly<Record<string, string>>) => Promise<Client>;
+export type ClientFactory<Client> = (outputs: Readonly<Record<string, string>>, context: {
+    readonly signal: AbortSignal;
+}) => Promise<Client>;
 
 /** Options of `Luqu.introspect`. */
 export interface IntrospectOptions {
@@ -168,15 +170,19 @@ export type Handles<B extends Bindings> = {
 };
 
 /** What a binding yields to the test: the outputs of a resource, or the value its factory built. */
-export type ValueOf<Binding> = Binding extends ResourceBinding<infer O> ? Readonly<O> & (Binding extends {
+export type ValueOf<Binding, S extends ScopeKind = 'test'> = Binding extends ResourceBinding<infer O> ? Readonly<O> & (Binding extends {
     readonly client: infer C;
-} ? {
+} ? Binding extends {
+    readonly clientScope: 'test';
+} ? S extends 'test' ? {
+    readonly client: C;
+} : unknown : {
     readonly client: C;
 } : unknown) : Binding extends ValueBinding<infer V, ScopeKind> ? V : never;
 
 /** The values a factory of scope `S` may be given: resources, and values that live at least as long. */
 export type Values<B extends Bindings, S extends ScopeKind = 'test'> = {
-    readonly [K in keyof B as B[K] extends ValueBinding<unknown, infer T> ? T extends Visible<S> ? K : never : K]: ValueOf<B[K]>;
+    readonly [K in keyof B as B[K] extends ValueBinding<unknown, infer T> ? T extends Visible<S> ? K : never : K]: ValueOf<B[K], S>;
 };
 
 /** Options of a value binding. */
@@ -223,8 +229,8 @@ export interface Host extends AsyncDisposable {
 }
 
 /** The values of the requested names `N`, typed per binding. */
-export type Selected<B extends Bindings, N extends string> = {
-    readonly [K in N & keyof B]: ValueOf<B[K]>;
+export type Selected<B extends Bindings, N extends string, S extends ScopeKind = 'test'> = {
+    readonly [K in N & keyof B]: ValueOf<B[K], S>;
 };
 
 /**
@@ -232,11 +238,11 @@ export type Selected<B extends Bindings, N extends string> = {
  *
  * @remarks `AsyncDisposable`: `await using scope = await lq.session([...])` closes it for you.
  */
-export interface Scope<B extends Bindings, N extends string> extends AsyncDisposable {
+export interface Scope<B extends Bindings, N extends string, S extends ScopeKind = 'test'> extends AsyncDisposable {
     /** Which level this is. */
-    readonly kind: ScopeKind;
+    readonly kind: S;
     /** The requested bindings that exist at this level or an enclosing one. */
-    readonly values: Selected<B, N>;
+    readonly values: Selected<B, N, S>;
     /**
      * Closes the open scopes inside this one, then releases what this one opened, in reverse order.
      * Calling it again returns the same result. If several cleanups fail, the errors are aggregated.
@@ -247,7 +253,7 @@ export interface Scope<B extends Bindings, N extends string> extends AsyncDispos
 }
 
 /** The longest-lived scope, opened with `Luqu.session`: one per run. */
-export interface SessionScope<B extends Bindings, N extends string> extends Scope<B, N> {
+export interface SessionScope<B extends Bindings, N extends string> extends Scope<B, N, 'session'> {
     /**
      * Opens the scope of one test file inside this session. It builds only the `suite` values and
      * reuses what the session opened.
@@ -272,7 +278,7 @@ export interface SessionScope<B extends Bindings, N extends string> extends Scop
 }
 
 /** The scope of one test file, opened with `SessionScope.suite`. */
-export interface SuiteScope<B extends Bindings, N extends string> extends Scope<B, N> {
+export interface SuiteScope<B extends Bindings, N extends string> extends Scope<B, N, 'suite'> {
     /**
      * Opens the scope of one test: every `test` value is built fresh and released with it.
      *
@@ -391,8 +397,12 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     }): Luqu<B & {
         readonly [K in Name]: ClientBinding<OutputsOf<R>, Client>;
     }>;
-    bind<const Name extends string, R extends Resource, Client>(name: Name, definition: R | ((handles: Handles<B>) => R), options: FactoryBindingOptions<Client>): Luqu<B & {
-        readonly [K in Name]: ClientBinding<OutputsOf<R>, Client>;
+    bind<const Name extends string, R extends Resource, Client, const S extends 'test' | undefined = undefined>(name: Name, definition: R | ((handles: Handles<B>) => R), options: FactoryBindingOptions<Client> & {
+        readonly clientScope?: S;
+    }): Luqu<B & {
+        readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> & (S extends 'test' ? {
+            readonly clientScope: 'test';
+        } : unknown);
     }>;
     /**
      * Declares a database whose generated schema types the read access: the test gets `{ url, client }`.
@@ -494,15 +504,6 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     }): Luqu<B>;
     /** Returns the discovery sources declared on resource bindings. */
     sources(): Readonly<Record<string, SourceBinding>>;
-    /**
-     * Removes the containers that earlier runs left behind and whose process no longer exists; the
-     * same sweep a session does when it starts (`luqu clean`).
-     *
-     * @param options - `signal`: cancels the sweep; by default it gives up after 30 s.
-     * @returns The ids of the containers it removed.
-     * @throws If no container platform is registered with `use`.
-     */
-    clean(options?: Pick<StartOptions, 'signal'>): Promise<readonly string[]>;
 }
 
 /** Declares one test in a runner: its name, the runner's own options and its body. */
@@ -642,6 +643,7 @@ export type SourceBinding = {
 
 export type FactoryBindingOptions<Client> = BindingOptions & {
     readonly client: ClientFactory<Client>;
+    readonly clientScope?: 'test';
     readonly contract?: never;
     readonly schema?: never;
     readonly store?: never;
@@ -757,5 +759,14 @@ export interface Running<B extends Bindings> {
      * ```
      */
     introspect(name: Names<B>, options: IntrospectOptions): Promise<IntrospectResult>;
+    /**
+     * Removes the containers that earlier runs left behind and whose process no longer exists; the
+     * same sweep a session does when it starts (`luqu clean`).
+     *
+     * @param options - `signal`: cancels the sweep; by default it gives up after 30 s.
+     * @returns The ids of the containers it removed.
+     * @throws If no container platform is registered with `use`.
+     */
+    clean(options?: Pick<StartOptions, 'signal'>): Promise<readonly string[]>;
 }
 ````

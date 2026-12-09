@@ -68,6 +68,7 @@ async function walkEntry(
     return;
   }
   if (entry.isDirectory()) {
+    if (entry.name.startsWith('_')) return;
     const next = [...parts, entry.name];
     if (!pattern(next))
       state.diagnostics.push({

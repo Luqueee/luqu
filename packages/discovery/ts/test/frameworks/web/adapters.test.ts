@@ -39,6 +39,28 @@ it('discovers grouped and parameterized App Router pages, not API handlers', asy
   }
 });
 
+it('ignores private App Router directories and their nested subtrees', async () => {
+  const p = project('next', '15.5.9');
+  try {
+    p.put('app/_private/page.tsx', 'export default 1');
+    p.put('app/_private/[[...slug]]/page.tsx', 'export default 1');
+    p.put('app/users/_private/nested/page.tsx', 'export default 1');
+    p.put('app/(_group)/[_id]/page.tsx', 'export default 1');
+    p.put('app/users/page.tsx', 'export default 1');
+    p.put('app/users/[[...slug]]/page.tsx', 'export default 1');
+    const result = await resolveWebDiscovery([nextAppRouter()], p.options);
+    expect(result.evidence.map((fact) => fact.subject).toSorted()).toEqual(['/:_id', '/users']);
+    expect(result.diagnostics).toEqual([
+      expect.objectContaining({
+        code: 'UNSUPPORTED_SEGMENT',
+        source: 'app/users/[[...slug]]',
+      }),
+    ]);
+  } finally {
+    p.close();
+  }
+});
+
 it('reports unsupported Next segments, root ambiguity, config and symbolic links', async () => {
   const p = project('next', '15.5.9');
   try {

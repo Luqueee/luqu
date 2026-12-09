@@ -20,6 +20,12 @@ export function publicUrl(raw: string): string {
   return url.href;
 }
 
+function visitKey(raw: string): string {
+  const url = new URL(raw);
+  url.hash = '';
+  return url.href;
+}
+
 function diagnostic(crawl: Crawl, code: string, message: string, source?: string): void {
   crawl.diagnostics.push({
     code,
@@ -63,8 +69,9 @@ function recordLink(crawl: Crawl, url: string, depth: number, link: string): voi
     return;
   }
   const destination = next.href;
-  if (crawl.seen.has(destination)) return;
-  crawl.seen.add(destination);
+  const key = visitKey(destination);
+  if (crawl.seen.has(key)) return;
+  crawl.seen.add(key);
   if (depth >= crawl.notice.limits.depth) {
     diagnostic(crawl, 'WEB-DEPTH-LIMIT', 'A link exceeded the traversal depth.', url);
     return;
@@ -80,16 +87,17 @@ function recordFacts(crawl: Crawl, url: string, depth: number, facts: WebPageFac
     url,
   );
   const source = publicUrl(url);
+  const subject = `${source}#page-${crawl.evidence.length}`;
   crawl.evidence.push({
     kind: 'page',
-    subject: source,
+    subject,
     value: true,
     provenance: { kind: 'observed', source },
   });
   facts.elements.forEach((element, index) => {
     crawl.evidence.push({
       kind: 'element',
-      subject: `${source}#element-${index}`,
+      subject: `${subject}-element-${index}`,
       value: { role: element.role, name: element.name },
       provenance: { kind: 'observed', source },
     });
@@ -127,6 +135,7 @@ function visit(crawl: Crawl, page: WebPage, item: { url: string; depth: number }
       );
       return;
     }
+    crawl.seen.add(visitKey(url));
     const facts = yield* Effect.result(
       Effect.tryPromise({
         try: (signal) =>
@@ -166,8 +175,8 @@ export function crawlWeb(driver: WebDriver, notice: WebObservationNotice, target
     notice,
     evidence: [],
     diagnostics: [],
-    queue: [{ url: target, depth: 0 }],
-    seen: new Set([target]),
+    queue: [{ url: new URL(target).href, depth: 0 }],
+    seen: new Set([visitKey(target)]),
   };
   const run = Effect.scoped(
     Effect.gen(function* () {

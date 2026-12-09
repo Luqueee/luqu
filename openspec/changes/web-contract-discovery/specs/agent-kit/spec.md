@@ -4,17 +4,26 @@
 
 ### Requirement: Report package-manager and frontend start evidence
 
-Inspection SHALL report supported package-manager declarations and lockfile evidence, candidate frontend start scripts and evidence of fixed ports without running project code or choosing a script. Conflicting or insufficient manager evidence SHALL be reported instead of silently selecting one. A selected adapter MAY produce an explicit start plan with executable arguments and its port strategy; inspection itself SHALL NOT execute it.
+Inspection SHALL report supported package-manager declarations and lockfile evidence, candidate frontend start scripts and evidence of fixed ports without running project code or choosing a script. Conflicting or insufficient manager evidence SHALL be reported instead of silently selecting one. A selected adapter MAY produce an explicit fixed-port start plan with executable arguments; inspection itself SHALL NOT execute it.
 
 #### Scenario: Ambiguous package manager
 
 - **WHEN** a project has conflicting package-manager or lockfile evidence
 - **THEN** inspection reports the candidates and conflict without choosing or running a command
 
-#### Scenario: A fixed port is detected
+### Requirement: Manage fixed-port frontend startup
 
-- **WHEN** the selected frontend script fixes a port that prevents parallel allocation
-- **THEN** its evidence and limitation are reported before the start plan is used
+An authorized Luqu session SHALL start and stop its application, reject a port detected as occupied before startup, and SHALL NOT deliberately reuse an existing server. A port check before startup cannot eliminate the race in which another process binds the port afterwards; this limitation SHALL be reported.
+
+#### Scenario: A fixed port is occupied
+
+- **WHEN** an authorized start targets a fixed port already in use at the pre-start check
+- **THEN** Luqu reports the conflict and does not start the application or reuse the existing server
+
+#### Scenario: A fixed port is available
+
+- **WHEN** the fixed port is available at the pre-start check and execution is authorized
+- **THEN** Luqu starts the selected application on that port and stops its owned process afterwards
 
 #### Scenario: No execution consent
 

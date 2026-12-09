@@ -126,6 +126,54 @@ jobs:
           bun-version: '1.4.2'
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - name: Spike Windows Job Object ownership
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir luqu-proc-spike && cd luqu-proc-spike
+          npm install --no-save --ignore-scripts @openclaw/proc-safe@0.9.0
+          node --input-type=module <<'NODE'
+          import { WindowsJob } from '@openclaw/proc-safe/windows-job';
+          import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+          import { createServer } from 'node:net';
+          import { tmpdir } from 'node:os';
+          import { join } from 'node:path';
+          import { setTimeout as sleep } from 'node:timers/promises';
+          const dir = await mkdtemp(join(tmpdir(), 'luqu-job-'));
+          const server = join(dir, 'server.cjs');
+          const launcher = join(dir, 'launcher.cjs');
+          const portFile = join(dir, 'port');
+          await writeFile(server, `require('node:net').createServer().listen(0, '127.0.0.1', function () { require('node:fs').writeFileSync(${JSON.stringify(portFile)}, String(this.address().port)); });`);
+          await writeFile(launcher, `require('node:child_process').spawn(process.execPath, [${JSON.stringify(server)}], { stdio: 'ignore' }).unref();`);
+          const job = WindowsJob.create();
+          let child;
+          try {
+            child = job.spawn({ executable: process.execPath, commandLine: `${JSON.stringify(process.execPath)} ${JSON.stringify(launcher)}` });
+            let port;
+            for (let i = 0; i < 100; i++) {
+              try { port = Number(await readFile(portFile, 'utf8')); break; } catch { await sleep(50); }
+            }
+            if (!port) throw new Error('Server did not start');
+            for (let i = 0; i < 100 && child.exitCode() === null; i++) await sleep(50);
+            if (child.exitCode() === null) throw new Error('Launcher did not exit');
+            job.close();
+            let released = false;
+            for (let i = 0; i < 100 && !released; i++) {
+              released = await new Promise((resolve) => {
+                const probe = createServer();
+                probe.once('error', () => resolve(false));
+                probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
+              });
+              if (!released) await sleep(50);
+            }
+            if (!released) throw new Error('Orphan retained port after job close');
+            console.log('Windows Job closed an orphaned server and released its port');
+          } finally {
+            job.close();
+            child?.close();
+            await rm(dir, { recursive: true, force: true });
+          }
+          NODE
       - run: bun --bun vitest run tests/projects/lifecycle/frontend.test.ts
 
   integration:

@@ -127,6 +127,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun --bun vitest run tests/projects/lifecycle/frontend.test.ts packages/runtime/test/providers/processes/orphan.test.ts
+      - run: node node_modules/vitest/vitest.mjs run tests/projects/lifecycle/frontend.test.ts packages/runtime/test/providers/processes/orphan.test.ts
 
   integration:
     name: integration

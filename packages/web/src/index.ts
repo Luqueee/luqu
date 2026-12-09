@@ -13,6 +13,8 @@ export type {
   WebDriver,
   WebElement,
   WebPage,
+  WebPageFacts,
+  WebPageFactLimits,
 } from './driver';
 export { playwright, puppeteer } from './engines';
 export type {
@@ -35,3 +37,9 @@ export type {
 } from './observation';
 export { launch } from './session';
 export type { LaunchedBrowser, LaunchSettings, ObservedPage, PageOptions } from './session';
+export { observeWebAdapter } from './discovery';
+export type {
+  WebObservationLimits,
+  WebObservationNotice,
+  WebObservationOptions,
+} from './discovery';

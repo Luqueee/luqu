@@ -1,10 +1,44 @@
 import { describe, expect, it, vi } from 'vitest';
 import { playwright } from '../../src/engines';
 
-const fake = vi.hoisted(() => ({ launch: vi.fn() }));
-vi.mock('playwright-core', () => ({ chromium: { launch: fake.launch } }));
+const fake = vi.hoisted(() => ({ launch: vi.fn(), firefox: vi.fn(), webkit: vi.fn() }));
+vi.mock('playwright-core', () => ({
+  chromium: { launch: fake.launch },
+  firefox: { launch: fake.firefox },
+  webkit: { launch: fake.webkit },
+}));
 
 describe('playwright launch cancellation', () => {
+  it.each([
+    ['chromium', 'launch', { chromiumSandbox: true, headless: false }],
+    ['firefox', 'firefox', { headless: false }],
+    ['webkit', 'webkit', { headless: false }],
+  ] as const)('uses the correct sandbox options for %s', async (browserName, key, expected) => {
+    const launch = fake[key];
+    launch.mockReset();
+    const close = vi.fn(async () => {});
+    launch.mockResolvedValue({ close });
+    await using browser = await playwright().launch(
+      { browser: browserName, headless: false },
+      { signal: new AbortController().signal },
+    );
+    expect(launch).toHaveBeenCalledOnce();
+    expect(launch).toHaveBeenCalledWith(expected);
+    await browser.close();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('propagates a Chromium sandbox failure without retrying unsandboxed', async () => {
+    const error = new Error('Chromium sandbox unavailable');
+    fake.launch.mockReset();
+    fake.launch.mockRejectedValue(error);
+    await expect(playwright().launch({}, { signal: new AbortController().signal })).rejects.toBe(
+      error,
+    );
+    expect(fake.launch).toHaveBeenCalledOnce();
+    expect(fake.launch).toHaveBeenCalledWith({ chromiumSandbox: true });
+  });
+
   it('does not start an already aborted launch', async () => {
     fake.launch.mockReset();
     const reason = new Error('cancelled');

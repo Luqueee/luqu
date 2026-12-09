@@ -7,6 +7,7 @@ export {
 } from './generation';
 export type { GeneratedArtifacts } from './generation';
 export { generateClients } from './generation';
+export { generateWebModel } from './generation';
 export { checkArtifacts, writeArtifacts } from './artifacts';
 export type { ArtifactInputs } from './artifacts';
 export { bundleSchemas, listKeys, mapKeys, scalarKeys, schemaKeys } from './schemas';

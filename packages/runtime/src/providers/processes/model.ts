@@ -28,7 +28,9 @@ export interface ProcessConfig {
   /** Executable and arguments; no shell is involved. */
   readonly command: readonly string[];
   readonly env?: Readonly<Record<string, string>>;
-  /** Probe after the process prints `LUQU_READY <url>` or is given `{port}`; 30 second timeout by default. */
+  /** Fixed loopback port (1–65535) for HTTP/TCP readiness; cannot be combined with `{port}`. */
+  readonly port?: number;
+  /** Probe after the process prints `LUQU_READY <url>`, is given `{port}`, or uses `port`; 30 seconds by default. */
   readonly ready: PortReady | StartedReady;
   readonly observe?: ServiceObserver;
 }

@@ -2,12 +2,13 @@ import { addProject, parseAdd } from '../add';
 import { createDemo } from '../create';
 import { log } from '../report';
 import { composeInfra } from './compose';
+import { discoverWeb } from '../project';
 import { checkProjects, generateProjects } from './generate';
 import { cleanProjects, introspectProject } from './maintenance';
 import { testProjects } from './test';
 
 const usage =
-  'Usage: luqu [--verbose] <create demo|add <path> [--yes] [--run=local|container]|generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]|clean>';
+  'Usage: luqu [--verbose] <create demo|add <path> [--yes] [--run=local|container]|discover-web|generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]|clean>';
 
 const runners = ['vitest', 'node:test'] as const;
 
@@ -120,10 +121,7 @@ function runOptions(parsed: Parsed, signal: AbortSignal) {
   };
 }
 
-export async function main(args: readonly string[], signal: AbortSignal): Promise<void> {
-  if (args[0] === 'create') return runDemo(args, signal);
-  if (args[0] === 'add') return add(args.slice(1));
-  const parsed = parse(args);
+async function dispatch(parsed: Parsed, signal: AbortSignal): Promise<void> {
   const { command, check, project, files } = parsed;
   if (command === 'clean') {
     await cleanProjects({ signal });
@@ -133,4 +131,16 @@ export async function main(args: readonly string[], signal: AbortSignal): Promis
   if (command === 'introspect') return introspectProject({ signal, name: project ?? '', check });
   if (command === 'test') return testProjects(runOptions(parsed, signal));
   return generate(runOptions(parsed, signal), check);
+}
+
+export async function main(args: readonly string[], signal: AbortSignal): Promise<void> {
+  if (args[0] === 'create') return runDemo(args, signal);
+  if (args[0] === 'add') return add(args.slice(1));
+  if (args[0] === 'discover-web') {
+    if (args.length !== 1) throw new Error(usage);
+    const result = await discoverWeb(process.cwd(), signal);
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    return;
+  }
+  return dispatch(parse(args), signal);
 }

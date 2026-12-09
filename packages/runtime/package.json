@@ -14,6 +14,8 @@
     }
   },
   "dependencies": {
+    "@openclaw/proc-safe": "0.9.0",
+    "cross-spawn": "7.1.2",
     "effect": "4.2.0"
   }
 }

@@ -1,0 +1,61 @@
+import type { StartPlan } from '@luqu/discovery';
+import { KitError } from '../../errors';
+import type { ServiceSpec } from '../../manifest';
+import { checkedCwd } from './setup';
+
+/** Result of comparing manifest data, not a loaded or executed configuration file. */
+export interface StartPlanComparison {
+  readonly differences: readonly string[];
+  readonly unverifiable: readonly string[];
+}
+
+function compareEnvironment(
+  start: StartPlan,
+  spec: ServiceSpec,
+  differences: string[],
+  unverifiable: string[],
+) {
+  for (const key of new Set([...Object.keys(start.env), ...Object.keys(spec.env ?? {})])) {
+    const actual = spec.env?.[key];
+    if (actual !== undefined && typeof actual !== 'string') unverifiable.push(`env.${key}`);
+    else if (start.env[key] !== actual) differences.push(`env.${key}`);
+  }
+}
+
+function compareFields(start: StartPlan, spec: ServiceSpec, differences: string[]) {
+  if (JSON.stringify(start.command) !== JSON.stringify(spec.command)) differences.push('command');
+  if (start.port.value !== spec.port) differences.push('port');
+  if (
+    start.readiness.type !== spec.ready.type ||
+    (start.readiness.type === 'http' &&
+      (spec.ready.type !== 'http' || (start.readiness.path ?? '/') !== spec.ready.path))
+  )
+    differences.push('readiness');
+}
+
+/**
+ * Compares a plan with supplied service data without loading or executing `luqu.config.ts`.
+ * References, secrets and unavailable working directories are reported as unverifiable.
+ * Pass `signal` to cancel.
+ */
+export async function compareStartPlan(
+  start: StartPlan,
+  spec: ServiceSpec,
+  projectRoot: string,
+  options: { readonly signal?: AbortSignal } = {},
+): Promise<StartPlanComparison> {
+  const differences: string[] = [];
+  const unverifiable = ['luqu.config.ts'];
+  try {
+    const expected = await checkedCwd(start.cwd, projectRoot, options.signal);
+    const actual = await checkedCwd(spec.cwd ?? '.', projectRoot, options.signal);
+    if (expected !== actual) differences.push('cwd');
+  } catch (error) {
+    if (!(error instanceof KitError)) throw error;
+    if (error.code === 'cwd-unavailable') unverifiable.push('cwd');
+    else differences.push('cwd');
+  }
+  compareFields(start, spec, differences);
+  compareEnvironment(start, spec, differences, unverifiable);
+  return { differences, unverifiable };
+}

@@ -12,6 +12,7 @@ import { inspect } from '@luqu/kit';
 const facts = await inspect('services/billing');
 facts.classification; // { kind: 'service', evidence: ['package main in cmd/api/main.go', …] }
 facts.starts; // every way found to start it: [{ via: 'make run', file: 'Makefile', buildsFirst: true }, { via: 'Dockerfile', … }]
+facts.frontend; // { managers: [{ name: 'pnpm', source: 'pnpm-lock.yaml' }], scripts: [...], diagnostics: [...] }
 facts.portSettings; // [{ name: 'BASE_PORT', default: 3340, file: 'config/config.go' }]
 facts.requiredEnv; // names only: ['DATABASE_MONGO_HOST', …]
 facts.configured; // names in .env files, whether or not the code requires them
@@ -19,6 +20,16 @@ facts.needs; // ['mongo']
 ```
 
 It recognizes Dockerfiles, Compose files, Makefiles, `.env` files and Node, Go, Python and Rust projects. It chooses nothing: which start to use, which port setting is the server's and whether it is a service at all is the assistant's call.
+
+`frontend` reports root `packageManager` declarations and npm, pnpm, Bun and Yarn lockfiles separately, with their sources. It never selects a manager or a script. Conflicting managers produce `FRONTEND_MANAGER_CONFLICT`; missing, invalid or unsupported declarations produce `FRONTEND_MANAGER_UNKNOWN`. Candidate `start`, `dev`, `serve` and `server` scripts (including named variants) have sources such as `package.json#scripts.dev`; their bodies are not returned. Literal ports in straightforward Vite, Next.js and React Router commands may appear as `fixedPort`. A port-looking argument that cannot be determined produces `FRONTEND_SCRIPT_PORT_UNKNOWN`. No `fixedPort` does not prove that the application will accept an allocated port: it may set one in code or in an unrecognized form.
+
+The older `starts` field uses `npm run` as a generic historical suggestion, not proof that npm is the project's manager. Check `frontend` and make an explicit choice instead. A selected adapter's start plan is data, not authorization to run it.
+
+`await serviceFromStartPlan(start, projectRoot)` converts a fixed-port plan to a service spec. The project and working directories must exist; paths outside the project, including symlink escapes, are rejected, and an unavailable directory produces `cwd-unavailable`. Add the spec to a manifest and use `probe` only with its normal consent. A fixed port requires HTTP or TCP readiness and cannot be combined with `{port}` in the command or literal environment. Luqu owns the process; a port already occupied before startup is rejected, although there is a race between that check and the application's bind.
+
+`await compareStartPlan(start, spec, projectRoot)` compares supplied manifest data and returns `differences` and `unverifiable` field names. References, secrets and unavailable working directories cannot be verified. It does not read or execute `luqu.config.ts`, so that file is always reported as unverifiable and is never rewritten by comparison.
+
+Both functions accept an optional final `{ signal }` argument for cancellation.
 
 Limits and safety:
 

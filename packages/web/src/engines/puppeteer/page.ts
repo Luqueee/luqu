@@ -1,8 +1,8 @@
 import { Effect } from 'effect';
 import type { Scope } from 'effect';
 import type { ElementHandle, Frame, Page, SerializedAXNode } from 'puppeteer-core';
-import { attempt } from '../../driver';
-import type { Locator, WebElement, WebPage } from '../../driver';
+import { attempt, pageEnumeration } from '../../driver';
+import type { Locator, WebElement, WebPage, WebPageFacts } from '../../driver';
 import { execute } from '../lifecycle';
 const normalize = (value: string) => value.replace(/\s+/g, ' ').trim();
 const matches = (value: string, search: string, exact = false) => {
@@ -28,8 +28,7 @@ function scanDom(query: DomLocator): Element[] {
     .toLowerCase();
   const containsText = (node: Element) => {
     const text =
-      node instanceof HTMLInputElement &&
-      (node.type === 'button' || node.type === 'submit' || node.type === 'reset')
+      node instanceof HTMLInputElement && ['button', 'submit', 'reset'].includes(node.type)
         ? node.value
         : (node.textContent ?? '');
     return text.replace(/\s+/g, ' ').trim().toLowerCase().includes(expected);
@@ -86,9 +85,8 @@ function uniqueCandidates(found: ElementHandle<Node>[]) {
     const frames = new Set(found.map((handle) => handle.frame));
     for (const frame of frames) {
       const handles = found.filter((handle) => handle.frame === frame);
-      if (handles.length === 1) {
-        const handle = handles[0];
-        if (handle) unique.push(handle);
+      if (handles.length === 1 && handles[0]) {
+        unique.push(handles[0]);
         continue;
       }
       const indexes = yield* attempt(() =>
@@ -131,9 +129,7 @@ function axCandidates(
         handle &&
         (locator.by !== 'label' ||
           (yield* attempt(() =>
-            handle.evaluate(
-              (el) => el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby'),
-            ),
+            handle.evaluate((el) => el.matches('[aria-label], [aria-labelledby]')),
           )))
       )
         found.push(handle);
@@ -212,15 +208,12 @@ function use<T>(
       yield* Effect.sleep(Math.min(50, deadline - Date.now()));
       return yield* search();
     });
+  if (timeout === 0) return execute(search());
   return execute(
-    timeout === 0
-      ? search()
-      : search().pipe(
-          Effect.timeoutOrElse({
-            duration: timeout,
-            orElse: () => Effect.fail(new Error(`Locator timed out after ${timeout}ms`)),
-          }),
-        ),
+    Effect.timeoutOrElse(search(), {
+      duration: timeout,
+      orElse: () => Effect.fail(new Error(`Locator timed out after ${timeout}ms`)),
+    }),
   );
 }
 
@@ -256,6 +249,13 @@ export function wrapPage(page: Page): WebPage {
         options?.signal,
       ),
     locate: (locator) => element(page, locator),
+    enumerate: (limits, options) =>
+      execute(
+        attempt(() => page.evaluate<[], () => WebPageFacts>(pageEnumeration(limits))).pipe(
+          Effect.onInterrupt(() => Effect.ignore(attempt(() => page.close()))),
+        ),
+        options?.signal,
+      ),
     url: () => page.url(),
   };
 }

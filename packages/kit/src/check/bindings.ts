@@ -55,17 +55,39 @@ function compactIf(condition: boolean, item: Problem): Problem[] {
   return condition ? [item] : [];
 }
 
+function serviceProblems(binding: Extract<Binding, { kind: 'service' }>): Problem[] {
+  const owner = binding.name;
+  return [
+    ...commandProblems(owner, binding.command),
+    ...portProblems(owner, binding.port),
+    ...compactIf(binding.port !== undefined && binding.ready.type === 'started', {
+      code: 'fixed-port-ready',
+      message: `${owner}: a fixed port requires HTTP or TCP readiness`,
+      hint: 'Use an HTTP or TCP readiness check, or omit the fixed port',
+    }),
+    ...compactIf(
+      binding.port !== undefined &&
+        (binding.command.some((arg) => arg.includes('{port}')) ||
+          Object.values(binding.env ?? {}).some(
+            (value) => typeof value === 'string' && value.includes('{port}'),
+          )),
+      {
+        code: 'fixed-port-placeholder',
+        message: `${owner}: a fixed port cannot be combined with {port}`,
+        hint: 'Configure the program with its fixed port instead of {port}, or omit the fixed port',
+      },
+    ),
+    ...compact([binding.cwd === undefined ? undefined : pathProblem(owner, 'cwd', binding.cwd)]),
+    ...envProblems(owner, binding.env),
+    ...readyProblems(owner, binding.ready),
+    ...kindProblems(owner, 'a service', binding.ready, ['exec']),
+  ];
+}
+
 /** What is wrong inside one binding, by kind. */
 export function bindingProblems(binding: Binding): Problem[] {
   const owner = binding.name;
-  if (binding.kind === 'service')
-    return [
-      ...commandProblems(owner, binding.command),
-      ...compact([binding.cwd === undefined ? undefined : pathProblem(owner, 'cwd', binding.cwd)]),
-      ...envProblems(owner, binding.env),
-      ...readyProblems(owner, binding.ready),
-      ...kindProblems(owner, 'a service', binding.ready, ['exec']),
-    ];
+  if (binding.kind === 'service') return serviceProblems(binding);
   if (binding.kind === 'database') return databaseProblems(binding);
   const choice: Problem[] =
     (binding.image === undefined) === (binding.build === undefined)

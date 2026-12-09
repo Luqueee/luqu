@@ -69,6 +69,8 @@ export interface Facts {
         readonly kind: Kind;
         readonly evidence: readonly string[];
     };
+    /** Frontend manager and script evidence, without choosing either or executing project code. */
+    readonly frontend: FrontendEvidence;
     /** Every way found to start it; none is chosen. */
     readonly starts: readonly Start[];
     readonly portSettings: readonly PortSetting[];
@@ -186,8 +188,10 @@ export interface ImageBuild {
 export interface ServiceSpec {
     /** Working directory, relative to the project. */
     readonly cwd?: string;
+    /** Existing fixed listening port; omit for placeholder allocation or announced readiness. */
+    readonly port?: number;
     readonly command: readonly string[];
-    /** `{port}` in `command` or `env` is replaced by a free port. */
+    /** With no fixed port, `{port}` in `command` or `env` is replaced by a free port. */
     readonly env?: Readonly<Record<string, Value>>;
     readonly ready: Ready;
 }
@@ -238,6 +242,29 @@ export interface Problem {
     readonly message: string;
     readonly hint: string;
 }
+
+/** Result of comparing manifest data, not a loaded or executed configuration file. */
+export interface StartPlanComparison {
+    readonly differences: readonly string[];
+    readonly unverifiable: readonly string[];
+}
+
+/**
+ * Compares a plan with supplied service data without loading or executing `luqu.config.ts`.
+ * References, secrets and unavailable working directories are reported as unverifiable.
+ * Pass `signal` to cancel.
+ */
+export declare function compareStartPlan(start: StartPlan, spec: ServiceSpec, projectRoot: string, options?: {
+    readonly signal?: AbortSignal;
+}): Promise<StartPlanComparison>;
+
+/**
+ * Converts a fixed-port start plan without running it. Both directories must exist; a cwd
+ * outside the project, including through a symlink, is rejected. Pass `signal` to cancel.
+ */
+export declare function serviceFromStartPlan(start: StartPlan, projectRoot: string, options?: {
+    readonly signal?: AbortSignal;
+}): Promise<ServiceSpec>;
 
 /** Options of {@link probe}. */
 export interface ProbeOptions {

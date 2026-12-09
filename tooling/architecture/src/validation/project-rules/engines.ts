@@ -11,8 +11,6 @@ const transportFiles = {
   optional: ['loader', 'model', 'client', 'streams'],
 };
 
-const browserEngineFiles = { required: ['driver', 'events', 'page'], optional: [] };
-
 type Listing = { files: string[]; dirs: string[] };
 
 function list(root: string, dir: string): Listing {
@@ -92,7 +90,12 @@ function browserEngineDiagnostics(root: string, base: string): Diagnostic[] {
     ...dirs.flatMap((engine) => {
       const engineDir = `${dir}/${engine}`;
       return [
-        ...folder(root, engineDir, 'ENGINE-001', browserEngineFiles),
+        ...folder(root, engineDir, 'ENGINE-001', {
+          required: ['playwright', 'puppeteer'].includes(engine)
+            ? ['driver', 'event', 'page']
+            : ['driver', 'events', 'page'].map((name) => `${engine}-${name}`),
+          optional: [],
+        }),
         ...unexpectedEntries(engineDir, []),
       ];
     }),

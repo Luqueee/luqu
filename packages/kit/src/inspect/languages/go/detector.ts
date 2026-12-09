@@ -1,7 +1,7 @@
-import { needsOf, portLike } from '../facts';
-import type { Detector, PortSetting, Start } from '../facts';
-import { goAddressNotes, goEnv } from './go-env';
-import { sources } from './scan';
+import { needsOf, portLike } from '../../facts';
+import type { Detector, PortSetting, Start } from '../../facts';
+import { sources } from '../scan';
+import { goAddressNotes, goEnv } from './env';
 
 function mainDirectory(path: string): string | undefined {
   if (path === 'main.go') return '.';

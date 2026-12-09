@@ -79,7 +79,7 @@ export function readyProblems(owner: string, ready: Ready | undefined): Problem[
       ];
 }
 
-/** A port a container can publish. */
+/** A valid listening port. */
 export function portProblems(owner: string, port: number | undefined): Problem[] {
   return port === undefined || (Number.isInteger(port) && port >= 1 && port <= 65_535)
     ? []
@@ -87,7 +87,7 @@ export function portProblems(owner: string, port: number | undefined): Problem[]
         problem(
           'bad-port',
           `${owner}: port ${port} is not between 1 and 65535`,
-          'Give the port the program listens on inside the container',
+          'Give the port the program listens on, between 1 and 65535',
         ),
       ];
 }

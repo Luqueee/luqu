@@ -28,6 +28,25 @@ export interface WebElement {
   /** Resolves when the element is on the page. */
   waitFor(options?: ElementOptions): Promise<void>;
 }
+/** Bounded raw facts from one page. URLs and names may contain sensitive data. */
+export interface WebPageFacts {
+  /** Conservatively identified roles and names; unsupported semantics are omitted. */
+  readonly elements: readonly { readonly role: string; readonly name: string }[];
+  /** Anchor destinations as resolved by the browser, including any query or fragment. */
+  readonly links: readonly string[];
+  /** Whether more supported elements were observed than the requested bound. */
+  readonly elementsTruncated: boolean;
+  /** Whether more anchor destinations were observed than the requested bound. */
+  readonly linksTruncated: boolean;
+}
+
+/** Positive safe-integer per-page enumeration limits. */
+export interface WebPageFactLimits {
+  /** Maximum semantic elements returned. */
+  readonly elements: number;
+  /** Maximum anchor destinations returned. */
+  readonly links: number;
+}
 
 /** One page of a context. */
 export interface WebPage<Native = unknown> {
@@ -36,6 +55,18 @@ export interface WebPage<Native = unknown> {
   /** @param url - Absolute. */
   goto(url: string, options?: { readonly signal?: AbortSignal }): Promise<void>;
   locate(locator: Locator): WebElement;
+  /**
+   * Enumerates a conservative semantic subset and anchor links without interacting with controls.
+   *
+   * @param limits - Positive per-page bounds.
+   * @param options - An optional signal that interrupts enumeration.
+   * @returns Raw facts and truncation flags, not a complete accessibility tree.
+   * @throws If limits are invalid, enumeration fails, or the signal is aborted.
+   */
+  enumerate(
+    limits: WebPageFactLimits,
+    options?: { readonly signal?: AbortSignal },
+  ): Promise<WebPageFacts>;
   url(): string;
 }
 

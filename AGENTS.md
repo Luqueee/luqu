@@ -26,6 +26,8 @@ Effect is how Luqu is written inside, not what users see. Use it by default wher
 
 Use English, kebab-case paths, camelCase functions/values, PascalCase types/schemas/services, `FeatureService`, `FeatureLive`, `FeatureTest`, and domain-specific file names. Follow the detailed naming table in §14.
 
+Name files by their responsibility without repeating their parent directory name: for example, `discovery/adapter.ts` and `session/launch.ts`, not `discovery/discovery-adapter.ts` or `session/session-launch.ts`. Equivalent adapters use the same role names and structure, such as `playwright/driver.ts`, `playwright/event.ts`, `playwright/page.ts` and the same filenames under `puppeteer/`. Shared code belongs outside the adapter directories.
+
 Handwritten production limits: 8 direct files, 6 child directories, 10 combined entries, depth 4 under src, 250 nonblank lines/file, 50/function, complexity 10, nesting 3, 4 parameters. Follow separate test and generated policies. Never split code artificially to pass a limit. Use approved scaffolding for new boundaries; do not create empty packages or catch-all utilities.
 
 All production TypeScript belongs in authorized `src/` directories, including tooling. Unit tests belong in dedicated `test/` directories, type tests in `typetest/`, and cross-package tests in the appropriate root `tests/` category. Never colocate tests or fixtures with production code.

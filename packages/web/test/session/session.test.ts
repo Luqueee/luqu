@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { launch } from '../../src';
-import { memoryDriver } from '../driver/memory-driver';
+import { memoryDriver } from '../driver/memory';
 
 const base = 'http://app.test:3000';
 

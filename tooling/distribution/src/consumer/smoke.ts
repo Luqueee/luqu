@@ -25,6 +25,7 @@ checkConsumerCoverage(
   packages,
   [
     'consumer.ts',
+    'web/consumer-web.ts',
     'rpc/consumer-rpc.ts',
     'consumer-gin.ts',
     'consumer-cli.ts',
@@ -33,7 +34,13 @@ checkConsumerCoverage(
   ]
     .map((name) => readFileSync(resolve(root, 'tests/distribution', name), 'utf8'))
     .join('\n'),
-  ['consumer.mjs', 'rpc/consumer-rpc.mjs', 'consumer-resources.mjs', 'consumer-databases.mjs']
+  [
+    'consumer.mjs',
+    'web/consumer-web.mjs',
+    'rpc/consumer-rpc.mjs',
+    'consumer-resources.mjs',
+    'consumer-databases.mjs',
+  ]
     .map((name) => readFileSync(resolve(root, 'tests/distribution', name), 'utf8'))
     .join('\n'),
 );
@@ -190,14 +197,17 @@ try {
     join(temp, 'clients-tls/complete.pb'),
   );
   mkdirSync(join(temp, 'rpc'));
+  mkdirSync(join(temp, 'web'));
   for (const name of [
     'consumer.mjs',
+    'web/consumer-web.mjs',
     'rpc/consumer-rpc.mjs',
     'consumer-resources.mjs',
     'consumer-databases.mjs',
     'consumer-openapi.json',
     'consumer-runner.mjs.txt',
     'consumer.ts',
+    'web/consumer-web.ts',
     'rpc/consumer-rpc.ts',
     'consumer-gin.ts',
     'consumer-cli.ts',
@@ -218,6 +228,7 @@ try {
   for (const runner of ['node', 'bun'])
     for (const script of [
       'rpc/consumer-rpc.mjs',
+      'web/consumer-web.mjs',
       'consumer-resources.mjs',
       'consumer-databases.mjs',
     ])

@@ -49,6 +49,12 @@ export declare function generateOpenApi(contract: PortableHttpContract, title: s
  */
 export declare function generateServiceContract(name: string, contract: PortableHttpContract): Promise<string>;
 
+/** Generate a portable, literal-typed model from a reviewed JSON contract. */
+export declare function generateWebModel(source: {
+    readonly id: string;
+    readonly bytes: Uint8Array;
+}): ArtifactInputs;
+
 export declare function bundleSchemas(schemas: readonly PortableSchema[]): SchemaBundle;
 
 export declare const scalarKeys: Readonly<Record<string, true>>;

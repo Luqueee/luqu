@@ -8,6 +8,8 @@ export type {
 } from './http';
 export type { JsonValue, PortableSchema } from './json-schema';
 export type { PortableContract, PortableSource } from './portable';
+export { decodeWebContract } from './web';
+export type { WebContract } from './web';
 export type {
   PortableRpcFile,
   PortableRpcContract,

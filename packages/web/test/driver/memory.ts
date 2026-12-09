@@ -84,6 +84,12 @@ function page(push: (event: RawWebEvent) => void, faults: Faults): Promise<WebPa
       text: unavailable,
       waitFor: unavailable,
     }),
+    enumerate: async () => ({
+      elements: [],
+      links: [],
+      elementsTruncated: false,
+      linksTruncated: false,
+    }),
     url: () => native.visited.at(-1) ?? 'about:blank',
   });
 }

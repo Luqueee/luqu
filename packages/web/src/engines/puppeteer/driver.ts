@@ -3,7 +3,7 @@ import type { Browser, BrowserContext } from 'puppeteer-core';
 import type * as Puppeteer from 'puppeteer-core';
 import { attempt } from '../../driver';
 import type { WebBrowser, WebContext, WebDriver } from '../../driver';
-import { observeContext } from './events';
+import { observeContext } from './event';
 import { closing, execute, own } from '../lifecycle';
 import { wrapPage } from './page';
 

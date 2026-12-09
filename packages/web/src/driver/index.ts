@@ -5,6 +5,7 @@ export type {
   WebConformanceOptions,
 } from './conformance';
 export { attempt, run } from './effect';
+export { pageEnumeration } from './page-enumeration';
 export type {
   BodyCapabilities,
   ElementOptions,
@@ -16,4 +17,6 @@ export type {
   WebDriver,
   WebElement,
   WebPage,
+  WebPageFacts,
+  WebPageFactLimits,
 } from './model';

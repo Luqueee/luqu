@@ -2,7 +2,7 @@ import { Effect, Result } from 'effect';
 import type { Browser, BrowserContext, BrowserType, Page } from 'playwright-core';
 import { attempt } from '../../driver';
 import type { WebBrowser, WebContext, WebDriver } from '../../driver';
-import { observeContext } from './events';
+import { observeContext } from './event';
 import { closing, execute, own } from '../lifecycle';
 import { wrapPage } from './page';
 
@@ -98,7 +98,12 @@ function launchNative(
   name: 'chromium' | 'firefox' | 'webkit',
   headless?: boolean,
 ) {
-  return attempt(() => peer[name].launch(headless === undefined ? {} : { headless })).pipe(
+  return attempt(() =>
+    peer[name].launch({
+      ...(headless === undefined ? {} : { headless }),
+      ...(name === 'chromium' ? { chromiumSandbox: true } : {}),
+    }),
+  ).pipe(
     Effect.mapError((error) =>
       error instanceof Error && /executable doesn't exist/i.test(error.message)
         ? new Error(`Install the ${name} browser: npx playwright-core install ${name}`, {

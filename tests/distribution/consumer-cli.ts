@@ -12,6 +12,8 @@ import type {
 } from '@luqu/cli';
 import type {
   inspect,
+  compareStartPlan,
+  serviceFromStartPlan,
   plan,
   ref,
   secret,
@@ -33,6 +35,7 @@ import type {
   Ref as KitRef,
   Secret,
   ServiceSpec,
+  StartPlanComparison,
   Value,
   WriteOptions,
   WriteResult,
@@ -191,6 +194,8 @@ export const responseHeadersCompleteness: Same<RawResponse['headersComplete'], f
   true;
 export type KitExports = [
   typeof inspect,
+  typeof compareStartPlan,
+  typeof serviceFromStartPlan,
   typeof plan,
   typeof ref,
   typeof secret,
@@ -205,6 +210,7 @@ export type KitExports = [
     KitRef,
     Secret,
     ServiceSpec,
+    StartPlanComparison,
     Value,
     WriteOptions,
     WriteResult,

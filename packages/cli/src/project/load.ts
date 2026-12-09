@@ -8,6 +8,7 @@ import { fiberSourceAdapter, ginSourceAdapter } from '@luqu/discovery-go';
 import { expressSourceAdapter, fastifySourceAdapter } from '@luqu/discovery-ts';
 import type { Bindings, Luqu } from 'luqu';
 import { descriptorAdapter } from './descriptor';
+import { webAdapter } from './web';
 type PlanAdapter = {
   readonly kind: string;
   readonly plan: (source: unknown, context: SourceContext) => Promise<ArtifactInputs>;
@@ -66,6 +67,7 @@ function adapterRegistry(adapters: readonly Adapter[]): AdapterRegistry {
     fiberSourceAdapter,
     ginSourceAdapter,
     descriptorAdapter,
+    webAdapter,
     ...adapters,
   ]) {
     if (registry.has(adapter.kind))

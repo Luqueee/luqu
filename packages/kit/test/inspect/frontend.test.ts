@@ -1,0 +1,273 @@
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+import type { StartPlan } from '@luqu/discovery';
+import { describe, expect, it } from 'vitest';
+import { inspect } from '../../src/inspect';
+import { plan, secret } from '../../src/manifest';
+import { compareStartPlan, probe, serviceFromStartPlan } from '../../src/probe';
+import { validate } from '../../src/check';
+import { write } from '../../src/render';
+import { project } from './files/project';
+
+describe('frontend evidence', () => {
+  it('does not execute scripts while inspecting', async () => {
+    const dir = await project({
+      'package.json': JSON.stringify({ scripts: { dev: 'touch executed' } }),
+    });
+    await inspect(dir);
+    expect(existsSync(join(dir, 'executed'))).toBe(false);
+  });
+
+  it('reports manager conflicts and independent script ports without exposing commands', async () => {
+    const facts = await inspect(
+      await project({
+        'package.json': JSON.stringify({
+          packageManager: 'pnpm@9.0.0',
+          scripts: {
+            dev: 'vite --port 5173',
+            start: 'node server.js --port $PORT',
+            'dev:secret': 'TOKEN=private-value vite',
+          },
+        }),
+        'package-lock.json': '{}',
+        'pnpm-lock.yaml': '',
+        'yarn.lock': '',
+        'bun.lock': '',
+      }),
+    );
+    expect(facts.frontend.managers).toEqual([
+      { name: 'pnpm', source: 'package.json' },
+      { name: 'npm', source: 'package-lock.json' },
+      { name: 'pnpm', source: 'pnpm-lock.yaml' },
+      { name: 'bun', source: 'bun.lock' },
+      { name: 'yarn', source: 'yarn.lock' },
+    ]);
+    expect(facts.frontend.scripts).toEqual([
+      { name: 'dev', source: 'package.json#scripts.dev', fixedPort: 5173 },
+      { name: 'start', source: 'package.json#scripts.start' },
+      { name: 'dev:secret', source: 'package.json#scripts.dev:secret' },
+    ]);
+    expect(facts.frontend.diagnostics.map((item) => item.code)).toEqual([
+      'FRONTEND_MANAGER_CONFLICT',
+      'FRONTEND_SCRIPT_PORT_UNKNOWN',
+    ]);
+    expect(facts.frontend.diagnostics[1]?.source).toBe('package.json#scripts.start');
+    expect(JSON.stringify(facts)).not.toContain('private-value');
+  });
+
+  it('reports absent or unsupported manager evidence without selecting a manager', async () => {
+    const absent = await inspect(await project({ 'package.json': '{}' }));
+    expect(absent.frontend.managers).toEqual([]);
+    expect(absent.frontend.diagnostics[0]?.code).toBe('FRONTEND_MANAGER_UNKNOWN');
+    const invalid = await inspect(
+      await project({ 'package.json': '{"packageManager":"other@1"}', 'bun.lockb': '' }),
+    );
+    expect(invalid.frontend.managers).toEqual([{ name: 'bun', source: 'bun.lockb' }]);
+    expect(invalid.frontend.diagnostics[0]?.code).toBe('FRONTEND_MANAGER_UNKNOWN');
+  });
+
+  it('does not claim ambiguous, invalid, or unrelated port arguments as fixed', async () => {
+    const facts = await inspect(
+      await project({
+        'package.json': JSON.stringify({
+          scripts: {
+            dev: 'vite --port 70000',
+            start: 'vite --port 3000 && other',
+            serve: 'echo --port 1234',
+            server: 'vite --port',
+            'dev:vite': 'PORT=3000 vite',
+            'dev:router': 'PORT=3000 react-router dev',
+          },
+        }),
+        'npm-shrinkwrap.json': '{}',
+      }),
+    );
+    expect(facts.frontend.scripts.every((script) => script.fixedPort === undefined)).toBe(true);
+    expect(
+      facts.frontend.diagnostics.filter((item) => item.code === 'FRONTEND_SCRIPT_PORT_UNKNOWN'),
+    ).toHaveLength(6);
+    expect(facts.frontend.managers).toEqual([{ name: 'npm', source: 'npm-shrinkwrap.json' }]);
+  });
+
+  it('recognizes Next.js PORT assignments without treating them as Vite settings', async () => {
+    const facts = await inspect(
+      await project({
+        'package.json': JSON.stringify({ scripts: { dev: 'PORT=3000 next dev' } }),
+        'package-lock.json': '{}',
+      }),
+    );
+    expect(facts.frontend.scripts).toEqual([
+      { name: 'dev', source: 'package.json#scripts.dev', fixedPort: 3000 },
+    ]);
+  });
+});
+
+const start = (cwd: string): StartPlan => ({
+  command: ['node', 'server.js'],
+  cwd,
+  env: { PORT: '4173', MODE: 'dev' },
+  port: { kind: 'fixed', value: 4173 },
+  readiness: { type: 'http', path: '/health' },
+  diagnostics: [],
+});
+
+describe('fixed start plans', () => {
+  it('converts and renders fixed-port data, reports drift without executing configuration', async () => {
+    const dir = await project({});
+    await mkdir(join(dir, 'app'));
+    const file = join(dir, 'luqu.config.ts');
+    const config = `throw new Error('must not execute');`;
+    await writeFile(file, config);
+    const data = start(join(dir, 'app'));
+    const spec = await serviceFromStartPlan(data, dir);
+    expect(spec).toEqual({
+      cwd: 'app',
+      command: data.command,
+      env: data.env,
+      port: 4173,
+      ready: { type: 'http', path: '/health' },
+    });
+    expect(await compareStartPlan(data, spec, dir)).toEqual({
+      differences: [],
+      unverifiable: ['luqu.config.ts'],
+    });
+    expect(
+      await compareStartPlan(
+        data,
+        { ...spec, command: ['other'], port: 4000, env: { PORT: secret('PORT'), EXTRA: 'x' } },
+        dir,
+      ),
+    ).toEqual({
+      differences: ['command', 'port', 'env.MODE', 'env.EXTRA'],
+      unverifiable: ['luqu.config.ts', 'env.PORT'],
+    });
+    expect(await readFile(file, 'utf8')).toBe(config);
+    const manifest = plan().service('web', spec);
+    expect(validate(manifest)).toEqual([]);
+    const output = join(dir, 'new.config.ts');
+    await write(manifest, output);
+    expect(await readFile(output, 'utf8')).toContain('port: 4173');
+    expect(
+      (await compareStartPlan(data, { ...spec, ready: { type: 'tcp' } }, dir)).differences,
+    ).toContain('readiness');
+    expect(validate(plan().service('web', { ...spec, port: 65536 })).map((p) => p.code)).toContain(
+      'bad-port',
+    );
+  });
+
+  it('rejects cwd escapes including symlinks', async () => {
+    const dir = await project({});
+    const outside = await project({});
+    await symlink(outside, join(dir, 'link'));
+    await expect(serviceFromStartPlan(start(outside), dir)).rejects.toThrow('leaves the project');
+    await expect(serviceFromStartPlan(start(join(dir, 'link')), dir)).rejects.toThrow(
+      'leaves the project',
+    );
+    const missing = join(dir, 'missing');
+    await expect(serviceFromStartPlan(start(missing), dir)).rejects.toMatchObject({
+      code: 'cwd-unavailable',
+    });
+    const spec = await serviceFromStartPlan(start(dir), dir);
+    expect((await compareStartPlan(start(missing), spec, dir)).unverifiable).toContain('cwd');
+    expect(
+      (await compareStartPlan(start(dir), { ...spec, cwd: 'missing' }, dir)).unverifiable,
+    ).toContain('cwd');
+  });
+
+  it('honors cancellation while checking plan directories', async () => {
+    const dir = await project({});
+    const data = start(dir);
+    const spec = await serviceFromStartPlan(data, dir);
+    const signal = AbortSignal.abort();
+    await expect(serviceFromStartPlan(data, dir, { signal })).rejects.toBeDefined();
+    await expect(compareStartPlan(data, spec, dir, { signal })).rejects.toBeDefined();
+  });
+});
+
+describe('fixed start plan probes', () => {
+  it('rejects invalid fixed-port combinations before writing or probing', async () => {
+    const dir = await project({});
+    const marker = join(dir, 'executed');
+    const command = [
+      process.execPath,
+      '-e',
+      `require('node:fs').writeFileSync(${JSON.stringify(marker)}, '')`,
+    ];
+    for (const spec of [
+      { command, port: 4173, env: { PORT: '{port}' }, ready: { type: 'tcp' } as const },
+      { command, port: 4173, ready: { type: 'started' } as const },
+    ]) {
+      const manifest = plan().service('web', spec);
+      const output = join(dir, 'invalid.config.ts');
+      await expect(write(manifest, output)).rejects.toMatchObject({ code: 'invalid-manifest' });
+      expect((await probe(manifest, { root: dir, confirm: true })).ok).toBe(false);
+      expect(existsSync(output)).toBe(false);
+      expect(existsSync(marker)).toBe(false);
+    }
+  });
+
+  it('requires consent before running a converted plan', async () => {
+    const dir = await project({});
+    const marker = join(dir, 'executed');
+    const data = {
+      ...start(dir),
+      command: [
+        process.execPath,
+        '-e',
+        `require('node:fs').writeFileSync(${JSON.stringify(marker)}, '')`,
+      ],
+    };
+    const result = await probe(plan().service('web', await serviceFromStartPlan(data, dir)), {
+      root: dir,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.problems.map((p) => p.code)).toContain('consent-required');
+    expect(existsSync(marker)).toBe(false);
+  });
+
+  it('probes the converted service on its fixed port and stops it afterwards', async () => {
+    const dir = await project({});
+    const reservation = createServer();
+    await new Promise<void>((resolve, reject) => {
+      reservation.once('error', reject);
+      reservation.listen(0, '127.0.0.1', resolve);
+    });
+    const address = reservation.address();
+    if (address === null || typeof address === 'string') throw new Error('No TCP port');
+    const port = address.port;
+    await new Promise<void>((resolve, reject) => {
+      reservation.close((error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
+    const data: StartPlan = {
+      ...start(dir),
+      port: { kind: 'fixed', value: port },
+      env: { PORT: String(port), MODE: 'dev' },
+      command: [
+        process.execPath,
+        '-e',
+        "require('node:http').createServer((_, r) => r.end('ok')).listen(Number(process.env.PORT), '127.0.0.1')",
+      ],
+    };
+    const result = await probe(plan().service('web', await serviceFromStartPlan(data, dir)), {
+      root: dir,
+      confirm: true,
+      deadlineMs: 10000,
+    });
+    expect(result).toEqual({ ok: true, ready: ['web'] });
+    await new Promise<void>((resolve, reject) => {
+      reservation.once('error', reject);
+      reservation.listen(port, '127.0.0.1', resolve);
+    });
+    await new Promise<void>((resolve, reject) => {
+      reservation.close((error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
+  });
+});

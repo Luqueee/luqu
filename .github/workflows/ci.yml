@@ -144,7 +144,7 @@ jobs:
           const launcher = join(dir, 'launcher.cjs');
           const portFile = join(dir, 'port');
           await writeFile(server, `require('node:net').createServer().listen(0, '127.0.0.1', function () { require('node:fs').writeFileSync(${JSON.stringify(portFile)}, String(this.address().port)); });`);
-          await writeFile(launcher, `const fs = require('node:fs'); const fd = fs.openSync(${JSON.stringify(join(dir, 'error'))}, 'w'); const child = require('node:child_process').spawn(process.execPath, [${JSON.stringify(server)}], { stdio: ['ignore', fd, fd] }); child.on('error', error => fs.writeFileSync(${JSON.stringify(join(dir, 'error'))}, error.stack)); child.unref();`);
+          await writeFile(launcher, `const fs = require('node:fs'); const fd = fs.openSync(${JSON.stringify(join(dir, 'error'))}, 'w'); const child = require('node:child_process').spawn(process.execPath, [${JSON.stringify(server)}], { stdio: ['ignore', fd, fd] }); child.on('error', error => fs.writeFileSync(${JSON.stringify(join(dir, 'error'))}, error.stack)); child.unref(); const timer = setInterval(() => { if (fs.existsSync(${JSON.stringify(portFile)})) clearInterval(timer); }, 50);`);
           const job = WindowsJob.create();
           let child;
           try {

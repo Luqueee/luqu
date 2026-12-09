@@ -1,6 +1,6 @@
-import { needsOf, portLike } from '../facts';
-import type { Detector, PortSetting, Start } from '../facts';
-import { envReads, sources, withoutDefault } from './scan';
+import { needsOf, portLike } from '../../facts';
+import type { Detector, PortSetting, Start } from '../../facts';
+import { envReads, sources, withoutDefault } from '../scan';
 
 const servers = /\b(?:fastapi|flask|django|aiohttp|starlette|uvicorn|gunicorn|sanic|tornado)\b/i;
 const manifests = ['pyproject.toml', 'requirements.txt', 'setup.py', 'Pipfile'];

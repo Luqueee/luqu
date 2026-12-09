@@ -77,6 +77,8 @@ describe('frontend evidence', () => {
             start: 'vite --port 3000 && other',
             serve: 'echo --port 1234',
             server: 'vite --port',
+            'dev:vite': 'PORT=3000 vite',
+            'dev:router': 'PORT=3000 react-router dev',
           },
         }),
         'npm-shrinkwrap.json': '{}',
@@ -85,8 +87,20 @@ describe('frontend evidence', () => {
     expect(facts.frontend.scripts.every((script) => script.fixedPort === undefined)).toBe(true);
     expect(
       facts.frontend.diagnostics.filter((item) => item.code === 'FRONTEND_SCRIPT_PORT_UNKNOWN'),
-    ).toHaveLength(4);
+    ).toHaveLength(6);
     expect(facts.frontend.managers).toEqual([{ name: 'npm', source: 'npm-shrinkwrap.json' }]);
+  });
+
+  it('recognizes Next.js PORT assignments without treating them as Vite settings', async () => {
+    const facts = await inspect(
+      await project({
+        'package.json': JSON.stringify({ scripts: { dev: 'PORT=3000 next dev' } }),
+        'package-lock.json': '{}',
+      }),
+    );
+    expect(facts.frontend.scripts).toEqual([
+      { name: 'dev', source: 'package.json#scripts.dev', fixedPort: 3000 },
+    ]);
   });
 });
 

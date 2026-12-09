@@ -1,6 +1,6 @@
-import { needsOf, portLike } from '../facts';
-import type { Detection, Detector, PortSetting, Start } from '../facts';
-import { envReads, sources, withoutDefault } from './scan';
+import { needsOf, portLike } from '../../facts';
+import type { Detection, Detector, PortSetting, Start } from '../../facts';
+import { envReads, sources, withoutDefault } from '../scan';
 
 const servers = /^\s*(?:actix-web|axum|rocket|warp|hyper|tonic|poem)\b/m;
 

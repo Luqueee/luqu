@@ -1,7 +1,7 @@
 import type { FrontendDiagnostic, FrontendEvidence, FrontendManager } from '@luqu/discovery';
-import { needsOf, portLike } from '../facts';
-import type { Detection, Detector, Start } from '../facts';
-import { envReads, sources, withoutDefault } from './scan';
+import { needsOf, portLike } from '../../facts';
+import type { Detection, Detector, Start } from '../../facts';
+import { envReads, sources, withoutDefault } from '../scan';
 
 const serverPackages =
   /^(?:express|fastify|koa|hono|restify|@nestjs\/core|@hapi\/hapi|next|nuxt|@trpc\/server)$/;
@@ -113,7 +113,9 @@ function literalPort(body: string, matches: readonly RegExpMatchArray[]): number
     /^\d+$/.test(value) &&
     number >= 1 &&
     number <= 65535 &&
-    /^(?:(?:PORT=\d+\s+)?(?:vite|next\s+(?:dev|start)|react-router\s+dev)\b)/.test(body.trim()) &&
+    /^(?:PORT=\d+\s+next\s+(?:dev|start)|vite|next\s+(?:dev|start)|react-router\s+dev)\b/.test(
+      body.trim(),
+    ) &&
     !/[;&|`$\n\r"'<>]/.test(body)
     ? number
     : undefined;

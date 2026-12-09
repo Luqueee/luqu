@@ -4,7 +4,7 @@
 
 ### Requirement: Discover web capabilities with explicit provenance
 
-The proposed web discovery resolver SHALL select supported capabilities from registered adapters, report the actual levels and provenance reached, and respect an explicit level cap. Generic observation (N0) and supported static route discovery (N1) SHALL report unsupported or ambiguous facts rather than guessing. Built-in and third-party implementations SHALL be subject to the same capability contract and conformance checks.
+The web discovery resolver SHALL select supported capabilities from registered adapters, report the actual levels and provenance reached, and respect an explicit level cap. Generic observation (N0) and supported static route discovery (N1) SHALL report unsupported or ambiguous facts rather than guessing. Built-in and third-party implementations SHALL be subject to the same capability contract and conformance checks.
 
 #### Scenario: Only observation is available
 
@@ -78,7 +78,7 @@ N0 observation SHALL require consent, be cancellable and obey configured page, d
 
 ### Requirement: Observe with native browser behavior
 
-The proposed N0 SHALL use the native Playwright or Puppeteer browser on supported platforms with standard browser isolation and normal JavaScript. Luqu SHALL NOT restrict methods, external resources, redirects or other natural browser traffic, and SHALL NOT automatically click controls or fill or submit forms. Observation SHALL NOT claim network or host containment.
+N0 observation SHALL use the native Playwright or Puppeteer browser on supported platforms with standard browser isolation and normal JavaScript. Luqu SHALL NOT restrict methods, external resources, redirects or other natural browser traffic, and SHALL NOT automatically click controls or fill or submit forms. Observation SHALL NOT claim network or host containment.
 
 #### Scenario: Page initiates requests and loads external resources
 
@@ -102,7 +102,7 @@ Owned browser resources SHALL be released on success, failure and cancellation. 
 
 ### Requirement: Disclose observation risks and limitations
 
-Before consent and in the observation result, the proposed system SHALL disclose the target, interaction policy, configured bounds and coverage limitations, and that normal JavaScript and browser requests of any method, including third-party traffic, can cause real effects or disclose data. It SHALL report incomplete coverage rather than claim a complete map or traffic containment.
+Before consent and in the observation result, the system SHALL disclose the target, interaction policy, configured bounds and coverage limitations, and that normal JavaScript and browser requests of any method, including third-party traffic, can cause real effects or disclose data. It SHALL report incomplete coverage rather than claim a complete map or traffic containment.
 
 #### Scenario: Consent is not granted
 

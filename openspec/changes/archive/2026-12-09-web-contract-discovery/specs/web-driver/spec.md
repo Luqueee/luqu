@@ -4,7 +4,7 @@
 
 ### Requirement: Enumerate portable page discovery facts
 
-The proposed live-discovery web driver SHALL provide a bounded, cancellable way to enumerate same-page semantic element and link facts through the shared portable contract, without requiring the caller to use engine-specific native objects. Unsupported facts or limits SHALL be explicit. Both built-in engines SHALL pass the same discovery conformance cases using native browser behavior, including normal JavaScript and external resources, without restricting natural requests.
+The live-discovery web driver SHALL provide a bounded, cancellable way to enumerate same-page semantic element and link facts through the shared portable contract, without requiring the caller to use engine-specific native objects. Unsupported facts or limits SHALL be explicit. Both built-in engines SHALL pass the same discovery conformance cases using native browser behavior, including normal JavaScript and external resources, without restricting natural requests.
 
 #### Scenario: Discover accessible page elements
 

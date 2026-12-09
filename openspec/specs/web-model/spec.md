@@ -1,14 +1,14 @@
-# Specification Delta
+# web-model Specification
 
 ## Purpose
 
-Propose a portable web model and reproducible, reviewed generated bindings. This delta describes future behavior, not an implemented capability. ADR 0014 is a draft; LUQU-SPECIFICATION §§6.3–6.4 and 8.4 remain authoritative.
+Describe the portable web model and reproducible, reviewed generated bindings. ADR 0014 is a draft; LUQU-SPECIFICATION §§6.3–6.4 and 8.4 remain authoritative.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Represent web facts and their authority
 
-The proposed portable web contract SHALL represent routes, pages, semantic element locators and their provenance independently of any browser or framework. It SHALL distinguish explicit authoritative definitions from static evidence and live observations, and report conflicting or opaque facts without silently making observations into expected behavior.
+The portable web contract SHALL represent routes, pages, semantic element locators and their provenance independently of any browser or framework. It SHALL distinguish explicit authoritative definitions from static evidence and live observations, and report conflicting or opaque facts without silently making observations into expected behavior.
 
 #### Scenario: Conflicting route facts
 

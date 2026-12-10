@@ -1,0 +1,11 @@
+diff --git a/dist/node/module-runner.js b/dist/node/module-runner.js
+--- a/dist/node/module-runner.js
++++ b/dist/node/module-runner.js
+@@ -863,6 +863,7 @@ function wrapCallSite(frame, state) {
+ 	let source = frame.getFileName() || frame.getScriptNameOrSourceURL();
+ 	if (source) {
+ 		let line = frame.getLineNumber(), column = frame.getColumnNumber() - 1;
++		if (line == null || column < 0) return frame;
+ 		line === 1 && column > 62 && !frame.isEval() && (column -= 62);
+ 		let position = mapSourcePosition({
+ 			name: null,

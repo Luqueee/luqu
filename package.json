@@ -91,6 +91,7 @@
     "ioredis": "6.1.1",
     "luqu": "workspace:*",
     "mysql2": "3.26.1",
+    "next": "15.5.9",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
@@ -109,6 +110,7 @@
   "packageManager": "bun@1.4.2",
   "patchedDependencies": {
     "@grpc/grpc-js@1.14.3": "patches/@grpc%2Fgrpc-js@1.14.3.patch",
-    "@apidevtools/json-schema-ref-parser@11.9.3": "patches/@apidevtools%2Fjson-schema-ref-parser@11.9.3.patch"
+    "@apidevtools/json-schema-ref-parser@11.9.3": "patches/@apidevtools%2Fjson-schema-ref-parser@11.9.3.patch",
+    "vite@7.3.1": "patches/vite@7.3.1.patch"
   }
 }

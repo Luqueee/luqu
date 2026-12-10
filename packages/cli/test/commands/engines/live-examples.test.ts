@@ -102,12 +102,6 @@ function createConsumer(fixture: Example, port: number): string {
     const isbot = require.resolve('isbot', { paths: [dirname(router)] });
     mkdirSync(join(cwd, 'node_modules'));
     symlinkSync(dirname(isbot), join(cwd, 'node_modules', 'isbot'), 'dir');
-  } else {
-    symlinkSync(
-      resolve('examples', fixture.directory, 'node_modules'),
-      join(cwd, 'node_modules'),
-      'dir',
-    );
   }
   const config = join(cwd, 'luqu.config.ts');
   const contents = readFileSync(config, 'utf8')

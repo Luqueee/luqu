@@ -138,7 +138,7 @@ describe.each(engines)('%s bounded identifier discovery', (_name, engine) => {
   }, 30_000);
 
   it.each(['open', 'closed'] as const)(
-    'fails closed for %s shadow roots',
+    'retains verified semantics and omits unsafe identifiers for %s shadow roots',
     async (mode) => {
       const browser = await engine().launch({}, { signal: new AbortController().signal });
       try {
@@ -146,11 +146,15 @@ describe.each(engines)('%s bounded identifier discovery', (_name, engine) => {
         const page = await context.newPage();
         await page.goto(
           `data:text/html,${encodeURIComponent(
-            `<div data-testid="same"></div><div id="host"></div>
-        <script>document.getElementById('host').attachShadow({mode: '${mode}'}).innerHTML = '<div data-testid="same"></div>';</script>`,
+            `<button>Unique</button><div data-testid="same"></div><div id="host"></div><div data-testid="after"></div>
+        <script>document.getElementById('host').attachShadow({mode: '${mode}'}).innerHTML = '<div data-testid="same"></div><div data-testid="after"></div>';</script>`,
           )}`,
         );
-        await expect(page.enumerate({ elements: 20, links: 10 })).rejects.toThrow();
+        const facts = await page.enumerate({ elements: 20, links: 10 });
+        expect(facts.elementsTruncated).toBe(false);
+        expect(facts.elements).toContainEqual({ role: 'button', name: 'Unique' });
+        expect(facts.testIds).toEqual([]);
+        expect(facts.ambiguous).toBe(true);
       } finally {
         await browser.close();
       }

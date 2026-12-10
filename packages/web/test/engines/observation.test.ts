@@ -21,7 +21,7 @@ function scopedFixture(request: IncomingMessage, response: ServerResponse): bool
     const mode = request.url.endsWith('open') ? 'open' : 'closed';
     response.writeHead(200, { 'content-type': 'text/html' });
     response.end(
-      `<button>Unique</button><button>Duplicate scope</button><div id="host"></div><script>document.querySelector("#host").attachShadow({mode:"${mode}"}).innerHTML="<button>Duplicate scope</button><button>Shadow only</button>"</script>`,
+      `<button>Unique</button><button>Duplicate scope</button><div data-testid="before"></div><div data-testid="unique-id"></div><div id="host"></div><div data-testid="after"></div><script>document.querySelector("#host").attachShadow({mode:"${mode}"}).innerHTML='<button>Duplicate scope</button><button>Shadow only</button><div data-testid="before"></div><div data-testid="after"></div>'</script>`,
     );
     return true;
   }
@@ -232,6 +232,9 @@ describe.each(engines)('%s observation scopes', (name, engine) => {
       const ambiguous = path === 'shadow-open' || name === 'Puppeteer';
       expect(values).toContainEqual({ role: 'button', name: 'Unique' });
       expect(values).not.toContainEqual({ role: 'button', name: 'Shadow only' });
+      expect(values).not.toContainEqual({ testId: 'before' });
+      expect(values).not.toContainEqual({ testId: 'unique-id' });
+      expect(values).not.toContainEqual({ testId: 'after' });
       if (ambiguous) {
         expect(values).not.toContainEqual({ role: 'button', name: 'Duplicate scope' });
         expect(result.diagnostics.map(({ code }) => code)).toContain('WEB-LOCATOR-AMBIGUOUS');

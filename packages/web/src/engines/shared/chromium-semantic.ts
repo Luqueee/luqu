@@ -96,7 +96,17 @@ async function testIdCount(
   if (count < 1) throw new StaleSemanticNode();
   return count;
 }
-async function describeElement(client: ProtocolSession, objectId: string) {
+function markShadow(node: DomNode, state: { shadow: boolean; ids: SemanticFact[] }) {
+  if (node.shadowRoots?.some(({ shadowRootType }) => shadowRootType !== 'user-agent')) {
+    state.shadow = true;
+    for (const fact of state.ids) fact.testIdCount = 0;
+  }
+}
+async function describeElement(
+  client: ProtocolSession,
+  objectId: string,
+  state: { shadow: boolean; ids: SemanticFact[] },
+) {
   const protectedInput = (
     await client.send('Runtime.callFunctionOn', {
       objectId,
@@ -112,8 +122,7 @@ async function describeElement(client: ProtocolSession, objectId: string) {
     .node;
   if (node.nodeName === 'IFRAME' || node.nodeName === 'FRAME')
     throw new InconclusiveDiscovery('Discovery cannot establish uniqueness across frames.');
-  if (node.shadowRoots?.some(({ shadowRootType }) => shadowRootType !== 'user-agent'))
-    throw new InconclusiveDiscovery('Discovery cannot establish uniqueness across shadow roots.');
+  markShadow(node, state);
   const attributes = node.attributes ?? [];
   const idIndex = attributes.findIndex(
     (value, position) => position % 2 === 0 && value === 'data-testid',
@@ -125,6 +134,7 @@ async function readNode(
   client: ProtocolSession,
   objectId: string,
   index: number,
+  state: { shadow: boolean; ids: SemanticFact[] },
 ): Promise<SemanticFact[]> {
   const result = (
     await client.send('Runtime.callFunctionOn', {
@@ -135,7 +145,7 @@ async function readNode(
   ).result;
   if (result.subtype === 'null') return [];
   if (!result.objectId) throw new InconclusiveDiscovery('Discovery node disappeared.');
-  const element = await describeElement(client, result.objectId);
+  const element = await describeElement(client, result.objectId, state);
   if (!element) return [];
   const { nodeId, id } = element;
   const count = id === undefined ? 0 : await testIdCount(client, objectId, index);
@@ -150,8 +160,11 @@ async function readNode(
   });
   if (id !== undefined) {
     const first = facts[0];
-    if (first) facts[0] = { ...first, testId: id, testIdCount: count };
-    else facts.push({ role: '', name: '', testId: id, testIdCount: count });
+    const fact: SemanticFact = first ?? { role: '', name: '' };
+    fact.testId = id;
+    fact.testIdCount = state.shadow ? 0 : count;
+    state.ids.push(fact);
+    if (!first) facts.push(fact);
   }
   return facts;
 }
@@ -202,10 +215,11 @@ export function semanticSession(client: ProtocolSession, limit: number): Semanti
         })
       ).result.value;
       if (typeof length !== 'number') throw new InconclusiveDiscovery('Discovery scan failed.');
+      const state: { shadow: boolean; ids: SemanticFact[] } = { shadow: false, ids: [] };
       return {
         length,
         truncated: length > budget,
-        read: (index) => readNode(client, objectId, index),
+        read: (index) => readNode(client, objectId, index, state),
         close: async () => {
           await client.send('Runtime.releaseObjectGroup', { objectGroup: 'luqu-discovery' });
         },

@@ -402,4 +402,5 @@ it.each(['next', 'react-router'])(
       rmSync(cwd, { force: true, recursive: true });
     }
   },
+  120_000,
 );

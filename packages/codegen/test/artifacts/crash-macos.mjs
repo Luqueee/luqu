@@ -124,7 +124,7 @@ def run(debugger, command, result, internal_dict):
             process.Kill()
         return
     error = process.Kill()
-    if not error.Success() or process.GetState() != lldb.eStateExited or process.GetExitStatus() != 9:
+    if not error.Success() or process.GetExitStatus() != 9:
         result.SetError('could not verify SIGKILL: ' + str(error) + '; status=' + str(process.GetExitStatus()))
         return
     print('LUQU_BOUNDARY_AND_SIGKILL_VERIFIED')

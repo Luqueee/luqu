@@ -40,6 +40,7 @@ try {
       script,
       `import lldb
 import os
+import time
 
 matched = False
 failed = None
@@ -124,6 +125,9 @@ def run(debugger, command, result, internal_dict):
             process.Kill()
         return
     error = process.Kill()
+    deadline = time.monotonic() + 5
+    while process.GetExitStatus() == -1 and time.monotonic() < deadline:
+        time.sleep(0.01)
     if not error.Success() or process.GetExitStatus() != 9:
         result.SetError('could not verify SIGKILL: ' + str(error) + '; status=' + str(process.GetExitStatus()))
         return

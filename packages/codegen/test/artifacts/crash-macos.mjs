@@ -43,6 +43,8 @@ import os
 
 matched = False
 failed = None
+return_bp = None
+return_thread = None
 expected = ${JSON.stringify(dir)}
 symbol = ${JSON.stringify(symbol)}
 after = ${after ? 'True' : 'False'}
@@ -52,17 +54,8 @@ def register(frame, arm, intel):
     name = arm if frame.GetThread().GetProcess().GetTarget().GetTriple().startswith('arm64') else intel
     return frame.FindRegister(name).GetValueAsUnsigned()
 
-def returned(frame, bp_loc, internal_dict):
-    global matched, failed
-    value = register(frame, 'x0', 'rax')
-    if (value == 0 if symbol == 'mkdtemp' else value != 0):
-        failed = 'operation returned ' + str(value)
-    else:
-        matched = True
-    return True
-
 def entered(frame, bp_loc, internal_dict):
-    global matched, failed
+    global matched, failed, return_bp, return_thread
     process = frame.GetThread().GetProcess()
     error = lldb.SBError()
     if symbol == 'renameatx_np':
@@ -101,10 +94,10 @@ def entered(frame, bp_loc, internal_dict):
         if not error.Success():
             failed = 'cannot read return address'
             return True
-    bp = target.BreakpointCreateByAddress(address)
-    bp.SetThreadID(frame.GetThread().GetThreadID())
-    bp.SetOneShot(True)
-    bp.SetScriptCallbackFunction('debug.returned')
+    return_bp = target.BreakpointCreateByAddress(address)
+    return_thread = frame.GetThread().GetThreadID()
+    return_bp.SetThreadID(return_thread)
+    matched = True
     return False
 
 def run(debugger, command, result, internal_dict):
@@ -113,6 +106,12 @@ def run(debugger, command, result, internal_dict):
     bp = target.BreakpointCreateByName(symbol)
     bp.SetScriptCallbackFunction('debug.entered')
     process = target.LaunchSimple(['--input-type=module', '-e', ${JSON.stringify(code)}], None, os.getcwd())
+    if after and return_bp and return_bp.GetHitCount() == 1 and process.GetState() == lldb.eStateStopped:
+        value = register(process.GetThreadByID(return_thread).GetFrameAtIndex(0), 'x0', 'rax')
+        if (value == 0 if symbol == 'mkdtemp' else value != 0):
+            failed = 'operation returned ' + str(value)
+    elif after:
+        failed = 'return breakpoint not hit'
     if failed or not matched or process.GetState() != lldb.eStateStopped:
         result.SetError(
             'boundary not observed: ' + str(failed) + '; state=' + str(process.GetState())

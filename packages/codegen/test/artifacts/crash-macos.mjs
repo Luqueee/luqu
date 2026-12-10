@@ -8,8 +8,8 @@ import { writeNewArtifacts, checkArtifacts } from '../../dist/index.js';
 assert.equal(process.platform, 'darwin', 'This harness requires macOS and LLDB');
 const plan = { files: { file: 'hello' }, generator: 'test', dependencies: {}, sources: [] };
 const cases = [
-  ['staging mkdir', 'mkdir', false],
-  ['staging mkdir', 'mkdir', true],
+  ['staging mkdir', 'mkdtemp', false],
+  ['staging mkdir', 'mkdtemp', true],
   ['artifact rename', 'rename', false],
   ['artifact rename', 'rename', true],
   ['manifest rename', 'rename', false],
@@ -17,18 +17,16 @@ const cases = [
   ['exclusive publication', 'renameatx_np', false],
   ['exclusive publication', 'renameatx_np', true],
 ];
+/** @param {string} path @returns {Promise<Record<string, unknown>>} */
 async function snapshot(path) {
   const entries = await readdir(path, { withFileTypes: true });
-  return Promise.all(
-    entries
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map(async (entry) => [
-        entry.name,
-        entry.isDirectory()
-          ? await snapshot(join(path, entry.name))
-          : await readFile(join(path, entry.name)),
-      ]),
-  );
+  /** @type {Record<string, unknown>} */
+  const contents = {};
+  for (const entry of entries)
+    contents[entry.name] = entry.isDirectory()
+      ? await snapshot(join(path, entry.name))
+      : await readFile(join(path, entry.name));
+  return contents;
 }
 const root = await realpath(await mkdtemp(join(tmpdir(), 'luqu-real-crash-')));
 try {
@@ -57,7 +55,7 @@ def register(frame, arm, intel):
 def returned(frame, bp_loc, internal_dict):
     global matched, failed
     value = register(frame, 'x0', 'rax')
-    if value != 0:
+    if (value == 0 if symbol == 'mkdtemp' else value != 0):
         failed = 'operation returned ' + str(value)
     else:
         matched = True
@@ -76,7 +74,7 @@ def entered(frame, bp_loc, internal_dict):
     first = process.ReadCStringFromMemory(first_ptr, 4096, error)
     if not error.Success():
         return False
-    if symbol == 'mkdir':
+    if symbol == 'mkdtemp':
         relevant = first.startswith(expected + '/.luqu-stage-')
     else:
         second = process.ReadCStringFromMemory(second_ptr, 4096, error)

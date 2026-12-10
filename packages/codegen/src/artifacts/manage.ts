@@ -34,6 +34,28 @@ function safeName(path: string): boolean {
 export const attempt = <A>(operation: () => Promise<A>) =>
   Effect.tryPromise({ try: operation, catch: (error) => error });
 
+export function realDirectory(directory: string) {
+  return Effect.gen(function* () {
+    const absolute = resolve(directory);
+    const canonical = yield* attempt(() => realpath(absolute));
+    if (canonical !== absolute) {
+      if (process.platform !== 'win32' || canonical.toLowerCase() !== absolute.toLowerCase())
+        return yield* Effect.fail(new Error(`Directory must not contain symlinks: ${directory}`));
+      let current = absolute;
+      while (true) {
+        if (!(yield* attempt(() => lstat(current))).isDirectory())
+          return yield* Effect.fail(new Error(`Directory must not contain symlinks: ${directory}`));
+        const parent = dirname(current);
+        if (parent === current) break;
+        current = parent;
+      }
+    } else if (!(yield* attempt(() => lstat(absolute))).isDirectory()) {
+      return yield* Effect.fail(new Error(`Directory must not contain symlinks: ${directory}`));
+    }
+    return canonical;
+  });
+}
+
 function inspectPathPart(current: string, name: string, isParent: boolean, create: boolean) {
   return Effect.gen(function* () {
     const info = yield* attempt(() => lstat(current)).pipe(
@@ -116,12 +138,7 @@ export function prepare(plan: ArtifactInputs): {
 
 function outputRoot(directory: string) {
   return Effect.gen(function* () {
-    const absolute = resolve(directory);
-    const canonical = yield* attempt(() => realpath(absolute));
-    if (canonical !== absolute || !(yield* attempt(() => lstat(canonical))).isDirectory())
-      return yield* Effect.fail(
-        new Error(`Output root must be a real directory without symlinks: ${directory}`),
-      );
+    const canonical = yield* realDirectory(directory);
     return canonical.endsWith(sep) ? canonical.slice(0, -1) : canonical;
   });
 }
@@ -188,7 +205,7 @@ export function ensureOwned(
   });
 }
 
-function write(plan: ArtifactInputs, directory: string) {
+export function write(plan: ArtifactInputs, directory: string) {
   return Effect.gen(function* () {
     const root = yield* outputRoot(directory);
     const expected = yield* Effect.try({ try: () => prepare(plan), catch: (error) => error });

@@ -1,6 +1,10 @@
 import { createServer } from 'node:http';
+import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resolveWebDiscovery } from '@luqu/discovery';
+import { chromium } from 'playwright-core';
+import { semanticSession } from '../../src/engines/shared/chromium-semantic';
+import { semanticFacts } from '../../src/driver';
 import { observeWebAdapter, playwright, puppeteer } from '../../src';
 
 const engines = [
@@ -153,3 +157,47 @@ describe('observation with a stalled resource', () => {
     }, 15_000);
   });
 });
+it.each(['DOM.describeNode', 'Accessibility.getPartialAXTree'])(
+  'restarts after Chromium reports a stale node in %s',
+  async (method) => {
+    const browser = await chromium.launch({ headless: true, chromiumSandbox: true });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(
+        '<button>Unique</button><button>Duplicate</button><button>Duplicate</button>',
+      );
+      const session = await page.context().newCDPSession(page);
+      let injected = false;
+      session.send = new Proxy(session.send.bind(session), {
+        apply(target, receiver, args: unknown[]) {
+          if (!injected && args[0] === method) {
+            injected = true;
+            return Promise.reject(
+              new Error(`Protocol error (${method}): Could not find node with given id`),
+            );
+          }
+          const result: unknown = Reflect.apply(target, receiver, args);
+          return result;
+        },
+      });
+      try {
+        const result = await Effect.runPromise(
+          semanticFacts(semanticSession(session, 20), 20, ({ role, name }) =>
+            role === 'button'
+              ? page.getByRole('button', { name, exact: true }).count()
+              : Promise.resolve(0),
+          ),
+        );
+        expect(injected).toBe(true);
+        expect(result.elements).toContainEqual({ role: 'button', name: 'Unique' });
+        expect(result.elements).not.toContainEqual({ role: 'button', name: 'Duplicate' });
+        expect('ambiguous' in result && result.ambiguous).toBe(true);
+      } finally {
+        await session.detach();
+      }
+    } finally {
+      await browser.close();
+    }
+  },
+  30_000,
+);

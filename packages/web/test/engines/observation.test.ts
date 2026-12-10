@@ -117,7 +117,7 @@ describe.each(engines)('%s observation', (_name, engine) => {
     const result = await resolveWebDiscovery(
       [
         observeWebAdapter(engine(), {
-          target: `${appUrl}?token=target-secret#target-fragment`,
+          target: `${appUrl}#target-fragment`,
           consent: () => true,
         }),
       ],
@@ -149,10 +149,9 @@ describe.each(engines)('%s observation', (_name, engine) => {
     expect(result.diagnostics.map((item) => item.code)).toContain('WEB-EXTERNAL-REDIRECT');
     expect(result.evidence.every((fact) => fact.provenance.kind === 'observed')).toBe(true);
     expect(result.evidence.every((fact) => fact.provenance.source.startsWith(appUrl))).toBe(true);
-    expect(requested).toContain('/?token=target-secret');
-    expect(JSON.stringify(result)).not.toContain('target-secret');
     expect(JSON.stringify(result)).not.toContain('target-fragment');
     expect(requested).toContain('/next?secret=link-secret');
+    expect(result.diagnostics.map(({ code }) => code)).toContain('WEB-QUERY-VARIANT-OMITTED');
     expect(JSON.stringify(result)).not.toContain('link-secret');
     expect(JSON.stringify(result)).not.toContain('fragment-secret');
     expect(app.listening).toBe(true);
@@ -194,6 +193,28 @@ describe.each(engines)('%s observation', (_name, engine) => {
     expect(codes).toContain('WEB-LINK-LIMIT');
     expect(codes).toContain('WEB-DEPTH-LIMIT');
     expect(codes).toContain('WEB-SEMANTICS-INCOMPLETE');
+  }, 30_000);
+});
+
+describe.each(engines)('%s query-dependent observation', (_name, engine) => {
+  it('omits a query-dependent entry page while preserving navigation and redacting its URL', async () => {
+    const beforeRequests = requested.length;
+    const beforePost = postCount;
+    const result = await resolveWebDiscovery(
+      [
+        observeWebAdapter(engine(), {
+          target: `${appUrl}?token=target-secret#target-fragment`,
+          consent: () => true,
+        }),
+      ],
+      { cwd: '.', signal: new AbortController().signal, levelCap: 'N0' },
+    );
+    expect(requested.slice(beforeRequests)).toContain('/?token=target-secret');
+    expect(postCount).toBeGreaterThan(beforePost);
+    expect(result.evidence.filter(({ kind }) => kind === 'page' || kind === 'element')).toEqual([]);
+    expect(result.diagnostics.map(({ code }) => code)).toContain('WEB-QUERY-VARIANT-OMITTED');
+    expect(JSON.stringify(result)).not.toContain('target-secret');
+    expect(JSON.stringify(result)).not.toContain('target-fragment');
   }, 30_000);
 });
 

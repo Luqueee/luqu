@@ -101,6 +101,7 @@ def entered(frame, bp_loc, internal_dict):
     return False
 
 def run(debugger, command, result, internal_dict):
+    global failed
     debugger.SetAsync(False)
     target = debugger.GetSelectedTarget()
     bp = target.BreakpointCreateByName(symbol)

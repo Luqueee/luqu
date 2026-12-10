@@ -1,135 +1,29 @@
-import type { WebPageFactLimits, WebPageFacts } from './model';
+import { Effect, Result } from 'effect';
+import { attempt } from './effect';
+import type { WebPage, WebPageFactLimits } from './model';
 
-type Fact = { role: string; name: string };
-interface PageTools {
-  visible: typeof visible;
-  fieldRole: typeof fieldRole;
-  nativeRole: typeof nativeRole;
-  controlName: typeof controlName;
-  nativeName: typeof nativeName;
-  nativeFact: typeof nativeFact;
-  explicitFact: typeof explicitFact;
-  fact: typeof fact;
-}
+export class InconclusiveDiscovery extends Error {}
 
-function visible(node: HTMLElement): boolean {
-  for (let parent: HTMLElement | null = node; parent; parent = parent.parentElement) {
-    const style = getComputedStyle(parent);
-    if (
-      parent.hidden ||
-      parent.hasAttribute('inert') ||
-      parent.getAttribute('aria-hidden')?.toLowerCase() === 'true' ||
-      style.display === 'none' ||
-      style.visibility !== 'visible' ||
-      style.contentVisibility === 'hidden'
-    )
-      return false;
+export class StaleSemanticNode extends InconclusiveDiscovery {
+  constructor() {
+    super('The page changed during semantic discovery; uniqueness is inconclusive.');
   }
-  return true;
 }
 
-function fieldRole(node: HTMLElement): string | null {
-  if (node instanceof HTMLSelectElement)
-    return node.multiple || node.size > 1 ? 'listbox' : 'combobox';
-  if (node instanceof HTMLTextAreaElement) return 'textbox';
-  if (!(node instanceof HTMLInputElement) || node.hasAttribute('list')) return null;
-  const roles: Record<string, string> = {
-    text: 'textbox',
-    email: 'textbox',
-    tel: 'textbox',
-    url: 'textbox',
-    search: 'searchbox',
-    checkbox: 'checkbox',
-    radio: 'radio',
-    number: 'spinbutton',
-    range: 'slider',
-  };
-  return roles[node.type] ?? null;
-}
-
-function nativeRole(node: HTMLElement, getFieldRole: typeof fieldRole): string | null {
-  if (node instanceof HTMLButtonElement) return 'button';
-  if (node instanceof HTMLAnchorElement && node.hasAttribute('href')) return 'link';
-  if (node instanceof HTMLFormElement && node.getAttribute('aria-label')?.trim()) return 'form';
-  return getFieldRole(node);
-}
-
-function controlName(node: HTMLElement): string {
-  if (!(
-    node instanceof HTMLInputElement ||
-    node instanceof HTMLSelectElement ||
-    node instanceof HTMLTextAreaElement
-  ))
-    return '';
-  const labels = node.labels;
-  if (labels?.length === 1 && labels[0]?.children.length === 0)
-    return labels[0].textContent?.trim() ?? '';
-  return '';
-}
-
-function nativeName(node: HTMLElement, name: string, getControlName: typeof controlName): string {
-  if (name) return name;
-  if (
-    (node instanceof HTMLButtonElement || node instanceof HTMLAnchorElement) &&
-    node.children.length === 0
-  )
-    return node.textContent?.trim() ?? '';
-  return getControlName(node);
-}
-
-function nativeFact(node: HTMLElement, name: string, tools: PageTools): Fact | undefined {
-  if (node.getAttribute('role')) return undefined;
-  const role = tools.nativeRole(node, tools.fieldRole);
-  if (!role) return undefined;
-  name = tools.nativeName(node, name, tools.controlName);
-  return name ? { role, name } : undefined;
-}
-
-function explicitFact(node: HTMLElement, name: string): Fact | undefined {
-  const role = node.getAttribute('role');
-  const roles = [
-    'button',
-    'checkbox',
-    'combobox',
-    'heading',
-    'link',
-    'radio',
-    'switch',
-    'tab',
-    'textbox',
-  ];
-  if (!role || !roles.includes(role) || !name) return undefined;
-  return { role, name };
-}
-
-function fact(node: HTMLElement, tools: PageTools): Fact | undefined {
-  if (node.hasAttribute('aria-labelledby') || !tools.visible(node)) return undefined;
-  const name = node.getAttribute('aria-label')?.trim() ?? '';
-  if (node.tagName === 'DIV' || node.tagName === 'SPAN') return tools.explicitFact(node, name);
-  return tools.nativeFact(node, name, tools);
-}
-
-function scan(limits: WebPageFactLimits, tools: PageTools): WebPageFacts {
-  const elements: Fact[] = [];
-  const links: string[] = [];
-  let elementsTruncated = false;
-  let linksTruncated = false;
-  const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT);
+function links(limit: number) {
+  const found: string[] = [];
+  const budget = Math.min(limit * 100, 100_000);
+  const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ALL);
+  let scanned = 0;
   while (walker.nextNode()) {
+    if (scanned++ === budget) return { links: found, linksTruncated: true };
     const node = walker.currentNode;
-    if (!(node instanceof HTMLElement)) continue;
-    if (node instanceof HTMLAnchorElement && node.hasAttribute('href')) {
-      if (links.length < limits.links) links.push(node.href);
-      else linksTruncated = true;
-    }
-    const item = tools.fact(node, tools);
-    if (item) {
-      if (elements.length < limits.elements) elements.push(item);
-      else elementsTruncated = true;
-    }
-    if (elementsTruncated && linksTruncated) break;
+    if (!(node instanceof HTMLAnchorElement) || !node.hasAttribute('href')) continue;
+    if (found.length === limit) return { links: found, linksTruncated: true };
+    found.push(node.href);
   }
-  return { elements, links, elementsTruncated, linksTruncated };
+  const truncated = false;
+  return { links: found, linksTruncated: truncated };
 }
 
 /** Builds a self-contained browser expression; page evaluation cannot capture module closures. */
@@ -141,6 +35,101 @@ export function pageEnumeration(limits: WebPageFactLimits): string {
     limits.links < 1
   )
     throw new RangeError('Page fact limits must be positive safe integers.');
-  const tools = `{visible:${visible.toString()},fieldRole:${fieldRole.toString()},nativeRole:${nativeRole.toString()},controlName:${controlName.toString()},nativeName:${nativeName.toString()},nativeFact:${nativeFact.toString()},explicitFact:${explicitFact.toString()},fact:${fact.toString()}}`;
-  return `(${scan.toString()})(${JSON.stringify({ elements: limits.elements, links: limits.links })},${tools})`;
+  return `(${links.toString()})(${limits.links})`;
+}
+
+export type SemanticFact = { role: string; name: string };
+
+export interface SemanticScan {
+  readonly length: number;
+  readonly truncated?: boolean;
+  read(index: number): Promise<readonly SemanticFact[]>;
+  close(): Promise<void>;
+}
+
+export interface SemanticSource {
+  open(): Promise<SemanticScan>;
+}
+
+function verifyFacts(
+  facts: readonly SemanticFact[],
+  count: (fact: SemanticFact) => Promise<number>,
+) {
+  return Effect.gen(function* () {
+    const groups = new Map<string, SemanticFact[]>();
+    for (const fact of facts) {
+      const key = JSON.stringify([fact.role, fact.name]);
+      const group = groups.get(key) ?? [];
+      group.push(fact);
+      groups.set(key, group);
+    }
+    const verified: SemanticFact[] = [];
+    let ambiguous = false;
+    for (const group of groups.values()) {
+      const fact = group[0];
+      if (!fact) continue;
+      const result = yield* Effect.result(attempt(() => count(fact)));
+      if (Result.isFailure(result)) continue;
+      if (result.success > 1) ambiguous = true;
+      else if (result.success === 1 && group.length === 1) verified.push(fact);
+    }
+    return { elements: verified, ambiguous };
+  });
+}
+
+function scanSemanticFacts(
+  source: SemanticSource,
+  limit: number,
+  count: (fact: SemanticFact) => Promise<number>,
+) {
+  return Effect.scoped(
+    Effect.gen(function* () {
+      const scan = yield* Effect.acquireRelease(
+        attempt(() => source.open()),
+        (value) => Effect.ignore(attempt(() => value.close())),
+      );
+      if (scan.truncated) return { elements: [], elementsTruncated: true };
+      const facts: SemanticFact[] = [];
+      for (let index = 0; index < scan.length; index += 1) {
+        const found = yield* attempt(() => scan.read(index));
+        for (const fact of found) {
+          if (facts.length === limit) return { elements: [], elementsTruncated: true };
+          facts.push(fact);
+        }
+      }
+      return { ...(yield* verifyFacts(facts, count)), elementsTruncated: false };
+    }),
+  );
+}
+
+export function semanticFacts(
+  source: SemanticSource,
+  limit: number,
+  count: (fact: SemanticFact) => Promise<number>,
+) {
+  return Effect.gen(function* () {
+    const first = yield* Effect.result(scanSemanticFacts(source, limit, count));
+    if (Result.isSuccess(first)) return first.success;
+    if (!(first.failure instanceof StaleSemanticNode)) return yield* Effect.fail(first.failure);
+    return yield* scanSemanticFacts(source, limit, count);
+  });
+}
+
+const navigations = new WeakMap<WebPage, WebPage['goto']>();
+
+export function registerObservationNavigation<T extends WebPage>(
+  page: T,
+  goto: WebPage['goto'],
+): T {
+  navigations.set(page, goto);
+  return page;
+}
+
+export function navigateForObservation(
+  page: WebPage,
+  url: string,
+  signal: AbortSignal,
+): Promise<void> {
+  const navigate = navigations.get(page);
+  return navigate ? navigate(url, { signal }) : page.goto(url, { signal });
 }

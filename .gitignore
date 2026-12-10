@@ -6,3 +6,4 @@ coverage/
 .DS_Store
 build/external-results/
 build/tmp/
+examples/private-examples/

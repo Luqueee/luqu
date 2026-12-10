@@ -201,6 +201,7 @@ try {
   for (const name of [
     'consumer.mjs',
     'web/consumer-web.mjs',
+    'web/consumer-include.mjs',
     'rpc/consumer-rpc.mjs',
     'consumer-resources.mjs',
     'consumer-databases.mjs',
@@ -229,6 +230,7 @@ try {
     for (const script of [
       'rpc/consumer-rpc.mjs',
       'web/consumer-web.mjs',
+      'web/consumer-include.mjs',
       'consumer-resources.mjs',
       'consumer-databases.mjs',
     ])

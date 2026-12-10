@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { generateWebModel, writeArtifacts } from '@luqu/codegen';
+import { external } from '@luqu/runtime';
+import { webClient } from '@luqu/web';
+import { luqu } from 'luqu';
+
+const calls = [];
+const driver = {
+  name: 'consumer',
+  bodyCapabilities: { request: false, response: false },
+  async launch() {
+    return {
+      bodyCapabilities: this.bodyCapabilities,
+      async newContext() {
+        return {
+          events: (async function* () {})(),
+          async newPage() {
+            return {
+              native: null,
+              async goto(url) {
+                calls.push(url);
+              },
+              async close() {},
+            };
+          },
+          async close() {},
+        };
+      },
+      async close() {},
+    };
+  },
+};
+
+const root = mkdtempSync(join(tmpdir(), 'luqu-web-include-'));
+const previousProject = process.env.LUQU_OUTPUT_PROJECT;
+const previousOutput = process.env.LUQU_OUTPUT_ROOT;
+try {
+  const childRoot = join(root, 'child');
+  const nestedRoot = join(childRoot, 'nested');
+  for (const [projectRoot, output, path] of [
+    [root, 'override', '/parent'],
+    [childRoot, 'child-generated', '/child'],
+    [nestedRoot, '.luqu', '/nested'],
+  ]) {
+    const source = new TextEncoder().encode(
+      JSON.stringify({
+        version: 1,
+        protocol: 'web',
+        pages: [
+          { id: 'home', path, provenance: { kind: 'declared', source: 'web.json' }, elements: [] },
+        ],
+      }),
+    );
+    const target = join(projectRoot, output, 'site');
+    mkdirSync(target, { recursive: true });
+    writeFileSync(join(projectRoot, 'web.json'), source);
+    await writeArtifacts(
+      generateWebModel({ id: 'web.json', model: 'site', bytes: source }),
+      target,
+    );
+  }
+  const binding = (projectRoot) => ({
+    clientScope: 'test',
+    client: webClient({ driver, model: 'site', root: pathToFileURL(`${projectRoot}/`) }),
+  });
+  const resource = external({ url: 'http://example.test' });
+  const nested = luqu.bind('site', resource, binding(nestedRoot));
+  const child = Object.assign(
+    luqu.bind('site', resource, binding(childRoot)).include('nested', nested),
+    { output: 'child-generated' },
+  );
+  const project = Object.assign(
+    luqu.bind('site', resource, binding(root)).include('child', child),
+    {
+      output: 'not-selected',
+    },
+  );
+  process.env.LUQU_OUTPUT_PROJECT = root;
+  process.env.LUQU_OUTPUT_ROOT = 'override';
+  const session = await project.session(['site', 'child-site', 'child-nested-site']);
+  try {
+    const suite = await session.suite(['site', 'child-site', 'child-nested-site']);
+    const test = await suite.test(['site', 'child-site', 'child-nested-site']);
+    await test.values.site.client.open('home');
+    await test.values['child-site'].client.open('home');
+    await test.values['child-nested-site'].client.open('home');
+    assert.deepEqual(calls, [
+      'http://example.test/parent',
+      'http://example.test/child',
+      'http://example.test/nested',
+    ]);
+  } finally {
+    await session.close();
+  }
+  writeFileSync(join(childRoot, 'web.json'), 'changed');
+  await assert.rejects(project.start(['child-site']), /stale/);
+  process.env.LUQU_OUTPUT_PROJECT = childRoot;
+  await assert.rejects(project.start(['site']), /stale/);
+  const unsafeChild = Object.assign(luqu.bind('site', resource, binding(childRoot)), {
+    output: '../override',
+  });
+  await assert.rejects(luqu.include('child', unsafeChild).start(['child-site']), /stale/);
+} finally {
+  if (previousProject === undefined) delete process.env.LUQU_OUTPUT_PROJECT;
+  else process.env.LUQU_OUTPUT_PROJECT = previousProject;
+  if (previousOutput === undefined) delete process.env.LUQU_OUTPUT_ROOT;
+  else process.env.LUQU_OUTPUT_ROOT = previousOutput;
+  rmSync(root, { recursive: true, force: true });
+}

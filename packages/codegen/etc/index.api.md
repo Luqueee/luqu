@@ -19,6 +19,11 @@ export declare function checkArtifacts(plan: ArtifactInputs, directory: string):
 
 export declare function writeArtifacts(plan: ArtifactInputs, directory: string): Promise<void>;
 
+/** Plans artifact paths without creating files; ownership validation is on by default. */
+export declare function planArtifacts(plan: ArtifactInputs, directory: string, options?: {
+    readonly validateOwnership?: boolean;
+}): Promise<readonly string[]>;
+
 export declare function generateClients(contract: PortableRpcContract, descriptorBytes: Uint8Array): Promise<ArtifactInputs>;
 
 export declare function checkGenerated(contract: PortableHttpContract, directory: string): Promise<readonly string[]>;
@@ -49,7 +54,7 @@ export declare function generateOpenApi(contract: PortableHttpContract, title: s
  */
 export declare function generateServiceContract(name: string, contract: PortableHttpContract): Promise<string>;
 
-/** Generate a portable, literal-typed model from a reviewed JSON contract. */
+/** Generate literal client bindings and retained evidence from a portable JSON contract. */
 export declare function generateWebModel(source: {
     readonly id: string;
     readonly model?: string;

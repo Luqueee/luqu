@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -38,4 +46,172 @@ it('takes no arguments for clean', () => {
   const result = run('clean', 'extra');
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('Usage: luqu [--verbose]');
+});
+it('applies the CLI output override to generation and check before the project default', () => {
+  const root = mkdtempSync(join(tmpdir(), 'luqu-output-bin-'));
+  try {
+    const entry = resolve('packages/luqu/src/index.ts');
+    writeFileSync(join(root, 'package.json'), '{"type":"module"}');
+    writeFileSync(
+      join(root, 'web.json'),
+      JSON.stringify({ version: 1, protocol: 'web', pages: [] }),
+    );
+    writeFileSync(
+      join(root, 'luqu.config.ts'),
+      `import { luqu, external } from ${JSON.stringify(entry)};
+       export default Object.assign(
+         luqu.bind('site', external({url:'http://127.0.0.1:1'}), {
+           source: { kind: 'web', path: 'web.json' },
+         }),
+         { output: 'configured' },
+       );`,
+    );
+    const runIn = (...args: string[]) =>
+      spawnSync(process.execPath, [bin, ...args], { cwd: root, encoding: 'utf8' });
+    expect(runIn('generate', '--output', 'override').status).toBe(0);
+    expect(readFileSync(join(root, 'override/site/web.ts'), 'utf8')).toContain('export');
+    expect(existsSync(join(root, 'configured/site/web.ts'))).toBe(false);
+    expect(runIn('generate', '--check', '--output', 'override').status).toBe(0);
+    const configuredCheck = runIn('generate', '--check');
+    expect(configuredCheck.status).toBe(1);
+    expect(configuredCheck.stderr).toContain('configured/site/web.ts');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+function composeFixture() {
+  const root = mkdtempSync(join(tmpdir(), 'luqu-compose-bin-'));
+  writeFileSync(join(root, 'package.json'), '{"type":"module"}');
+  writeFileSync(join(root, 'compose.yaml'), 'services:\n  redis:\n    image: redis:7\n');
+  writeFileSync(join(root, 'luqu.config.ts'), 'throw new Error("must not load config");');
+  const runIn = (...args: string[]) =>
+    spawnSync(process.execPath, [bin, ...args], { cwd: root, encoding: 'utf8' });
+  return { root, runIn };
+}
+
+it('uses the standalone Compose output override without loading project configuration', () => {
+  const { root, runIn } = composeFixture();
+  try {
+    expect(runIn('compose', 'demo', 'compose.yaml', '--output', 'generated').status).toBe(0);
+    expect(readFileSync(join(root, 'generated/demo/infra.ts'), 'utf8')).toContain('redis');
+    expect(
+      runIn('compose', 'demo', 'compose.yaml', '--output', 'generated', '--check').status,
+    ).toBe(0);
+    const defaultCheck = runIn('compose', 'demo', 'compose.yaml', '--check');
+    expect(defaultCheck.status).toBe(1);
+    expect(defaultCheck.stderr).toContain('.luqu/demo/infra.ts');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('generates and checks standalone Compose output in the default directory', () => {
+  const { root, runIn } = composeFixture();
+  try {
+    expect(runIn('compose', 'demo', 'compose.yaml').status).toBe(0);
+    expect(existsSync(join(root, '.luqu/demo/infra.ts'))).toBe(true);
+    expect(runIn('compose', 'demo', 'compose.yaml', '--check').status).toBe(0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('refuses to overwrite a symbolic link at a standalone Compose output file', () => {
+  const { root, runIn } = composeFixture();
+  const outside = mkdtempSync(join(tmpdir(), 'luqu-compose-outside-'));
+  try {
+    expect(runIn('compose', 'demo', 'compose.yaml', '--output', 'generated').status).toBe(0);
+    const externalFile = join(outside, 'infra.ts');
+    const outputFile = join(root, 'generated/demo/infra.ts');
+    writeFileSync(externalFile, 'preserve');
+    rmSync(outputFile);
+    symlinkSync(externalFile, outputFile);
+    const linkedOutput = runIn('compose', 'demo', 'compose.yaml', '--output', 'generated');
+    expect(linkedOutput.status).toBe(1);
+    expect(linkedOutput.stderr).toContain('Generated output must be a regular file');
+    expect(lstatSync(outputFile).isSymbolicLink()).toBe(true);
+    expect(readFileSync(externalFile, 'utf8')).toBe('preserve');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+it('rejects unsafe standalone Compose output roots', () => {
+  const { root, runIn } = composeFixture();
+  const outside = mkdtempSync(join(tmpdir(), 'luqu-compose-outside-'));
+  try {
+    const traversal = runIn('compose', 'demo', 'compose.yaml', '--output', '../outside');
+    expect(traversal.status).toBe(1);
+    expect(traversal.stderr).toContain('parent-directory traversal');
+    symlinkSync(outside, join(root, 'linked'));
+    expect(runIn('compose', 'demo', 'compose.yaml', '--output', 'linked').stderr).toContain(
+      'Output root must not contain a symbolic link',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+it('reports partial generation and skips tests after a write failure', () => {
+  const root = mkdtempSync(join(tmpdir(), 'luqu-partial-generation-'));
+  try {
+    const entry = resolve('packages/luqu/src/index.ts');
+    const marker = JSON.stringify(join(root, 'test-ran'));
+    writeFileSync(join(root, 'package.json'), '{"type":"module"}');
+    writeFileSync(
+      join(root, 'probe.test.mjs'),
+      `import { writeFileSync } from 'node:fs'; writeFileSync(${marker}, 'ran');`,
+    );
+    writeFileSync(
+      join(root, 'luqu.config.ts'),
+      `import { mkdir, writeFile } from 'node:fs/promises';
+       import { resolve } from 'node:path';
+       import { luqu } from ${JSON.stringify(entry)};
+       const generator = (id, outputs, write) => ({
+         id, kind: 'test', name: id, dependsOn: [],
+         plan: async ({ outputRoot }) => ({
+           outputs: outputs.map((file) => '.luqu/' + file),
+           stale: outputs.map((file) => '.luqu/' + file),
+           write: async () => {
+             await mkdir(outputRoot, { recursive: true });
+             await write(outputRoot);
+             return outputs.map((file) => '.luqu/' + file);
+           },
+         }),
+       });
+       const written = generator('a-written', ['written.txt'], async (root) =>
+         writeFile(resolve(root, 'written.txt'), 'written'));
+       const failing = generator('b-failing', ['partial.txt', 'failed.txt'], async (root) => {
+         await writeFile(resolve(root, 'partial.txt'), 'partial');
+         throw new Error('simulated failure at .luqu/failed.txt');
+       });
+       const skipped = generator('c-skipped', ['skipped.txt'], async (root) =>
+         writeFile(resolve(root, 'skipped.txt'), 'skipped'));
+       export default luqu
+         .use({ resources: {}, generator: written })
+         .use({ resources: {}, generator: failing })
+         .use({ resources: {}, generator: skipped });`,
+    );
+    const result = spawnSync(
+      process.execPath,
+      [bin, 'test', '--generate', '--runner=node:test', 'probe.test.mjs'],
+      { cwd: root, encoding: 'utf8' },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Generation failed for b-failing');
+    expect(result.stderr).toContain('simulated failure at .luqu/failed.txt');
+    expect(result.stderr).toContain('Completed outputs: .luqu/written.txt');
+    expect(result.stderr).toContain(
+      'The failed generator may have partially changed: .luqu/partial.txt, .luqu/failed.txt',
+    );
+    expect(result.stderr).toContain('Not attempted: .luqu/skipped.txt');
+    expect(readFileSync(join(root, '.luqu/written.txt'), 'utf8')).toBe('written');
+    expect(readFileSync(join(root, '.luqu/partial.txt'), 'utf8')).toBe('partial');
+    expect(existsSync(join(root, '.luqu/failed.txt'))).toBe(false);
+    expect(existsSync(join(root, '.luqu/skipped.txt'))).toBe(false);
+    expect(existsSync(join(root, 'test-ran'))).toBe(false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

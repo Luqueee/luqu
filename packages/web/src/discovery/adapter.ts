@@ -1,7 +1,8 @@
 import { Data, Effect } from 'effect';
 import type { WebDiscoveryAdapter, WebDiscoveryDiagnostic } from '@luqu/discovery';
 import type { WebDriver } from '../driver';
-import { crawlWeb, publicUrl } from './crawl';
+import { crawlWeb } from './crawl';
+import { publicUrl } from './facts';
 import type { WebObservationLimits, WebObservationNotice, WebObservationOptions } from './model';
 
 class WebObservationError extends Data.TaggedError('WebObservationError')<{
@@ -45,12 +46,12 @@ function noticeFor(options: WebObservationOptions): WebObservationNotice {
   if (typeof options.consent !== 'function')
     throw new WebObservationError({ message: 'Explicit observation consent is required.' });
   return {
-    target: publicUrl(url.href),
+    target: options.containsProtected?.(publicUrl(url.href)) ? '[protected]' : publicUrl(url.href),
     limits,
     risks:
-      'Normal JavaScript and browser requests of any method, including third-party requests, can cause real effects or disclose data. Visible names and URL path segments in results may contain sensitive data. Luqu does not restrict traffic, click, fill or submit controls.',
+      'Normal JavaScript and browser requests of any method, including third-party requests, can cause real effects or disclose data. If native AX data is used, it may contain sensitive names: raw replies exist only transiently in local controller memory and are filtered immediately, never logged or persisted. Filtered visible names and URL path segments can still be sensitive. Page, depth, time, element and link limits do not impose hard CPU or memory budgets or OS isolation. Luqu is not a security sandbox, does not restrict traffic, and never clicks, fills or submits controls.',
     coverage:
-      'Only selected anchor links on the initial origin are explored. External redirects can reach their destination but are not inspected. A conservative subset of native controls and explicit roles is enumerated; unsupported names and dynamic content may be missed. URL query parameters and fragments are omitted from the notice and results but preserved for navigation. This is not network or host containment.',
+      'A role-and-name locator is unique only in the captured page state; uniqueness and element identity are not guaranteed in other states or later. A dedicated browser is used and closed when observation ends. Depending on the driver, pages may be inspected after DOMContentLoaded without waiting for all resources to load. Only selected anchor links on the initial origin are explored. External redirects can reach their destination but are not inspected. A conservative subset of native controls and explicit roles is enumerated; unsupported names and dynamic content may be missed. URL query parameters and fragments are omitted from the notice and results but preserved for navigation. This is not network or host containment.',
   };
 }
 
@@ -60,6 +61,26 @@ function noticeDiagnostic(notice: WebObservationNotice): WebDiscoveryDiagnostic 
     source: notice.target,
     message: `${notice.risks} ${notice.coverage} Limits: ${JSON.stringify(notice.limits)}`,
   };
+}
+
+function protectedError(error: unknown, contains: (text: string) => boolean): boolean {
+  const seen = new Set<Error>();
+  while (error instanceof Error && !seen.has(error)) {
+    seen.add(error);
+    if (contains(error.message) || contains(error.stack ?? '')) return true;
+    error = error.cause;
+  }
+  return error !== undefined;
+}
+
+function protectFailure<T>(promise: Promise<T>, contains?: (text: string) => boolean): Promise<T> {
+  return promise.catch((error: unknown) => {
+    if (contains && protectedError(error, contains))
+      throw new WebObservationError({
+        message: 'Live web observation failed; details withheld for privacy.',
+      });
+    throw error;
+  });
 }
 
 /**
@@ -94,7 +115,10 @@ export function observeWebAdapter(
     level: 'N0',
     detect: async (context) => {
       const consent = await Effect.runPromise(
-        Effect.tryPromise(() => Promise.resolve(options.consent(notice))),
+        Effect.tryPromise({
+          try: () => Promise.resolve(options.consent(notice)),
+          catch: (error) => error,
+        }),
         { signal: context.signal },
       );
       const approved = Object.is(consent, true);
@@ -114,9 +138,12 @@ export function observeWebAdapter(
         throw new WebObservationError({
           message: 'Observation consent has not been granted for this discovery.',
         });
-      const result = await Effect.runPromise(crawlWeb(driver, notice, options.target), {
-        signal: context.signal,
-      });
+      const result = await protectFailure(
+        Effect.runPromise(crawlWeb(driver, notice, options.target, options.containsProtected), {
+          signal: context.signal,
+        }),
+        options.containsProtected,
+      );
       return {
         evidence: result.evidence,
         diagnostics: [noticeDiagnostic(notice), ...result.diagnostics],

@@ -28,3 +28,11 @@ manager and script and returns a `StartPlan` or diagnostics. A plan is data:
 its command is argv, `{port}` in environment values denotes an allocated port,
 and fixed ports remain fixed. Executing it requires separate authorization and
 an existing service lifecycle; the contract does not guarantee port availability.
+
+`WebDiscoveryContext.files` is an optional bounded project-file port with the
+same `paths`, `read(path)` and `skipped()` shape as Kit's `ProjectFiles`.
+Providers may also implement `readInstalledManifest(packageName)` to read only
+the requested installed package manifest within their bounds, without listing
+dependency directories. Web detectors otherwise read only listed files and
+report omitted or truncated inputs as incomplete coverage. Callers that omit
+the port retain the existing filesystem-backed CLI behavior.

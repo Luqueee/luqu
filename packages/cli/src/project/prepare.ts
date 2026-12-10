@@ -1,99 +1,255 @@
-import { mkdir, realpath } from 'node:fs/promises';
-import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { relative, resolve, sep } from 'node:path';
 import type { PortableHttpContract } from '@luqu/contracts';
 import { generateServiceContract } from '@luqu/codegen';
-import type { SourceContext } from '@luqu/discovery';
+import type { SourceAdapter, SourceContext } from '@luqu/discovery';
 import { sourceKey, readCached, readOwned, writeCached, writeChanged } from './cache';
-import { isOpenApiStale, openApiDocument, writeOpenApi } from './openapi';
-import type { OpenApiDocument } from './openapi';
-import { getAdapter, isPlanAdapter } from './load';
+import { openApiDocument, prepareOpenApi, writeOpenApi } from './openapi';
+import {
+  isGeneratorCapability,
+  isGeneratorPlan,
+  isPlanAdapter,
+  safeProjectOutputs,
+  validateOutputDirectory,
+} from './load';
 import type { AdapterRegistry } from './load';
-import { prepareArtifacts } from './artifact-output';
+import {
+  outputPath,
+  ownedDirectory,
+  planArtifactBinding,
+  planArtifactInputs,
+} from './artifact-output';
+import type { BindingPlan, GeneratorSelection, PlannedGenerator } from './artifact-output';
+import type { Bindings, Luqu } from 'luqu';
+import {
+  assertSafeAutomaticWebWrite,
+  automaticWebInputs,
+  checkObservedArtifacts,
+  resolveWebModelForRequest,
+  shouldCheckObservedWeb,
+  shouldSkipWeb,
+  validateWebModel,
+} from './web';
+import type { AutomaticWebRequest, ResolvedWebModel } from './web';
 
-async function ownedDirectory(parent: string, name: string): Promise<string> {
-  const directory = resolve(parent, name);
-  await mkdir(directory, { recursive: true });
-  if ((await realpath(directory)) !== directory)
-    throw new Error('Generated client directory cannot be a symbolic link');
-  return directory;
+type ResourceGenerator = Luqu<Bindings>['generators'] extends () => readonly (infer Generator)[]
+  ? Generator
+  : never;
+
+interface PreparedService {
+  readonly adapter: SourceAdapter<PortableHttpContract>;
+  readonly cache: string;
+  readonly contract: PortableHttpContract;
+  readonly cacheWriteKey: string | undefined;
+  readonly source: unknown;
 }
 
-async function prepareService(
-  context: SourceContext,
-  directory: string,
-  service: string,
-  config: {
-    readonly source: { readonly kind: string };
-    readonly registry: AdapterRegistry;
-    readonly write: boolean;
-  },
-): Promise<PortableHttpContract> {
-  const { source, registry, write } = config;
-  const adapter = getAdapter(registry, source.kind);
-  if (isPlanAdapter(adapter)) throw new Error('Artifact adapters do not provide HTTP contracts');
-  const cache = resolve(
-    directory,
-    `source-${createHash('sha256').update(service).digest('hex')}.json`,
-  );
-  const key = await sourceKey(adapter, source, context);
-  const cached = key ? await readCached(cache, key) : undefined;
-  if (cached) return cached;
-  const { contract } = await adapter.discover(source, context);
-  if (!contract.operations.length) throw new Error('Service has no selected operations');
-  if (write && key && key === (await sourceKey(adapter, source, context)))
-    await writeCached(cache, key, contract);
-  return contract;
-}
-
-async function prepareOpenApi(
-  cwd: string,
-  document: OpenApiDocument | undefined,
-  write: boolean,
-): Promise<readonly string[]> {
-  if (!document) return [];
-  if (write) {
-    await writeOpenApi(cwd, document);
-    return [document.output];
-  }
-  return (await isOpenApiStale(cwd, document)) ? [document.output] : [];
-}
-
-/** Generates or compares the contract of one source-backed binding. */
-export async function prepareBinding(options: {
+interface BindingOptions {
   readonly cwd: string;
   readonly name: string;
   readonly source: { readonly kind: string };
   readonly openapi?: string;
   readonly registry: AdapterRegistry;
   readonly signal: AbortSignal;
-  readonly write: boolean;
-}): Promise<readonly string[]> {
-  const { cwd, name, source, openapi, registry, signal, write } = options;
-  if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name)) throw new Error(`Invalid binding name: ${name}`);
-  const directory = write
-    ? await ownedDirectory(await ownedDirectory(cwd, '.luqu'), name)
-    : resolve(cwd, '.luqu', name);
-  const adapter = getAdapter(registry, source.kind);
-  if (isPlanAdapter(adapter)) {
-    if (openapi !== undefined) throw new Error('OpenAPI output requires an HTTP source');
-    const plan = await adapter.plan(source, { cwd, signal, name });
-    return prepareArtifacts(plan, directory, `.luqu/${name}/`, write);
+  readonly outputRoot?: string;
+}
+
+interface PlanBindingOptions extends BindingOptions {
+  readonly validateOwnership?: boolean;
+}
+
+type ResourceGeneratorProject = {
+  readonly cwd: string;
+  readonly output: string | undefined;
+  readonly signal: AbortSignal;
+  readonly luqu: Pick<Luqu<Bindings>, 'generators'>;
+};
+
+async function planResourceGenerator(
+  project: ResourceGeneratorProject,
+  outputRoot: string,
+  capability: ResourceGenerator,
+): Promise<PlannedGenerator> {
+  if (!isGeneratorCapability(capability))
+    throw new Error('Invalid generator capability contributed by a resource or importer');
+  const plan = await capability.plan({
+    cwd: project.cwd,
+    outputRoot,
+    signal: project.signal,
+  });
+  if (!isGeneratorPlan(plan)) throw new Error(`Invalid generation plan from ${capability.id}`);
+  const files = await safeProjectOutputs(project.cwd, plan.outputs);
+  const stale = await safeProjectOutputs(project.cwd, plan.stale);
+  if (stale.some((file) => !files.includes(file)))
+    throw new Error(`Generator ${capability.id} reported a stale path it does not produce`);
+  return {
+    id: capability.id,
+    kind: capability.kind,
+    dependsOn: capability.dependsOn,
+    name: capability.name ?? capability.id,
+    files,
+    stale,
+    ...(plan.collisionHint === undefined ? {} : { collisionHint: plan.collisionHint }),
+    write: () => plan.write(),
+  };
+}
+
+export async function planResourceGenerators(
+  project: ResourceGeneratorProject,
+  options: GeneratorSelection,
+): Promise<PlannedGenerator[]> {
+  const outputRoot = project.output ?? resolve(project.cwd, '.luqu');
+  const planned: PlannedGenerator[] = [];
+  for (const capability of project.luqu.generators()) {
+    if (
+      (options.project !== undefined &&
+        options.project !== capability.id &&
+        options.project !== capability.name) ||
+      (options.type !== undefined && options.type !== capability.kind)
+    )
+      continue;
+    planned.push(await planResourceGenerator(project, outputRoot, capability));
   }
-  let contract: PortableHttpContract;
+  return planned;
+}
+async function prepareService(options: {
+  readonly context: SourceContext;
+  readonly name: string;
+  readonly source: { readonly kind: string };
+  readonly adapter: SourceAdapter<PortableHttpContract>;
+}): Promise<PreparedService> {
+  const { context, name, source, adapter } = options;
+  const cache = resolve(
+    context.cwd,
+    '.luqu',
+    name,
+    `source-${createHash('sha256').update(name).digest('hex')}.json`,
+  );
+  const key = await sourceKey(adapter, source, context);
+  const cached = key ? await readCached(cache, key) : undefined;
+  const contract = cached ?? (await adapter.discover(source, context)).contract;
+  if (!contract.operations.length) throw new Error('Service has no selected operations');
+  return {
+    adapter,
+    cache,
+    cacheWriteKey: cached === undefined ? key : undefined,
+    contract,
+    source,
+  };
+}
+
+async function writeServiceCache(context: SourceContext, service: PreparedService): Promise<void> {
+  const { cacheWriteKey } = service;
+  if (
+    cacheWriteKey === undefined ||
+    cacheWriteKey !== (await sourceKey(service.adapter, service.source, context))
+  )
+    return;
+  await writeCached(service.cache, cacheWriteKey, service.contract);
+}
+
+async function planHttpBinding(
+  options: PlanBindingOptions,
+  adapter: SourceAdapter<PortableHttpContract>,
+  directory: string,
+  prefix: string,
+): Promise<BindingPlan> {
+  const { cwd, name, source, signal, openapi, outputRoot } = options;
+  const context = { cwd, signal };
+  let service: PreparedService;
   try {
-    contract = await prepareService({ cwd, signal }, directory, name, { source, registry, write });
+    service = await prepareService({ context, name, source, adapter });
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
     throw new Error(`Cannot generate ${name}: ${message}`, { cause });
   }
-  const content = await generateServiceContract(name, contract);
+  const content = await generateServiceContract(name, service.contract);
   const file = resolve(directory, 'contract.ts');
-  const document = openapi === undefined ? undefined : openApiDocument(openapi, name, contract);
-  const files = await prepareOpenApi(cwd, document, write);
-  if (write) {
-    await writeChanged(file, content);
-    return [`.luqu/${name}/contract.ts`, ...files];
-  }
-  return (await readOwned(file)) !== content ? [`.luqu/${name}/contract.ts`, ...files] : files;
+  const output = openapi === undefined ? undefined : outputPath(cwd, outputRoot, openapi);
+  const document =
+    output === undefined ? undefined : openApiDocument(output, name, service.contract);
+  const paths = [
+    `${prefix}contract.ts`,
+    ...(document === undefined ? [] : [document.output]),
+  ].toSorted();
+  const staleOpenApi = await prepareOpenApi(cwd, document);
+  const staleContract = (await readOwned(file)) !== content ? [`${prefix}contract.ts`] : [];
+  return {
+    paths,
+    stale: [...staleContract, ...staleOpenApi].toSorted(),
+    write: async () => {
+      signal.throwIfAborted();
+      await ownedDirectory(resolve(cwd, '.luqu'), name);
+      await writeServiceCache(context, service);
+      if (document !== undefined) await writeOpenApi(cwd, document);
+      await ownedDirectory(resolve(directory, '..'), name);
+      await writeChanged(file, content);
+      return paths;
+    },
+  };
+}
+
+/** Resolves and validates one generator while retaining its inputs for execution. */
+export async function planBinding(options: PlanBindingOptions): Promise<BindingPlan> {
+  const { cwd, name, source, registry } = options;
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name)) throw new Error(`Invalid binding name: ${name}`);
+  const directory = resolve(options.outputRoot ?? resolve(cwd, '.luqu'), name);
+  await validateOutputDirectory(
+    cwd,
+    directory,
+    'Generated client directory must be a real directory',
+  );
+  const prefix = `${relative(cwd, directory).split(sep).join('/')}/`;
+  const adapter = registry.get(source.kind);
+  if (!adapter)
+    throw new Error(
+      `Unknown source adapter kind: ${source.kind}; known kinds: ${[...registry.keys()].join(', ')}`,
+    );
+  return isPlanAdapter(adapter)
+    ? planArtifactBinding(options, adapter, directory, prefix)
+    : planHttpBinding(options, adapter, directory, prefix);
+}
+
+/** Generates or compares the contract of one source-backed binding. */
+export async function prepareBinding(
+  options: BindingOptions & { readonly write: boolean },
+): Promise<readonly string[]> {
+  const { write, ...binding } = options;
+  const plan = await planBinding({
+    ...binding,
+    ...(write ? { validateOwnership: true } : {}),
+  });
+  return write ? plan.write() : plan.stale;
+}
+async function planAutomaticWebArtifacts(options: AutomaticWebRequest, model: ResolvedWebModel) {
+  const mayBeUnknown = validateWebModel(options, model);
+  if (mayBeUnknown === undefined) return undefined;
+  const name = options.bindingName ?? 'web-discovery';
+  const plan = await planArtifactInputs(
+    {
+      cwd: options.cwd,
+      name,
+      signal: options.signal,
+      validateOwnership: true,
+      ...(options.outputRoot === undefined ? {} : { outputRoot: options.outputRoot }),
+    },
+    automaticWebInputs(options, model),
+  );
+  const check = shouldCheckObservedWeb(options, mayBeUnknown)
+    ? await checkObservedArtifacts(options.cwd, plan.paths, model, readOwned)
+    : undefined;
+  assertSafeAutomaticWebWrite(options, check, plan.paths);
+  return {
+    name,
+    files: plan.paths,
+    stale: check?.unknown ? check.stale : plan.stale,
+    ...(check?.unknown ? { unknown: plan.paths } : {}),
+    write: plan.write,
+  };
+}
+
+/** Plans one detected static or consented live web model through the artifact ownership path. */
+export async function planAutomaticWeb(options: AutomaticWebRequest) {
+  if (shouldSkipWeb(options)) return undefined;
+  return planAutomaticWebArtifacts(options, await resolveWebModelForRequest(options));
 }

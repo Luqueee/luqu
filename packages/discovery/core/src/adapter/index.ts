@@ -15,6 +15,7 @@ export type {
   WebDiscoveryDiagnostic,
   WebDiscoveryLevel,
   WebDiscoveryResult,
+  ProjectFilesPort,
   WebEvidence,
   WebEvidenceConflict,
   WebEvidenceValue,

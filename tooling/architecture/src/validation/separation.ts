@@ -60,11 +60,10 @@ function webManifest(value: unknown): value is {
     Object.keys(value.dependencies).length !== 0
   )
     return false;
-  return (
-    object(value.files) &&
-    Object.keys(value.files).toSorted().join(',') === 'registry.d.ts,web.json,web.ts' &&
-    Array.isArray(value.sources) &&
-    value.sources.length === 1
+  if (!object(value.files) || !Array.isArray(value.sources) || value.sources.length !== 1)
+    return false;
+  return ['registry.d.ts,web.json,web.ts', 'discovery.json,registry.d.ts,web.json,web.ts'].includes(
+    Object.keys(value.files).toSorted().join(','),
   );
 }
 function portableSourceId(id: string): boolean {
@@ -75,16 +74,38 @@ function portableSourceId(id: string): boolean {
     id.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
   );
 }
-function validSource(root: string, project: string, source: unknown): boolean {
-  if (
-    !object(source) ||
-    Object.keys(source).toSorted().join(',') !== 'id,sha256' ||
-    typeof source.id !== 'string' ||
-    !portableSourceId(source.id) ||
-    typeof source.sha256 !== 'string' ||
-    !/^[a-f0-9]{64}$/.test(source.sha256)
-  )
-    return false;
+function sourceRecord(source: unknown): source is { id: string; sha256: string } {
+  return (
+    object(source) &&
+    Object.keys(source).toSorted().join(',') === 'id,sha256' &&
+    typeof source.id === 'string' &&
+    typeof source.sha256 === 'string' &&
+    /^[a-f0-9]{64}$/.test(source.sha256)
+  );
+}
+function validAutomaticSource(root: string, directory: string, expected: string): boolean {
+  const discovery: unknown = JSON.parse(
+    regularBytes(root, `${directory}/discovery.json`).toString('utf8'),
+  );
+  return (
+    object(discovery) &&
+    'contract' in discovery &&
+    sha256(Buffer.from(JSON.stringify(discovery.contract))) === expected
+  );
+}
+function validSource(
+  root: string,
+  project: string,
+  directory: string,
+  manifest: { files: Record<string, unknown>; sources: unknown[] },
+): boolean {
+  const source = manifest.sources[0];
+  if (!sourceRecord(source)) return false;
+  if (source.id === 'luqu:automatic-web-discovery')
+    return (
+      'discovery.json' in manifest.files && validAutomaticSource(root, directory, source.sha256)
+    );
+  if ('discovery.json' in manifest.files || !portableSourceId(source.id)) return false;
   return sha256(regularBytes(root, path.join(project, source.id))) === source.sha256;
 }
 function webArtifactPath(parts: string[], marker: number): boolean {
@@ -107,7 +128,7 @@ function ownedWebArtifacts(root: string, file: string): boolean {
     const manifest: unknown = JSON.parse(
       regularBytes(root, `${directory}/luqu-manifest.json`).toString('utf8'),
     );
-    if (!webManifest(manifest) || !validSource(root, project, manifest.sources[0])) return false;
+    if (!webManifest(manifest) || !validSource(root, project, directory, manifest)) return false;
     return Object.entries(manifest.files).every(
       ([name, hash]) =>
         typeof hash === 'string' &&

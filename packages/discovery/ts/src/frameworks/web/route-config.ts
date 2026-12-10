@@ -1,5 +1,3 @@
-import { lstat } from 'node:fs/promises';
-import { join } from 'node:path';
 import ts from 'typescript';
 import type {
   FrontendAdapter,
@@ -8,11 +6,17 @@ import type {
   WebDiscoveryDiagnostic,
   WebEvidence,
 } from '@luqu/discovery';
-import { detectVersion, executeWebAnalysis, exists, readOptional } from './detection';
+import {
+  detectVersion,
+  executeWebAnalysis,
+  exists,
+  isRegularDirectory,
+  projectFileDiagnostics,
+  readOptional,
+} from './detection';
+import { callArguments, expression, type Helper } from './route-arguments';
 import { planStart } from './start-plan';
-
 const source = 'app/routes.ts';
-type Helper = 'route' | 'index' | 'layout' | 'prefix';
 interface State {
   readonly helpers: ReadonlyMap<string, Helper>;
   readonly evidence: WebEvidence[];
@@ -23,16 +27,6 @@ interface State {
 function diagnostic(state: State, node: ts.Node, message: string): void {
   const line = state.file.getLineAndCharacterOfPosition(node.getStart(state.file)).line + 1;
   state.diagnostics.push({ code: 'UNSUPPORTED_ROUTE', message, source: `${source}:${line}` });
-}
-
-function expression(node: ts.Expression): ts.Expression {
-  while (
-    ts.isSatisfiesExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isParenthesizedExpression(node)
-  )
-    node = node.expression;
-  return node;
 }
 
 function segmentPath(
@@ -51,10 +45,6 @@ function segmentPath(
     } else if (!/^[a-zA-Z0-9_-]+$/.test(part)) return undefined;
   }
   return { pattern: `/${joined}`, parameters };
-}
-
-function literal(node: ts.Expression | undefined): string | undefined {
-  return node && ts.isStringLiteral(node) ? node.text : undefined;
 }
 
 function entries(state: State, node: ts.Expression, prefix: string): void {
@@ -77,39 +67,8 @@ function entries(state: State, node: ts.Expression, prefix: string): void {
   }
 }
 
-function validRouteFile(file: string | undefined): boolean {
-  return (
-    Boolean(file) &&
-    !file?.startsWith('/') &&
-    !file?.includes('\\') &&
-    !file?.split('/').includes('..')
-  );
-}
-
-function validArguments(
-  helper: Helper,
-  path: string | undefined,
-  file: string | undefined,
-  count: number,
-): boolean {
-  if (path === undefined) return false;
-  if (helper !== 'prefix' && !validRouteFile(file)) return false;
-  if (helper === 'index') return count <= 1;
-  if (helper === 'prefix') return count === 2;
-  return count <= (helper === 'route' ? 3 : 2);
-}
-
 function isHelper(name: string): name is Helper {
   return ['route', 'index', 'layout', 'prefix'].includes(name);
-}
-
-function callArguments(call: ts.CallExpression, helper: Helper) {
-  const args = call.arguments;
-  const hasPath = helper === 'route' || helper === 'prefix';
-  const path = hasPath ? literal(args[0]) : '';
-  const file = helper === 'prefix' ? undefined : literal(args[hasPath ? 1 : 0]);
-  if (!validArguments(helper, path, file, args.length) || path === undefined) return undefined;
-  return { path, file, children: args[helper === 'route' ? 2 : 1] };
 }
 
 function analyze(state: State, call: ts.CallExpression, helper: Helper, prefix: string): void {
@@ -118,17 +77,13 @@ function analyze(state: State, call: ts.CallExpression, helper: Helper, prefix: 
     return diagnostic(
       state,
       call,
-      'Route arguments must use supported literal paths and no options',
+      'Route arguments must use supported literal paths, files and options',
     );
   const { path, file, children } = parsed;
   const route = segmentPath(prefix, path);
   if (!route) return diagnostic(state, call, 'Unsupported or ambiguous route path');
   if (children && !ts.isArrayLiteralExpression(expression(children)))
-    return diagnostic(
-      state,
-      call,
-      'Route children must be a literal array; route options are unsupported',
-    );
+    return diagnostic(state, call, 'Route children must be a literal array');
   if (helper === 'route' || helper === 'index') {
     state.evidence.push({
       kind: 'route',
@@ -197,8 +152,7 @@ function analyzeConfig(text: string) {
 }
 
 async function discover(context: WebDiscoveryContext) {
-  const app = join(context.cwd, 'app');
-  if (!(await exists(app)) || !(await lstat(app)).isDirectory())
+  if (!(await isRegularDirectory(context, 'app')))
     return {
       evidence: [],
       diagnostics: [
@@ -207,30 +161,34 @@ async function discover(context: WebDiscoveryContext) {
           message: 'Expected a regular app directory',
           source: 'app',
         },
+        ...projectFileDiagnostics(context.files),
       ],
     };
-  const text = await readOptional(join(context.cwd, source));
+  const text = await readOptional(context, source);
   if (!text)
     return {
       evidence: [],
       diagnostics: [
         { code: 'MISSING_ROUTES', message: 'Expected a readable app/routes.ts', source },
+        ...projectFileDiagnostics(context.files),
       ],
     };
   const { evidence, diagnostics, valid } = analyzeConfig(text);
-  if (!valid) return { evidence, diagnostics };
+  if (!valid)
+    return { evidence, diagnostics: [...diagnostics, ...projectFileDiagnostics(context.files)] };
   for (const config of [
     'react-router.config.ts',
     'react-router.config.js',
     'react-router.config.mjs',
   ]) {
-    if (await exists(join(context.cwd, config)))
+    if (await exists(context, config))
       diagnostics.push({
         code: 'UNANALYZED_CONFIGURATION',
         message: 'Framework configuration may change route roots or behavior',
         source: config,
       });
   }
+  diagnostics.push(...projectFileDiagnostics(context.files));
   return { evidence, diagnostics };
 }
 
@@ -241,7 +199,9 @@ export function reactRouterFramework(): WebDiscoveryAdapter & FrontendAdapter {
     level: 'N1',
     planStart,
     detect: (context) =>
-      executeWebAnalysis(context, (value) => detectVersion(value, 'react-router', '7.14.2')),
+      executeWebAnalysis(context, (value) =>
+        detectVersion(value, 'react-router', ['7.14.2', '8.4.0']),
+      ),
     discover: (context) => executeWebAnalysis(context, discover),
   };
 }

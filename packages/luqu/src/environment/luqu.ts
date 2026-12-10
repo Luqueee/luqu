@@ -5,22 +5,27 @@ import type {
   KeyValueClient,
   RelationalClient,
   DatabaseSchema,
+  GeneratorCapability,
   Importer,
   Plugin,
   Resource,
 } from '@luqu/runtime';
-import { hostState, onDemand, openSession, startScopes } from './core';
+import { hostState, onDemand, openSession, sessionState, startScopes } from './core';
 import { nested, plain } from './scope-object';
 import type { ClientOptions, Generated } from './clients';
 import {
   check,
   declareValue,
   fromDefinition,
+  inheritOutput,
   include,
   invoke,
   keepClient,
   environment,
+  generationCapabilities,
   isResource,
+  sourceBindings,
+  webBinding,
   withSource,
   withoutIsolation,
   type State,
@@ -41,7 +46,7 @@ import type {
   Values,
   SessionScope,
 } from './types';
-import type { BindingOptions, FactoryBindingOptions, Luqu, SourceBinding } from './types';
+import type { BindingOptions, FactoryBindingOptions, Luqu, WebBindingMetadata } from './types';
 import { introspectWithHost, type IntrospectOptions, type IntrospectResult } from './introspect';
 import { createTest } from './runner';
 import type { LuquTest, Runner } from './types';
@@ -58,7 +63,7 @@ class Root<B extends Bindings> implements Luqu<B> {
     importer: Importer<O>,
   ): Root<B & { readonly [K in keyof O & string]: ResourceBinding<O[K]> }>;
   use(source: Plugin | Importer) {
-    return new Root(withSource(this.#state, source));
+    return inheritOutput(this, new Root(withSource(this.#state, source)));
   }
 
   bind<const Name extends string, R extends Resource>(
@@ -109,7 +114,7 @@ class Root<B extends Bindings> implements Luqu<B> {
     check(this.#state, name, 'session', []);
     const entries = new Map(this.#state.entries);
     entries.set(name, fromDefinition(definition, options));
-    return new Root({ ...this.#state, entries });
+    return inheritOutput(this, new Root({ ...this.#state, entries }));
   }
 
   include<const P extends string, O extends Bindings>(
@@ -118,18 +123,17 @@ class Root<B extends Bindings> implements Luqu<B> {
   ): Root<B & { readonly [K in keyof O & string as `${P}-${K}`]: O[K] }> {
     if (!(project instanceof Root))
       throw new LuquError('invalid_binding', 'include() needs a project made with luqu');
-    return new Root(include(this.#state, prefix, project.#state));
+    return inheritOutput(this, new Root(include(this.#state, prefix, project.#state, project)));
   }
 
-  sources(): Readonly<Record<string, SourceBinding>> {
-    const sources: Record<string, SourceBinding> = {};
-    for (const [name, entry] of this.#state.entries)
-      if (entry.kind === 'resource' && entry.source !== undefined)
-        sources[name] = {
-          source: entry.source,
-          ...(entry.openapi === undefined ? {} : { openapi: entry.openapi }),
-        };
-    return sources;
+  sources() {
+    return sourceBindings(this.#state);
+  }
+  generators(): readonly GeneratorCapability[] {
+    return generationCapabilities(this.#state);
+  }
+  webBinding(name: string): WebBindingMetadata | undefined {
+    return webBinding(this.#state, name);
   }
 
   value<
@@ -143,7 +147,7 @@ class Root<B extends Bindings> implements Luqu<B> {
     options: ValueOptions<S, Needs, Awaited<V>>,
   ): Root<B & { readonly [K in Name]: ValueBinding<Awaited<V>, S> }>;
   value(name: string, factory: unknown, options: ValueOptions<ScopeKind, readonly string[]>) {
-    return new Root(declareValue(this.#state, name, factory, options));
+    return inheritOutput(this, new Root(declareValue(this.#state, name, factory, options)));
   }
 
   with(
@@ -177,23 +181,20 @@ class Root<B extends Bindings> implements Luqu<B> {
         });
       }
     }
-    let child = new Root<B>({ ...this.#state, entries });
-    for (const plugin of options.plugins ?? []) child = child.#replace(plugin);
-    return child;
-  }
-
-  #replace(plugin: Plugin): Root<B> {
-    return new Root({
-      ...this.#state,
-      capabilities: { ...this.#state.capabilities, [plugin.capability]: plugin },
-    });
+    const capabilities = { ...this.#state.capabilities };
+    for (const plugin of options.plugins ?? [])
+      Object.assign(capabilities, { [plugin.capability]: plugin });
+    return inheritOutput(this, new Root<B>({ ...this.#state, entries, capabilities }));
   }
 
   testing(): { readonly inferNeeds: boolean };
   testing(options: { readonly inferNeeds: boolean }): Root<B>;
   testing(options?: { readonly inferNeeds: boolean }) {
     if (options === undefined) return { inferNeeds: this.#state.testing?.inferNeeds ?? false };
-    return new Root<B>({ ...this.#state, testing: { inferNeeds: options.inferNeeds } });
+    return inheritOutput(
+      this,
+      new Root<B>({ ...this.#state, testing: { inferNeeds: options.inferNeeds } }),
+    );
   }
 
   start<const N extends readonly Names<B>[]>(
@@ -203,7 +204,7 @@ class Root<B extends Bindings> implements Luqu<B> {
   async start(names: readonly string[], options: StartOptions = {}): Promise<AsyncDisposable> {
     return startScopes(
       names,
-      () => openSession(this.#state, names, options),
+      () => openSession(sessionState(this.#state, this), names, options),
       nested,
       options.signal,
     );
@@ -221,11 +222,11 @@ class Root<B extends Bindings> implements Luqu<B> {
     options?: StartOptions,
   ): Promise<SessionScope<B, N[number]>>;
   async session(names: readonly string[], options: StartOptions = {}) {
-    return plain(await openSession(this.#state, names, options));
+    return plain(await openSession(sessionState(this.#state, this), names, options));
   }
 
   test<O extends object>(runner: Runner<O>): LuquTest<B, O> {
-    return createTest(this, runner, () => onDemand(this.#state));
+    return createTest(this, runner, () => onDemand(sessionState(this.#state, this)));
   }
 
   async clean(options: Pick<StartOptions, 'signal'> = {}): Promise<readonly string[]> {
@@ -260,4 +261,4 @@ class Root<B extends Bindings> implements Luqu<B> {
  * export default luqu.use(docker()).bind('db', postgres());
  * ```
  */
-export const luqu: Luqu = new Root({ entries: new Map(), capabilities: {} });
+export const luqu: Luqu = new Root({ entries: new Map(), capabilities: {}, generators: [] });

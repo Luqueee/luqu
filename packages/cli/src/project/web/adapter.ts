@@ -3,6 +3,37 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import { isAbsolute, resolve, relative, sep } from 'node:path';
 import { generateWebModel } from '@luqu/codegen';
 import type { SourceContext } from '@luqu/discovery';
+import type { WebContract } from '@luqu/contracts';
+import type {
+  WebDiscoveryDiagnostic,
+  WebDiscoveryLevel,
+  WebEvidenceConflict,
+} from '@luqu/discovery';
+import type { AutomaticWebRequest, ResolvedWebModel } from './discover';
+export function discoveredWebArtifacts(
+  contract: WebContract,
+  discovery: {
+    readonly level: WebDiscoveryLevel | undefined;
+    readonly observed: boolean;
+    readonly candidates: readonly string[];
+    readonly diagnostics: readonly WebDiscoveryDiagnostic[];
+    readonly conflicts: readonly WebEvidenceConflict[];
+  },
+  model: string,
+) {
+  const generated = generateWebModel({
+    id: 'luqu:automatic-web-discovery',
+    model,
+    bytes: new TextEncoder().encode(JSON.stringify(contract)),
+  });
+  return {
+    ...generated,
+    files: {
+      ...generated.files,
+      'discovery.json': `${JSON.stringify({ ...discovery, contract }, null, 2)}\n`,
+    },
+  };
+}
 
 function sourcePath(source: unknown): string {
   if (
@@ -36,3 +67,32 @@ export const webAdapter = {
     return generateWebModel({ id: name.split(sep).join('/'), model: context.name, bytes });
   },
 };
+export function automaticWebInputs(options: AutomaticWebRequest, model: ResolvedWebModel) {
+  const { result, contract, candidates } = model;
+  return discoveredWebArtifacts(
+    contract,
+    {
+      level: result.level,
+      observed: options.observe !== undefined,
+      candidates,
+      diagnostics: result.diagnostics,
+      conflicts: result.conflicts,
+    },
+    options.bindingName ?? 'web',
+  );
+}
+
+export function shouldCheckObservedWeb(options: AutomaticWebRequest, mayBeUnknown: boolean) {
+  return mayBeUnknown || (options.bindingName !== undefined && options.observe === undefined);
+}
+
+export function assertSafeAutomaticWebWrite(
+  options: AutomaticWebRequest,
+  check: { readonly unknown: boolean; readonly missing: readonly string[] } | undefined,
+  paths: readonly string[],
+) {
+  if (!options.check && check?.unknown && check.missing.length < paths.length)
+    throw new Error(
+      'Existing live web evidence cannot be replaced by static generation. Run luqu test --generate after reviewing the consent notice.',
+    );
+}

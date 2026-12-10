@@ -31,4 +31,5 @@ export type {
   WebEvidence,
   WebEvidenceConflict,
   WebEvidenceValue,
+  ProjectFilesPort,
 } from './adapter';

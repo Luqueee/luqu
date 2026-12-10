@@ -159,3 +159,27 @@ it('aborts a pending test client factory when start is cancelled', async () => {
   await expect(pending).rejects.toBeDefined();
   expect(aborted).toBe(true);
 });
+
+it('passes the configured output root to session and test-scoped clients', async () => {
+  const project = Object.assign(
+    luqu
+      .bind('shared', external({ url: 'http://localhost' }), {
+        client: async (_outputs, { outputRoot }) => outputRoot,
+      })
+      .bind('perTest', external({ url: 'http://localhost' }), {
+        clientScope: 'test',
+        client: async (_outputs, { outputRoot }) => outputRoot,
+      }),
+    { output: 'generated' },
+  );
+  const derived = project
+    .with({ shared: external({ url: 'http://localhost' }) })
+    .testing({ inferNeeds: false });
+  const session = await derived.session(['shared', 'perTest']);
+  const suite = await session.suite(['shared', 'perTest']);
+  const test = await suite.test(['shared', 'perTest']);
+  expect(session.values.shared.client).toBe('generated');
+  expect(test.values.perTest.client).toBe('generated');
+  await test.close();
+  await session.close();
+});

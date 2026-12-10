@@ -34,6 +34,10 @@ it('prepares clients without starting services and runs isolated sessions', () =
 
 it('closes both owned services if Express never becomes ready', () => {
   configure(context, { name: 'broken', fail: true });
+  const generation = run(context, 'generate');
+  expect(generation.status, generation.stdout + generation.stderr).toBe(0);
+  expect(existsSync(join(context.root, 'broken-orders.pid'))).toBe(false);
+  expect(existsSync(join(context.root, 'broken-billing.pid'))).toBe(false);
   const execution = run(context, 'test');
   expect(execution.status, execution.stdout + execution.stderr).toBe(1);
   expect(execution.stderr).toContain('Resource orders failed during ready');

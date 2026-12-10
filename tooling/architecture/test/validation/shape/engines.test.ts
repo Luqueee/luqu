@@ -34,6 +34,8 @@ const web = 'packages/web/src/engines';
 const browser = {
   [`${web}/index.ts`]: '',
   [`${web}/lifecycle.ts`]: '',
+  [`${web}/shared/chromium-semantic.ts`]: '',
+  [`${web}/puppeteer/locators.ts`]: '',
   ...Object.fromEntries(
     ['playwright', 'puppeteer', 'another-engine'].flatMap((engine) =>
       (engine === 'another-engine'
@@ -54,6 +56,20 @@ it('accepts engines and resources with the standard shape', () => {
 
 it('accepts the private browser engines alongside standard engines', () => {
   expect(rules({ ...good, ...browser })).toEqual([]);
+});
+
+it('allows optional locator modules symmetrically and validates the shared adapter', () => {
+  expect(rules({ ...browser, [`${web}/playwright/locators.ts`]: '' })).toEqual([]);
+  expect(rules(without(browser, `${web}/shared/chromium-semantic.ts`))).toEqual([]);
+  expect(rules({ ...browser, [`${web}/shared/other.ts`]: '' })).toEqual([
+    `ENGINE-001 ${web}/shared/other.ts`,
+  ]);
+  expect(
+    rules({
+      ...without(browser, `${web}/shared/chromium-semantic.ts`),
+      [`${web}/shared/other.ts`]: '',
+    }).toSorted(),
+  ).toEqual([`ENGINE-001 ${web}/shared`, `ENGINE-001 ${web}/shared/other.ts`].toSorted());
 });
 
 it('requires the browser engines root files', () => {

@@ -14,10 +14,13 @@ export type Services = Readonly<Record<string, Readonly<Record<string, string>>>
 export interface ComposeImporter<S extends Services = Services> extends Importer<S> {
     readonly kind: 'luqu.compose';
     readonly topology: Topology;
+    readonly generator: GeneratorCapability;
 }
 
-/** Options for loading Compose sources. */
+/** Options for loading Compose sources and naming their generated infra type. */
 export interface ComposeOptions extends SourceOptions {
+    /** Required when multiple input files or a basename/output collision makes the name ambiguous. */
+    readonly name?: string;
 }
 
 /** Reads Compose sources and describes their services without starting them.

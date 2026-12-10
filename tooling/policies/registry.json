@@ -185,6 +185,7 @@
         "@luqu/discovery-go",
         "@luqu/discovery-ts",
         "@luqu/kit",
+        "@luqu/web",
         "luqu"
       ],
       "entryPoints": ["packages/cli/src/index.ts"],
@@ -202,7 +203,12 @@
       "name": "@luqu/kit",
       "profile": "cli",
       "path": "packages/kit",
-      "dependencies": ["@luqu/containers", "@luqu/discovery", "@luqu/runtime"],
+      "dependencies": [
+        "@luqu/containers",
+        "@luqu/discovery",
+        "@luqu/discovery-ts",
+        "@luqu/runtime"
+      ],
       "entryPoints": ["packages/kit/src/index.ts"],
       "modules": [
         "@luqu/kit/inspect/files",
@@ -726,6 +732,7 @@
       "entryPoints": ["packages/kit/src/inspect/languages/index.ts"],
       "allowedModules": [
         "@luqu/discovery/adapter",
+        "@luqu/discovery-ts/frameworks/web",
         "@luqu/kit/inspect/files",
         "@luqu/kit/inspect/facts"
       ]
@@ -875,7 +882,11 @@
         "@luqu/codegen/generation/web",
         "@luqu/contracts/web",
         "@luqu/discovery/adapter",
-        "@luqu/discovery-ts/frameworks/web"
+        "@luqu/discovery-ts/frameworks/web",
+        "@luqu/web/discovery",
+        "@luqu/web/driver",
+        "@luqu/web/engines",
+        "luqu/environment/types"
       ]
     },
     {

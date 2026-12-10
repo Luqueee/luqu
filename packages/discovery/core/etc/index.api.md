@@ -85,6 +85,8 @@ export interface SourceAdapter<TContract> {
     readonly kind: string;
     /** Changing the version invalidates every cached discovery of this adapter. */
     readonly version: string;
+    /** Optional generation dependencies by stable generator identity (for example `source:api`). */
+    readonly dependsOn?: readonly string[];
     readonly discover: (source: unknown, context: SourceContext) => Promise<ImportResult<TContract>>;
     /**
      * Digest of everything the discovery result depends on (sources, toolchain, adapter code).
@@ -96,6 +98,8 @@ export interface SourceAdapter<TContract> {
 export interface SourceAdapterDefinition<TOptions, TContract> {
     readonly kind: string;
     readonly version: string;
+    /** Optional generation dependencies by stable generator identity (for example `source:api`). */
+    readonly dependsOn?: readonly string[];
     /** Validates and normalises the raw source; throws with an actionable message. */
     readonly decode: (source: unknown) => TOptions;
     readonly discover: (options: TOptions, context: SourceContext) => Promise<ImportResult<TContract>>;
@@ -126,9 +130,25 @@ export interface WebDiscoveryDiagnostic {
     readonly source?: string;
 }
 
+/** Bounded project access compatible with Kit's ProjectFiles value. */
+export interface ProjectFilesPort {
+    /** Listed project-relative paths using `/` separators. */
+    readonly paths: readonly string[];
+    /** Omitted or truncated paths, with the reason they were omitted. */
+    skipped(): readonly string[];
+    /** Text for a listed path only, or undefined when unavailable. */
+    read(path: string): Promise<string | undefined>;
+    /** Read one complete installed package manifest within the provider's bounds, or undefined. */
+    readInstalledManifest?(packageName: string): Promise<string | undefined>;
+}
+
+/**
+ * Optional bounded local-project access. When supplied, detectors must read only through this port.
+ */
 export interface WebDiscoveryContext {
     readonly cwd: string;
     readonly signal: AbortSignal;
+    readonly files?: ProjectFilesPort;
 }
 
 export interface WebDiscoveryAdapter {

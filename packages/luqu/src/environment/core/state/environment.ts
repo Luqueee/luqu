@@ -1,5 +1,7 @@
+import { resolve } from 'node:path';
 import { handle, LuquError } from '@luqu/runtime';
-import type { Environment, Handle, Ref, Resource } from '@luqu/runtime';
+import type { Environment, GeneratorCapability, Handle, Ref, Resource } from '@luqu/runtime';
+import type { SourceBinding, WebBindingMetadata } from '../../types';
 import type { State } from './entries';
 import { ownSettings } from './settings';
 
@@ -28,6 +30,113 @@ export function isResource(value: unknown): value is Resource {
     'inputs' in value &&
     'kind' in value
   );
+}
+function fixedPort(port: unknown): port is number {
+  return typeof port === 'number' && Number.isInteger(port) && port > 0 && port <= 65_535;
+}
+
+function commandArgs(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const args = value.filter((part): part is string => typeof part === 'string');
+  if (
+    args.length === 0 ||
+    args.length !== value.length ||
+    args[0] === '' ||
+    args.some((part) => part.includes('{port}'))
+  )
+    return undefined;
+  return args;
+}
+
+function literalInputs(inputs: Resource['inputs']): boolean {
+  return Object.values(inputs).every(
+    (value) => typeof value === 'string' && !value.includes('{port}'),
+  );
+}
+
+function containsProtected(inputs: Resource['inputs'], text: string): boolean {
+  let decoded = text;
+  for (;;) {
+    if (
+      Object.values(inputs).some(
+        (value) => typeof value === 'string' && value !== '' && decoded.includes(value),
+      )
+    )
+      return true;
+    const next = decoded.replace(/(?:%[0-9a-f]{2})+/gi, (part) => {
+      try {
+        return decodeURIComponent(part);
+      } catch {
+        return part.replace(/%([0-9a-f]{2})/gi, (_, hex: string) =>
+          String.fromCharCode(Number.parseInt(hex, 16)),
+        );
+      }
+    });
+    if (next === decoded) break;
+    decoded = next;
+  }
+  return false;
+}
+
+function httpReadiness(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && Reflect.get(value, 'type') === 'http';
+}
+
+function isWebDriver(value: unknown): value is WebBindingMetadata['driver'] {
+  return value === 'playwright' || value === 'puppeteer';
+}
+
+function webServiceMetadata(resource: Resource, driver: unknown): WebBindingMetadata | undefined {
+  const config = resource.config;
+  if (typeof config !== 'object' || config === null) return undefined;
+  const command = commandArgs(Reflect.get(config, 'command'));
+  const cwd: unknown = Reflect.get(config, 'cwd');
+  const port: unknown = Reflect.get(config, 'port');
+  if (
+    command === undefined ||
+    typeof cwd !== 'string' ||
+    !fixedPort(port) ||
+    !httpReadiness(Reflect.get(config, 'ready')) ||
+    !literalInputs(resource.inputs) ||
+    !isWebDriver(driver)
+  )
+    return undefined;
+  const protectedText = (text: string) => containsProtected(resource.inputs, text);
+  return {
+    command: command.map((part) => (protectedText(part) ? '[protected]' : part)),
+    cwd: resolve(cwd),
+    port,
+    driver,
+    containsProtected: protectedText,
+  };
+}
+
+export function webBinding(state: State, name: string): WebBindingMetadata | undefined {
+  const entry = state.entries.get(name);
+  if (entry?.kind !== 'resource' || entry.source?.kind !== 'web') return undefined;
+  const resource = entry.directResource;
+  if (resource?.kind !== 'process') return undefined;
+  return webServiceMetadata(resource, entry.source.driver);
+}
+export function sourceBindings(state: State): Readonly<Record<string, SourceBinding>> {
+  const sources: Record<string, SourceBinding> = {};
+  for (const [name, entry] of state.entries)
+    if (entry.kind === 'resource' && entry.source !== undefined)
+      sources[name] = {
+        source: entry.source,
+        ...(entry.openapi === undefined ? {} : { openapi: entry.openapi }),
+      };
+  return sources;
+}
+export function generationCapabilities(state: State): readonly GeneratorCapability[] {
+  return [
+    ...state.generators,
+    ...[...state.entries.values()].flatMap((entry) =>
+      entry.kind === 'resource' && entry.directResource?.generator
+        ? [entry.directResource.generator]
+        : [],
+    ),
+  ];
 }
 
 /** Evaluates every resource definition, giving each the handles of the resources declared before it. */

@@ -34,6 +34,11 @@ export interface ImageBuild {
   readonly args?: Readonly<Record<string, string>>;
 }
 
+/** A generated typed web client; the browser driver is always an explicit choice. */
+export interface WebClientSpec {
+  readonly driver: 'playwright' | 'puppeteer';
+}
+
 /** A program the project starts itself. Its only output is `url`. */
 export interface ServiceSpec {
   /** Working directory, relative to the project. */
@@ -44,6 +49,8 @@ export interface ServiceSpec {
   /** With no fixed port, `{port}` in `command` or `env` is replaced by a free port. */
   readonly env?: Readonly<Record<string, Value>>;
   readonly ready: Ready;
+  /** Selects a web driver for the generated test-scoped client; discovery supplies the model. */
+  readonly webClient?: WebClientSpec;
 }
 
 /** A container from an image or from a Dockerfile of the project. */

@@ -1,28 +1,56 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resolveWebDiscovery } from '@luqu/discovery';
+import { chromium } from 'playwright-core';
+import { wrapPage as wrapPlaywrightPage } from '../../src/engines/playwright/page';
 import { observeWebAdapter, playwright, puppeteer } from '../../src';
 
 let appUrl = '';
 let externalUrl = '';
 let postCount = 0;
 let externalCount = 0;
-let slowStarted: (() => void) | undefined;
+let slowStarted: { readonly path: string; readonly resolve: () => void } | undefined;
 const requested: string[] = [];
 let clicks = 0;
 const external = createServer((_request, response) => {
   externalCount += 1;
   response.end('external');
 });
+function scopedFixture(request: IncomingMessage, response: ServerResponse): boolean {
+  if (request.url === '/shadow-open' || request.url === '/shadow-closed') {
+    const mode = request.url.endsWith('open') ? 'open' : 'closed';
+    response.writeHead(200, { 'content-type': 'text/html' });
+    response.end(
+      `<button>Unique</button><button>Duplicate scope</button><div id="host"></div><script>document.querySelector("#host").attachShadow({mode:"${mode}"}).innerHTML="<button>Duplicate scope</button><button>Shadow only</button>"</script>`,
+    );
+    return true;
+  }
+  if (request.url === '/frame') {
+    response.writeHead(200, { 'content-type': 'text/html' });
+    response.end('<iframe srcdoc="<button>Nested scope</button>"></iframe>');
+    return true;
+  }
+  if (request.url === '/privacy') {
+    response.writeHead(200, { 'content-type': 'text/html' });
+    response.end(
+      '<button aria-label="Public">OK</button><button aria-label="private-name">Private</button><a href="/private%2Dname">Hidden</a><script>fetch("/post", { method: "POST", body: "private-body" });</script>',
+    );
+    return true;
+  }
+  return false;
+}
+
 const app = createServer((request, response) => {
   if (request.url) requested.push(request.url);
+  if (scopedFixture(request, response)) return;
   if (request.url === '/post') {
     postCount += 1;
     response.end('ok');
     return;
   }
-  if (request.url === '/slow') {
-    slowStarted?.();
+  const slow = slowStarted;
+  if (slow && request.url === slow.path) {
+    slow.resolve();
     return;
   }
   if (request.url === '/click') {
@@ -48,14 +76,16 @@ const app = createServer((request, response) => {
     return;
   }
   response.writeHead(200, { 'content-type': 'text/html' });
-  response.end(`<!doctype html><div role="button" aria-label="Known" onclick="fetch('/click')"></div>
+  response.end(`<!doctype html><button>Duplicate</button><button>Duplicate</button>
+    <div role="button" aria-label="Known" onclick="fetch('/click')"></div>
     <div role="button" aria-label="Second"></div>
     <form aria-label="Profile"><label for="user">User</label><input id="user"><label for="choice">Choice</label><select id="choice"><option>One</option></select><button onclick="fetch('/click')">Save</button></form>
     <input type="password" aria-label="Password"><button aria-labelledby="named">Ambiguous</button>
     <div role="button" aria-label="Not the name" aria-labelledby="named"></div><span id="named">Actual</span>
+    <span id="unique">Computed name</span><button aria-labelledby="unique">ignored</button><button aria-label="  Spaced   Name  ">ignored</button>
     <div role="unknown" aria-label="Unknown"></div><div hidden role="button" aria-label="Hidden"></div>
     <a href="/next?secret=link-secret#fragment-secret">Next</a><a href="/redirect">Redirect</a><a href="${externalUrl}">Outside</a>
-    <script>fetch('/post', { method: 'POST' });</script><img src="${externalUrl}">`);
+    <script>fetch('/post', { method: 'POST' });</script><img alt="Landscape" src="${externalUrl}">`);
 });
 async function listen(server: Server): Promise<string> {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -101,11 +131,18 @@ describe.each(engines)('%s observation', (_name, engine) => {
     expect(values).toContainEqual({ role: 'textbox', name: 'User' });
     expect(values).toContainEqual({ role: 'combobox', name: 'Choice' });
     expect(values).toContainEqual({ role: 'button', name: 'Save' });
+    expect(values).toContainEqual({ role: 'img', name: 'Landscape' });
+    expect(values).toContainEqual({ role: 'button', name: 'Computed name' });
+    expect(values).toContainEqual({ role: 'button', name: ' Spaced Name ' });
     expect(values).toContainEqual({ role: 'link', name: 'Next' });
     expect(values).not.toContainEqual({ role: 'textbox', name: 'Password' });
     expect(values).not.toContainEqual({ role: 'button', name: 'Ambiguous' });
     expect(values).not.toContainEqual({ role: 'button', name: 'Not the name' });
     expect(values).not.toContainEqual({ role: 'button', name: 'Hidden' });
+    expect(values).not.toContainEqual({ role: 'button', name: 'Duplicate' });
+    expect(values).not.toContainEqual({ role: 'button', name: 'Actual' });
+    expect(result.diagnostics.map((item) => item.code)).toContain('WEB-LOCATOR-AMBIGUOUS');
+    expect(result.diagnostics.map((item) => item.code)).toContain('WEB-SEMANTICS-INCOMPLETE');
     expect(postCount).toBeGreaterThan(beforePost);
     expect(externalCount).toBeGreaterThan(beforeExternal);
     expect(clicks).toBe(0);
@@ -119,6 +156,28 @@ describe.each(engines)('%s observation', (_name, engine) => {
     expect(JSON.stringify(result)).not.toContain('link-secret');
     expect(JSON.stringify(result)).not.toContain('fragment-secret');
     expect(app.listening).toBe(true);
+  }, 30_000);
+  it('omits protected names and links while normal page requests continue', async () => {
+    const beforePost = postCount;
+    const result = await resolveWebDiscovery(
+      [
+        observeWebAdapter(engine(), {
+          target: `${appUrl}privacy`,
+          containsProtected: (text) => decodeURIComponent(text).includes('private-name'),
+          consent: () => true,
+        }),
+      ],
+      { cwd: '.', signal: new AbortController().signal, levelCap: 'N0' },
+    );
+    expect(postCount).toBeGreaterThan(beforePost);
+    expect(JSON.stringify(result)).not.toContain('private-name');
+    expect(JSON.stringify(result)).not.toContain('private-body');
+    expect(
+      result.evidence.some(
+        (fact) => fact.kind === 'element' && JSON.stringify(fact.value).includes('Public'),
+      ),
+    ).toBe(true);
+    expect(result.diagnostics.map(({ code }) => code)).toContain('WEB-PROTECTED-OMITTED');
   }, 30_000);
   it('reports page, link and depth limits rather than complete coverage', async () => {
     const result = await resolveWebDiscovery(
@@ -138,6 +197,67 @@ describe.each(engines)('%s observation', (_name, engine) => {
   }, 30_000);
 });
 
+describe.each(engines)('%s observation scopes', (name, engine) => {
+  it.each(['shadow-open', 'shadow-closed'])(
+    'reports partial %s coverage while verifying native locator uniqueness',
+    async (path) => {
+      const result = await resolveWebDiscovery(
+        [observeWebAdapter(engine(), { target: `${appUrl}${path}`, consent: () => true })],
+        { cwd: '.', signal: new AbortController().signal, levelCap: 'N0' },
+      );
+      const values = result.evidence
+        .filter((fact) => fact.kind === 'element')
+        .map((fact) => fact.value);
+      const ambiguous = path === 'shadow-open' || name === 'Puppeteer';
+      expect(values).toContainEqual({ role: 'button', name: 'Unique' });
+      expect(values).not.toContainEqual({ role: 'button', name: 'Shadow only' });
+      if (ambiguous) {
+        expect(values).not.toContainEqual({ role: 'button', name: 'Duplicate scope' });
+        expect(result.diagnostics.map(({ code }) => code)).toContain('WEB-LOCATOR-AMBIGUOUS');
+      } else {
+        expect(values).toContainEqual({ role: 'button', name: 'Duplicate scope' });
+      }
+      expect(result.diagnostics.map(({ code }) => code)).toContain('WEB-SEMANTICS-INCOMPLETE');
+    },
+    30_000,
+  );
+  it('fails inconclusively for frames', async () => {
+    await expect(
+      resolveWebDiscovery(
+        [observeWebAdapter(engine(), { target: `${appUrl}frame`, consent: () => true })],
+        { cwd: '.', signal: new AbortController().signal, levelCap: 'N0' },
+      ),
+    ).rejects.toThrow(/cannot establish uniqueness/i);
+  }, 30_000);
+});
+
+it.each(['firefox', 'webkit'])(
+  'rejects discovery for unvalidated %s without changing ordinary browsing',
+  async (engine) => {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.setContent('<button>Still usable</button>');
+      const browserView = new Proxy(browser, {
+        get: (_target, key) => (key === 'browserType' ? () => ({ name: () => engine }) : undefined),
+      });
+      const contextView = new Proxy(page.context(), {
+        get: (_target, key) => (key === 'browser' ? () => browserView : undefined),
+      });
+      const pageView = new Proxy(page, {
+        get: (_target, key) => (key === 'context' ? () => contextView : undefined),
+      });
+      await expect(
+        wrapPlaywrightPage(pageView).enumerate({ elements: 10, links: 10 }),
+      ).rejects.toThrow(`unsupported for browser engine ${engine}`);
+      expect(await page.getByRole('button', { name: 'Still usable' }).count()).toBe(1);
+    } finally {
+      await browser.close();
+    }
+  },
+  30_000,
+);
+
 describe.each(engines)('%s observation limits and isolation', (_name, engine) => {
   it('reports page and element truncation', async () => {
     const result = await resolveWebDiscovery(
@@ -153,6 +273,10 @@ describe.each(engines)('%s observation limits and isolation', (_name, engine) =>
     const codes = result.diagnostics.map((item) => item.code);
     expect(codes).toContain('WEB-PAGE-LIMIT');
     expect(codes).toContain('WEB-ELEMENT-LIMIT');
+    expect(result.evidence.filter((fact) => fact.kind === 'element')).toEqual([]);
+    expect(result.diagnostics.find((item) => item.code === 'WEB-ELEMENT-LIMIT')?.message).toContain(
+      'uniqueness is inconclusive',
+    );
   }, 30_000);
 
   it('isolates context cookies', async () => {
@@ -171,20 +295,75 @@ describe.each(engines)('%s observation limits and isolation', (_name, engine) =>
       await browser.close();
     }
   }, 30_000);
+});
 
-  it('cancels a pending navigation without stopping the borrowed server', async () => {
+describe.each(engines)('%s observation cleanup', (_name, engine) => {
+  it('closes its dedicated browser when the observation deadline expires', async () => {
+    const original = engine();
+    let closed = 0;
+    const driver = {
+      ...original,
+      launch: async (...args: Parameters<typeof original.launch>) => {
+        const browser = await original.launch(...args);
+        return {
+          ...browser,
+          close: async () => {
+            closed += 1;
+            await browser.close();
+          },
+        };
+      },
+    };
+    const navigationStarted = new Promise<void>((resolve) => {
+      slowStarted = { path: '/slow', resolve };
+    });
+    const result = resolveWebDiscovery(
+      [
+        observeWebAdapter(driver, {
+          target: `${appUrl}slow`,
+          limits: { timeMs: 2000 },
+          consent: () => true,
+        }),
+      ],
+      { cwd: '.', signal: new AbortController().signal, levelCap: 'N0' },
+    );
+    await navigationStarted;
+    const discovery = await result;
+    slowStarted = undefined;
+    expect(discovery.diagnostics.map(({ code }) => code)).toContain('WEB-TIME-LIMIT');
+    expect(closed).toBe(1);
+    expect(app.listening).toBe(true);
+  }, 30_000);
+
+  it('cancels a pending navigation and closes its dedicated browser', async () => {
+    const original = engine();
+    let closed = 0;
+    const driver = {
+      ...original,
+      launch: async (...args: Parameters<typeof original.launch>) => {
+        const browser = await original.launch(...args);
+        return {
+          ...browser,
+          close: async () => {
+            closed += 1;
+            await browser.close();
+          },
+        };
+      },
+    };
     const pending = new Promise<void>((resolve) => {
-      slowStarted = resolve;
+      slowStarted = { path: '/slow', resolve };
     });
     const controller = new AbortController();
     const result = resolveWebDiscovery(
-      [observeWebAdapter(engine(), { target: `${appUrl}slow`, consent: () => true })],
+      [observeWebAdapter(driver, { target: `${appUrl}slow`, consent: () => true })],
       { cwd: '.', signal: controller.signal, levelCap: 'N0' },
     );
     await pending;
     controller.abort(new Error('cancelled'));
     await expect(result).rejects.toBeDefined();
     slowStarted = undefined;
+    expect(closed).toBe(1);
     expect(app.listening).toBe(true);
   }, 30_000);
 });

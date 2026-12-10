@@ -29,6 +29,7 @@ export type {
   ValueOf,
   ValueOptions,
   Values,
+  WebBindingMetadata,
 } from './environment';
 export { LuquError, container, external, handle, ref, service } from '@luqu/runtime';
 export type {

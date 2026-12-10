@@ -18,7 +18,8 @@ export function combine(
     detections.flatMap((item) => item.portSettings ?? []),
     (port) => `${port.name}\0${port.default ?? ''}\0${port.file}`,
   );
-  return {
+  const webDiscovery = detections.find((item) => item.webDiscovery !== undefined)?.webDiscovery;
+  const result: Omit<Facts, 'classification' | 'skipped'> = {
     frontend: {
       managers: detections.flatMap((item) => item.frontend?.managers ?? []),
       scripts: detections.flatMap((item) => item.frontend?.scripts ?? []),
@@ -41,4 +42,6 @@ export function combine(
       (item) => `${item.file}\0${item.excerpt}`,
     ).slice(0, maxUntrusted),
   };
+  if (webDiscovery === undefined) return result;
+  return { ...result, webDiscovery };
 }

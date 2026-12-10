@@ -1,11 +1,19 @@
-import type { Capabilities, Handle, IsolationScope } from '@luqu/runtime';
+import type {
+  Capabilities,
+  GeneratorCapability,
+  Handle,
+  IsolationScope,
+  Resource,
+} from '@luqu/runtime';
+import type { ScopeKind } from '../../types';
 import type { ServiceSource } from '../../../config';
 import type { ResourceClientFactory } from '../../clients';
-import type { ScopeKind } from '../../types';
 
 export interface ResourceEntry {
   readonly kind: 'resource';
   readonly build: (handles: Readonly<Record<string, Handle>>) => unknown;
+  /** A direct resource descriptor, retained only for safe metadata inspection. */
+  readonly directResource?: Resource;
   /** Adds `client` to what the test receives for this resource, built from its outputs. */
   readonly client?: ResourceClientFactory;
   readonly clientScope?: 'test';
@@ -32,7 +40,12 @@ export type Entry = ResourceEntry | ValueEntry;
 export interface State {
   readonly entries: ReadonlyMap<string, Entry>;
   readonly capabilities: Capabilities;
+  readonly generators: readonly GeneratorCapability[];
   readonly testing?: { readonly inferNeeds: boolean };
+  readonly outputRoot?: string;
+  readonly outputProject?: string;
 }
 
-export const rank: Readonly<Record<ScopeKind, number>> = { session: 0, suite: 1, test: 2 };
+export const rank = { session: 0, suite: 1, test: 2 } as const satisfies Readonly<
+  Record<ScopeKind, number>
+>;

@@ -26,6 +26,7 @@ export type {
   Secret,
   ServiceSpec,
   Value,
+  WebClientSpec,
 } from './manifest';
 export { workspace, write } from './render';
 export type { WorkspaceProject, WriteOptions, WriteResult } from './render';

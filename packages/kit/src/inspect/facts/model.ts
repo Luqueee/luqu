@@ -1,4 +1,4 @@
-import type { FrontendEvidence } from '@luqu/discovery';
+import type { FrontendEvidence, WebDiscoveryResult } from '@luqu/discovery';
 import type { ProjectFiles } from '../files';
 
 /** What a project is for the purpose of testing it. */
@@ -41,6 +41,8 @@ export interface Facts {
   readonly classification: { readonly kind: Kind; readonly evidence: readonly string[] };
   /** Frontend manager and script evidence, without choosing either or executing project code. */
   readonly frontend: FrontendEvidence;
+  /** Static framework route evidence and unsupported or incomplete coverage diagnostics. */
+  readonly webDiscovery?: WebDiscoveryResult;
   /** Every way found to start it; none is chosen. */
   readonly starts: readonly Start[];
   readonly portSettings: readonly PortSetting[];
@@ -65,6 +67,7 @@ export interface Detection {
     readonly evidence: string;
   }[];
   readonly frontend?: FrontendEvidence;
+  readonly webDiscovery?: WebDiscoveryResult;
   readonly starts?: readonly Start[];
   readonly portSettings?: readonly PortSetting[];
   readonly requiredEnv?: readonly string[];

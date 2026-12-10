@@ -1,8 +1,16 @@
 import { Effect } from 'effect';
 import type { Locator as PlaywrightLocator, Page } from 'playwright-core';
-import { attempt, pageEnumeration, run } from '../../driver';
+import {
+  attempt,
+  InconclusiveDiscovery,
+  pageEnumeration,
+  registerObservationNavigation,
+  run,
+  semanticFacts,
+} from '../../driver';
 import type { Locator, WebElement, WebPage, WebPageFacts } from '../../driver';
 import { execute } from '../lifecycle';
+import { semanticSession } from '../shared/chromium-semantic';
 
 const roles: readonly Parameters<Page['getByRole']>[0][] = [
   'alert',
@@ -121,25 +129,74 @@ function element(page: Page, locator: Locator): WebElement {
   };
 }
 
+function enumerate(page: Page, limits: Parameters<WebPage['enumerate']>[0]) {
+  return Effect.scoped(
+    Effect.gen(function* () {
+      const engine = page.context().browser()?.browserType().name() ?? 'unknown';
+      if (engine !== 'chromium')
+        return yield* Effect.fail(
+          new InconclusiveDiscovery(
+            `Bounded discovery is unsupported for browser engine ${engine}.`,
+          ),
+        );
+      if (page.frames().length !== 1)
+        return yield* Effect.fail(
+          new InconclusiveDiscovery('Discovery cannot establish uniqueness across frames.'),
+        );
+      const links = yield* attempt(() =>
+        page.evaluate<Pick<WebPageFacts, 'links' | 'linksTruncated'>>(pageEnumeration(limits)),
+      );
+      const session = yield* Effect.acquireRelease(
+        attempt(() => page.context().newCDPSession(page)),
+        (value) => Effect.ignore(attempt(() => value.detach())),
+      );
+      const semantics = yield* semanticFacts(
+        semanticSession(session, limits.elements),
+        limits.elements,
+        ({ role, name }) => {
+          const supported = roles.find((candidate) => candidate === role);
+          return supported
+            ? page.getByRole(supported, { name, exact: true }).count()
+            : Promise.resolve(0);
+        },
+      );
+      if (page.frames().length !== 1)
+        return yield* Effect.fail(
+          new InconclusiveDiscovery('Discovery cannot establish uniqueness across frames.'),
+        );
+      return { ...links, ...semantics };
+    }),
+  );
+}
+
 export function wrapPage(page: Page): WebPage<Page> {
-  return {
-    native: page,
-    goto: (url, navigation) =>
-      execute(
-        attempt(() => page.goto(url)).pipe(
-          Effect.asVoid,
-          Effect.onInterrupt(() => Effect.ignore(attempt(() => page.close()))),
-        ),
-        navigation?.signal,
+  const goto = (url: string, navigation?: { readonly signal?: AbortSignal }, observe = false) =>
+    execute(
+      attempt(() => page.goto(url, observe ? { waitUntil: 'domcontentloaded' } : undefined)).pipe(
+        Effect.asVoid,
+        Effect.onInterrupt(() => Effect.ignore(attempt(() => page.close()))),
       ),
-    locate: (locator) => element(page, locator),
-    enumerate: (limits, enumeration) =>
-      execute(
-        attempt(() => page.evaluate<WebPageFacts>(pageEnumeration(limits))).pipe(
-          Effect.onInterrupt(() => Effect.ignore(attempt(() => page.close()))),
+      navigation?.signal,
+    );
+  return registerObservationNavigation(
+    {
+      native: page,
+      goto,
+      locate: (locator) => element(page, locator),
+      enumerate: (limits, enumeration) =>
+        execute(
+          enumerate(page, limits).pipe(
+            Effect.mapError((error) =>
+              error instanceof InconclusiveDiscovery
+                ? error
+                : new InconclusiveDiscovery('Native browser semantics could not be established.'),
+            ),
+            Effect.onInterrupt(() => Effect.ignore(attempt(() => page.close()))),
+          ),
+          enumeration?.signal,
         ),
-        enumeration?.signal,
-      ),
-    url: () => page.url(),
-  };
+      url: () => page.url(),
+    },
+    (url, navigation) => goto(url, navigation, true),
+  );
 }

@@ -12,4 +12,5 @@ export type {
   Secret,
   ServiceSpec,
   Value,
+  WebClientSpec,
 } from './model';

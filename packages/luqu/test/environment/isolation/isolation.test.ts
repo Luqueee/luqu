@@ -187,6 +187,28 @@ describe('isolation', () => {
     expect(log).toEqual(['acquire']);
   });
 });
+it('uses the included project output for an isolated client', async () => {
+  const child = Object.assign(
+    luqu.bind('db', database([]), {
+      isolate: 'test',
+      client: async (
+        _outputs: Readonly<Record<string, string>>,
+        {
+          outputRoot,
+          outputProject,
+        }: { readonly outputRoot: string; readonly outputProject?: string },
+      ) => ({ outputRoot, outputProject }),
+    }),
+    { output: 'child-generated' },
+  );
+  const parent = Object.assign(luqu.include('child', child), { output: 'parent-generated' });
+  await using session = await parent.session(['child-db']);
+  await using test = await session.test(['child-db']);
+  expect(test.values['child-db'].client).toEqual({
+    outputRoot: 'child-generated',
+    outputProject: undefined,
+  });
+});
 
 describe('owned dependents of an isolated database', () => {
   it('starts transitive dependents in the worker and stops them before their database', async () => {

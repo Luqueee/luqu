@@ -10,7 +10,7 @@ export interface ArtifactInputs {
   readonly sources: readonly { readonly id: string; readonly sha256: string }[];
 }
 
-const manifestName = 'luqu-manifest.json';
+export const manifestName = 'luqu-manifest.json';
 const manifestSchema = Schema.Struct({
   version: Schema.Literal(1),
   generator: Schema.String,
@@ -23,7 +23,7 @@ const decodeManifest = Schema.decodeUnknownSync(manifestSchema, { onExcessProper
 function digest(content: string): string {
   return createHash('sha256').update(content).digest('hex');
 }
-function missing(error: unknown): boolean {
+export function missing(error: unknown): boolean {
   return error instanceof Error && 'code' in error && error.code === 'ENOENT';
 }
 function safeName(path: string): boolean {
@@ -31,7 +31,7 @@ function safeName(path: string): boolean {
     path !== manifestName && path.split('/').every((part) => /^[A-Za-z0-9_$][\w$.-]*$/.test(part))
   );
 }
-const attempt = <A>(operation: () => Promise<A>) =>
+export const attempt = <A>(operation: () => Promise<A>) =>
   Effect.tryPromise({ try: operation, catch: (error) => error });
 
 function inspectPathPart(current: string, name: string, isParent: boolean, create: boolean) {
@@ -47,7 +47,7 @@ function inspectPathPart(current: string, name: string, isParent: boolean, creat
   });
 }
 
-function safePath(root: string, name: string, create: boolean) {
+export function safePath(root: string, name: string, create: boolean) {
   return Effect.gen(function* () {
     if (name !== manifestName && !safeName(name))
       return yield* Effect.fail(new Error(`Invalid generated path: ${name}`));
@@ -67,7 +67,7 @@ function readOptional(path: string) {
   );
 }
 
-function prior(root: string, generator: string) {
+export function prior(root: string, generator: string) {
   return Effect.gen(function* () {
     const path = yield* safePath(root, manifestName, false);
     const text = yield* readOptional(path);
@@ -86,7 +86,7 @@ function prior(root: string, generator: string) {
   });
 }
 
-function prepare(plan: ArtifactInputs): {
+export function prepare(plan: ArtifactInputs): {
   files: Readonly<Record<string, string>>;
   manifest: string;
 } {
@@ -170,7 +170,7 @@ function atomicWrite(path: string, content: string) {
   });
 }
 
-function ensureOwned(
+export function ensureOwned(
   root: string,
   names: ReadonlySet<string>,
   old: { readonly files: Readonly<Record<string, string>> } | undefined,
@@ -209,7 +209,7 @@ function write(plan: ArtifactInputs, directory: string) {
   });
 }
 
-async function run<A>(effect: Effect.Effect<A, unknown>): Promise<A> {
+export async function run<A>(effect: Effect.Effect<A, unknown>): Promise<A> {
   const result = await Effect.runPromise(Effect.result(effect));
   if (Result.isFailure(result)) throw result.failure;
   return result.success;

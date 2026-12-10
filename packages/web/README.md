@@ -7,8 +7,8 @@ The port Luqu uses to drive a browser, with isolated contexts, semantic locators
 ## Typed project client
 
 Generate the reviewed web source with `luqu generate` before type-checking tests. Include
-`.luqu/*/registry.d.ts` in the project's `tsconfig.json` `include` array alongside its source
-and test files; tests do not import generated artifacts. Configure the binding in `luqu.config.ts`:
+`<output>/*/registry.d.ts` in the project's `tsconfig.json` `include` array alongside its source
+and test files (`<output>` defaults to `.luqu`); tests do not import generated artifacts. Configure the binding in `luqu.config.ts`:
 
 ```ts
 import { playwright, webClient } from '@luqu/web';
@@ -21,10 +21,12 @@ luqu.bind('site', app, {
 });
 ```
 
-The root is the configuration directory, independent of the process working directory. Creating
-the factory does not load generated files or start a browser, so generation works on a clean
-checkout. Each test acquires a disposable client and its own browser contexts. Missing, modified,
-or stale artifacts fail with an instruction to regenerate.
+The root is the configuration directory, independent of the process working directory. Luqu passes
+the effective output root to the client: the CLI `--output` overrides the project's `output`, which
+defaults to `.luqu`. Direct sessions use the project setting. Creating the factory does not load
+generated files or start a browser, so generation works on a clean checkout. Each test acquires a
+disposable client and its own browser contexts. Missing, modified, or stale artifacts fail with an
+instruction to regenerate.
 
 ```ts
 test('greets', { needs: ['site'] }, async ({ site }) => {
@@ -35,8 +37,16 @@ test('greets', { needs: ['site'] }, async ({ site }) => {
 });
 ```
 
-Only declared pages and declared elements with semantic locators are available; observed and
-opaque facts do not become executable expectations.
+Observed page IDs use normalized paths and element IDs use normalized role and accessible name
+(for example, `element-button-save`); normalization collisions are diagnosed and omitted. When
+an observed locator is included in a generated model, its provenance remains observed and it can
+locate an element without per-element acceptance. It is not an assertion or expected outcome;
+uniqueness and identity are limited to the observed page state and are not guaranteed later.
+Ambiguous role-and-name candidates are omitted with a diagnostic.
+Ordinary `luqu test` can reuse intact saved observed artifacts without observing
+again. Its warning means the live state and application or service changes were
+not verified; matching saved hashes and available static route evidence do not
+prove that observed locators still apply.
 
 ## Use a driver
 

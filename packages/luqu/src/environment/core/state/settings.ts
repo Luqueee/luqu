@@ -63,3 +63,30 @@ export function withoutIsolation(state: State): State {
   });
   return { ...state, entries: new Map(entries) };
 }
+
+/** Retains project output configuration when creating an immutable derived project. */
+export function inheritOutput<T extends object>(project: object, derived: T): T {
+  if ('output' in project) Object.assign(derived, { output: project.output });
+  return derived;
+}
+
+export function configuredOutput(project: object): string | undefined {
+  const output = 'output' in project ? project.output : undefined;
+  if (output !== undefined && typeof output !== 'string')
+    throw new TypeError('Config output must be a project-relative directory path');
+  return output;
+}
+
+/** Resolves the output selected for clients of this session. */
+export function sessionState(state: State, project: object): State {
+  const output = configuredOutput(project);
+  const outputProject = process.env['LUQU_OUTPUT_PROJECT'];
+  const override = outputProject === undefined ? undefined : process.env['LUQU_OUTPUT_ROOT'];
+  if (outputProject !== undefined && override === undefined)
+    throw new TypeError('Missing test output root');
+  return {
+    ...state,
+    outputRoot: override ?? output ?? '.luqu',
+    ...(outputProject === undefined ? {} : { outputProject }),
+  };
+}

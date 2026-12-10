@@ -46,7 +46,7 @@ export interface AddResult {
 /** Discovers source-backed bindings and writes their generated contracts. */
 export declare function generateProjects(options?: CommandOptions): Promise<readonly GeneratedProject[]>;
 
-/** Compares generated files with a fresh generation without writing anything (`luqu generate --check`). */
+/** Compares generated files with fresh generation without writing anything. */
 export declare function checkProjects(options?: CommandOptions): Promise<readonly CheckedProject[]>;
 
 /**
@@ -63,6 +63,12 @@ export interface CommandOptions {
     readonly cwd?: string;
     /** Process only this configured project; defaults to all of them in config order. */
     readonly project?: string;
+    /** Filter generators by source type, for example `web`. */
+    readonly type?: string;
+    /** Shared output root; overrides the project configuration. */
+    readonly output?: string;
+    /** Generate configured sources before executing tests. */
+    readonly generate?: boolean;
     /** Test runner for a `luqu` project (`luqu test`): `vitest` (default) or `node:test`. */
     readonly runner?: 'vitest' | 'node:test';
     /** Test files or name filters to run (`luqu test <file>...`); defaults to every test file. */
@@ -74,7 +80,7 @@ export interface CommandOptions {
 
 export interface GeneratedProject {
     readonly project: string;
-    /** Project-relative paths written or confirmed up to date. */
+    /** Project-relative paths planned and written, retired, or confirmed up to date. */
     readonly files: readonly string[];
 }
 
@@ -82,6 +88,8 @@ export interface CheckedProject {
     readonly project: string;
     /** Project-relative paths that are missing or differ from a fresh generation. */
     readonly stale: readonly string[];
+    /** Paths whose current live evidence cannot be established by the offline check. */
+    readonly unknown?: readonly string[];
 }
 
 /** Acquires the project's resources and runs its tests. */

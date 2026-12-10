@@ -30,6 +30,13 @@ export interface Runner<O extends object = object> {
   outputs(): SessionOutputs | undefined;
 }
 
+export interface LuquTesting<Description> {
+  /** Reads the configuration of this project's managed test runner. */
+  testing(): { readonly inferNeeds: boolean };
+  /** Configures static inference of test dependencies in the managed runner. */
+  testing(options: { readonly inferNeeds: boolean }): Description;
+}
+
 /** Options of a test declared through {@link LuquTest}: the runner's own, plus the bindings it uses. */
 export type LuquTestOptions<N extends readonly string[], O extends object> = O & {
   /** The bindings the test receives, and what they need. Only these are opened. */

@@ -10,6 +10,28 @@ const launchOptions = {
 } as const;
 
 describe('Puppeteer locators', () => {
+  it('uses the native exact role and name selector for execution', async () => {
+    const browser = await Puppeteer.launch(launchOptions);
+    try {
+      const native = await browser.newPage();
+      await native.setContent(
+        '<button aria-label="  Big   Name  ">Spaced</button><button>Big Name</button>',
+      );
+      const page = wrapPage(native);
+      const observed = await page.enumerate({ elements: 20, links: 10 });
+      expect(observed.elements).toContainEqual({ role: 'button', name: ' Big Name ' });
+      expect(observed.elements).toContainEqual({ role: 'button', name: 'Big Name' });
+      expect(
+        await page.locate({ by: 'role', role: 'button', name: ' Big Name ', exact: true }).text(),
+      ).toBe('Spaced');
+      expect(
+        await page.locate({ by: 'role', role: 'button', name: 'Big Name', exact: true }).text(),
+      ).toBe('Big Name');
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
+
   it('finds implicit images and locators in large documents and shadow roots', async () => {
     const browser = await Puppeteer.launch(launchOptions);
     try {
@@ -75,7 +97,9 @@ describe('Puppeteer locators', () => {
       await browser.close();
     }
   }, 30_000);
+});
 
+describe('Puppeteer locators', () => {
   it('does not perform an action after its deadline during a scan', async () => {
     const browser = await Puppeteer.launch(launchOptions);
     try {

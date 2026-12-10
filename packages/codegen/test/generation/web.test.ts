@@ -11,6 +11,11 @@ const page = {
   provenance: declared,
   elements: [
     { id: 'login', provenance: declared, locator: { by: 'role', role: 'button', name: 'Log in' } },
+    {
+      id: 'observed-save',
+      provenance: observed,
+      locator: { by: 'role', role: 'button', name: 'Save', exact: true },
+    },
     { id: 'dynamic', provenance: observed, opaque: 'No stable locator' },
   ],
 };
@@ -25,7 +30,13 @@ it('generates literal bindings and retains opaque evidence deterministically', (
   expect(first.files['web.ts']?.split('export const facts')[0]).not.toContain('dynamic');
   expect(first.files['registry.d.ts']).toContain('"web.json": typeof web');
   expect(JSON.parse(first.files['web.json'] ?? '')).toEqual({
-    home: { path: '/', elements: { login: { by: 'role', role: 'button', name: 'Log in' } } },
+    home: {
+      path: '/',
+      elements: {
+        login: { by: 'role', role: 'button', name: 'Log in' },
+        'observed-save': { by: 'role', role: 'button', name: 'Save', exact: true },
+      },
+    },
   });
   const removed = generate({ ...contract, pages: [{ ...page, elements: [] }] });
   expect(removed.files['web.ts']).not.toContain('login');

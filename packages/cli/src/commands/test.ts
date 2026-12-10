@@ -1,17 +1,23 @@
 import { spawn } from 'node:child_process';
 import type { Bindings, Luqu, SessionOutputs } from 'luqu';
-import { planNodeTests, planVitest } from '../project';
-import { log, reportProgress, waitForKept } from '../report';
+import { checkSources, generateSources } from './generate';
 import { context } from './options';
 import type { CommandOptions } from './options';
+import { log, reportProgress, waitForKept } from '../report';
+import { planNodeTests, planVitest } from '../project';
 
 /** Runs `node --test` in `cwd`; each file reads the outputs of the resources from `LUQU_OUTPUTS`. */
 export function runNodeTest(
   cwd: string,
   files: readonly string[],
-  options: { readonly outputs: unknown; readonly signal: AbortSignal; readonly preload?: string },
+  options: {
+    readonly outputs: unknown;
+    readonly signal: AbortSignal;
+    readonly outputRoot: string;
+    readonly preload?: string;
+  },
 ): Promise<void> {
-  const { outputs, signal, preload } = options;
+  const { outputs, signal, preload, outputRoot } = options;
   return new Promise((done, fail) => {
     const child = spawn(
       process.execPath,
@@ -20,7 +26,12 @@ export function runNodeTest(
         cwd,
         signal,
         stdio: 'inherit',
-        env: { ...process.env, LUQU_OUTPUTS: JSON.stringify(outputs) },
+        env: {
+          ...process.env,
+          LUQU_OUTPUTS: JSON.stringify(outputs),
+          LUQU_OUTPUT_ROOT: outputRoot,
+          LUQU_OUTPUT_PROJECT: cwd,
+        },
       },
     );
     child.once('error', fail);
@@ -39,7 +50,7 @@ async function inferred(
   luqu: Luqu<Bindings>,
   options: Parameters<typeof runLuqu>[1],
 ): Promise<void> {
-  const { cwd, files, only, runner, signal } = options;
+  const { cwd, files, only, runner, signal, outputRoot } = options;
   const plan =
     runner === 'node:test' ? await planNodeTests(cwd, files) : await planVitest(cwd, files);
   try {
@@ -51,9 +62,10 @@ async function inferred(
         await runNodeTest(cwd, plan.files, {
           outputs: host.outputs,
           signal,
+          outputRoot,
           preload: plan.preload,
         });
-      else await plan.run(host.outputs);
+      else await plan.run(host.outputs, outputRoot);
     } finally {
       await waitForKept(host, signal);
       await host.close();
@@ -75,6 +87,7 @@ export async function runLuqu(
     readonly files: readonly string[];
     readonly only: readonly string[] | undefined;
     readonly signal: AbortSignal;
+    readonly outputRoot: string;
   },
 ): Promise<void> {
   if (luqu.testing().inferNeeds) return inferred(luqu, options);
@@ -89,6 +102,7 @@ export async function runLuqu(
       return await runNodeTest(options.cwd, options.files, {
         outputs: host.outputs,
         signal: options.signal,
+        outputRoot: options.outputRoot,
       });
     // vitest is an optional peer: only a project that runs it needs it installed.
     const { startVitest } = await import('vitest/node');
@@ -97,6 +111,7 @@ export async function runLuqu(
       run: true,
       config: false,
       provide: { luquOutputs: host.outputs },
+      env: { LUQU_OUTPUT_ROOT: options.outputRoot, LUQU_OUTPUT_PROJECT: options.cwd },
     });
   } finally {
     await waitForKept(host, options.signal);
@@ -106,12 +121,28 @@ export async function runLuqu(
 
 /** Acquires the project's resources and runs its tests. */
 export async function testProjects(options: CommandOptions = {}): Promise<void> {
-  const { cwd, luqu, signal } = await context(options);
-  return runLuqu(luqu, {
-    cwd,
+  const project = await context(options);
+  if (options.generate) {
+    await generateSources(project, options);
+  } else {
+    const checked = await checkSources(project, options);
+    const stale = checked.flatMap(({ stale: files }) => files);
+    if (stale.length)
+      throw new Error(
+        `Generated files are missing or out of date: ${stale.join(', ')}. Run luqu generate.`,
+      );
+    const unknown = checked.flatMap(({ unknown: files = [] }) => files);
+    if (unknown.length)
+      log.warn(
+        `Using saved web evidence: ${unknown.join(', ')}. Live state and application/service changes were not verified.`,
+      );
+  }
+  return runLuqu(project.luqu, {
+    cwd: project.cwd,
+    outputRoot: project.output ?? `${project.cwd}/.luqu`,
     runner: options.runner ?? 'vitest',
     files: options.files ?? [],
     only: options.only,
-    signal,
+    signal: project.signal,
   });
 }

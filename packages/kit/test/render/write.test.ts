@@ -64,6 +64,39 @@ describe('write: a new file', () => {
     );
   });
 
+  it('renders only the explicitly selected web driver without a manual contract file', async () => {
+    const { file } = await config();
+    const site = plan().service('site', {
+      command: ['npm', 'run', 'dev'],
+      port: 3100,
+      ready: { type: 'http', path: '/' },
+      webClient: { driver: 'playwright' },
+    });
+    await write(site, file);
+    const text = await readFile(file, 'utf8');
+    expect(text).toContain("import { playwright, webClient } from '@luqu/web';");
+    expect(text).toContain("clientScope: 'test'");
+    expect(text).toContain('driver: playwright()');
+    expect(text).toContain("model: 'site'");
+    expect(text).toContain('port: 3100');
+    expect(text).not.toContain('web-contract.json');
+  });
+
+  it('does not infer a browser driver when the manifest does not select one', async () => {
+    const { file } = await config();
+    await write(
+      plan().service('site', {
+        command: ['npm', 'run', 'dev'],
+        port: 3100,
+        ready: { type: 'http', path: '/' },
+      }),
+      file,
+    );
+    const text = await readFile(file, 'utf8');
+    expect(text).not.toContain('@luqu/web');
+    expect(text).not.toContain('webClient(');
+  });
+
   it('gives the same file for the same manifest, whatever the order it was declared in', async () => {
     const first = await config();
     const second = await config();
@@ -168,4 +201,38 @@ export default lq;
     expect((await write(manifest(), file, { read: existing })).status).toBe('updated');
     expect(await readdir(dir)).toEqual(['luqu.config.ts']);
   });
+});
+it('adds an explicitly selected web service without running it or replacing an existing source', async () => {
+  const input = `import { external, luqu } from 'luqu';
+const lq = luqu.bind('api', external({ url: 'http://127.0.0.1:1' }), {
+  source: { kind: 'express', root: '.', entry: 'server.ts', operation: { id: 'health', path: '/health' } },
+});
+export default lq;
+`;
+  const { dir, file } = await config(input);
+  const app =
+    "import express from 'express'; const app = express(); app.get('/health', (_req, res) => res.json({ ok: true }));";
+  await writeFile(join(dir, 'server.ts'), app);
+  const marker = join(dir, 'service-started');
+  const site = plan().service('site', {
+    command: [
+      process.execPath,
+      '-e',
+      `require('node:fs').writeFileSync(${JSON.stringify(marker)}, '')`,
+    ],
+    port: 3100,
+    ready: { type: 'http', path: '/' },
+    webClient: { driver: 'playwright' },
+  });
+  const result = await write(site, file);
+  expect(result).toMatchObject({ status: 'updated', added: ['site'] });
+  const text = await readFile(file, 'utf8');
+  expect(text).toContain(
+    "source: { kind: 'express', root: '.', entry: 'server.ts', operation: { id: 'health', path: '/health' } }",
+  );
+  expect(text).toContain("'api'");
+  expect(text).toContain("'site'");
+  expect(text).toContain('driver: playwright()');
+  expect((await readdir(dir)).toSorted()).toEqual(['luqu.config.ts', 'server.ts']);
+  expect(await readFile(join(dir, 'server.ts'), 'utf8')).toBe(app);
 });

@@ -8,21 +8,58 @@ import { cleanProjects, introspectProject } from './maintenance';
 import { testProjects } from './test';
 
 const usage =
-  'Usage: luqu [--verbose] <create demo|add <path> [--yes] [--run=local|container]|discover-web|generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]|clean>';
+  'Usage: luqu [--verbose] <create demo|add <path> [--yes] [--run=local|container]|discover-web|generate [name] [--type web] [--output <path>] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [file...]|introspect <name> [--check]|compose <name> <file>... [--output <path>] [--check]|clean>';
 
 const runners = ['vitest', 'node:test'] as const;
-
 const runnerFlag = '--runner=';
-
 const onlyFlag = '--only=';
 
-/** What each command accepts: the `--check` flag, the `--runner` flag and how many names. */
 const accepts = {
-  generate: { check: true, runner: false, names: [0, 1] },
-  test: { check: false, runner: true, only: true, names: [0, Infinity] },
-  introspect: { check: true, runner: false, names: [1, 1] },
-  compose: { check: true, runner: false, names: [2, Infinity] },
-  clean: { check: false, runner: false, names: [0, 0] },
+  generate: {
+    check: true,
+    runner: false,
+    only: false,
+    type: true,
+    output: true,
+    generate: false,
+    names: [0, 1],
+  },
+  test: {
+    check: false,
+    runner: true,
+    only: true,
+    type: true,
+    output: true,
+    generate: true,
+    names: [0, Infinity],
+  },
+  introspect: {
+    check: true,
+    runner: false,
+    only: false,
+    type: false,
+    output: false,
+    generate: false,
+    names: [1, 1],
+  },
+  compose: {
+    check: true,
+    runner: false,
+    only: false,
+    type: false,
+    output: true,
+    generate: false,
+    names: [2, Infinity],
+  },
+  clean: {
+    check: false,
+    runner: false,
+    only: false,
+    type: false,
+    output: false,
+    generate: false,
+    names: [0, 0],
+  },
 } as const;
 
 function isCommand(value: string | undefined): value is keyof typeof accepts {
@@ -43,16 +80,43 @@ function onlyOf(rest: readonly string[]) {
   return only;
 }
 
-/** Whether the command accepts each flag that was given (`--check` at most once). */
+function valueFlag(rest: readonly string[], name: string) {
+  const indexes = rest.flatMap((argument, index) =>
+    argument === name || argument.startsWith(`${name}=`) ? [index] : [],
+  );
+  if (indexes.length > 1) throw new Error(usage);
+  const index = indexes[0];
+  if (index === undefined) return { value: undefined, consumed: new Set<number>() };
+  const argument = rest[index] ?? '';
+  const equals = argument.indexOf('=');
+  const value = equals >= 0 ? argument.slice(equals + 1) : rest[index + 1];
+  if (value === undefined || value === '' || value.startsWith('--')) throw new Error(usage);
+  return {
+    value,
+    consumed: new Set(equals >= 0 ? [index] : [index, index + 1]),
+  };
+}
+
 function allowed(
   rule: (typeof accepts)[keyof typeof accepts],
-  flags: { readonly check: number; readonly runner: boolean; readonly only: boolean },
+  flags: {
+    readonly check: number;
+    readonly runner: boolean;
+    readonly only: boolean;
+    readonly type: boolean;
+    readonly output: boolean;
+    readonly generate: number;
+  },
 ): boolean {
-  return (
-    flags.check <= (rule.check ? 1 : 0) &&
-    (rule.runner || !flags.runner) &&
-    ('only' in rule || !flags.only)
-  );
+  const flagLimits = [
+    [flags.check, rule.check],
+    [Number(flags.runner), rule.runner],
+    [Number(flags.only), rule.only],
+    [Number(flags.type), rule.type],
+    [Number(flags.output), rule.output],
+    [flags.generate, rule.generate],
+  ] as const;
+  return flagLimits.every(([count, supported]) => count <= Number(supported));
 }
 
 function parse(args: readonly string[]) {
@@ -61,12 +125,28 @@ function parse(args: readonly string[]) {
   const rule = accepts[command];
   const runner = runnerOf(rest);
   const only = onlyOf(rest);
-  const names = rest.filter(
-    (arg) => arg !== '--check' && !arg.startsWith(runnerFlag) && !arg.startsWith(onlyFlag),
-  );
+  const typeFlag = valueFlag(rest, '--type');
+  const outputFlag = valueFlag(rest, '--output');
+  const generates = rest.filter((arg) => arg === '--generate').length;
   const checks = rest.filter((arg) => arg === '--check').length;
+  const consumed = new Set([...typeFlag.consumed, ...outputFlag.consumed]);
+  const names = rest.filter(
+    (arg, index) =>
+      !consumed.has(index) &&
+      arg !== '--check' &&
+      arg !== '--generate' &&
+      !arg.startsWith(runnerFlag) &&
+      !arg.startsWith(onlyFlag),
+  );
   const [min, max] = rule.names;
-  const flags = { check: checks, runner: runner !== undefined, only: only !== undefined };
+  const flags = {
+    check: checks,
+    runner: runner !== undefined,
+    only: only !== undefined,
+    type: typeFlag.value !== undefined,
+    output: outputFlag.value !== undefined,
+    generate: generates,
+  };
   if (!allowed(rule, flags) || names.length < min || names.length > max) throw new Error(usage);
   const files = command === 'test' ? names : names.slice(1);
   return {
@@ -75,6 +155,9 @@ function parse(args: readonly string[]) {
     project: command === 'test' ? undefined : names[0],
     runner,
     only,
+    type: typeFlag.value,
+    output: outputFlag.value,
+    generate: generates > 0,
     files,
   };
 }
@@ -91,6 +174,11 @@ async function generate(options: Parameters<typeof generateProjects>[0], check: 
   const stale = checked.flatMap(({ stale: files }) => files);
   if (stale.length)
     throw new Error(`Generated files are out of date: ${stale.join(', ')}. Run luqu generate.`);
+  const unknown = checked.flatMap(({ unknown: files = [] }) => files);
+  if (unknown.length)
+    throw new Error(
+      `Live web evidence was not checked offline: ${unknown.join(', ')}. Run luqu test --generate after reviewing the consent notice.`,
+    );
   for (const { project: name } of checked) log.success(`Up to date: ${name}`);
 }
 
@@ -111,23 +199,32 @@ async function runDemo(args: readonly string[], signal: AbortSignal): Promise<vo
 type Parsed = ReturnType<typeof parse>;
 
 function runOptions(parsed: Parsed, signal: AbortSignal) {
-  const { files, only, project, runner } = parsed;
+  const { files, generate: generateSources, only, output, project, runner, type } = parsed;
   return {
     signal,
     files,
     ...(only === undefined ? {} : { only }),
     ...(project === undefined ? {} : { project }),
     ...(runner === undefined ? {} : { runner }),
+    ...(type === undefined ? {} : { type }),
+    ...(output === undefined ? {} : { output }),
+    ...(generateSources ? { generate: true } : {}),
   };
 }
 
 async function dispatch(parsed: Parsed, signal: AbortSignal): Promise<void> {
-  const { command, check, project, files } = parsed;
+  const { command, check, output, project, files } = parsed;
   if (command === 'clean') {
     await cleanProjects({ signal });
     return;
   }
-  if (command === 'compose') return composeInfra({ name: project ?? '', files, check });
+  if (command === 'compose')
+    return composeInfra({
+      name: project ?? '',
+      files,
+      check,
+      ...(output === undefined ? {} : { output }),
+    });
   if (command === 'introspect') return introspectProject({ signal, name: project ?? '', check });
   if (command === 'test') return testProjects(runOptions(parsed, signal));
   return generate(runOptions(parsed, signal), check);

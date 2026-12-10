@@ -1,0 +1,164 @@
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { expect, it } from 'vitest';
+import { plan, write } from '@luqu/kit';
+import { webClient } from '@luqu/web';
+import type { WebDriver } from '@luqu/web';
+import { checkProjects, generateProjects, testProjects } from '../../../src';
+
+declare module '@luqu/web' {
+  interface WebModels {
+    'kit-fixture': Record<string, never>;
+  }
+}
+
+const close = async () => {};
+function nextProject(cwd: string, version = '15.5.9') {
+  mkdirSync(join(cwd, 'app'), { recursive: true });
+  mkdirSync(join(cwd, 'node_modules', 'next'), { recursive: true });
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({ type: 'module', dependencies: { next: version } }),
+  );
+  writeFileSync(
+    join(cwd, 'node_modules', 'next', 'package.json'),
+    JSON.stringify({ name: 'next', version }),
+  );
+  writeFileSync(join(cwd, 'app', 'page.tsx'), 'export default function Page() { return null }');
+}
+
+it('uses a Kit-prepared binding to generate the model loaded by its web client', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'luqu-kit-web-flow-'));
+  try {
+    nextProject(cwd);
+    mkdirSync(join(cwd, 'node_modules', '@luqu'));
+    symlinkSync(resolve('packages/luqu'), join(cwd, 'node_modules', 'luqu'), 'dir');
+    symlinkSync(resolve('packages/web'), join(cwd, 'node_modules', '@luqu', 'web'), 'dir');
+    await write(
+      plan().service('kit-fixture', {
+        cwd: '.',
+        command: ['node', 'server.js'],
+        port: 43991,
+        ready: { type: 'http', path: '/' },
+        webClient: { driver: 'playwright' },
+      }),
+      join(cwd, 'luqu.config.ts'),
+    );
+    expect(await generateProjects({ cwd })).toMatchObject([{ project: 'kit-fixture' }]);
+    expect(existsSync(join(cwd, '.luqu', 'web-discovery'))).toBe(false);
+    const bodyCapabilities = { request: false, response: false };
+    const driver: WebDriver = {
+      name: 'fixture',
+      bodyCapabilities,
+      async launch() {
+        return {
+          bodyCapabilities,
+          close,
+          [Symbol.asyncDispose]: close,
+          async newContext() {
+            throw new Error('Unexpected page');
+          },
+        };
+      },
+    };
+    const factory = webClient({ driver, model: 'kit-fixture', root: pathToFileURL(`${cwd}/`) });
+    const client = await factory(
+      { url: 'http://localhost:43991' },
+      { signal: new AbortController().signal },
+    );
+    await client[Symbol.asyncDispose]();
+  } finally {
+    rmSync(cwd, { force: true, recursive: true });
+  }
+});
+
+it('does not turn incidental unsupported or unverified web detection into an HTTP generation failure', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'luqu-incidental-web-'));
+  try {
+    nextProject(cwd, '12.0.0');
+    const entry = resolve('packages/luqu/src/index.ts');
+    const source = 'root0/api.ts';
+    const schema = `${source}#/string`;
+    const contract = {
+      version: 1,
+      protocol: 'http',
+      sources: [{ id: source, sha256: 'a'.repeat(64) }],
+      schemas: [{ id: schema, source, pointer: '/string', schema: { type: 'string' } }],
+      operations: [
+        {
+          id: 'get',
+          method: 'GET',
+          path: '/users',
+          parameters: [],
+          responses: [{ status: 200, schema }],
+          source,
+          pointer: '/get',
+        },
+      ],
+    };
+    writeFileSync(
+      join(cwd, 'luqu.config.ts'),
+      `
+      import { luqu, external } from ${JSON.stringify(entry)};
+      const adapters = [{ kind: 'custom', version: '1', fingerprint: async () => undefined,
+        discover: async () => ({ contract: ${JSON.stringify(contract)} }) }];
+      export default Object.assign(luqu.bind('api', external({ url: 'http://example.test' }),
+        { source: { kind: 'custom' } }), { adapters });`,
+    );
+    expect(await generateProjects({ cwd })).toMatchObject([{ project: 'api' }]);
+    await expect(generateProjects({ cwd, type: 'web' })).rejects.toThrow('UNSUPPORTED_VERSION');
+    rmSync(join(cwd, 'node_modules', 'next'), { recursive: true });
+    expect(await checkProjects({ cwd })).toEqual([{ project: 'api', stale: [] }]);
+    await expect(generateProjects({ cwd, type: 'web' })).rejects.toThrow('UNVERIFIED_VERSION');
+  } finally {
+    rmSync(cwd, { force: true, recursive: true });
+  }
+});
+
+it('plans separate web roots together and checks shared-root bindings independently', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'luqu-multiple-web-'));
+  try {
+    const first = join(cwd, 'first');
+    const second = join(cwd, 'second');
+    nextProject(first);
+    nextProject(second);
+    writeFileSync(join(cwd, 'package.json'), '{"type":"module"}');
+    const entry = resolve('packages/luqu/src/index.ts');
+    const config = (
+      other: string,
+    ) => `import { luqu, service, external } from ${JSON.stringify(entry)};
+      const site = (cwd, port) => service({ cwd, command: ['node', '-e', 'process.exit(1)'], port, ready: { type: 'http', path: '/' } });
+      export default luqu.bind('first', site(${JSON.stringify(first)}, 43991), { source: { kind: 'web', driver: 'playwright' } })
+        .bind('second', site(${JSON.stringify(other)}, 43992), { source: { kind: 'web', driver: 'playwright' } })
+        .bind('noop', external({ url: 'http://127.0.0.1:1' }));`;
+    writeFileSync(join(cwd, 'luqu.config.ts'), config(second));
+    expect(await generateProjects({ cwd })).toMatchObject([
+      { project: 'first' },
+      { project: 'second' },
+    ]);
+    expect(await checkProjects({ cwd })).toEqual([
+      { project: 'first', stale: [] },
+      { project: 'second', stale: [] },
+    ]);
+    writeFileSync(join(cwd, 'luqu.config.ts'), config(first));
+    await expect(generateProjects({ cwd })).rejects.toThrow('Ambiguous automatic web bindings');
+    await generateProjects({ cwd, project: 'second' });
+    expect(await checkProjects({ cwd })).toEqual([
+      { project: 'first', stale: [] },
+      { project: 'second', stale: [] },
+    ]);
+    writeFileSync(
+      join(cwd, 'probe.test.mjs'),
+      `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(join(cwd, 'ran'))}, 'yes');`,
+    );
+    await testProjects({ cwd, only: ['noop'], runner: 'node:test', files: ['probe.test.mjs'] });
+    expect(existsSync(join(cwd, 'ran'))).toBe(true);
+    await expect(testProjects({ cwd, only: ['noop'], generate: true })).rejects.toThrow(
+      'Ambiguous automatic web bindings',
+    );
+  } finally {
+    rmSync(cwd, { force: true, recursive: true });
+  }
+});

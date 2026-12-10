@@ -30,12 +30,16 @@ export function webClient<Key extends Extract<keyof WebModels, string>>(options:
   readonly root: URL;
 }): (
   outputs: Readonly<Record<string, string>>,
-  context: { readonly signal: AbortSignal },
+  context: {
+    readonly signal: AbortSignal;
+    readonly outputRoot?: string;
+    readonly outputProject?: string;
+  },
 ) => Promise<WebClient<WebModels[Key]>> {
-  return async (outputs, { signal }) => {
+  return async (outputs, { signal, outputRoot, outputProject }) => {
     const baseUrl = outputs['url'];
     if (baseUrl === undefined) throw new TypeError('A web client resource needs a url');
-    const model = await loadModel(options.root, options.model);
+    const model = await loadModel(options.root, options.model, outputRoot, outputProject);
     const browser = await launch(options.driver, { signal });
     return {
       async open<Page extends keyof WebModels[Key] & string>(

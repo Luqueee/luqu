@@ -35,7 +35,13 @@ export function withClients(
       const clientFactory = entry.client;
       const client = yield* own(
         lifetime,
-        attempt((signal) => clientFactory(ownOutputs, resource, signal)),
+        attempt((signal) =>
+          clientFactory(ownOutputs, resource, {
+            signal,
+            outputRoot: state.outputRoot ?? '.luqu',
+            ...(state.outputProject === undefined ? {} : { outputProject: state.outputProject }),
+          }),
+        ),
         disposeOf,
       );
       all.set(name, { ...ownOutputs, client });
@@ -104,7 +110,15 @@ function testClient(parts: ForkParts, name: string) {
     const clientFactory = entry.client;
     const client = yield* own(
       parts.lifetime,
-      attempt((signal) => clientFactory(outputs, resource, signal)),
+      attempt((signal) =>
+        clientFactory(outputs, resource, {
+          signal,
+          outputRoot: parts.state.outputRoot ?? '.luqu',
+          ...(parts.state.outputProject === undefined
+            ? {}
+            : { outputProject: parts.state.outputProject }),
+        }),
+      ),
       disposeOf,
       true,
     );

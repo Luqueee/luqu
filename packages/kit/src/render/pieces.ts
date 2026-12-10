@@ -25,6 +25,7 @@ const modules: Readonly<Record<string, string>> = {
   url: 'node:url',
   containers: '@luqu/containers',
   luqu: 'luqu',
+  web: '@luqu/web',
 };
 
 function importsOf(needs: ReadonlySet<string>): Imports {
@@ -68,7 +69,7 @@ export function pieces(manifest: Manifest, skip: ReadonlySet<string> = new Set()
 
 /** `import { a, b } from 'module';` lines, modules in a fixed order. */
 export function importLines(imports: Imports): string[] {
-  const order = ['node:url', '@luqu/containers', 'luqu'];
+  const order = ['node:url', '@luqu/containers', '@luqu/web', 'luqu'];
   return order.flatMap((module) => {
     const names = imports.get(module);
     return names?.length ? [`import { ${names.join(', ')} } from '${module}';`] : [];

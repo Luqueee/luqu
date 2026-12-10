@@ -76,6 +76,7 @@ jobs:
           --exclude 'tests/projects/**'
           --exclude 'examples/**'
           --exclude 'packages/web/test/engines/**'
+          --exclude 'packages/cli/test/commands/engines/**'
           --exclude 'packages/discovery/ts/test/**'
 
   browser:
@@ -109,6 +110,7 @@ jobs:
           echo "CHROME_DEVEL_SANDBOX=$sandbox" >> "$GITHUB_ENV"
       - run: bun run build
       - run: bun --bun vitest run packages/web/test/engines --no-file-parallelism
+      - run: bun --bun vitest run packages/cli/test/commands/engines --no-file-parallelism
 
   integration:
     name: integration

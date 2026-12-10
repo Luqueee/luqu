@@ -1,8 +1,7 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { external } from '@luqu/runtime';
+import { external, generated, luqu, service } from '../../../src';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { generated, luqu } from '../../../src';
 import type { ServiceSource } from '../../../src/config';
 
 interface Client {
@@ -85,4 +84,73 @@ it('binds a generated client and validates requests and statuses', async () => {
   await expect(env.api.client.get({ path: { id: 'x' }, query: { tag: 1 } })).rejects.toThrow();
   await expect(env.api.client.post({ body: 1 })).rejects.toThrow();
   await expect(env.api.client.unexpected()).rejects.toThrow();
+});
+it('exposes only explicit direct web service execution metadata', () => {
+  const project = luqu.bind(
+    'site',
+    service({
+      command: ['bun', 'run', 'dev', 'not exposed'],
+      cwd: '/project/site',
+      port: 3000,
+      env: { PRIVATE: 'not exposed' },
+      ready: { type: 'http', path: '/' },
+    }),
+    { source: { kind: 'web', driver: 'playwright' } },
+  );
+  expect(project.webBinding('site')).toMatchObject({
+    command: ['bun', 'run', 'dev', '[protected]'],
+    cwd: '/project/site',
+    port: 3000,
+    driver: 'playwright',
+  });
+  expect(project.webBinding('site')).not.toHaveProperty('env');
+  const metadata = project.webBinding('site');
+  expect(typeof metadata?.containsProtected).toBe('function');
+  expect(metadata?.containsProtected('prefix not exposed suffix')).toBe(true);
+  expect(metadata?.containsProtected('/not%20exposed')).toBe(true);
+  expect(metadata?.containsProtected('/not%2520exposed')).toBe(true);
+  expect(metadata?.containsProtected('public')).toBe(false);
+  const puppeteer = luqu.bind(
+    'puppeteer',
+    service({
+      command: ['bun', 'run', 'dev'],
+      cwd: '/project/site',
+      port: 3001,
+      ready: { type: 'http', path: '/' },
+    }),
+    { source: { kind: 'web', driver: 'puppeteer' } },
+  );
+  expect(puppeteer.webBinding('puppeteer')).toMatchObject({ driver: 'puppeteer', port: 3001 });
+  let factoryCalls = 0;
+  const factory = luqu.bind(
+    'dynamic',
+    () => {
+      factoryCalls += 1;
+      return service({
+        command: ['bun', 'run', 'dev'],
+        port: 3000,
+        ready: { type: 'http', path: '/' },
+      });
+    },
+    { source: { kind: 'web', driver: 'puppeteer' } },
+  );
+  expect(factory.webBinding('dynamic')).toBeUndefined();
+  expect(factoryCalls).toBe(0);
+});
+
+it('treats short configured values as protected without treating an empty value as a secret', () => {
+  const project = luqu.bind(
+    'site',
+    service({
+      command: ['node', 'example'],
+      port: 3000,
+      env: { SHORT: 'x', EMPTY: '' },
+      ready: { type: 'http', path: '/' },
+    }),
+    { source: { kind: 'web', driver: 'playwright' } },
+  );
+  const metadata = project.webBinding('site');
+  expect(metadata?.command).toEqual(['node', '[protected]']);
+  expect(metadata?.containsProtected('%78')).toBe(true);
+  expect(metadata?.containsProtected('safe')).toBe(false);
 });

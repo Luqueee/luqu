@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -127,6 +127,19 @@ it('loads only on acquisition, isolates pages and releases browser contexts', as
     await expect(cancelled.open('home')).rejects.toThrow('cancelled');
     expect(memory.open()).toBe(1);
     await cancelled[Symbol.asyncDispose]();
+    await expect(
+      factory({ url: 'http://localhost:3000' }, { ...context, outputRoot: 'missing' }),
+    ).rejects.toThrow('stale');
+    await expect(
+      factory({ url: 'http://localhost:3000' }, { ...context, outputRoot: '../outside' }),
+    ).rejects.toThrow('stale');
+    await symlink('.luqu', join(root, 'linked'));
+    await expect(
+      factory({ url: 'http://localhost:3000' }, { ...context, outputRoot: 'linked' }),
+    ).rejects.toThrow('stale');
+    await expect(
+      factory({ url: 'http://localhost:3000' }, { ...context, outputProject: tmpdir() }),
+    ).rejects.toThrow('stale');
     expect(memory.open()).toBe(0);
     await writeFile(join(root, 'source.json'), 'changed');
     await expect(factory({ url: 'http://localhost:3000' }, context)).rejects.toThrow('stale');

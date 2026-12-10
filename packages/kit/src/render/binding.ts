@@ -144,6 +144,25 @@ function destructure(names: readonly string[]): string {
   return `({ ${parts.join(', ')} })`;
 }
 
+function bindingOptions(binding: Binding, needs: Set<string>): string | undefined {
+  if (binding.kind === 'service' && binding.webClient) {
+    needs.add('web:webClient');
+    needs.add(`web:${binding.webClient.driver}`);
+    return `{
+      clientScope: 'test',
+      source: { kind: 'web', driver: ${quote(binding.webClient.driver)} },
+      client: webClient({
+        driver: ${binding.webClient.driver}(),
+        model: ${quote(binding.name)},
+        root: new URL('.', import.meta.url),
+      }),
+    }`;
+  }
+  return binding.kind === 'database' && binding.isolate !== undefined
+    ? `{ isolate: ${quote(binding.isolate)} }`
+    : undefined;
+}
+
 /**
  * One `.bind(...)` of the chain for a binding. A binding that refers to others is written as a
  * factory over their handles, so a wrong name or output is a type error in the configuration.
@@ -152,13 +171,12 @@ export function renderBinding(binding: Binding, dependencies: readonly string[])
   const needs = new Set<string>();
   const factory = dependencies.length > 0;
   const body = resource(binding, { needs, depth: factory ? 3 : 2 });
+  const options = bindingOptions(binding, needs);
   const lines = [
     '  .bind(',
     `    ${quote(binding.name)},`,
     ...(factory ? [`    ${destructure(dependencies)} =>`, `      ${body},`] : [`    ${body},`]),
-    ...(binding.kind === 'database' && binding.isolate !== undefined
-      ? [`    { isolate: ${quote(binding.isolate)} },`]
-      : []),
+    ...(options === undefined ? [] : [`    ${options},`]),
     '  )',
   ];
   return { text: lines.join('\n'), needs: [...needs] };

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { decodeWebContract } from '@luqu/contracts';
-import { generateWebModel, writeArtifacts } from '@luqu/codegen';
+import { generateWebModel, planArtifacts, writeArtifacts } from '@luqu/codegen';
 import { resolveWebDiscovery } from '@luqu/discovery';
 import { nextAppRouter, reactRouterFramework } from '@luqu/discovery-ts';
 import { compareStartPlan, serviceFromStartPlan } from '@luqu/kit';
@@ -82,6 +82,12 @@ assert.match(notice.value.coverage, /origin/i);
 
 const root = mkdtempSync(join(tmpdir(), 'luqu-web-consumer-'));
 try {
+  const planned = join(root, 'planned');
+  assert.deepEqual(
+    await planArtifacts(webModel, planned),
+    [...Object.keys(webModel.files), 'luqu-manifest.json'].toSorted(),
+  );
+  assert.equal(existsSync(planned), false);
   const bytes = new TextEncoder().encode(JSON.stringify(webContract));
   const directory = join(root, '.luqu', 'site');
   mkdirSync(directory, { recursive: true });
@@ -172,11 +178,11 @@ try {
   );
   writeFileSync(
     join(root, 'node_modules', 'next', 'package.json'),
-    JSON.stringify({ version: '15.5.9' }),
+    JSON.stringify({ name: 'next', version: '15.5.9' }),
   );
   writeFileSync(
     join(root, 'node_modules', 'react-router', 'package.json'),
-    JSON.stringify({ version: '7.14.2' }),
+    JSON.stringify({ name: 'react-router', version: '7.14.2' }),
   );
   writeFileSync(
     join(root, 'app', 'users', '[id]', 'page.tsx'),

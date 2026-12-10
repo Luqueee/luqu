@@ -6,6 +6,7 @@ export function defineSourceAdapter<TOptions, TContract>(
   return {
     kind: definition.kind,
     version: definition.version,
+    ...(definition.dependsOn === undefined ? {} : { dependsOn: definition.dependsOn }),
     discover: (source, context) => definition.discover(definition.decode(source), context),
     fingerprint: (source, context) => definition.fingerprint(definition.decode(source), context),
   };

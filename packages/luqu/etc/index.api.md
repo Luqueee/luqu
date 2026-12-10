@@ -77,12 +77,15 @@ export interface LuquSources {
         readonly methods?: readonly string[];
     };
     readonly web: {
-        readonly path: string;
+        readonly path?: string;
+        readonly driver?: 'playwright' | 'puppeteer';
     };
 }
 
 export type ClientFactory<Client> = (outputs: Readonly<Record<string, string>>, context: {
     readonly signal: AbortSignal;
+    readonly outputRoot: string;
+    readonly outputProject?: string;
 }) => Promise<Client>;
 
 /** Options of `Luqu.introspect`. */
@@ -312,7 +315,7 @@ export interface SuiteScope<B extends Bindings, N extends string> extends Scope<
  * await using env = await lq.start(['api']);
  * ```
  */
-export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
+export interface Luqu<B extends Bindings = NoBindings> extends Running<B>, LuquInspection, LuquTesting<Luqu<B>> {
     /**
      * Registers a platform capability, such as where containers run.
      *
@@ -494,17 +497,16 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     with(overrides: Overrides<B>, options?: {
         readonly plugins?: readonly Plugin[];
     }): Luqu<B>;
-    /** Reads the configuration of this project's managed test runner. */
-    testing(): {
-        readonly inferNeeds: boolean;
-    };
-    /** Configures static inference of test dependencies in the managed runner. */
-    testing(options: {
-        readonly inferNeeds: boolean;
-    }): Luqu<B>;
-    /** Returns the discovery sources declared on resource bindings. */
-    sources(): Readonly<Record<string, SourceBinding>>;
 }
+
+export type WebBindingMetadata = {
+    readonly command: readonly string[];
+    readonly cwd: string;
+    readonly port: number;
+    readonly driver: 'playwright' | 'puppeteer';
+    /** Tests whether text contains an explicitly configured service environment value. */
+    readonly containsProtected: (text: string) => boolean;
+};
 
 /** Declares one test in a runner: its name, the runner's own options and its body. */
 export type RunnerTest<O extends object> = (name: string, options: O, fn: () => unknown) => unknown;
@@ -641,6 +643,18 @@ export type SourceBinding = {
     readonly openapi?: string;
 };
 
+export interface LuquInspection {
+    /** Returns the discovery sources declared on resource bindings. */
+    sources(): Readonly<Record<string, SourceBinding>>;
+    /** Returns the generation capabilities contributed by configured resources and importers. */
+    generators(): readonly GeneratorCapability[];
+    /**
+     * Returns safe, explicit execution metadata for a direct web service binding, without building
+     * resource factories or exposing environment values.
+     */
+    webBinding(name: string): WebBindingMetadata | undefined;
+}
+
 export type FactoryBindingOptions<Client> = BindingOptions & {
     readonly client: ClientFactory<Client>;
     readonly clientScope?: 'test';
@@ -648,6 +662,17 @@ export type FactoryBindingOptions<Client> = BindingOptions & {
     readonly schema?: never;
     readonly store?: never;
 };
+
+export interface LuquTesting<Description> {
+    /** Reads the configuration of this project's managed test runner. */
+    testing(): {
+        readonly inferNeeds: boolean;
+    };
+    /** Configures static inference of test dependencies in the managed runner. */
+    testing(options: {
+        readonly inferNeeds: boolean;
+    }): Description;
+}
 
 interface UseBindings<B extends Bindings> {
     <N extends Names<B>>(name: N): Promise<Selected<B, N>[N]>;

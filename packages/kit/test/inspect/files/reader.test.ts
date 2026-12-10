@@ -17,8 +17,59 @@ describe('openProject', () => {
     expect(await files.read('a/z.txt')).toBe('z');
     expect(await files.read('node_modules/x/index.js')).toBeUndefined();
     expect(await files.read('../outside')).toBeUndefined();
+    expect(files.skipped()).toEqual([
+      'excluded directory: .git',
+      'excluded directory: node_modules',
+    ]);
+  });
+});
+
+describe('installed package manifests', () => {
+  it('reads only explicitly requested installed manifests, including in-root package links', async () => {
+    const dir = await project({
+      'node_modules/.store/pkg/package.json': '{"name":"@scope/pkg","version":"1.0.0"}',
+      'node_modules/.store/pkg/secret.txt': 'secret',
+    });
+    await mkdir(join(dir, 'node_modules/@scope'), { recursive: true });
+    await symlink('../.store/pkg', join(dir, 'node_modules/@scope/pkg'));
+    const files = await openProject(dir);
+    expect(await files.readInstalledManifest('@scope/pkg')).toBe(
+      '{"name":"@scope/pkg","version":"1.0.0"}',
+    );
+    expect(await files.read('node_modules/.store/pkg/secret.txt')).toBeUndefined();
+    expect(await files.readInstalledManifest('../secret')).toBeUndefined();
+    expect(await files.readInstalledManifest('@scope/../../secret')).toBeUndefined();
+    expect(files.paths).toEqual([]);
   });
 
+  it('reports unavailable, escaping, oversized, too-deep and over-budget manifests', async () => {
+    const outside = await project({ 'package.json': '{"name":"leak"}' });
+    const dir = await project({
+      'package.json': '{}',
+      'node_modules/large/package.json': '{"name":"large"}' + ' '.repeat(100),
+    });
+    await symlink(outside, join(dir, 'node_modules/leak'));
+    const files = await openProject(dir, { maxBytes: 32 });
+    expect(await files.readInstalledManifest('leak')).toBeUndefined();
+    expect(await files.readInstalledManifest('missing')).toBeUndefined();
+    expect(await files.readInstalledManifest('large')).toBeUndefined();
+    expect(files.skipped()).toContain('link leaves the project: node_modules/leak/package.json');
+    expect(files.skipped()).toContain(
+      'unavailable installed package manifest: node_modules/missing/package.json',
+    );
+    expect(files.skipped()).toContain(
+      'read only the first 32 bytes: node_modules/large/package.json',
+    );
+    const shallow = await openProject(dir, { maxDepth: 1 });
+    expect(await shallow.readInstalledManifest('large')).toBeUndefined();
+    expect(shallow.skipped()).toContain('deeper than 1 levels: node_modules/large/package.json');
+    const full = await openProject(dir, { maxFiles: 1 });
+    expect(await full.readInstalledManifest('large')).toBeUndefined();
+    expect(full.skipped()).toContain('more than 1 files: node_modules/large/package.json');
+  });
+});
+
+describe('openProject limits', () => {
   it('does not follow a link that leaves the root, and says so; a link inside is a file', async () => {
     const outside = await project({ 'secret.txt': 'secret' });
     const dir = await project({ 'real.txt': 'real' });

@@ -39,6 +39,8 @@ export interface ProjectFiles {
   skipped(): readonly string[];
   /** The text of a listed path (cut at `maxBytes`), or undefined for any other path. */
   read(path: string): Promise<string | undefined>;
+  /** Read one installed package manifest without listing dependency directories. */
+  readInstalledManifest(packageName: string): Promise<string | undefined>;
 }
 
 interface Walk {
@@ -72,10 +74,20 @@ const visitLink = (walk: Walk, path: string) =>
 /** Lists a file or a link; returns the path when the entry is a directory to enter next. */
 const visitEntry = (walk: Walk, path: string, entry: Dirent) =>
   Effect.gen(function* () {
-    if (entry.isSymbolicLink()) yield* visitLink(walk, path);
-    else if (entry.isFile()) walk.paths.push(path);
-    else if (entry.isDirectory() && !skippedDirectories.has(entry.name)) return path;
-    return undefined;
+    if (entry.isSymbolicLink()) {
+      yield* visitLink(walk, path);
+      return undefined;
+    }
+    if (entry.isFile()) {
+      walk.paths.push(path);
+      return undefined;
+    }
+    if (!entry.isDirectory()) return undefined;
+    if (skippedDirectories.has(entry.name)) {
+      walk.skipped.add(`excluded directory: ${path}`);
+      return undefined;
+    }
+    return path;
   });
 
 /** Lists one directory; returns the directories to enter next, or undefined when the file limit is hit. */
@@ -118,27 +130,40 @@ const visit = (walk: Walk) =>
   });
 
 /** Reads the start of a listed file; the handle is closed whatever happens. */
-const readBounded = (walk: Walk, path: string) =>
+const readBounded = (walk: Walk, path: string, complete = false) =>
   Effect.scoped(
     Effect.gen(function* () {
       const real = yield* orUndefined(attempt(() => realpath(join(walk.root, path))));
-      if (real === undefined || !inside(walk.real, real)) return undefined;
+      if (real === undefined) return undefined;
+      if (!inside(walk.real, real)) {
+        walk.skipped.add(`link leaves the project: ${path}`);
+        return undefined;
+      }
+      if (complete) {
+        const target = yield* orUndefined(attempt(() => stat(real)));
+        if (!target?.isFile()) return undefined;
+      }
       const handle = yield* Effect.acquireRelease(
         attempt(() => open(real, 'r')),
         (opened) => attempt(() => opened.close()).pipe(Effect.catch(() => Effect.void)),
       );
-      const { size } = yield* attempt(() => handle.stat());
-      const length = Math.min(size, walk.limits.maxBytes);
+      const info = yield* attempt(() => handle.stat());
+      if (!info.isFile()) return undefined;
+      const length = Math.min(info.size, walk.limits.maxBytes);
+      if (info.size > length) {
+        walk.skipped.add(`read only the first ${length} bytes: ${path}`);
+        if (complete) return undefined;
+      }
       const buffer = Buffer.alloc(length);
       yield* attempt(() => handle.read(buffer, 0, length, 0));
-      if (size > length) walk.skipped.add(`read only the first ${length} bytes: ${path}`);
       return buffer.toString('utf8');
     }),
   );
 
 /**
  * Lists a project without running anything in it: no link that leaves the root is followed, big
- * trees and big files are cut, and dependency and build directories are not entered.
+ * trees and big files are cut. Dependency directories are not listed, but individual installed
+ * package manifests can be read explicitly under the same root, depth, file and byte limits.
  *
  * @param root - The project directory; it must exist.
  * @param limits - Overrides of {@link defaultLimits}.
@@ -156,10 +181,27 @@ export async function openProject(
   };
   await Effect.runPromise(visit(walk));
   const listed = new Set(walk.paths);
+  const requested = new Set<string>();
   return {
     paths: walk.paths.toSorted(),
     skipped: () => [...walk.skipped].toSorted(),
     read: async (path) =>
       listed.has(path) ? Effect.runPromise(readBounded(walk, path)) : undefined,
+    readInstalledManifest: async (name) => {
+      if (!/^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/.test(name)) return undefined;
+      const path = `node_modules/${name}/package.json`;
+      if (path.split('/').length - 1 > walk.limits.maxDepth) {
+        walk.skipped.add(`deeper than ${walk.limits.maxDepth} levels: ${path}`);
+        return undefined;
+      }
+      if (!requested.has(path) && walk.paths.length + requested.size >= walk.limits.maxFiles) {
+        walk.skipped.add(`more than ${walk.limits.maxFiles} files: ${path}`);
+        return undefined;
+      }
+      requested.add(path);
+      const text = await Effect.runPromise(orUndefined(readBounded(walk, path, true)));
+      if (text === undefined) walk.skipped.add(`unavailable installed package manifest: ${path}`);
+      return text;
+    },
   };
 }

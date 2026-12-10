@@ -1,5 +1,6 @@
 import { LuquError } from '@luqu/runtime';
 import type { Importer, Plugin } from '@luqu/runtime';
+import { isResource } from './environment';
 import { clientOf } from '../../clients';
 import type { ClientOptions } from '../../clients';
 import type { ScopeKind, ValueOptions } from '../../types';
@@ -24,6 +25,7 @@ export function fromDefinition(definition: unknown, options?: ClientOptions & Se
   return {
     kind: 'resource',
     build,
+    ...(isResource(definition) ? { directResource: definition } : {}),
     ...(client ? { client } : {}),
     ...(options?.clientScope ? { clientScope: options.clientScope } : {}),
     ...settings(options),
@@ -108,7 +110,13 @@ export function withSource(state: State, source: Plugin | Importer): State {
   for (const [name, resource] of Object.entries(importer.resources)) {
     if (entries.has(name))
       throw new LuquError('name_taken', `Cannot import "${name}": it is already bound`);
-    entries.set(name, { kind: 'resource', build: () => resource });
+    entries.set(name, { kind: 'resource', build: () => resource, directResource: resource });
   }
-  return { ...state, entries };
+  return {
+    ...state,
+    entries,
+    ...(importer.generator === undefined
+      ? {}
+      : { generators: [...state.generators, importer.generator] }),
+  };
 }

@@ -11,7 +11,7 @@ export interface LuquSources {
   readonly fiber: FiberSourceOptions;
   readonly gin: GinSourceOptions;
   readonly descriptor: { readonly path: string; readonly methods?: readonly string[] };
-  readonly web: { readonly path: string };
+  readonly web: { readonly path?: string; readonly driver?: 'playwright' | 'puppeteer' };
 }
 
 export type ServiceSource = {

@@ -1,37 +1,14 @@
 import { Effect, Result } from 'effect';
-import type { WebDiscoveryDiagnostic, WebEvidence } from '@luqu/discovery';
+import { InconclusiveDiscovery, navigateForObservation } from '../driver';
 import type { WebContext, WebDriver, WebPage, WebPageFacts } from '../driver';
 import type { WebObservationNotice } from './model';
-
-interface Crawl {
-  readonly notice: WebObservationNotice;
-  readonly evidence: WebEvidence[];
-  readonly diagnostics: WebDiscoveryDiagnostic[];
-  readonly queue: { url: string; depth: number }[];
-  readonly seen: Set<string>;
-}
-/** Public evidence never contains URL credentials, query parameters, or fragments. */
-export function publicUrl(raw: string): string {
-  const url = new URL(raw);
-  url.username = '';
-  url.password = '';
-  url.search = '';
-  url.hash = '';
-  return url.href;
-}
+import { diagnostic, publicUrl, recordElements } from './facts';
+import type { Crawl } from './facts';
 
 function visitKey(raw: string): string {
   const url = new URL(raw);
   url.hash = '';
   return url.href;
-}
-
-function diagnostic(crawl: Crawl, code: string, message: string, source?: string): void {
-  crawl.diagnostics.push({
-    code,
-    message,
-    ...(source === undefined ? {} : { source: publicUrl(source) }),
-  });
 }
 
 function parseLink(crawl: Crawl, url: string, link: string): URL | undefined {
@@ -58,61 +35,95 @@ function recordLink(crawl: Crawl, url: string, depth: number, link: string): voi
   const next = parseLink(crawl, url, link);
   if (!next) return;
   const source = publicUrl(url);
+  const destination = publicUrl(next.href);
+  if (crawl.containsProtected(source) || crawl.containsProtected(destination)) {
+    diagnostic(crawl, 'WEB-PROTECTED-OMITTED', 'A protected URL was omitted.');
+    return;
+  }
+  const key = visitKey(next.href);
   crawl.evidence.push({
     kind: 'link',
-    subject: `${source}#link-${crawl.evidence.length}`,
-    value: publicUrl(next.href),
+    subject: `${source}#link/${encodeURIComponent(destination)}`,
+    value: destination,
     provenance: { kind: 'observed', source },
   });
-  if (next.origin !== new URL(crawl.notice.target).origin) {
+  if (next.origin !== crawl.origin) {
     diagnostic(crawl, 'WEB-EXTERNAL-LINK', 'An external link was not explored.', url);
     return;
   }
-  const destination = next.href;
-  const key = visitKey(destination);
   if (crawl.seen.has(key)) return;
   crawl.seen.add(key);
   if (depth >= crawl.notice.limits.depth) {
     diagnostic(crawl, 'WEB-DEPTH-LIMIT', 'A link exceeded the traversal depth.', url);
     return;
   }
-  crawl.queue.push({ url: destination, depth: depth + 1 });
+  crawl.queue.push({ url: next.href, depth: depth + 1 });
 }
 
 function recordFacts(crawl: Crawl, url: string, depth: number, facts: WebPageFacts): void {
   diagnostic(
     crawl,
     'WEB-SEMANTICS-INCOMPLETE',
-    'Only a subset of native controls and explicit roles is enumerated; unsupported names and dynamic content may be missing.',
+    'Only a subset of native controls and explicit roles is enumerated; shadow roots, unsupported names and dynamic content may be missing.',
     url,
   );
   const source = publicUrl(url);
-  const subject = `${source}#page-${crawl.evidence.length}`;
+  if (crawl.containsProtected(source)) {
+    diagnostic(crawl, 'WEB-PROTECTED-OMITTED', 'A protected page was omitted.');
+    return;
+  }
+  const subject = `${source}#page-${crawl.pageCount++}`;
   crawl.evidence.push({
     kind: 'page',
     subject,
     value: true,
     provenance: { kind: 'observed', source },
   });
-  facts.elements.forEach((element, index) => {
-    crawl.evidence.push({
-      kind: 'element',
-      subject: `${subject}-element-${index}`,
-      value: { role: element.role, name: element.name },
-      provenance: { kind: 'observed', source },
-    });
-  });
+  if (facts.ambiguous)
+    diagnostic(crawl, 'WEB-LOCATOR-AMBIGUOUS', 'An ambiguous semantic locator was omitted.', url);
   if (facts.elementsTruncated)
-    diagnostic(crawl, 'WEB-ELEMENT-LIMIT', 'Element limit reached.', url);
+    diagnostic(
+      crawl,
+      'WEB-ELEMENT-LIMIT',
+      'Element limit reached; locator uniqueness is inconclusive.',
+      url,
+    );
+  else recordElements(crawl, { url, source, subject }, facts.elements);
   if (facts.linksTruncated) diagnostic(crawl, 'WEB-LINK-LIMIT', 'Link limit reached.', url);
-  for (const link of facts.links) recordLink(crawl, url, depth, link);
+  for (const link of facts.links.toSorted()) recordLink(crawl, url, depth, link);
+}
+
+function observePage(crawl: Crawl, page: WebPage, url: string, depth: number) {
+  return Effect.gen(function* () {
+    const facts = yield* Effect.result(
+      Effect.tryPromise({
+        try: (signal) =>
+          page.enumerate(
+            { elements: crawl.notice.limits.elements, links: crawl.notice.limits.links },
+            { signal },
+          ),
+        catch: (error) => error,
+      }),
+    );
+    if (Result.isFailure(facts)) {
+      if (facts.failure instanceof InconclusiveDiscovery) yield* Effect.fail(facts.failure);
+      diagnostic(
+        crawl,
+        'WEB-ENUMERATION-ERROR',
+        'Page enumeration failed; coverage is incomplete.',
+        url,
+      );
+      return;
+    }
+    recordFacts(crawl, url, depth, facts.success);
+  });
 }
 
 function visit(crawl: Crawl, page: WebPage, item: { url: string; depth: number }) {
   return Effect.gen(function* () {
     const navigation = yield* Effect.result(
       Effect.tryPromise({
-        try: (signal) => page.goto(item.url, { signal }),
+        try: (signal) => navigateForObservation(page, item.url, signal),
         catch: (error) => error,
       }),
     );
@@ -126,7 +137,7 @@ function visit(crawl: Crawl, page: WebPage, item: { url: string; depth: number }
       return;
     }
     const url = page.url();
-    if (new URL(url).origin !== new URL(crawl.notice.target).origin) {
+    if (new URL(url).origin !== crawl.origin) {
       diagnostic(
         crawl,
         'WEB-EXTERNAL-REDIRECT',
@@ -136,26 +147,16 @@ function visit(crawl: Crawl, page: WebPage, item: { url: string; depth: number }
       return;
     }
     crawl.seen.add(visitKey(url));
-    const facts = yield* Effect.result(
-      Effect.tryPromise({
-        try: (signal) =>
-          page.enumerate(
-            { elements: crawl.notice.limits.elements, links: crawl.notice.limits.links },
-            { signal },
-          ),
-        catch: (error) => error,
-      }),
-    );
-    if (Result.isFailure(facts)) {
+    if (new URL(url).search) {
       diagnostic(
         crawl,
-        'WEB-ENUMERATION-ERROR',
-        'Page enumeration failed; coverage is incomplete.',
+        'WEB-QUERY-VARIANT-OMITTED',
+        'A query-dependent page state cannot be represented as a route and was omitted.',
         url,
       );
       return;
     }
-    recordFacts(crawl, url, item.depth, facts.success);
+    yield* observePage(crawl, page, url, item.depth);
   });
 }
 
@@ -170,12 +171,20 @@ function drainEvents(context: WebContext) {
   );
 }
 
-export function crawlWeb(driver: WebDriver, notice: WebObservationNotice, target: string) {
+export function crawlWeb(
+  driver: WebDriver,
+  notice: WebObservationNotice,
+  target: string,
+  containsProtected: (text: string) => boolean = () => false,
+) {
   const crawl: Crawl = {
     notice,
+    origin: new URL(target).origin,
+    containsProtected,
     evidence: [],
     diagnostics: [],
     queue: [{ url: new URL(target).href, depth: 0 }],
+    pageCount: 0,
     seen: new Set([visitKey(target)]),
   };
   const run = Effect.scoped(

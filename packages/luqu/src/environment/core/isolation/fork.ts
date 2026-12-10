@@ -52,7 +52,15 @@ function forkOne(parts: ForkParts, name: string, resource: Resource) {
       clientFactory && entry.clientScope !== 'test'
         ? yield* own(
             lifetime,
-            attempt((signal) => clientFactory(copy.outputs, resource, signal)),
+            attempt((signal) =>
+              clientFactory(copy.outputs, resource, {
+                signal,
+                outputRoot: parts.state.outputRoot ?? '.luqu',
+                ...(parts.state.outputProject === undefined
+                  ? {}
+                  : { outputProject: parts.state.outputProject }),
+              }),
+            ),
             disposeOf,
           )
         : undefined;

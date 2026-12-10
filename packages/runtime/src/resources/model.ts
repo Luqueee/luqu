@@ -152,6 +152,41 @@ export interface Isolation {
 }
 
 /**
+ * The local project context a generator needs to plan and check outputs.
+ * The CLI supplies the project root and effective output root; planning must not acquire resources.
+ */
+export interface GeneratorContext {
+  readonly cwd: string;
+  readonly outputRoot: string;
+  readonly signal: AbortSignal;
+}
+
+/** A local, resource-free generation plan contributed by an adapter or resource. */
+export interface GeneratorPlan {
+  /** Project-relative paths emitted by this plan. */
+  readonly outputs: readonly string[];
+  /** Outputs that are missing or differ from the current local inputs. */
+  readonly stale: readonly string[];
+  /** A hint used when another planned generator claims one of these outputs. */
+  readonly collisionHint?: string;
+  write(): Promise<readonly string[]>;
+}
+
+/**
+ * A generator capability exposed by an existing resource or importer. Its stable identity is used
+ * only for dependency planning; it does not register a second user-maintained generator list.
+ */
+export interface GeneratorCapability {
+  readonly id: string;
+  readonly kind: string;
+  /** Optional user-facing name for selecting this generator in CLI commands. */
+  readonly name?: string;
+  /** IDs of other generators that must write first; these are not inferred from resource refs. */
+  readonly dependsOn: readonly string[];
+  plan(context: GeneratorContext): Promise<GeneratorPlan>;
+}
+
+/**
  * A description of something an environment needs: an immutable value, not a running thing.
  *
  * @typeParam Outputs - The outputs dependents can reference.
@@ -166,6 +201,8 @@ export interface Resource<
   readonly config: Config;
   /** Values handed to the provider; a {@link Ref} makes this resource depend on another one. */
   readonly inputs: Readonly<Record<string, string | Ref>>;
+  /** A local generator capability; planning it must not acquire this resource. */
+  readonly generator?: GeneratorCapability;
   /** Maximum time in milliseconds for acquisition and readiness; unbounded when omitted. */
   readonly timeoutMs?: number;
   /** Present on resources that hold structured data; read by `Luqu.introspect`. */
@@ -223,6 +260,8 @@ export interface Importer<
   Outputs extends Record<string, Record<string, string>> = Record<string, Record<string, string>>,
 > {
   readonly resources: { readonly [K in keyof Outputs & string]: Resource<Outputs[K]> };
+  /** Optional project-generation capability contributed by this resource adapter. */
+  readonly generator?: GeneratorCapability;
 }
 
 /** Resources by name. The key is the identity used in plans, errors and session outputs. */

@@ -8,7 +8,7 @@ import type {
   WebDiscoveryDiagnostic,
   WebEvidence,
 } from '@luqu/discovery';
-import { detectVersion, executeWebAnalysis, exists } from './detection';
+import { detectVersion, executeWebAnalysis, exists, projectFileDiagnostics } from './detection';
 import { planStart } from './start-plan';
 
 function pattern(parts: readonly string[]): { pattern: string; parameters: string[] } | undefined {
@@ -108,25 +108,53 @@ async function walk(state: WalkState, directory: string, parts: readonly string[
   }
 }
 
-async function discover(context: WebDiscoveryContext) {
-  const evidence: WebEvidence[] = [];
-  const diagnostics: WebDiscoveryDiagnostic[] = [];
-  const roots = (
+function discoverListedRoutes(state: WalkState, root: string, paths: readonly string[]): void {
+  const { context, diagnostics } = state;
+  for (const path of paths) {
+    context.signal.throwIfAborted();
+    const parts = path.slice(root.length + 1).split('/');
+    const file = parts.pop();
+    if (!file || parts.some((part) => part.startsWith('_'))) continue;
+    for (let index = 0; index < parts.length; index++) {
+      const segment = parts.slice(0, index + 1);
+      if (!pattern(segment))
+        diagnostics.push({
+          code: 'UNSUPPORTED_SEGMENT',
+          message: 'Unsupported App Router segment',
+          source: [root, ...segment].join('/'),
+        });
+    }
+    if (/^page\.(?:js|jsx|ts|tsx)$/.test(file)) emitPage(state, path, parts);
+    else if (file.startsWith('page.'))
+      diagnostics.push({
+        code: 'UNSUPPORTED_PAGE',
+        message: 'Page file extension is not analyzed',
+        source: path,
+      });
+  }
+}
+
+async function routeRoots(context: WebDiscoveryContext): Promise<string[]> {
+  const roots = ['app', 'src/app'];
+  if (context.files)
+    return roots.filter((root) => context.files?.paths.some((path) => path.startsWith(`${root}/`)));
+  return (
     await Promise.all(
-      ['app', 'src/app'].map(async (root) => ({
+      roots.map(async (root) => ({
         root,
-        found: await exists(join(context.cwd, root)),
+        found: await exists(context, root),
       })),
     )
-  ).filter((item) => item.found);
-  if (roots.length !== 1)
-    diagnostics.push({
-      code: roots.length ? 'AMBIGUOUS_ROOT' : 'MISSING_ROOT',
-      message: 'Expected exactly one app or src/app route root',
-    });
-  else if (roots[0])
-    await walk({ context, evidence, diagnostics }, join(context.cwd, roots[0].root), []);
-  for (const name of [
+  )
+    .filter((item) => item.found)
+    .map((item) => item.root);
+}
+
+async function configurationDiagnostics(
+  context: WebDiscoveryContext,
+  diagnostics: WebDiscoveryDiagnostic[],
+): Promise<void> {
+  for (const source of [
     'next.config.js',
     'next.config.mjs',
     'next.config.cjs',
@@ -140,13 +168,36 @@ async function discover(context: WebDiscoveryContext) {
     'pages',
     'src/pages',
   ]) {
-    if (await exists(join(context.cwd, name)))
+    if (await exists(context, source))
       diagnostics.push({
         code: 'UNANALYZED_CONFIGURATION',
         message: 'Configuration or routing may change effective routes',
-        source: name,
+        source,
       });
   }
+}
+
+async function discover(context: WebDiscoveryContext) {
+  const evidence: WebEvidence[] = [];
+  const diagnostics: WebDiscoveryDiagnostic[] = [];
+  const state: WalkState = { context, evidence, diagnostics };
+  const roots = await routeRoots(context);
+  if (roots.length !== 1)
+    diagnostics.push({
+      code: roots.length ? 'AMBIGUOUS_ROOT' : 'MISSING_ROOT',
+      message: 'Expected exactly one app or src/app route root',
+    });
+  else if (roots[0]) {
+    if (context.files)
+      discoverListedRoutes(
+        state,
+        roots[0],
+        context.files.paths.filter((path) => path.startsWith(`${roots[0]}/`)),
+      );
+    else await walk(state, join(context.cwd, roots[0]), []);
+  }
+  await configurationDiagnostics(context, diagnostics);
+  diagnostics.push(...projectFileDiagnostics(context.files));
   return { evidence, diagnostics };
 }
 

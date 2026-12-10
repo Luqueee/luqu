@@ -1,10 +1,20 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { checkProjects, generateProjects } from '../../src';
+import { checkProjects, generateProjects, testProjects } from '../../src';
 
+const login = {
+  id: 'login',
+  provenance: { kind: 'declared', source: 'web.json' },
+  locator: { by: 'role', role: 'button', name: 'Log in' },
+} as const;
+const observedSave = {
+  id: 'button-save',
+  provenance: { kind: 'observed', source: 'browser' },
+  locator: { by: 'role', role: 'button', name: 'Save' },
+} as const;
 const contract = {
   version: 1,
   protocol: 'web',
@@ -13,13 +23,7 @@ const contract = {
       id: 'home',
       path: '/',
       provenance: { kind: 'declared', source: 'web.json' },
-      elements: [
-        {
-          id: 'login',
-          provenance: { kind: 'declared', source: 'web.json' },
-          locator: { by: 'role', role: 'button', name: 'Log in' },
-        },
-      ],
+      elements: [login, observedSave],
     },
   ],
 };
@@ -35,6 +39,7 @@ async function prepareTypedConsumer(cwd: string) {
       "const client = await factory({url:'http://localhost'}, {signal: new AbortController().signal});",
       "const home = await client.open('home');",
       "await home.click('login');",
+      "await home.click('button-save');",
     ].join('\n'),
   );
   await writeFile(
@@ -105,7 +110,7 @@ it('checks without writing, writes a typed model and protects owned files', asyn
     const typed = await prepareTypedConsumer(cwd);
     const typedResult = typed();
     expect(typedResult.status, typedResult.stdout + typedResult.stderr).toBe(0);
-    const consumer = `import { web } from './.luqu/site/web';\nconst role: 'button' = web.home.elements.login.role;\n`;
+    const consumer = `import { web } from './.luqu/site/web';\nconst role: 'button' = web.home.elements.login.role;\nconst observedRole: 'button' = web.home.elements['button-save'].role;\n`;
     await writeFile(join(cwd, 'consumer.ts'), consumer);
     const typecheck = () =>
       spawnSync(resolve('node_modules/.bin/tsc'), ['-p', 'tsconfig.consumer.json'], {
@@ -121,7 +126,7 @@ it('checks without writing, writes a typed model and protects owned files', asyn
     await writeFile(join(cwd, 'consumer.ts'), consumer);
     await writeFile(
       join(cwd, 'web.json'),
-      JSON.stringify({ ...contract, pages: [{ ...contract.pages[0], elements: [] }] }),
+      JSON.stringify({ ...contract, pages: [{ ...contract.pages[0], elements: [login] }] }),
     );
     expect((await checkProjects({ cwd }))[0]?.stale).toContain('.luqu/site/web.ts');
     expect(await readFile(model, 'utf8')).toBe(original);
@@ -129,7 +134,7 @@ it('checks without writing, writes a typed model and protects owned files', asyn
     expect(typed().status).not.toBe(0);
     const removed = typecheck();
     expect(removed.status).not.toBe(0);
-    expect(removed.stdout).toContain("Property 'login' does not exist");
+    expect(removed.stdout).toContain("Property 'button-save' does not exist");
     await writeFile(join(cwd, 'web.json'), JSON.stringify(contract));
     await generateProjects({ cwd });
     await writeFile(model, original + '// edited\n');
@@ -191,5 +196,170 @@ it('rejects a web source linked outside the project', async () => {
   } finally {
     await rm(cwd, { recursive: true, force: true });
     await rm(outside, { recursive: true, force: true });
+  }
+});
+it('uses a configured output root and CLI override, and gates tests on generated artifacts', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'luqu-output-root-'));
+  const outside = await mkdtemp(join(tmpdir(), 'luqu-output-outside-'));
+  try {
+    await writeFile(join(root, 'package.json'), '{"type":"module"}');
+    await writeFile(
+      join(root, 'web.json'),
+      JSON.stringify({ version: 1, protocol: 'web', pages: [] }),
+    );
+    const entry = resolve('packages/luqu/src/index.ts');
+    await writeFile(
+      join(root, 'luqu.config.ts'),
+      `import { luqu, external } from ${JSON.stringify(entry)};
+       const project = luqu.bind('site', external({url:'http://127.0.0.1:1'}),
+         {source:{kind:'web',path:'web.json'}});
+       export default Object.assign(project, {output:'configured'});`,
+    );
+    const marker = JSON.stringify(join(root, 'test-ran'));
+    await writeFile(
+      join(root, 'probe.test.mjs'),
+      `import { writeFileSync } from 'node:fs'; writeFileSync(${marker}, 'ran');`,
+    );
+    await expect(
+      testProjects({ cwd: root, runner: 'node:test', files: ['probe.test.mjs'] }),
+    ).rejects.toThrow('Generated files are missing or out of date');
+    await expect(readFile(join(root, 'test-ran'))).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(await generateProjects({ cwd: root })).toEqual([
+      {
+        project: 'site',
+        files: [
+          'configured/site/luqu-manifest.json',
+          'configured/site/registry.d.ts',
+          'configured/site/web.json',
+          'configured/site/web.ts',
+        ],
+      },
+    ]);
+    expect(await checkProjects({ cwd: root })).toEqual([{ project: 'site', stale: [] }]);
+    const configuredWeb = await readFile(join(root, 'configured/site/web.ts'), 'utf8');
+    await testProjects({
+      cwd: root,
+      runner: 'node:test',
+      files: ['probe.test.mjs'],
+      generate: true,
+      output: 'override',
+      type: 'web',
+    });
+    expect(await readFile(join(root, 'test-ran'), 'utf8')).toBe('ran');
+    expect(await readFile(join(root, 'override/site/web.ts'), 'utf8')).toContain('export');
+    expect(await readFile(join(root, 'configured/site/web.ts'), 'utf8')).toBe(configuredWeb);
+    expect(await checkProjects({ cwd: root })).toEqual([{ project: 'site', stale: [] }]);
+    expect(await checkProjects({ cwd: root, output: 'override' })).toEqual([
+      { project: 'site', stale: [] },
+    ]);
+    await expect(generateProjects({ cwd: root, output: '../outside' })).rejects.toThrow(
+      'parent-directory traversal',
+    );
+    await symlink(outside, join(root, 'linked'));
+    await expect(checkProjects({ cwd: root, output: 'linked' })).rejects.toThrow(
+      'Output root must not contain a symbolic link',
+    );
+    await expect(generateProjects({ cwd: root, output: 'linked' })).rejects.toThrow(
+      'Output root must not contain a symbolic link',
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+    await rm(outside, { recursive: true, force: true });
+  }
+});
+
+it('rejects missing, stale and failed generation before starting services or tests', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'luqu-web-gate-'));
+  try {
+    const serviceMarker = join(root, 'service-started');
+    const testMarker = join(root, 'test-ran');
+    const entry = resolve('packages/luqu/src/index.ts');
+    await writeFile(join(root, 'package.json'), '{"type":"module"}');
+    await writeFile(
+      join(root, 'web.json'),
+      JSON.stringify({ version: 1, protocol: 'web', pages: [] }),
+    );
+    await writeFile(
+      join(root, 'server.mjs'),
+      `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(serviceMarker)}, 'started');`,
+    );
+    await writeFile(
+      join(root, 'probe.test.mjs'),
+      `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(testMarker)}, 'ran');`,
+    );
+    await writeFile(
+      join(root, 'luqu.config.ts'),
+      `import { luqu, service } from ${JSON.stringify(entry)};
+       export default luqu.bind('site', service({
+         command: [process.execPath, ${JSON.stringify(join(root, 'server.mjs'))}],
+         port: 43219, ready: { type: 'tcp' }
+       }), { source: { kind: 'web', path: 'web.json' } });`,
+    );
+    const run = (generate = false) =>
+      testProjects({ cwd: root, runner: 'node:test', files: ['probe.test.mjs'], generate });
+    await expect(run()).rejects.toThrow('Generated files are missing or out of date');
+    await generateProjects({ cwd: root });
+    await writeFile(join(root, '.luqu/site/web.ts'), 'stale');
+    await expect(run()).rejects.toThrow('Generated files are missing or out of date');
+    await writeFile(join(root, 'web.json'), '{invalid');
+    await expect(run(true)).rejects.toThrow(/JSON/);
+    await expect(readFile(serviceMarker)).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(readFile(testMarker)).rejects.toMatchObject({ code: 'ENOENT' });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('generates web and Express sources together at the selected output root', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'luqu-mixed-sources-'));
+  try {
+    const fixtures = resolve('packages/discovery/ts/test/frameworks/express/fixtures');
+    for (const file of ['app.mjs', 'users.mjs', 'validate-email.mjs']) {
+      await copyFile(join(fixtures, `${file}.txt`), join(root, file));
+    }
+    await writeFile(join(root, 'package.json'), '{"type":"module"}');
+    await writeFile(
+      join(root, 'web.json'),
+      JSON.stringify({ version: 1, protocol: 'web', pages: [] }),
+    );
+    const entry = resolve('packages/luqu/src/index.ts');
+    await writeFile(
+      join(root, 'luqu.config.ts'),
+      `import { external, luqu } from ${JSON.stringify(entry)};
+       export default Object.assign(
+         luqu.bind('api', external({url:'http://127.0.0.1:1'}), {
+           source: { kind: 'express', root: ${JSON.stringify(root)}, entry: 'app.mjs',
+             operation: { id: 'validateEmail', path: '/api/users/validate' } }
+         }).bind('site', external({url:'http://127.0.0.1:1'}), {
+           source: { kind: 'web', path: 'web.json' }
+         }), { output: 'configured' });`,
+    );
+    const generated = await generateProjects({ cwd: root });
+    expect(generated.map(({ project }) => project)).toEqual(['api', 'site']);
+    const api = await readFile(join(root, 'configured/api/contract.ts'), 'utf8');
+    const web = await readFile(join(root, 'configured/site/web.ts'), 'utf8');
+    expect(api).toContain('validateEmail');
+    expect(web).toContain('export');
+    expect(await checkProjects({ cwd: root })).toEqual([
+      { project: 'api', stale: [] },
+      { project: 'site', stale: [] },
+    ]);
+    await generateProjects({ cwd: root, output: 'override' });
+    expect(await checkProjects({ cwd: root, output: 'override' })).toEqual([
+      { project: 'api', stale: [] },
+      { project: 'site', stale: [] },
+    ]);
+    expect(await readFile(join(root, 'configured/api/contract.ts'), 'utf8')).toBe(api);
+    expect(await readFile(join(root, 'configured/site/web.ts'), 'utf8')).toBe(web);
+    expect(await checkProjects({ cwd: root })).toEqual([
+      { project: 'api', stale: [] },
+      { project: 'site', stale: [] },
+    ]);
+    expect(await readFile(join(root, 'override/api/contract.ts'), 'utf8')).toContain(
+      'validateEmail',
+    );
+    expect(await readFile(join(root, 'override/site/web.ts'), 'utf8')).toContain('export');
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });

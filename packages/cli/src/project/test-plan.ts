@@ -85,10 +85,14 @@ export async function planVitest(cwd: string, filters: readonly string[]) {
   const { needs, changes } = await readPlan([...new Set(files.map((spec) => spec.moduleId))]);
   return {
     needs,
-    async run(outputs: SessionOutputs) {
+    async run(outputs: SessionOutputs, outputRoot: string) {
       await startVitest(
         [...filters],
-        { ...config, provide: { luquOutputs: outputs } },
+        {
+          ...config,
+          provide: { luquOutputs: outputs },
+          env: { LUQU_OUTPUT_ROOT: outputRoot, LUQU_OUTPUT_PROJECT: cwd },
+        },
         {
           plugins: [
             {

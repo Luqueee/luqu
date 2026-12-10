@@ -1,4 +1,6 @@
 import type { FrontendDiagnostic, FrontendEvidence, FrontendManager } from '@luqu/discovery';
+import { resolveWebDiscovery } from '@luqu/discovery';
+import { nextAppRouter, reactRouterFramework } from '@luqu/discovery-ts';
 import { needsOf, portLike } from '../../facts';
 import type { Detection, Detector, Start } from '../../facts';
 import { envReads, sources, withoutDefault } from '../scan';
@@ -193,11 +195,18 @@ export const frontend: Detector = async (files) => {
     }
   }
   const managers = managerEvidence(files.paths, manifest, text !== undefined, diagnostics);
+  const scriptsFound = scripts(manifest).map(({ name, body }) =>
+    scriptEvidence(name, body, diagnostics),
+  );
+  const webDiscovery = await resolveWebDiscovery([nextAppRouter(), reactRouterFramework()], {
+    cwd: '.',
+    files,
+    signal: new AbortController().signal,
+    levelCap: 'N1',
+  });
+  diagnostics.push(...webDiscovery.diagnostics);
   return {
-    frontend: {
-      managers,
-      scripts: scripts(manifest).map(({ name, body }) => scriptEvidence(name, body, diagnostics)),
-      diagnostics,
-    },
+    ...(webDiscovery.level || webDiscovery.diagnostics.length ? { webDiscovery } : {}),
+    frontend: { managers, scripts: scriptsFound, diagnostics },
   };
 };

@@ -30,6 +30,8 @@ export interface WebObservationOptions {
   readonly target: string;
   /** Per-observation bounds; omitted values use their documented defaults. */
   readonly limits?: WebObservationLimits;
+  /** Returns true when text contains a protected value and must not enter discovery output. */
+  readonly containsProtected?: (text: string) => boolean;
   /** Called before launch with the notice; only an explicit `true` grants observation. */
   readonly consent: (notice: WebObservationNotice) => boolean | Promise<boolean>;
 }

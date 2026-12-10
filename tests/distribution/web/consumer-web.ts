@@ -1,4 +1,4 @@
-import type { generateWebModel, ArtifactInputs } from '@luqu/codegen';
+import type { generateWebModel, planArtifacts, ArtifactInputs } from '@luqu/codegen';
 import type { decodeWebContract, WebContract } from '@luqu/contracts';
 import type {
   resolveWebDiscovery,
@@ -8,6 +8,7 @@ import type {
   FrontendManager,
   StartPlan,
   StartPlanResult,
+  ProjectFilesPort,
   WebDiscoveryAdapter,
   WebDiscoveryContext,
   WebDiscoveryDiagnostic,
@@ -17,6 +18,9 @@ import type {
   WebEvidenceConflict,
   WebEvidenceValue,
 } from '@luqu/discovery';
+import type { GeneratorCapability, GeneratorContext, GeneratorPlan } from '@luqu/runtime';
+import type { ServiceSpec, WebClientSpec } from '@luqu/kit';
+import type { luqu, WebBindingMetadata } from 'luqu';
 import type { nextAppRouter, reactRouterFramework } from '@luqu/discovery-ts';
 import type {
   observeWebAdapter,
@@ -54,6 +58,8 @@ export type WebModelExports = [
   Assert<Equal<WebContract['pages'][number]['path'], string>>,
   Assert<Equal<ReturnType<typeof generateWebModel>, ArtifactInputs>>,
   Assert<Equal<Parameters<typeof generateWebModel>[0]['bytes'], Uint8Array>>,
+  Assert<Equal<Parameters<typeof planArtifacts>[0], ArtifactInputs>>,
+  Assert<Equal<ReturnType<typeof planArtifacts>, Promise<readonly string[]>>>,
 ];
 
 export type WebClientExports = [
@@ -80,11 +86,33 @@ export type WebDiscoveryExports = [
   Assert<Equal<ReturnType<FrontendAdapter['planStart']>, StartPlanResult>>,
   Assert<Equal<Extract<StartPlanResult, { ok: true }>['plan'], StartPlan>>,
   Assert<Equal<WebDiscoveryAdapter['level'], WebDiscoveryLevel>>,
+  Assert<Equal<NonNullable<WebDiscoveryContext['files']>, ProjectFilesPort>>,
+  Assert<Equal<ProjectFilesPort['paths'], readonly string[]>>,
+  Assert<Equal<ReturnType<ProjectFilesPort['read']>, Promise<string | undefined>>>,
+  Assert<Equal<ReturnType<ProjectFilesPort['skipped']>, readonly string[]>>,
+  Assert<
+    Equal<
+      ReturnType<NonNullable<ProjectFilesPort['readInstalledManifest']>>,
+      Promise<string | undefined>
+    >
+  >,
   Assert<Equal<Parameters<WebDiscoveryAdapter['detect']>[0], WebDiscoveryContext>>,
   Assert<Equal<WebDiscoveryResult['diagnostics'], readonly WebDiscoveryDiagnostic[]>>,
   Assert<Equal<WebDiscoveryResult['evidence'], readonly WebEvidence[]>>,
   Assert<Equal<WebDiscoveryResult['conflicts'], readonly WebEvidenceConflict[]>>,
   Assert<Equal<WebEvidence['value'], WebEvidenceValue>>,
+];
+export type WebGenerationPorts = [
+  Assert<Equal<ReturnType<typeof luqu.generators>, readonly GeneratorCapability[]>>,
+  Assert<Equal<Parameters<GeneratorCapability['plan']>, [context: GeneratorContext]>>,
+  Assert<Equal<ReturnType<GeneratorCapability['plan']>, Promise<GeneratorPlan>>>,
+  Assert<Equal<ReturnType<GeneratorPlan['write']>, Promise<readonly string[]>>>,
+  Assert<Equal<GeneratorPlan['stale'], readonly string[]>>,
+  Assert<Equal<GeneratorContext['signal'], AbortSignal>>,
+  Assert<Equal<ReturnType<typeof luqu.webBinding>, WebBindingMetadata | undefined>>,
+  Assert<Equal<ReturnType<WebBindingMetadata['containsProtected']>, boolean>>,
+  Assert<Equal<NonNullable<ServiceSpec['webClient']>, WebClientSpec>>,
+  Assert<Equal<WebClientSpec['driver'], 'playwright' | 'puppeteer'>>,
 ];
 
 export type WebObservationExports = [

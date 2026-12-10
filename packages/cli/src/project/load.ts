@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { lstat, realpath } from 'node:fs/promises';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { loadConfigFromFile } from 'vite';
 import type { PortableHttpContract } from '@luqu/contracts';
 import type { SourceAdapter } from '@luqu/discovery';
@@ -9,8 +10,10 @@ import { expressSourceAdapter, fastifySourceAdapter } from '@luqu/discovery-ts';
 import type { Bindings, Luqu } from 'luqu';
 import { descriptorAdapter } from './descriptor';
 import { webAdapter } from './web';
-type PlanAdapter = {
+export type PlanAdapter = {
   readonly kind: string;
+  /** Generator dependencies by stable identity, never inferred from the resource graph. */
+  readonly dependsOn?: readonly string[];
   readonly plan: (
     source: unknown,
     context: SourceContext & { readonly name: string },
@@ -22,6 +25,72 @@ export type AdapterRegistry = ReadonlyMap<string, Adapter>;
 
 export function isPlanAdapter(value: Adapter): value is PlanAdapter {
   return 'plan' in value;
+}
+function hasGeneratorIdentity(value: object): boolean {
+  return (
+    'id' in value &&
+    typeof value.id === 'string' &&
+    value.id.length > 0 &&
+    'kind' in value &&
+    typeof value.kind === 'string' &&
+    value.kind.length > 0
+  );
+}
+
+function hasGeneratorName(value: object): boolean {
+  return (
+    !('name' in value) ||
+    value.name === undefined ||
+    (typeof value.name === 'string' && value.name.length > 0)
+  );
+}
+
+function hasGeneratorDependencies(value: object): boolean {
+  return (
+    'dependsOn' in value &&
+    Array.isArray(value.dependsOn) &&
+    value.dependsOn.every((id) => typeof id === 'string')
+  );
+}
+
+export function isGeneratorCapability(value: unknown): boolean {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    hasGeneratorIdentity(value) &&
+    hasGeneratorName(value) &&
+    hasGeneratorDependencies(value) &&
+    'plan' in value &&
+    typeof value.plan === 'function'
+  );
+}
+
+function hasGeneratorPaths(value: object): boolean {
+  return (
+    'outputs' in value &&
+    Array.isArray(value.outputs) &&
+    'stale' in value &&
+    Array.isArray(value.stale)
+  );
+}
+
+function hasGeneratorCollisionHint(value: object): boolean {
+  return (
+    !('collisionHint' in value) ||
+    value.collisionHint === undefined ||
+    typeof value.collisionHint === 'string'
+  );
+}
+
+export function isGeneratorPlan(value: unknown): boolean {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    hasGeneratorPaths(value) &&
+    'write' in value &&
+    typeof value.write === 'function' &&
+    hasGeneratorCollisionHint(value)
+  );
 }
 
 function isConfiguredAdapter(value: unknown): value is Adapter {
@@ -50,16 +119,21 @@ function isAdapter(value: unknown): value is SourceAdapter<PortableHttpContract>
   );
 }
 
-function configuredAdapters(value: unknown): { adapters: readonly Adapter[]; config: unknown } {
-  if (typeof value !== 'object' || value === null || !('adapters' in value))
-    return { adapters: [], config: value };
-  const { adapters, ...config } = value;
-  if (adapters === undefined) return { adapters: [], config };
+function configuredAdapters(value: unknown): {
+  adapters: readonly Adapter[];
+  output: string | undefined;
+} {
+  if (typeof value !== 'object' || value === null) return { adapters: [], output: undefined };
+  const output = 'output' in value ? value.output : undefined;
+  if (output !== undefined && typeof output !== 'string')
+    throw new Error('Config output must be a project-relative directory path');
+  const adapters = 'adapters' in value ? value.adapters : undefined;
+  if (adapters === undefined) return { adapters: [], output };
   if (!Array.isArray(adapters) || !adapters.every(isConfiguredAdapter))
     throw new Error(
       'Config adapters must be an array of source adapters with kind, version, discover and fingerprint',
     );
-  return { adapters, config };
+  return { adapters, output };
 }
 
 function adapterRegistry(adapters: readonly Adapter[]): AdapterRegistry {
@@ -80,22 +154,91 @@ function adapterRegistry(adapters: readonly Adapter[]): AdapterRegistry {
   return registry;
 }
 
-export function getAdapter(registry: AdapterRegistry, kind: string): Adapter {
-  const adapter = registry.get(kind);
-  if (!adapter)
-    throw new Error(
-      `Unknown source adapter kind: ${kind}; known kinds: ${[...registry.keys()].join(', ')}`,
+async function existingOutputDirectory(path: string, message: string): Promise<boolean> {
+  try {
+    const info = await lstat(path);
+    if (info.isSymbolicLink() || !info.isDirectory() || (await realpath(path)) !== path)
+      throw new Error(message);
+    return true;
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return false;
+    throw error;
+  }
+}
+
+export async function validateOutputDirectory(
+  cwd: string,
+  directory: string,
+  message: string,
+): Promise<void> {
+  const inside = relative(cwd, directory);
+  if (inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside))
+    throw new Error('Output directory must be inside the project');
+  let current = cwd;
+  for (const part of inside.split(sep).filter(Boolean)) {
+    current = resolve(current, part);
+    if (!(await existingOutputDirectory(current, message))) return;
+  }
+}
+function projectOutput(cwd: string, output: unknown) {
+  if (
+    typeof output !== 'string' ||
+    !output ||
+    isAbsolute(output) ||
+    output.split(/[\\/]/).includes('..')
+  )
+    throw new Error(`Generator output must be project-relative: ${String(output)}`);
+  const absolute = resolve(cwd, output);
+  const path = relative(cwd, absolute);
+  if (!path || path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path))
+    throw new Error(`Generator output escapes the project: ${output}`);
+  return { absolute, path, output };
+}
+
+async function existingOutputFile(path: string) {
+  try {
+    return await lstat(path);
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
+export async function safeProjectOutputs(
+  cwd: string,
+  outputs: readonly unknown[],
+): Promise<string[]> {
+  const result: string[] = [];
+  for (const output of outputs) {
+    const { absolute, path, output: name } = projectOutput(cwd, output);
+    await validateOutputDirectory(
+      cwd,
+      dirname(absolute),
+      'Generated output directory must be a real directory',
     );
-  return adapter;
+    const target = await existingOutputFile(absolute);
+    if (target && (target.isSymbolicLink() || !target.isFile()))
+      throw new Error(`Generated output must be a regular file without symbolic links: ${name}`);
+    result.push(path.split(sep).join('/'));
+  }
+  return result;
 }
 
 function isLuqu(value: unknown): value is Luqu<Bindings> {
   return (
     typeof value === 'object' &&
     value !== null &&
-    ['use', 'bind', 'with', 'start', 'session', 'host'].every(
-      (method) => method in value && typeof Reflect.get(value, method) === 'function',
-    )
+    [
+      'use',
+      'bind',
+      'with',
+      'start',
+      'session',
+      'host',
+      'sources',
+      'generators',
+      'webBinding',
+    ].every((method) => method in value && typeof Reflect.get(value, method) === 'function')
   );
 }
 
@@ -106,8 +249,12 @@ export async function projects(cwd: string, selected: string | undefined) {
   if (!loaded) throw new Error(`Cannot load ${file}`);
   if (!isLuqu(loaded.config))
     throw new Error('Legacy config was removed; migrate to the luqu object described in ADR 0012.');
-  const { adapters } = configuredAdapters(loaded.config);
-  if (selected !== undefined && !Object.hasOwn(loaded.config.sources(), selected))
-    throw new Error(`Unknown source binding: ${selected}`);
-  return { registry: adapterRegistry(adapters), luqu: loaded.config };
+  const { adapters, output } = configuredAdapters(loaded.config);
+  if (
+    selected !== undefined &&
+    !Object.hasOwn(loaded.config.sources(), selected) &&
+    !loaded.config.generators().some(({ id, name }) => id === selected || name === selected)
+  )
+    throw new Error(`Unknown source binding or generator: ${selected}`);
+  return { registry: adapterRegistry(adapters), luqu: loaded.config, output };
 }

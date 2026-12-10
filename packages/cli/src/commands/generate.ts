@@ -1,33 +1,253 @@
-import { prepareBinding } from '../project';
-import { context } from './options';
-import type { CheckedProject, CommandOptions, GeneratedProject } from './options';
+import type { WebBindingMetadata } from 'luqu';
+import {
+  assertDistinctAutomaticWeb,
+  isPathlessWeb,
+  observeConfiguredWeb,
+  orderGenerators,
+  planAutomaticWeb,
+  planBinding,
+  planResourceGenerators,
+  sourcePlan,
+  validateDestinations,
+} from '../project';
+import type { PlannedGenerator } from '../project';
+import { askWebConsent, assertSelectedType, context } from './options';
+import type { CheckedProject, CommandOptions, GeneratedProject, ProjectContext } from './options';
+
+type Project = ProjectContext;
+type WebSource = {
+  readonly source: { readonly kind: string; readonly path?: string };
+  readonly openapi?: string;
+};
+
+function automaticWebOptions(project: Project, options: CommandOptions) {
+  return {
+    cwd: project.cwd,
+    signal: project.signal,
+    luqu: project.luqu,
+    ...(project.output === undefined ? {} : { outputRoot: project.output }),
+    type: options.type,
+    project: options.project,
+    hasConfiguredWeb: Object.values(project.luqu.sources()).some(
+      ({ source }) => source.kind === 'web',
+    ),
+  };
+}
+
+function webRequest(
+  project: Project,
+  options: CommandOptions,
+  bindingName?: string,
+  check = false,
+) {
+  return {
+    ...automaticWebOptions(project, options),
+    ...(bindingName === undefined ? {} : { bindingName }),
+    ...(check ? { check: true } : {}),
+    ...(bindingName !== undefined && !check && options.generate === true
+      ? {
+          observe: (name: string, metadata: WebBindingMetadata) =>
+            observeConfiguredWeb(project.luqu, { name, metadata }, project.signal, (notice) =>
+              askWebConsent(name, metadata, notice),
+            ),
+        }
+      : {}),
+  };
+}
+
+function sources(project: Project, options: CommandOptions) {
+  return Object.entries(project.luqu.sources())
+    .filter(([name, binding]) => {
+      if (options.project !== undefined && options.project !== name) return false;
+      if (options.type !== undefined && options.type !== binding.source.kind) return false;
+      return true;
+    })
+    .toSorted(([left], [right]) => left.localeCompare(right));
+}
+
+type WriteContext = {
+  readonly project: Project;
+  readonly plans: readonly PlannedGenerator[];
+  readonly generated: GeneratedProject[];
+};
+
+async function planSources(project: Project, options: CommandOptions): Promise<PlannedGenerator[]> {
+  const plans: PlannedGenerator[] = [];
+  const selected = sources(project, options);
+  await assertDistinctAutomaticWeb(project.luqu, selected);
+  for (const [name, binding] of selected) {
+    project.signal.throwIfAborted();
+    if (isPathlessWeb(binding)) {
+      const discovered = await planAutomaticWeb(webRequest(project, options, name));
+      if (discovered) plans.push(sourcePlan(name, 'web', discovered));
+      continue;
+    }
+    const plan = await planBinding({
+      cwd: project.cwd,
+      name,
+      ...binding,
+      registry: project.registry,
+      signal: project.signal,
+      ...(project.output === undefined ? {} : { outputRoot: project.output }),
+      validateOwnership: true,
+    });
+    const dependencies = project.registry.get(binding.source.kind)?.dependsOn ?? [];
+    plans.push(
+      sourcePlan(
+        name,
+        binding.source.kind,
+        {
+          files: plan.paths,
+          stale: plan.stale,
+          write: plan.write,
+        },
+        dependencies,
+      ),
+    );
+  }
+  const discovered = await planAutomaticWeb(webRequest(project, options));
+  if (discovered)
+    plans.push(
+      sourcePlan(discovered.name, 'web', discovered, project.registry.get('web')?.dependsOn ?? []),
+    );
+  plans.push(...(await planResourceGenerators(project, options)));
+  assertSelectedType(options, plans);
+  return orderGenerators(plans);
+}
+
+async function writePlan(execution: WriteContext, index: number, plan: PlannedGenerator) {
+  const { project, plans, generated } = execution;
+  let writing = false;
+  try {
+    project.signal.throwIfAborted();
+    writing = true;
+    generated.push({ project: plan.name, files: await plan.write() });
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    const completed = generated.flatMap(({ files }) => files);
+    const cancelledBeforeWrite = project.signal.aborted && !writing;
+    const remaining = plans
+      .slice(cancelledBeforeWrite ? index : index + 1)
+      .flatMap(({ files }) => files);
+    throw new Error(
+      `${cancelledBeforeWrite ? 'Generation cancelled' : `Generation failed for ${plan.name}: ${message}`}. Completed outputs: ${completed.join(', ') || 'none'}.${cancelledBeforeWrite ? '' : ` The failed generator may have partially changed: ${plan.files.join(', ') || 'none'}.`} Not attempted: ${remaining.join(', ') || 'none'}.`,
+      { cause },
+    );
+  }
+}
+
+async function writePlans(
+  project: Project,
+  plans: readonly PlannedGenerator[],
+): Promise<readonly GeneratedProject[]> {
+  const generated: GeneratedProject[] = [];
+  const execution = { project, plans, generated };
+  for (const [index, plan] of plans.entries()) await writePlan(execution, index, plan);
+  return generated;
+}
+
+/** Plans every selected source before writing any generated artifact. */
+export async function generateSources(
+  project: Project,
+  options: CommandOptions = {},
+): Promise<readonly GeneratedProject[]> {
+  const plans = await planSources(project, options);
+  validateDestinations(plans);
+  return writePlans(project, plans);
+}
 
 /** Discovers source-backed bindings and writes their generated contracts. */
 export async function generateProjects(
   options: CommandOptions = {},
 ): Promise<readonly GeneratedProject[]> {
-  const { cwd, registry, signal, luqu } = await context(options);
-  const generated: GeneratedProject[] = [];
-  for (const [name, binding] of Object.entries(luqu.sources())) {
-    if (options.project !== undefined && options.project !== name) continue;
-    signal.throwIfAborted();
-    const files = await prepareBinding({ cwd, name, ...binding, registry, signal, write: true });
-    generated.push({ project: name, files });
-  }
-  return generated;
+  return generateSources(await context(options), options);
 }
 
-/** Compares generated files with a fresh generation without writing anything (`luqu generate --check`). */
+type CheckExecution = {
+  readonly project: Project;
+  readonly options: CommandOptions;
+  readonly plans: PlannedGenerator[];
+  readonly checked: CheckedProject[];
+};
+async function checkPathlessWebSource(execution: CheckExecution, name: string) {
+  const { project, options, plans, checked } = execution;
+  const discovered = await planAutomaticWeb(webRequest(project, options, name, true));
+  if (!discovered) return;
+  plans.push(sourcePlan(name, 'web', discovered, project.registry.get('web')?.dependsOn ?? []));
+  checked.push({
+    project: name,
+    stale: discovered.stale ?? [],
+    ...(discovered.unknown ? { unknown: discovered.unknown } : {}),
+  });
+}
+
+async function checkSelectedSource(
+  execution: CheckExecution,
+  name: string,
+  binding: WebSource,
+): Promise<void> {
+  const { project, plans, checked } = execution;
+  project.signal.throwIfAborted();
+  if (isPathlessWeb(binding)) {
+    await checkPathlessWebSource(execution, name);
+    return;
+  }
+  const plan = await planBinding({
+    cwd: project.cwd,
+    name,
+    ...binding,
+    registry: project.registry,
+    signal: project.signal,
+    ...(project.output === undefined ? {} : { outputRoot: project.output }),
+  });
+  const dependencies = project.registry.get(binding.source.kind)?.dependsOn ?? [];
+  plans.push(
+    sourcePlan(
+      name,
+      binding.source.kind,
+      {
+        files: plan.paths,
+        stale: plan.stale,
+        write: plan.write,
+      },
+      dependencies,
+    ),
+  );
+  checked.push({ project: name, stale: plan.stale });
+}
+
+/** Compares generated files with fresh generation without writing anything. */
+export async function checkSources(
+  project: Project,
+  options: CommandOptions = {},
+  includeAutomaticWeb = true,
+): Promise<readonly CheckedProject[]> {
+  const checked: CheckedProject[] = [];
+  const selected = sources(project, options);
+  const plans: PlannedGenerator[] = [];
+  const execution = { project, options, plans, checked };
+  for (const [name, binding] of selected) await checkSelectedSource(execution, name, binding);
+  const discovered = includeAutomaticWeb
+    ? await planAutomaticWeb(webRequest(project, options))
+    : undefined;
+  if (discovered) {
+    plans.push(
+      sourcePlan(discovered.name, 'web', discovered, project.registry.get('web')?.dependsOn ?? []),
+    );
+    checked.push({ project: discovered.name, stale: discovered.stale ?? [] });
+  }
+  const resources = await planResourceGenerators(project, options);
+  plans.push(...resources);
+  assertSelectedType(options, plans);
+  checked.push(...resources.map(({ name, stale = [] }) => ({ project: name, stale })));
+  const ordered = orderGenerators(plans);
+  validateDestinations(ordered);
+  return checked.toSorted((left, right) => left.project.localeCompare(right.project));
+}
+
+/** Compares generated files with fresh generation without writing anything. */
 export async function checkProjects(
   options: CommandOptions = {},
 ): Promise<readonly CheckedProject[]> {
-  const { cwd, registry, signal, luqu } = await context(options);
-  const checked: CheckedProject[] = [];
-  for (const [name, binding] of Object.entries(luqu.sources())) {
-    if (options.project !== undefined && options.project !== name) continue;
-    signal.throwIfAborted();
-    const stale = await prepareBinding({ cwd, name, ...binding, registry, signal, write: false });
-    checked.push({ project: name, stale });
-  }
-  return checked;
+  return checkSources(await context(options), options, true);
 }

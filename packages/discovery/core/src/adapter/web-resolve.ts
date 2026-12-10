@@ -94,7 +94,7 @@ export async function resolveWebDiscovery(
   if (options.levelCap !== 'N0' && options.levelCap !== 'N1')
     throw new Error(`Unsupported web discovery level cap: ${String(options.levelCap)}`);
   validateAdapters(adapters);
-  const context: WebDiscoveryContext = { cwd: options.cwd, signal: options.signal };
+  const context: WebDiscoveryContext = options;
   const output: Accumulated = { level: undefined, evidence: [], diagnostics: [], fingerprints: [] };
   for (const adapter of adapters) {
     context.signal.throwIfAborted();

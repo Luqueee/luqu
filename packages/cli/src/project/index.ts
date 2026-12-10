@@ -1,4 +1,15 @@
-export { projects } from './load';
-export { prepareBinding } from './prepare';
+export { projects, safeProjectOutputs, validateOutputDirectory } from './load';
+export { prepareBinding, planBinding, planAutomaticWeb } from './prepare';
 export { planNodeTests, planVitest } from './test-plan';
-export { discoverWeb } from './web';
+export {
+  assertDistinctAutomaticWeb,
+  discoverWeb,
+  isPathlessWeb,
+  observeConfiguredWeb,
+  resolveWebModel,
+} from './web';
+export type { ResolvedWebModel } from './web';
+export { planResourceGenerators } from './prepare';
+export { orderGenerators, sourcePlan, validateDestinations } from './artifact-output';
+export type { BindingPlan, GeneratorSelection, PlannedGenerator } from './artifact-output';
+export type { AdapterRegistry } from './load';

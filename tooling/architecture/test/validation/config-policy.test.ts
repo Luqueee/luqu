@@ -31,13 +31,19 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
-function generated(root: string): void {
-  const source = '{"pages":[]}';
-  const files = {
+function generated(root: string, automatic = false, changedContract = false): void {
+  const contract = { pages: [] };
+  const source = JSON.stringify(contract);
+  const files: Record<string, string> = {
     'web.ts': 'export const web = {} as const;\n',
     'registry.d.ts': "import type { web } from './web.js';\n",
     'web.json': '{}\n',
   };
+  if (automatic)
+    files['discovery.json'] = JSON.stringify({
+      contract: changedContract ? { pages: [1] } : contract,
+      observed: true,
+    });
   const directory = path.join(root, 'project/.luqu/site');
   mkdirSync(directory, { recursive: true });
   writeFileSync(path.join(root, 'project/site.json'), source);
@@ -49,7 +55,9 @@ function generated(root: string): void {
       version: 1,
       generator: 'luqu-web-model-2',
       dependencies: {},
-      sources: [{ id: 'site.json', sha256: hash(source) }],
+      sources: [
+        { id: automatic ? 'luqu:automatic-web-discovery' : 'site.json', sha256: hash(source) },
+      ],
       files: Object.fromEntries(Object.entries(files).map(([name, value]) => [name, hash(value)])),
     }),
   );
@@ -186,6 +194,28 @@ describe('owned web artifacts', () => {
     expect(repositorySources(root)).toEqual([]);
     writeFileSync(path.join(root, 'project/.luqu/site/other.ts'), 'export {};\n');
     expect(violations(root)).toContain('project/.luqu/site/other.ts');
+  });
+
+  it('accepts automatic artifacts only while discovery and its contract remain intact', () => {
+    const root = fixture([]);
+    generated(root, true);
+    expect(violations(root)).toEqual([]);
+    expect(repositorySources(root)).toEqual([]);
+    writeFileSync(path.join(root, 'project/.luqu/site/other.ts'), 'export {};\n');
+    expect(violations(root)).toContain('project/.luqu/site/other.ts');
+    rmSync(path.join(root, 'project/.luqu/site/other.ts'));
+    writeFileSync(path.join(root, 'project/.luqu/site/discovery.json'), '{}');
+    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+    generated(root, true, true);
+    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+    generated(root, true);
+    rmSync(path.join(root, 'project/.luqu/site/discovery.json'));
+    expect(violations(root)).toContain('project/.luqu/site/registry.d.ts');
+    symlinkSync(
+      path.join(root, 'project/site.json'),
+      path.join(root, 'project/.luqu/site/discovery.json'),
+    );
+    expect(violations(root)).toContain('project/.luqu/site/web.ts');
   });
 
   it('rejects changed artifacts, source, and unsupported manifests', () => {

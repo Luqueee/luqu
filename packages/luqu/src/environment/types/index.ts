@@ -22,7 +22,12 @@ export type {
   Values,
 } from './bindings';
 export type { Luqu } from './model';
-export type { BindingOptions, FactoryBindingOptions, SourceBinding } from './options';
+export type {
+  BindingOptions,
+  FactoryBindingOptions,
+  SourceBinding,
+  WebBindingMetadata,
+} from './options';
 export type {
   LuquRegister,
   LuquTest,

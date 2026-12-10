@@ -1,8 +1,7 @@
 import { compose } from '@luqu/compose';
 import { luqu } from 'luqu';
 
-// Topology comes from the file; execution is the real `docker compose`. For typed service names run
-// `luqu compose stack compose.yaml` once and write `compose<Infra>(...)` (see the README).
-const lq = luqu.use(compose('./compose.yaml'));
+// The explicit name keeps the generated type at .luqu/stack/infra.ts; luqu generate writes it.
+const lq = luqu.use(compose('./compose.yaml', { name: 'stack' }));
 
 export default lq;

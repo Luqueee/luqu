@@ -22,8 +22,8 @@ import type {
   ValueOptions,
   Values,
 } from './bindings';
-import type { BindingOptions, FactoryBindingOptions, SourceBinding } from './options';
-import type { Running } from './runner';
+import type { BindingOptions, FactoryBindingOptions, LuquInspection } from './options';
+import type { LuquTesting, Running } from './runner';
 
 /**
  * An immutable project description: capabilities, resources and values, composed by name.
@@ -44,7 +44,8 @@ import type { Running } from './runner';
  * await using env = await lq.start(['api']);
  * ```
  */
-export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
+export interface Luqu<B extends Bindings = NoBindings>
+  extends Running<B>, LuquInspection, LuquTesting<Luqu<B>> {
   /**
    * Registers a platform capability, such as where containers run.
    *
@@ -242,10 +243,4 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * ```
    */
   with(overrides: Overrides<B>, options?: { readonly plugins?: readonly Plugin[] }): Luqu<B>;
-  /** Reads the configuration of this project's managed test runner. */
-  testing(): { readonly inferNeeds: boolean };
-  /** Configures static inference of test dependencies in the managed runner. */
-  testing(options: { readonly inferNeeds: boolean }): Luqu<B>;
-  /** Returns the discovery sources declared on resource bindings. */
-  sources(): Readonly<Record<string, SourceBinding>>;
 }

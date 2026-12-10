@@ -5,7 +5,15 @@ export type {
   WebConformanceOptions,
 } from './conformance';
 export { attempt, run } from './effect';
-export { pageEnumeration } from './page-enumeration';
+export {
+  InconclusiveDiscovery,
+  StaleSemanticNode,
+  navigateForObservation,
+  pageEnumeration,
+  registerObservationNavigation,
+  semanticFacts,
+} from './page-enumeration';
+export type { SemanticFact, SemanticSource } from './page-enumeration';
 export type {
   BodyCapabilities,
   ElementOptions,

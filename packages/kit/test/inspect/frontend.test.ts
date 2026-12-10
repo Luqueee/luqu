@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import type { StartPlan } from '@luqu/discovery';
+import { nextAppRouter, reactRouterFramework } from '@luqu/discovery-ts';
 import { describe, expect, it } from 'vitest';
 import { inspect } from '../../src/inspect';
 import { plan, secret } from '../../src/manifest';
@@ -102,6 +103,127 @@ describe('frontend evidence', () => {
       { name: 'dev', source: 'package.json#scripts.dev', fixedPort: 3000 },
     ]);
   });
+});
+it('detects an installed supported frontend and prepares only its selected configuration', async () => {
+  for (const { packageName, version, routeFile, route, command, adapter } of [
+    {
+      packageName: 'next',
+      version: '15.5.9',
+      routeFile: 'app/page.tsx',
+      route: 'export default function Page() { return null; }',
+      command: 'next dev --port 3100',
+      adapter: nextAppRouter(),
+    },
+    {
+      packageName: 'react-router',
+      version: '7.14.2',
+      routeFile: 'app/routes.ts',
+      route:
+        "import { index } from '@react-router/dev/routes'; export default [index('home.tsx')];",
+      command: 'react-router dev --port 3100',
+      adapter: reactRouterFramework(),
+    },
+  ] as const) {
+    const dir = await project({
+      'package.json': JSON.stringify({
+        dependencies: { [packageName]: version },
+        scripts: { dev: command },
+      }),
+      'package-lock.json': '{}',
+      [routeFile]: route,
+      [`node_modules/${packageName}/package.json`]: JSON.stringify({ name: packageName, version }),
+    });
+    const before = (await readdir(dir)).toSorted();
+    const facts = await inspect(dir);
+    expect(facts.webDiscovery?.level).toBe('N1');
+    expect(facts.webDiscovery?.fingerprints.map(({ adapter: id }) => id)).toEqual([adapter.id]);
+    expect(facts.frontend.managers.map(({ name }) => name)).toEqual(['npm']);
+    expect(facts.frontend.scripts).toEqual([
+      { name: 'dev', source: 'package.json#scripts.dev', fixedPort: 3100 },
+    ]);
+    const startPlan = adapter.planStart({
+      projectRoot: dir,
+      evidence: facts.frontend,
+      manager: 'npm',
+      script: 'dev',
+    });
+    expect(startPlan.ok).toBe(true);
+    if (!startPlan.ok) throw new Error('Expected the evidenced start plan');
+    const service = await serviceFromStartPlan(startPlan.plan, dir);
+    await write(
+      plan().service('site', { ...service, webClient: { driver: 'playwright' } }),
+      join(dir, 'luqu.config.ts'),
+    );
+    const text = await readFile(join(dir, 'luqu.config.ts'), 'utf8');
+    expect(text).toContain("['npm', 'run', 'dev']");
+    expect(text).toContain('port: 3100');
+    expect(text).toContain('driver: playwright()');
+    expect((await readdir(dir)).toSorted()).toEqual([...before, 'luqu.config.ts'].toSorted());
+  }
+});
+
+it('reports ambiguous and unavailable installed targets without guessing', async () => {
+  const dir = await project({
+    'package.json': JSON.stringify({ dependencies: { next: '15.5.9', 'react-router': '7.14.2' } }),
+    'app/page.tsx': 'export default function Page() { return null; }',
+    'app/routes.ts':
+      "import { index } from '@react-router/dev/routes'; export default [index('home.tsx')];",
+    'node_modules/next/package.json': JSON.stringify({ name: 'next', version: '15.5.9' }),
+    'node_modules/react-router/package.json': JSON.stringify({
+      name: 'react-router',
+      version: '7.14.2',
+    }),
+  });
+  const ambiguous = await inspect(dir);
+  expect(ambiguous.webDiscovery?.fingerprints.map(({ adapter }) => adapter)).toEqual([
+    'next-app-router',
+    'react-router-framework',
+  ]);
+  const partial = await project({
+    'package.json': JSON.stringify({ dependencies: { next: '15.5.9', 'react-router': '7.14.2' } }),
+    'app/page.tsx': 'export default function Page() { return null; }',
+    'node_modules/next/package.json': JSON.stringify({ name: 'next', version: '15.5.9' }),
+  });
+  const incomplete = await inspect(partial);
+  expect(incomplete.webDiscovery?.fingerprints.map(({ adapter }) => adapter)).toEqual([
+    'next-app-router',
+  ]);
+  expect(incomplete.webDiscovery?.diagnostics.map(({ code }) => code)).toContain(
+    'UNVERIFIED_VERSION',
+  );
+  expect(existsSync(join(partial, 'luqu.config.ts'))).toBe(false);
+  const unavailable = await project({
+    'package.json': JSON.stringify({ dependencies: { next: '15.5.9' } }),
+    'app/page.tsx': 'export default function Page() { return null; }',
+  });
+  const unknown = await inspect(unavailable);
+  expect(unknown.webDiscovery?.level).toBeUndefined();
+  expect(unknown.webDiscovery?.fingerprints).toEqual([]);
+  expect(unknown.webDiscovery?.diagnostics.map(({ code }) => code)).toContain('UNVERIFIED_VERSION');
+  const mismatched = await project({
+    'package.json': JSON.stringify({ dependencies: { next: '15.5.9' } }),
+    'node_modules/next/package.json': JSON.stringify({
+      name: 'another-package',
+      version: '15.5.9',
+    }),
+  });
+  const wrongIdentity = await inspect(mismatched);
+  expect(wrongIdentity.webDiscovery?.fingerprints).toEqual([]);
+  expect(wrongIdentity.webDiscovery?.diagnostics.map(({ code }) => code)).toContain(
+    'UNVERIFIED_VERSION',
+  );
+  const privateVersion = 'private-package-version-value';
+  const unsupported = await project({
+    'package.json': JSON.stringify({ dependencies: { next: '15.5.9' } }),
+    'node_modules/next/package.json': JSON.stringify({ name: 'next', version: privateVersion }),
+  });
+  const privateFacts = await inspect(unsupported);
+  expect(privateFacts.webDiscovery?.diagnostics.map(({ code }) => code)).toContain(
+    'UNSUPPORTED_VERSION',
+  );
+  expect(JSON.stringify(privateFacts)).not.toContain(privateVersion);
+  expect(existsSync(join(unavailable, 'luqu.config.ts'))).toBe(false);
+  expect(existsSync(join(dir, 'luqu.config.ts'))).toBe(false);
 });
 
 const start = (cwd: string): StartPlan => ({

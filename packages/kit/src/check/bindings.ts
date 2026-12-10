@@ -55,6 +55,23 @@ function compactIf(condition: boolean, item: Problem): Problem[] {
   return condition ? [item] : [];
 }
 
+function webClientProblems(owner: string, value: unknown): Problem[] {
+  if (value === undefined) return [];
+  const driver =
+    typeof value === 'object' && value !== null && !Array.isArray(value) && 'driver' in value
+      ? value.driver
+      : undefined;
+  return driver === 'playwright' || driver === 'puppeteer'
+    ? []
+    : [
+        {
+          code: 'web-driver',
+          message: `${owner}: a web client needs an explicit supported browser driver`,
+          hint: "Set webClient.driver to 'playwright' or 'puppeteer'",
+        },
+      ];
+}
+
 function serviceProblems(binding: Extract<Binding, { kind: 'service' }>): Problem[] {
   const owner = binding.name;
   return [
@@ -80,6 +97,7 @@ function serviceProblems(binding: Extract<Binding, { kind: 'service' }>): Proble
     ...compact([binding.cwd === undefined ? undefined : pathProblem(owner, 'cwd', binding.cwd)]),
     ...envProblems(owner, binding.env),
     ...readyProblems(owner, binding.ready),
+    ...webClientProblems(owner, binding.webClient),
     ...kindProblems(owner, 'a service', binding.ready, ['exec']),
   ];
 }

@@ -25,6 +25,7 @@
     "@luqu/discovery-go": "workspace:*",
     "@luqu/discovery-ts": "workspace:*",
     "@luqu/kit": "workspace:*",
+    "@luqu/web": "workspace:*",
     "consola": "3.4.2",
     "effect": "4.2.0",
     "luqu": "workspace:*",

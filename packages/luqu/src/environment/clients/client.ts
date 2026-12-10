@@ -19,12 +19,20 @@ export interface ClientOptions {
 export type ResourceClientFactory = (
   outputs: Readonly<Record<string, string>>,
   resource: Resource,
-  signal: AbortSignal,
+  context: {
+    readonly signal: AbortSignal;
+    readonly outputRoot: string;
+    readonly outputProject?: string;
+  },
 ) => Promise<unknown>;
 
 export type ClientFactory<Client> = (
   outputs: Readonly<Record<string, string>>,
-  context: { readonly signal: AbortSignal },
+  context: {
+    readonly signal: AbortSignal;
+    readonly outputRoot: string;
+    readonly outputProject?: string;
+  },
 ) => Promise<Client>;
 
 function generatedClient(contract: Generated<unknown>): ResourceClientFactory {
@@ -43,7 +51,7 @@ export function clientOf(options: ClientOptions | undefined): ResourceClientFact
     if ([options.contract, options.schema, options.store].some(Boolean))
       throw new TypeError('A client factory cannot be combined with contract, schema or store');
     const factory = options.client;
-    return (outputs, _resource, signal) => factory(outputs, { signal });
+    return (outputs, _resource, context) => factory(outputs, context);
   }
   if (isGenerated(options.contract)) return generatedClient(options.contract);
   if (options.contract) return httpClient(options.contract);

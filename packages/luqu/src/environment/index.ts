@@ -23,5 +23,6 @@ export type {
   ValueBinding,
   ValueOf,
   ValueOptions,
+  WebBindingMetadata,
   Values,
 } from './types';

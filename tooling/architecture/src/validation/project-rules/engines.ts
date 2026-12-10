@@ -89,12 +89,20 @@ function browserEngineDiagnostics(root: string, base: string): Diagnostic[] {
     ...unexpectedEntries(dir, dirs),
     ...dirs.flatMap((engine) => {
       const engineDir = `${dir}/${engine}`;
+      if (engine === 'shared')
+        return [
+          ...folder(root, engineDir, 'ENGINE-001', {
+            required: ['chromium-semantic'],
+            optional: [],
+          }),
+          ...unexpectedEntries(engineDir, []),
+        ];
       return [
         ...folder(root, engineDir, 'ENGINE-001', {
           required: ['playwright', 'puppeteer'].includes(engine)
             ? ['driver', 'event', 'page']
             : ['driver', 'events', 'page'].map((name) => `${engine}-${name}`),
-          optional: [],
+          optional: ['playwright', 'puppeteer'].includes(engine) ? ['locators'] : [],
         }),
         ...unexpectedEntries(engineDir, []),
       ];

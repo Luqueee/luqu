@@ -30,15 +30,47 @@ function waitForResult(result: WebElement, timeoutMs: number): Promise<void> {
   );
 }
 
+function waitForEvents(
+  events: RawWebEvent[],
+  failure: () => { error: unknown } | undefined,
+  timeoutMs: number,
+): Promise<void> {
+  return run(
+    Effect.gen(function* () {
+      while (true) {
+        const failed = failure();
+        if (failed) yield* Effect.fail(failed.error);
+        const request = events.find(
+          (event) => event.kind === 'request' && new URL(event.url).pathname === '/api/conformance',
+        );
+        if (
+          request?.kind === 'request' &&
+          events.some((event) => event.kind === 'response' && event.id === request.id)
+        )
+          return;
+        yield* Effect.sleep(50);
+      }
+    }).pipe(
+      Effect.timeoutOrElse({
+        duration: timeoutMs,
+        orElse: () => Effect.fail(new Error('fixture request and response not observed in time')),
+      }),
+    ),
+  );
+}
+
 async function exerciseFixture(
   context: WebContext,
   fixture: WebConformanceFixture,
   timeoutMs: number,
 ): Promise<void> {
   const events: RawWebEvent[] = [];
+  let failure: { error: unknown } | undefined;
   const collected = (async () => {
     for await (const event of context.events) events.push(event);
-  })();
+  })().catch((error: unknown) => {
+    failure = { error };
+  });
   const page = await context.newPage();
   await page.goto(fixture.url);
   if (page.url() !== new URL(fixture.url).href) throw new Error('navigation URL differs');
@@ -47,8 +79,10 @@ async function exerciseFixture(
   await page.locate({ by: 'role', role: 'button', name: 'Send request', exact: true }).click();
   const result = page.locate({ by: 'testId', id: 'result' });
   await waitForResult(result, timeoutMs);
+  await waitForEvents(events, () => failure, timeoutMs);
   await context.close();
   await collected;
+  if (failure) throw failure.error;
   const request = events.find(
     (event) => event.kind === 'request' && new URL(event.url).pathname === '/api/conformance',
   );

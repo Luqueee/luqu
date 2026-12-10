@@ -1,3 +1,5 @@
+import { EventEmitter, once } from 'node:events';
+import { setImmediate } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { runWebDriverConformance } from '../../src';
 import type { WebPage } from '../../src';
@@ -69,3 +71,69 @@ describe('runWebDriverConformance', () => {
     );
   });
 });
+it.each([true, false])(
+  'waits for delayed fixture events and releases resources (delivered: %s)',
+  async (delivered) => {
+    const memory = memoryDriver();
+    const ready = new EventEmitter();
+    const readyPromise = once(ready, 'ready');
+    const driver = {
+      ...memory.driver,
+      async launch(...args: Parameters<typeof memory.driver.launch>) {
+        const browser = await memory.driver.launch(...args);
+        return {
+          ...browser,
+          async newContext() {
+            const context = await browser.newContext();
+            return {
+              ...context,
+              async newPage() {
+                const page = await context.newPage();
+                return {
+                  ...page,
+                  locate: () => ({
+                    click: async () => {},
+                    fill: async () => {},
+                    waitFor: async () => {},
+                    text: async () => {
+                      ready.emit('ready');
+                      return 'Luqu';
+                    },
+                  }),
+                };
+              },
+            };
+          },
+        };
+      },
+    };
+    const check = runWebDriverConformance(driver, {
+      fixture: { url: 'http://fixture.test/' },
+      timeoutMs: delivered ? 2000 : 500,
+    }).find(
+      (item) =>
+        item.name === 'navigates, resolves semantic locators and observes correlated requests',
+    );
+    if (!check) throw new Error('fixture check missing');
+    const result = check.run();
+    await readyPromise;
+    await setImmediate();
+    expect(memory.open()).toBe(2);
+    if (delivered) {
+      const request = {
+        id: 'fixture',
+        method: 'GET',
+        url: 'http://fixture.test/api/conformance',
+        headers: {},
+      };
+      memory.emit({ ...request, kind: 'request', resource: 'fetch' });
+      memory.emit({ ...request, kind: 'response', status: 200 });
+      await expect(result).resolves.toBeUndefined();
+    } else {
+      await expect(result).rejects.toThrow(
+        'navigates, resolves semantic locators and observes correlated requests',
+      );
+    }
+    expect(memory.open()).toBe(0);
+  },
+);

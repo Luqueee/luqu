@@ -12,11 +12,13 @@ import type { Bindings, Luqu, WebBindingMetadata } from 'luqu';
 import { nextAppRouter, reactRouterFramework } from '@luqu/discovery-ts';
 import { observedPages, routeCandidate, sortWebDiagnostics } from './observed-model';
 import { protectAdapter } from './privacy';
+import { staticCoverage, trackStaticCoverage } from './saved-artifacts';
 
 export interface ResolvedWebModel {
   readonly result: WebDiscoveryResult;
   readonly contract: WebContract;
   readonly candidates: readonly string[];
+  readonly staticCoverage?: 'complete' | 'incomplete' | 'unknown' | undefined;
 }
 export interface AutomaticWebRequest {
   readonly cwd: string;
@@ -152,14 +154,16 @@ export async function resolveWebModel(
   observation?: WebDiscoveryAdapter,
   containsProtected?: (text: string) => boolean,
 ): Promise<ResolvedWebModel> {
-  const adapters: WebDiscoveryAdapter[] = [nextAppRouter(), reactRouterFramework()];
-  if (observation !== undefined) adapters.push(observation);
-  const resolved = await resolveWebDiscovery(
-    containsProtected
-      ? adapters.map((adapter) => protectAdapter(adapter, containsProtected))
-      : adapters,
-    { cwd, signal, levelCap: 'N1' },
+  const staticDiagnostics: WebDiscoveryDiagnostic[] = [];
+  const adapters: WebDiscoveryAdapter[] = [nextAppRouter(), reactRouterFramework()].map((adapter) =>
+    trackStaticCoverage(
+      containsProtected ? protectAdapter(adapter, containsProtected) : adapter,
+      staticDiagnostics,
+    ),
   );
+  if (observation !== undefined)
+    adapters.push(containsProtected ? protectAdapter(observation, containsProtected) : observation);
+  const resolved = await resolveWebDiscovery(adapters, { cwd, signal, levelCap: 'N1' });
   const { pages, diagnostics: identityDiagnostics } = observedPages(
     resolved.evidence,
     containsProtected,
@@ -182,16 +186,12 @@ export async function resolveWebModel(
   ]);
   const result: WebDiscoveryResult = { ...resolved, diagnostics };
   const routeEvidence = result.evidence.filter(({ kind }) => kind === 'route').map(routeCandidate);
-  const contract = decodeWebContract({
-    version: 1,
-    protocol: 'web',
-    pages,
-    routeEvidence,
-  });
+  const contract = decodeWebContract({ version: 1, protocol: 'web', pages, routeEvidence });
   return {
     result,
     contract,
     candidates: result.fingerprints.map(({ adapter }) => adapter),
+    staticCoverage: staticCoverage(staticDiagnostics, result.fingerprints.length),
   };
 }
 
@@ -222,5 +222,9 @@ export async function resolveConfiguredWebModel(
     );
   if (!observe) return staticModel;
   const observed = await observe();
-  return { ...observed, candidates: staticModel.candidates };
+  return {
+    ...observed,
+    candidates: staticModel.candidates,
+    staticCoverage: staticModel.staticCoverage,
+  };
 }

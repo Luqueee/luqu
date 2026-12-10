@@ -80,7 +80,7 @@ function recordFacts(crawl: Crawl, url: string, depth: number, facts: WebPageFac
     provenance: { kind: 'observed', source },
   });
   if (facts.ambiguous)
-    diagnostic(crawl, 'WEB-LOCATOR-AMBIGUOUS', 'An ambiguous semantic locator was omitted.', url);
+    diagnostic(crawl, 'WEB-LOCATOR-AMBIGUOUS', 'An ambiguous locator was omitted.', url);
   if (facts.elementsTruncated)
     diagnostic(
       crawl,
@@ -88,7 +88,7 @@ function recordFacts(crawl: Crawl, url: string, depth: number, facts: WebPageFac
       'Element limit reached; locator uniqueness is inconclusive.',
       url,
     );
-  else recordElements(crawl, { url, source, subject }, facts.elements);
+  else recordElements(crawl, { url, source, subject }, facts.elements, facts.testIds ?? []);
   if (facts.linksTruncated) diagnostic(crawl, 'WEB-LINK-LIMIT', 'Link limit reached.', url);
   for (const link of facts.links.toSorted()) recordLink(crawl, url, depth, link);
 }

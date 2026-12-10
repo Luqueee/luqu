@@ -19,7 +19,147 @@ const boundedPage = (extra: number) =>
       (extra === 155 ? '<button>Duplicate</button><a href="/late">Late</a>' : ''),
   )}`;
 
-describe.each(engines)('%s bounded observation', (_name, engine) => {
+describe.each(engines)('%s test identifier discovery', (_name, engine) => {
+  it('associates exact unique test identifiers while excluding duplicates and protected inputs', async () => {
+    const browser = await engine().launch({}, { signal: new AbortController().signal });
+    try {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const escaped = `a'"\\[x]`;
+      await page.goto(
+        `data:text/html,${encodeURIComponent(
+          `<div data-testid="plain">Plain</div>
+        <div data-testid="a'&quot;\\[x]">Escaped</div>
+        <button data-testid="preferred">Save</button>
+        <button data-testid="fallback">Duplicate</button><button>Duplicate</button>
+        <div data-testid="duplicate"></div><span data-testid="duplicate"></span>
+        <div data-testid="password-duplicate"></div><input type="password" data-testid="password-duplicate">
+        <div data-testid=""></div><div>No ID</div>`,
+        )}`,
+      );
+      const facts = await page.enumerate({ elements: 30, links: 10 });
+      expect(facts.elementsTruncated).toBe(false);
+      expect(facts.ambiguous).toBe(true);
+      expect(facts.testIds).toContainEqual({ id: 'plain' });
+      expect(facts.testIds).toContainEqual({ id: escaped });
+      expect(facts.testIds).toContainEqual({ id: 'preferred', role: 'button', name: 'Save' });
+      expect(facts.testIds).toContainEqual({ id: 'fallback', role: 'button', name: 'Duplicate' });
+      expect(facts.testIds?.map(({ id }) => id)).not.toContain('duplicate');
+      expect(facts.testIds?.map(({ id }) => id)).not.toContain('password-duplicate');
+      expect(facts.testIds?.map(({ id }) => id)).not.toContain('');
+      expect(await page.locate({ by: 'testId', id: escaped }).text()).toBe('Escaped');
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
+  it('counts multiple identifiers across the entire bounded snapshot', async () => {
+    const browser = await engine().launch({}, { signal: new AbortController().signal });
+    try {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const elements = Array.from(
+        { length: 40 },
+        (_, index) => `<div data-testid="item-${index}"></div>`,
+      ).join('');
+      await page.goto(
+        `data:text/html,${encodeURIComponent(
+          `${elements}<input type="password" data-testid="item-19"><span data-testid="item-30"></span>`,
+        )}`,
+      );
+      const facts = await page.enumerate({ elements: 50, links: 10 });
+      expect(facts.elementsTruncated).toBe(false);
+      expect(facts.ambiguous).toBe(true);
+      expect(facts.testIds?.map(({ id }) => id)).toEqual(
+        Array.from({ length: 40 }, (_, index) => `item-${index}`).filter(
+          (id) => id !== 'item-19' && id !== 'item-30',
+        ),
+      );
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
+});
+
+describe.each(engines)('%s bounded identifier discovery', (_name, engine) => {
+  it('does not expose test identifiers when the traversal bound is exceeded', async () => {
+    const browser = await engine().launch({}, { signal: new AbortController().signal });
+    try {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      await page.goto(
+        `data:text/html,${encodeURIComponent(
+          `<div data-testid="first"></div>${'<span></span>'.repeat(120)}<div data-testid="first"></div>`,
+        )}`,
+      );
+      const facts = await page.enumerate({ elements: 1, links: 1 });
+      expect(facts.elementsTruncated).toBe(true);
+      expect(facts.testIds ?? []).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
+  it('discovers and resolves ordinary text inputs with browser-owned shadow roots', async () => {
+    const browser = await engine().launch({}, { signal: new AbortController().signal });
+    try {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      await page.goto(
+        `data:text/html,${encodeURIComponent('<label>Name<input data-testid="name"></label>')}`,
+      );
+      const facts = await page.enumerate({ elements: 20, links: 10 });
+      expect(facts.elements).toContainEqual({ role: 'textbox', name: 'Name' });
+      expect(facts.testIds).toContainEqual({ id: 'name', role: 'textbox', name: 'Name' });
+      await page.locate({ by: 'testId', id: 'name' }).fill('Ada');
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
+  it('fails closed at the candidate limit and honors cancellation', async () => {
+    const browser = await engine().launch({}, { signal: new AbortController().signal });
+    try {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      await page.goto(
+        `data:text/html,${encodeURIComponent(
+          '<div data-testid="one"></div><div data-testid="two"></div>',
+        )}`,
+      );
+      const facts = await page.enumerate({ elements: 1, links: 1 });
+      expect(facts.elementsTruncated).toBe(true);
+      expect(facts.testIds ?? []).toEqual([]);
+      const controller = new AbortController();
+      controller.abort();
+      await expect(
+        page.enumerate({ elements: 10, links: 10 }, { signal: controller.signal }),
+      ).rejects.toThrow();
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
+
+  it.each(['open', 'closed'] as const)(
+    'fails closed for %s shadow roots',
+    async (mode) => {
+      const browser = await engine().launch({}, { signal: new AbortController().signal });
+      try {
+        const context = await browser.newContext();
+        const page = await context.newPage();
+        await page.goto(
+          `data:text/html,${encodeURIComponent(
+            `<div data-testid="same"></div><div id="host"></div>
+        <script>document.getElementById('host').attachShadow({mode: '${mode}'}).innerHTML = '<div data-testid="same"></div>';</script>`,
+          )}`,
+        );
+        await expect(page.enumerate({ elements: 20, links: 10 })).rejects.toThrow();
+      } finally {
+        await browser.close();
+      }
+    },
+    30_000,
+  );
+});
+
+describe.each(engines)('%s bounded semantic discovery', (_name, engine) => {
   it('enumerates semantic elements across whitespace text nodes', async () => {
     const browser = await engine().launch({}, { signal: new AbortController().signal });
     try {

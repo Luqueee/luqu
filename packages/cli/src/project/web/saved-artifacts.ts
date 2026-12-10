@@ -2,8 +2,14 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { decodeWebContract } from '@luqu/contracts';
 import type { WebContract } from '@luqu/contracts';
+import type { WebDiscoveryAdapter, WebDiscoveryDiagnostic } from '@luqu/discovery';
 import { Schema } from 'effect';
-import type { ResolvedWebModel } from './discover';
+
+interface LocalWebEvidence {
+  readonly contract: WebContract;
+  readonly candidates: readonly string[];
+  readonly staticCoverage?: 'complete' | 'incomplete' | 'unknown' | undefined;
+}
 
 const manifestSchema = Schema.Struct({
   version: Schema.Literal(1),
@@ -15,11 +21,51 @@ const manifestSchema = Schema.Struct({
 const decodeManifest = Schema.decodeUnknownSync(manifestSchema, { onExcessProperty: 'error' });
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const expected = ['discovery.json', 'registry.d.ts', 'web.json', 'web.ts'];
+const incompleteStaticDiagnostics: Readonly<Record<string, true>> = {
+  INCOMPLETE_COVERAGE: true,
+  PROJECT_FILE_SKIPPED: true,
+  SYMLINK: true,
+  UNSUPPORTED_DIRECTORY: true,
+  UNSUPPORTED_SEGMENT: true,
+  UNSUPPORTED_PAGE: true,
+  UNSUPPORTED_ROUTE: true,
+  INVALID_ROUTES: true,
+  AMBIGUOUS_ROUTES: true,
+  MISSING_ROUTES: true,
+  AMBIGUOUS_ROOT: true,
+  MISSING_ROOT: true,
+};
+
+export function trackStaticCoverage(
+  adapter: WebDiscoveryAdapter,
+  diagnostics: WebDiscoveryDiagnostic[],
+): WebDiscoveryAdapter {
+  return {
+    ...adapter,
+    detect: async (context) => {
+      const result = await adapter.detect(context);
+      diagnostics.push(...result.diagnostics);
+      return result;
+    },
+    discover: async (context) => {
+      const result = await adapter.discover(context);
+      diagnostics.push(...result.diagnostics);
+      return result;
+    },
+  };
+}
+
+export function staticCoverage(diagnostics: readonly WebDiscoveryDiagnostic[], candidates: number) {
+  if (diagnostics.some(({ code }) => incompleteStaticDiagnostics[code])) return 'incomplete';
+  if (candidates !== 1 || diagnostics.some(({ code }) => code !== 'UNANALYZED_CONFIGURATION'))
+    return 'unknown';
+  return 'complete';
+}
 
 function localEvidenceMatches(
   previous: { readonly candidates: unknown },
   contract: WebContract,
-  model: ResolvedWebModel,
+  model: LocalWebEvidence,
 ) {
   return (
     JSON.stringify(previous.candidates) === JSON.stringify(model.candidates) &&
@@ -28,9 +74,19 @@ function localEvidenceMatches(
   );
 }
 
-function parseEvidence(recorded: string): unknown {
+function isEvidence(value: unknown): value is { readonly observed: boolean } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'observed' in value &&
+    typeof value.observed === 'boolean'
+  );
+}
+
+function parseEvidence(recorded: string): { readonly observed: boolean } | undefined {
   try {
-    return JSON.parse(recorded);
+    const previous: unknown = JSON.parse(recorded);
+    return isEvidence(previous) ? previous : undefined;
   } catch {
     return undefined;
   }
@@ -53,7 +109,7 @@ async function checkSavedFiles(
   return { missing, stale: [...missing, ...stale] };
 }
 
-function savedManifest(previous: object, text: string, model: ResolvedWebModel) {
+function savedManifest(previous: object, text: string, model: LocalWebEvidence) {
   try {
     if (!('contract' in previous) || !('candidates' in previous)) return undefined;
     const contract = decodeWebContract(previous.contract);
@@ -79,7 +135,7 @@ function savedManifest(previous: object, text: string, model: ResolvedWebModel) 
 export async function checkObservedArtifacts(
   cwd: string,
   paths: readonly string[],
-  model: ResolvedWebModel,
+  model: LocalWebEvidence,
   readOwned: (path: string) => Promise<string | undefined>,
 ) {
   const discoveryPath = paths.find((path) => path.endsWith('/discovery.json'));
@@ -87,10 +143,9 @@ export async function checkObservedArtifacts(
   const recorded = await readOwned(resolve(cwd, discoveryPath));
   if (!recorded) return { unknown: true, missing: paths, stale: paths };
   const previous = parseEvidence(recorded);
-  if (typeof previous !== 'object' || previous === null || !('observed' in previous))
-    return { unknown: true, missing: [], stale: paths };
-  if (previous.observed === false) return { unknown: false, missing: [], stale: [] };
-  if (previous.observed !== true) return { unknown: true, missing: [], stale: paths };
+  if (!previous) return { unknown: true, missing: [], stale: paths };
+  if (!previous.observed) return { unknown: false, missing: [], stale: [] };
+  if (model.staticCoverage !== 'complete') return { unknown: true, missing: [], stale: paths };
   const directory = discoveryPath.slice(0, -'discovery.json'.length);
   const text = await readOwned(resolve(cwd, directory, 'luqu-manifest.json'));
   const manifest = text && savedManifest(previous, text, model);

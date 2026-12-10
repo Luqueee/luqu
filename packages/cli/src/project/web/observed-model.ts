@@ -6,6 +6,7 @@ import {
   identifierPart,
   locatorCollision,
   shortenedGroups,
+  testIdIdentifier,
 } from './observed-identifiers';
 import type { ObservedPage } from './observed-identifiers';
 
@@ -48,6 +49,10 @@ function parentPage(subject: string): string | undefined {
   return /^([^#]+#page-\d+)-element-/.exec(subject)?.[1];
 }
 
+function nonEmpty(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
 function observedElement(fact: WebEvidence): ObservedPage['elements'][number] | undefined {
   if (
     fact.kind !== 'element' ||
@@ -58,18 +63,20 @@ function observedElement(fact: WebEvidence): ObservedPage['elements'][number] | 
     return undefined;
   const role: unknown = Reflect.get(fact.value, 'role');
   const name: unknown = Reflect.get(fact.value, 'name');
-  if (
-    typeof role !== 'string' ||
-    role.trim().length === 0 ||
-    typeof name !== 'string' ||
-    name.trim().length === 0
-  )
-    return undefined;
-  return {
-    id: elementIdentifier(role, name),
-    provenance: { kind: 'observed', source: fact.provenance.source },
-    locator: { by: 'role', role, name, exact: true },
-  };
+  if (nonEmpty(role) && nonEmpty(name))
+    return {
+      id: elementIdentifier(role, name),
+      provenance: { kind: 'observed', source: fact.provenance.source },
+      locator: { by: 'role', role, name, exact: true },
+    };
+  const testId: unknown = Reflect.get(fact.value, 'testId');
+  if (nonEmpty(testId))
+    return {
+      id: testIdIdentifier(testId),
+      provenance: { kind: 'observed', source: fact.provenance.source },
+      locator: { by: 'testId', id: testId },
+    };
+  return undefined;
 }
 
 function pageGroups(evidence: readonly WebEvidence[]): PageGroups {
@@ -126,7 +133,7 @@ function elementGroups(
       diagnostics.push({
         code: 'WEB-LOCATOR-UNSUPPORTED',
         message:
-          'An observed element lacks a supported role and non-empty accessible name; its locator was omitted.',
+          'An observed element lacks a supported role and non-empty accessible name or test identifier; its locator was omitted.',
         source: owner.path,
       });
       continue;
@@ -146,7 +153,14 @@ function attachPageElements(
   groups: Map<string, ObservedPage['elements'][number][]>,
   diagnostics: WebDiscoveryDiagnostic[],
 ) {
-  const assigned = assignedGroups(shortenedGroups(page, groups, diagnostics));
+  const shortened = shortenedGroups(page, groups, diagnostics);
+  for (const [id, group] of shortened) {
+    if (group.length > 1 && group.some((element) => element.locator.by === 'testId')) {
+      diagnostics.push(locatorCollision(id, page));
+      shortened.delete(id);
+    }
+  }
+  const assigned = assignedGroups(shortened);
   for (const [id, group] of assigned) {
     if (group.length > 1) diagnostics.push(locatorCollision(id, page));
     else if (group[0]) page.elements.push(group[0]);

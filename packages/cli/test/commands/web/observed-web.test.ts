@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -247,10 +248,67 @@ function setupFramework(cwd: string, framework: string) {
     writeFileSync(join(cwd, 'react-router.config.ts'), 'export default {};');
   } else {
     writeFileSync(join(cwd, 'app', 'page.tsx'), 'export default function Page() {}');
-    symlinkSync('page.tsx', join(cwd, 'app', 'linked-page.tsx'));
     writeFileSync(join(cwd, 'next.config.ts'), 'export default {};');
   }
   return router;
+}
+
+async function assertIncompleteCoverage(
+  cwd: string,
+  framework: string,
+  started: string,
+  signal: AbortSignal,
+) {
+  const router = framework === 'react-router';
+  const unsupported = router ? join(cwd, 'app', 'routes.ts') : join(cwd, 'app', 'linked-page.tsx');
+  const originalRoutes = router ? readFileSync(unsupported, 'utf8') : undefined;
+  if (router)
+    writeFileSync(
+      unsupported,
+      `import { index } from '@react-router/dev/routes'; export default [index('home.tsx'), ...dynamicRoutes];`,
+    );
+  else symlinkSync('page.tsx', unsupported);
+  expect((await resolveWebModel(cwd, signal)).staticCoverage).toBe('incomplete');
+  await expect(testProjects({ cwd, runner: 'node:test' })).rejects.toThrow();
+  expect(existsSync(started)).toBe(false);
+  if (originalRoutes !== undefined) writeFileSync(unsupported, originalRoutes);
+  else rmSync(unsupported);
+  const installedManifest = join(cwd, 'node_modules', framework, 'package.json');
+  const installed = readFileSync(installedManifest, 'utf8');
+  writeFileSync(installedManifest, JSON.stringify({ name: framework, version: '0.0.0' }));
+  expect((await resolveWebModel(cwd, signal)).staticCoverage).toBe('unknown');
+  await expect(testProjects({ cwd, runner: 'node:test' })).rejects.toThrow();
+  expect(existsSync(started)).toBe(false);
+  writeFileSync(installedManifest, installed);
+}
+
+async function assertTransferredEvidence(
+  cwd: string,
+  framework: string,
+  files: readonly string[],
+  signal: AbortSignal,
+) {
+  const transferred = mkdtempSync(join(tmpdir(), 'luqu-observed-transfer-'));
+  try {
+    setupFramework(transferred, framework);
+    writeFileSync(
+      join(transferred, 'luqu.config.ts'),
+      readFileSync(join(cwd, 'luqu.config.ts'), 'utf8').replaceAll(cwd, transferred),
+    );
+    cpSync(join(cwd, '.luqu'), join(transferred, '.luqu'), { recursive: true });
+    for (const file of files) {
+      expect(readFileSync(join(transferred, file), 'utf8')).not.toContain(cwd);
+    }
+    await assertConsumer(transferred, signal);
+    await assertSavedEvidence(
+      transferred,
+      files,
+      join(transferred, 'started'),
+      framework === 'react-router',
+    );
+  } finally {
+    rmSync(transferred, { force: true, recursive: true });
+  }
 }
 
 it.each(['next', 'react-router'])(
@@ -301,28 +359,22 @@ it.each(['next', 'react-router'])(
       });
       if (!plan) throw new Error('Expected web plan');
       await plan.write();
-      const incompleteModel = {
-        ...model,
-        result: {
-          ...model.result,
-          diagnostics: [
-            ...model.result.diagnostics,
-            ...[
-              'INCOMPLETE_COVERAGE',
-              'PROJECT_FILE_SKIPPED',
-              'SYMLINK',
-              'UNSUPPORTED_DIRECTORY',
-            ].map((code) => ({ code, message: 'Coverage is incomplete.' })),
-          ],
-        },
-      };
-      expect(
-        await checkObservedArtifacts(cwd, plan.files, incompleteModel, async (path) =>
-          existsSync(path) ? readFileSync(path, 'utf8') : undefined,
-        ),
-      ).toEqual({ unknown: true, missing: [], stale: [] });
+      for (const staticCoverage of ['incomplete', 'unknown', undefined] as const) {
+        expect(
+          await checkObservedArtifacts(
+            cwd,
+            plan.files,
+            { ...model, staticCoverage },
+            async (path) => (existsSync(path) ? readFileSync(path, 'utf8') : undefined),
+          ),
+        ).toEqual({ unknown: true, missing: [], stale: plan.files });
+      }
+      expect(model.staticCoverage).toBe('complete');
+      expect(model.result.diagnostics.map(({ code }) => code)).toContain('WEB-LOCATOR-STATE-BOUND');
+      await assertIncompleteCoverage(cwd, framework, started, project.signal);
       const before = plan.files.map((file) => readFileSync(join(cwd, file), 'utf8'));
       await assertConsumer(cwd, project.signal);
+      await assertTransferredEvidence(cwd, framework, plan.files, project.signal);
       await assertSavedEvidence(cwd, plan.files, started, router);
       await expect(generateProjects({ cwd })).rejects.toThrow(
         'cannot be replaced by static generation',

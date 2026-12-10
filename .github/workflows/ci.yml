@@ -109,6 +109,26 @@ jobs:
           sudo chmod 4755 "$sandbox"
           echo "CHROME_DEVEL_SANDBOX=$sandbox" >> "$GITHUB_ENV"
       - run: bun run build
+      - name: Install observed SSR fixture dependencies
+        working-directory: examples/observed-ssr
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Restore saved observed SSR artifacts
+        working-directory: examples/observed-ssr
+        run: |
+          node -e "const fs = require('node:fs'); const bundle = JSON.parse(fs.readFileSync('saved-observation.json', 'utf8')); fs.mkdirSync('.luqu/site', { recursive: true }); for (const name of ['discovery.json', 'luqu-manifest.json', 'registry.d.ts', 'web.json', 'web.ts']) fs.writeFileSync('.luqu/site/' + name, bundle[name], { flag: 'wx' });"
+      - name: Typecheck saved observed SSR model
+        working-directory: examples/observed-ssr
+        run: >-
+          node ../../node_modules/typescript/bin/tsc --ignoreConfig --noEmit --target ES2023
+          --lib ES2023,DOM,DOM.Iterable,ESNext.Disposable --module ESNext
+          --moduleResolution Bundler --strict --noUncheckedIndexedAccess
+          --exactOptionalPropertyTypes --noImplicitOverride --noImplicitReturns
+          --noFallthroughCasesInSwitch --noUnusedLocals --noUnusedParameters
+          --verbatimModuleSyntax --isolatedModules --forceConsistentCasingInFileNames
+          --types node luqu.config.ts home.test.ts .luqu/site/registry.d.ts
+      - name: Test saved observed SSR model
+        working-directory: examples/observed-ssr
+        run: node ../../packages/cli/dist/commands/bin.js test --runner=vitest home.test.ts
       - run: bun --bun vitest run packages/web/test/engines --no-file-parallelism
       - run: bun --bun vitest run packages/cli/test/commands/engines --no-file-parallelism
 

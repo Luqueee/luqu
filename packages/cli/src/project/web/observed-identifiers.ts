@@ -8,7 +8,7 @@ export type ObservedPage = {
   elements: {
     id: string;
     provenance: { kind: 'observed'; source: string };
-    locator: { by: 'role'; role: string; name: string; exact: true };
+    locator: { by: 'role'; role: string; name: string; exact: true } | { by: 'testId'; id: string };
   }[];
 };
 
@@ -24,7 +24,13 @@ export function elementIdentifier(role: string, name: string): string {
   return `element-${[role, name].map(identifierPart).filter(Boolean).join('-') || 'unknown'}`;
 }
 
+export function testIdIdentifier(id: string): string {
+  const name = identifierPart(id).split('-').slice(0, 4).join('-') || 'unknown';
+  return `element-testid-${name}-${createHash('sha256').update(id).digest('hex').slice(0, 12)}`;
+}
+
 function shortenedElementIdentifier(element: ObservedPage['elements'][number]): string {
+  if (element.locator.by === 'testId') return element.id;
   const { role, name } = element.locator;
   return elementIdentifier(role, identifierPart(name).split('-').slice(0, 4).join('-'));
 }

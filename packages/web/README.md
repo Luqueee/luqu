@@ -42,7 +42,9 @@ Observed page IDs use normalized paths and element IDs use normalized role and a
 an observed locator is included in a generated model, its provenance remains observed and it can
 locate an element without per-element acceptance. It is not an assertion or expected outcome;
 uniqueness and identity are limited to the observed page state and are not guaranteed later.
-Ambiguous role-and-name candidates are omitted with a diagnostic.
+Ambiguous role-and-name candidates are omitted with a diagnostic; where the same element has an
+independently unique `data-testid`, observation can expose that identifier instead. Test identifiers
+are evidence only, and are omitted when uniqueness cannot be established within the page bounds.
 Ordinary `luqu test` can reuse intact saved observed artifacts without observing
 again. Its warning means the live state and application or service changes were
 not verified; matching saved hashes and available static route evidence do not

@@ -1,3 +1,30 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+export function setupStaticRoutes(cwd: string): void {
+  mkdirSync(join(cwd, 'app'));
+  mkdirSync(join(cwd, 'node_modules', 'next'), { recursive: true });
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({ type: 'module', dependencies: { next: '15.5.9' } }),
+  );
+  writeFileSync(
+    join(cwd, 'node_modules', 'next', 'package.json'),
+    JSON.stringify({ name: 'next', version: '15.5.9' }),
+  );
+  writeFileSync(join(cwd, 'app', 'page.tsx'), 'export default function Page() {}');
+  writeFileSync(join(cwd, 'next.config.ts'), 'export default {};');
+}
+
+export function checkOffline(cwd: string) {
+  return spawnSync(
+    'node',
+    [resolve('packages/cli/dist/commands/bin.js'), 'generate', 'site', '--check'],
+    { cwd, encoding: 'utf8' },
+  );
+}
+
 export const service = String.raw`import { appendFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 const [port, marker, requests, mode] = process.argv.slice(2);

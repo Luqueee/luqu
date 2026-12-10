@@ -12,7 +12,6 @@ import {
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { setTimeout as delay } from 'node:timers/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { Schema } from 'effect';
 import { expect, it, vi } from 'vitest';
@@ -136,32 +135,22 @@ async function withTTY<T>(run: () => Promise<T>): Promise<T> {
 }
 
 async function generateAndInspect(cwd: string, port: number): Promise<string> {
-  const generation = withTTY(() => generateProjects({ cwd, generate: true }));
-  let finished = false;
-  void generation.then(
-    () => {
-      finished = true;
-    },
-    () => {
-      finished = true;
-    },
-  );
   let html: string | undefined;
-  while (html === undefined) {
-    if (finished) break;
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/`, {
-        signal: AbortSignal.timeout(1000),
-      });
-      if (response.ok) html = await response.text();
-    } catch {
-      // The service has not started yet.
-    }
-    if (html === undefined && !finished) await delay(25);
+  const nativeFetch = globalThis.fetch;
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const response = await nativeFetch(input, init);
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url === `http://127.0.0.1:${port}/` && init?.redirect === 'manual' && response.ok)
+      html = await response.clone().text();
+    return response;
+  });
+  try {
+    await withTTY(() => generateProjects({ cwd, generate: true }));
+    if (html === undefined) throw new Error('The live SSR response was not observed.');
+    return html;
+  } finally {
+    fetchSpy.mockRestore();
   }
-  await generation;
-  if (html === undefined) throw new Error('The live SSR response was not observed.');
-  return html;
 }
 
 function writeConsumer(cwd: string, binding: string): void {

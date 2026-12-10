@@ -116,7 +116,12 @@ def run(debugger, command, result, internal_dict):
     bp.SetScriptCallbackFunction('debug.entered')
     process = target.LaunchSimple(['--input-type=module', '-e', ${JSON.stringify(code)}], None, os.getcwd())
     if failed or not matched or process.GetState() != lldb.eStateStopped:
-        result.SetError('boundary not observed: ' + str(failed) + '; state=' + str(process.GetState()))
+        result.SetError(
+            'boundary not observed: ' + str(failed) + '; state=' + str(process.GetState())
+            + '; exit=' + str(process.GetExitStatus()) + ' (' + str(process.GetExitDescription()) + ')'
+            + '; breakpoint locations=' + str(bp.GetNumLocations()) + '; hits=' + str(bp.GetHitCount())
+            + '; stdout=' + repr(process.GetSTDOUT(65536)) + '; stderr=' + repr(process.GetSTDERR(65536))
+        )
         if process.IsValid() and process.GetState() == lldb.eStateStopped:
             process.Kill()
         return

@@ -8,6 +8,7 @@ const context = () => ({ cwd: '.', signal: new AbortController().signal, levelCa
 function pagesDriver(
   facts: (url: string) => {
     elements: { role: string; name: string }[];
+    testIds?: { id: string; role?: string; name?: string }[];
     links: string[];
   },
 ) {
@@ -221,6 +222,34 @@ it('omits protected names and encoded paths before exposing discovery evidence',
       (fact) => fact.kind === 'element' && JSON.stringify(fact.value).includes('public'),
     ),
   ).toBe(true);
+  expect(result.diagnostics.map(({ code }) => code)).toContain('WEB-PROTECTED-OMITTED');
+});
+
+it('prefers a unique semantic locator and filters protected test identifiers', async () => {
+  const { driver } = pagesDriver(() => ({
+    elements: [{ role: 'button', name: 'Save' }],
+    testIds: [
+      { id: 'save', role: 'button', name: 'Save' },
+      { id: 'fallback', role: 'button', name: 'Duplicate' },
+      { id: 'plain' },
+      { id: 'secret value' },
+    ],
+    links: [],
+  }));
+  const result = await resolveWebDiscovery(
+    [
+      observeWebAdapter(driver, {
+        target: 'http://example.test/',
+        containsProtected: (text) => text.includes('secret value'),
+        consent: () => true,
+      }),
+    ],
+    context(),
+  );
+  expect(
+    result.evidence.filter(({ kind }) => kind === 'element').map(({ value }) => value),
+  ).toEqual([{ role: 'button', name: 'Save' }, { testId: 'fallback' }, { testId: 'plain' }]);
+  expect(JSON.stringify(result)).not.toContain('secret value');
   expect(result.diagnostics.map(({ code }) => code)).toContain('WEB-PROTECTED-OMITTED');
 });
 

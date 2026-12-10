@@ -38,7 +38,7 @@ export function pageEnumeration(limits: WebPageFactLimits): string {
   return `(${links.toString()})(${limits.links})`;
 }
 
-export type SemanticFact = { role: string; name: string };
+export type SemanticFact = { role: string; name: string; testId?: string; testIdCount?: number };
 
 export interface SemanticScan {
   readonly length: number;
@@ -50,19 +50,44 @@ export interface SemanticScan {
 export interface SemanticSource {
   open(): Promise<SemanticScan>;
 }
+function verifyTestIds(facts: readonly SemanticFact[]) {
+  const idCounts = new Map<string, number>();
+  for (const fact of facts)
+    if (fact.testId) idCounts.set(fact.testId, (idCounts.get(fact.testId) ?? 0) + 1);
+  const testIds: { id: string; role?: string; name?: string }[] = [];
+  let ambiguous = false;
+  for (const fact of facts) {
+    if (fact.testId === undefined) continue;
+    if (!fact.testId || fact.testIdCount !== 1 || idCounts.get(fact.testId) !== 1) {
+      ambiguous = true;
+      continue;
+    }
+    testIds.push({
+      id: fact.testId,
+      ...(fact.role ? { role: fact.role, name: fact.name } : {}),
+    });
+  }
+  return { testIds, ambiguous };
+}
+
+function semanticGroups(facts: readonly SemanticFact[]) {
+  const groups = new Map<string, SemanticFact[]>();
+  for (const fact of facts) {
+    if (!fact.role) continue;
+    const key = JSON.stringify([fact.role, fact.name]);
+    const group = groups.get(key) ?? [];
+    group.push(fact);
+    groups.set(key, group);
+  }
+  return groups;
+}
 
 function verifyFacts(
   facts: readonly SemanticFact[],
   count: (fact: SemanticFact) => Promise<number>,
 ) {
   return Effect.gen(function* () {
-    const groups = new Map<string, SemanticFact[]>();
-    for (const fact of facts) {
-      const key = JSON.stringify([fact.role, fact.name]);
-      const group = groups.get(key) ?? [];
-      group.push(fact);
-      groups.set(key, group);
-    }
+    const groups = semanticGroups(facts);
     const verified: SemanticFact[] = [];
     let ambiguous = false;
     for (const group of groups.values()) {
@@ -71,9 +96,11 @@ function verifyFacts(
       const result = yield* Effect.result(attempt(() => count(fact)));
       if (Result.isFailure(result)) continue;
       if (result.success > 1) ambiguous = true;
-      else if (result.success === 1 && group.length === 1) verified.push(fact);
+      else if (result.success === 1 && group.length === 1)
+        verified.push({ role: fact.role, name: fact.name });
     }
-    return { elements: verified, ambiguous };
+    const ids = verifyTestIds(facts);
+    return { elements: verified, testIds: ids.testIds, ambiguous: ambiguous || ids.ambiguous };
   });
 }
 

@@ -151,6 +151,12 @@ export interface WebPageFacts {
         readonly role: string;
         readonly name: string;
     }[];
+    /** Test identifiers with their associated semantic fact, when one was available. */
+    readonly testIds?: readonly {
+        readonly id: string;
+        readonly role?: string;
+        readonly name?: string;
+    }[];
     /** At least one observed candidate matched multiple elements in the executable locator scope. */
     readonly ambiguous?: boolean;
     /** Anchor destinations as resolved by the browser, including any query or fragment. */

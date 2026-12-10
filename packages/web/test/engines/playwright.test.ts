@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runWebDriverConformance } from '../../src/driver/conformance';
 import { playwright, puppeteer } from '../../src/engines';
 import { launch } from '../../src/session';
+import { waitForObserved } from './support/observed';
 
 const html = `<!doctype html><title>Fixture</title>
 <p>Ready</p><label>Name <input></label>
@@ -193,6 +194,7 @@ describe.each(drivers)('%s redirects and popups', (_name, createDriver) => {
       await page.goto('/');
       await page.locate({ by: 'role', role: 'button', name: 'Follow redirect' }).click();
       await page.locate({ by: 'testId', id: 'redirected' }).waitFor();
+      await waitForObserved(page.requests, ['/api/redirect', '/api/redirected']);
       await page.close();
       const events = page.requests.events();
       for (const [path, status] of [
@@ -221,6 +223,7 @@ describe.each(drivers)('%s redirects and popups', (_name, createDriver) => {
       await page.goto('/');
       await page.locate({ by: 'role', role: 'button', name: 'Open popup' }).click();
       await page.locate({ by: 'testId', id: 'popup-done' }).waitFor();
+      await waitForObserved(page.requests, ['/popup', '/api/popup'], 'popup error');
       await page.close();
       const events = page.requests.events();
       for (const path of ['/popup', '/api/popup']) {

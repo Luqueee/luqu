@@ -1,5 +1,10 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
+import { generateWebModel } from '@luqu/codegen';
 import type { WebEvidence } from '@luqu/discovery';
 import { observedPages } from '../../../src/project/web/observed-model';
 
@@ -30,23 +35,25 @@ it('shortens long names and deterministically disambiguates truncation without c
   expect(first).toEqual(observedPages(facts.toReversed()));
   const elements = first.pages[0]?.elements ?? [];
   expect(elements).toHaveLength(4);
-  expect(elements.map(({ locator }) => locator.name).toSorted()).toEqual(
-    locators.map(({ name }) => name).toSorted(),
+  expect(
+    elements.map(({ locator }) => (locator.by === 'role' ? locator.name : '')).toSorted(),
+  ).toEqual(locators.map(({ name }) => name).toSorted());
+  expect(
+    elements.find(({ locator }) => locator.by === 'role' && locator.name === 'Save changes')?.id,
+  ).toBe('element-button-save-changes');
+  expect(
+    elements.find(({ locator }) => locator.by === 'role' && locator.name.startsWith('Browse'))?.id,
+  ).toBe('element-link-browse-all-available-public');
+  const collisions = elements.filter(
+    ({ locator }) => locator.by === 'role' && locator.name.startsWith('Notifications'),
   );
-  expect(elements.find(({ locator }) => locator.name === 'Save changes')?.id).toBe(
-    'element-button-save-changes',
-  );
-  expect(elements.find(({ locator }) => locator.name.startsWith('Browse'))?.id).toBe(
-    'element-link-browse-all-available-public',
-  );
-  const collisions = elements.filter(({ locator }) => locator.name.startsWith('Notifications'));
   expect(new Set(collisions.map(({ id }) => id)).size).toBe(2);
   for (const element of collisions) {
     expect(element.id).toMatch(/^element-link-notifications-let-your-community-[0-9a-f]{12}$/);
     expect(element.locator).toEqual({
       by: 'role',
       role: 'link',
-      name: element.locator.name,
+      name: element.locator.by === 'role' ? element.locator.name : '',
       exact: true,
     });
   }
@@ -63,7 +70,9 @@ it('omits a final identifier collision rather than mapping a locator incorrectly
   const result = observedPages(
     evidence([first, second, { role: 'button one two three four', name: hash }]),
   );
-  expect(result.pages[0]?.elements.map(({ locator }) => locator.name)).toEqual([second.name]);
+  expect(
+    result.pages[0]?.elements.map(({ locator }) => (locator.by === 'role' ? locator.name : '')),
+  ).toEqual([second.name]);
   expect(result.diagnostics).toContainEqual(
     expect.objectContaining({ code: 'WEB-LOCATOR-ID-COLLISION' }),
   );
@@ -150,3 +159,184 @@ it('omits genuinely different paths that collide on a page identifier', () => {
     expect.objectContaining({ code: 'WEB-PAGE-ID-COLLISION' }),
   );
 });
+
+it('preserves exact observed test identifiers independently of ordering and dynamic text', () => {
+  const escaped = 'widget["quoted"]\\value';
+  const facts: WebEvidence[] = [
+    { kind: 'page', subject: page, value: true, provenance },
+    {
+      kind: 'element',
+      subject: `${page}-element-a`,
+      value: { testId: escaped, text: 'changes' },
+      provenance,
+    },
+    { kind: 'element', subject: `${page}-element-b`, value: { testId: 'other' }, provenance },
+    {
+      kind: 'element',
+      subject: `${page}-element-c`,
+      value: { role: 'button', name: 'Save', testId: 'save' },
+      provenance,
+    },
+  ];
+  const result = observedPages(facts);
+  expect(JSON.stringify(result)).toBe(JSON.stringify(observedPages(facts.toReversed())));
+  expect(result.pages[0]?.elements).toContainEqual({
+    id: `element-testid-widget-quoted-value-${createHash('sha256').update(escaped).digest('hex').slice(0, 12)}`,
+    provenance,
+    locator: { by: 'testId', id: escaped },
+  });
+  expect(result.pages[0]?.elements).toContainEqual({
+    id: 'element-button-save',
+    provenance,
+    locator: { by: 'role', role: 'button', name: 'Save', exact: true },
+  });
+  expect(JSON.stringify(result)).not.toContain('changes');
+  expect(result.diagnostics).toEqual([]);
+});
+
+it('does not reassign an old identifier when an observed test identifier changes or disappears', () => {
+  const fact = (id: string): WebEvidence => ({
+    kind: 'element',
+    subject: `${page}-element-value`,
+    value: { testId: id },
+    provenance,
+  });
+  const pageFact: WebEvidence = { kind: 'page', subject: page, value: true, provenance };
+  const before = observedPages([pageFact, fact('A B')]).pages[0]?.elements[0]?.id;
+  const after = observedPages([pageFact, fact('A-B')]).pages[0]?.elements[0]?.id;
+  expect(before).toBeDefined();
+  expect(after).not.toBe(before);
+  expect(observedPages([pageFact]).pages[0]?.elements).toEqual([]);
+});
+
+it('diagnoses duplicate observed test identifier facts rather than exposing either', () => {
+  const fact: WebEvidence = {
+    kind: 'element',
+    subject: `${page}-element-id`,
+    value: { testId: 'duplicate' },
+    provenance,
+  };
+  const result = observedPages([
+    { kind: 'page', subject: page, value: true, provenance },
+    fact,
+    fact,
+  ]);
+  expect(result.pages[0]?.elements).toEqual([]);
+  expect(result.diagnostics).toContainEqual(
+    expect.objectContaining({ code: 'WEB-LOCATOR-ID-COLLISION' }),
+  );
+});
+
+it('diagnoses a shortened semantic identifier colliding with a test identifier', () => {
+  const hash = createHash('sha256').update('a-b-c-d').digest('hex').slice(0, 12);
+  const facts: WebEvidence[] = [
+    { kind: 'page', subject: page, value: true, provenance },
+    { kind: 'element', subject: `${page}-element-a`, value: { testId: 'a-b-c-d' }, provenance },
+    {
+      kind: 'element',
+      subject: `${page}-element-b`,
+      value: { role: 'testid-a', name: `b c d ${hash} extra` },
+      provenance,
+    },
+  ];
+  const result = observedPages(facts);
+  expect(result.pages[0]?.elements).toEqual([]);
+  expect(result.diagnostics).toContainEqual(
+    expect.objectContaining({ code: 'WEB-LOCATOR-ID-COLLISION' }),
+  );
+});
+
+const generate = (facts: WebEvidence[]) =>
+  generateWebModel({
+    id: 'web.json',
+    model: 'site',
+    bytes: new TextEncoder().encode(
+      JSON.stringify({
+        version: 1,
+        protocol: 'web',
+        pages: observedPages(facts).pages,
+      }),
+    ),
+  });
+
+it('generates typed model artifacts from observed identifiers and removes stale bindings', () => {
+  const fact: WebEvidence = {
+    kind: 'element',
+    subject: `${page}-element-id`,
+    value: { testId: 'live-panel' },
+    provenance,
+  };
+  const pageFact: WebEvidence = { kind: 'page', subject: page, value: true, provenance };
+  const result = generate([pageFact, fact]);
+  const id = `element-testid-live-panel-${createHash('sha256').update('live-panel').digest('hex').slice(0, 12)}`;
+  expect(result.files).toEqual(generate([fact, pageFact]).files);
+  expect(result.files['web.ts']).toContain(id);
+  expect(result.files['web.ts']).toContain('"by": "testId"');
+  expect(result.files['web.ts']).toContain('"kind": "observed"');
+  expect(result.files['registry.d.ts']).toContain('"site": typeof web');
+  expect(generate([pageFact]).files['web.ts']).not.toContain(id);
+});
+
+it('typechecks observed test identifier consumers and rejects removed or changed identifiers', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'luqu-observed-types-'));
+  try {
+    const pageFact: WebEvidence = { kind: 'page', subject: page, value: true, provenance };
+    const fact = (id: string): WebEvidence => ({
+      kind: 'element',
+      subject: `${page}-element-id`,
+      value: { testId: id },
+      provenance,
+    });
+    const original = generate([pageFact, fact('live-panel')]);
+    const id = observedPages([pageFact, fact('live-panel')]).pages[0]?.elements[0]?.id;
+    if (id === undefined) throw new Error('Observed test identifier was not generated');
+    writeFileSync(join(cwd, 'registry.d.ts'), original.files['registry.d.ts'] ?? '');
+    writeFileSync(join(cwd, 'web.ts'), original.files['web.ts'] ?? '');
+    writeFileSync(
+      join(cwd, 'consumer.ts'),
+      [
+        "import { webClient } from '@luqu/web';",
+        "import type { WebDriver } from '@luqu/web';",
+        'declare const driver: WebDriver;',
+        "const factory = webClient({ driver, model: 'site', root: new URL('.', import.meta.url) });",
+        "const client = await factory({ url: 'http://localhost' }, { signal: new AbortController().signal });",
+        "const page = await client.open('page-root');",
+        `await page.click(${JSON.stringify(id)});`,
+      ].join('\n'),
+    );
+    writeFileSync(
+      join(cwd, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          noEmit: true,
+          skipLibCheck: true,
+          strict: true,
+          target: 'ES2022',
+          module: 'ESNext',
+          moduleResolution: 'Bundler',
+          lib: ['ESNext', 'DOM'],
+          types: ['node'],
+          typeRoots: [resolve('node_modules/@types')],
+          paths: { '@luqu/web': [resolve('packages/web/src/index.ts')] },
+        },
+        files: ['consumer.ts', 'registry.d.ts'],
+      }),
+    );
+    const typecheck = () =>
+      spawnSync(resolve('node_modules/.bin/tsc'), ['-p', 'tsconfig.json'], {
+        cwd,
+        encoding: 'utf8',
+      });
+    const before = typecheck();
+    expect(before.status, before.stdout + before.stderr).toBe(0);
+    for (const facts of [[pageFact], [pageFact, fact('live-panel-changed')]]) {
+      writeFileSync(join(cwd, 'web.ts'), generate(facts).files['web.ts'] ?? '');
+      const after = typecheck();
+      expect(after.status).not.toBe(0);
+      expect(after.stdout).toContain('error TS2345');
+      expect(after.stdout).toContain(id);
+    }
+  } finally {
+    rmSync(cwd, { force: true, recursive: true });
+  }
+}, 30_000);

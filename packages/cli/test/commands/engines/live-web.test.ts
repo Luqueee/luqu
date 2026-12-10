@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import { createConnection } from 'node:net';
 import { createServer, type Server } from 'node:http';
 import {
@@ -16,7 +15,7 @@ import { join, resolve as resolvePath } from 'node:path';
 import type * as AddModule from '../../../src/add';
 import { afterEach, expect, it, vi } from 'vitest';
 import { generateProjects } from '../../../src';
-import { service } from './live-web-service';
+import { checkOffline, service, setupStaticRoutes } from './live-web-service';
 
 // Mock only terminal input/key presses; the CLI consent gate and service/browser lifecycle remain real.
 const consent = vi.hoisted(() => ({
@@ -172,6 +171,7 @@ it.each(engines)(
   async (_name, driver) => {
     const port = await freePort();
     const fixture = project(port, 'normal', driver);
+    setupStaticRoutes(fixture.cwd);
     const controller = new AbortController();
     const prompted = deferred<void>();
     const permission = deferred<string>();
@@ -231,13 +231,14 @@ it.each(engines)(
       expect(starts).toContain('argument-preserved');
       expect(requests).not.toContain(privateValue);
       const artifacts = artifactSnapshot(join(fixture.cwd, '.luqu', 'site'));
-      const check = spawnSync(
-        'node',
-        [resolvePath('packages/cli/dist/commands/bin.js'), 'generate', 'site', '--check'],
-        { cwd: fixture.cwd, encoding: 'utf8' },
-      );
+      const check = checkOffline(fixture.cwd);
       expect(check.status).toBe(1);
       expect(check.stderr).toContain('Live web evidence was not checked offline');
+      expect(artifactSnapshot(join(fixture.cwd, '.luqu', 'site'))).toEqual(artifacts);
+      rmSync(join(fixture.cwd, 'app', 'page.tsx'));
+      const incomplete = checkOffline(fixture.cwd);
+      expect(incomplete.status).toBe(1);
+      expect(incomplete.stderr).toContain('Generated files are out of date');
       expect(artifactSnapshot(join(fixture.cwd, '.luqu', 'site'))).toEqual(artifacts);
       expect(consent.calls).toHaveLength(1);
       expect(readFileSync(fixture.marker, 'utf8')).toBe(starts);

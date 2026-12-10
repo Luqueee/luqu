@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -42,6 +43,15 @@ const examples = [
     port: 3101,
     heading: 'Server-rendered React Router',
     button: 'app/routes/home.tsx',
+    driver: 'playwright',
+  },
+  {
+    directory: 'react-router-ssr',
+    binding: 'routerSite',
+    port: 3101,
+    heading: 'Server-rendered React Router',
+    button: 'app/routes/home.tsx',
+    driver: 'puppeteer',
   },
   {
     directory: 'next-ssr',
@@ -49,6 +59,7 @@ const examples = [
     port: 3100,
     heading: 'Server-rendered Next.js',
     button: 'app/greeting.tsx',
+    driver: 'playwright',
   },
 ] as const;
 type Example = (typeof examples)[number];
@@ -95,11 +106,27 @@ function createConsumer(fixture: Example, port: number): string {
     recursive: true,
     filter: (source) => !skip.has(basename(source)),
   });
+  const require = createRequire(import.meta.url);
+  const framework = fixture.directory === 'react-router-ssr' ? 'react-router' : 'next';
+  mkdirSync(join(cwd, 'node_modules'));
+  cpSync(
+    dirname(require.resolve(`${framework}/package.json`)),
+    join(cwd, 'node_modules', framework),
+    {
+      recursive: true,
+    },
+  );
   if (fixture.directory === 'react-router-ssr') {
-    const require = createRequire(import.meta.url);
+    const resolveRouter = createRequire(require.resolve('react-router/package.json'));
+    for (const dependency of ['cookie', 'set-cookie-parser']) {
+      symlinkSync(
+        dirname(resolveRouter.resolve(`${dependency}/package.json`)),
+        join(cwd, 'node_modules', dependency),
+        'dir',
+      );
+    }
     const router = require.resolve('@react-router/dev/package.json');
     const isbot = require.resolve('isbot', { paths: [dirname(router)] });
-    mkdirSync(join(cwd, 'node_modules'));
     symlinkSync(dirname(isbot), join(cwd, 'node_modules', 'isbot'), 'dir');
   }
   const config = join(cwd, 'luqu.config.ts');
@@ -107,8 +134,9 @@ function createConsumer(fixture: Example, port: number): string {
     .replace(`port: ${fixture.port},`, `port: ${port}, cwd: ${JSON.stringify(cwd)},`)
     .replace(
       "source: { kind: 'web', path: 'web-contract.json' }",
-      "source: { kind: 'web', driver: 'playwright' }",
-    );
+      `source: { kind: 'web', driver: '${fixture.driver}' }`,
+    )
+    .replaceAll('playwright', fixture.driver);
   writeFileSync(config, contents);
   const manifest = join(cwd, 'package.json');
   const pkg = parseManifest(readFileSync(manifest, 'utf8'));
@@ -228,6 +256,95 @@ function removeGreet(cwd: string, fixture: Example): void {
   );
 }
 
+function testId(value: string) {
+  return `element-testid-${value}-${createHash('sha256').update(value).digest('hex').slice(0, 12)}`;
+}
+
+function writeSsrTest(cwd: string) {
+  writeFileSync(
+    join(cwd, 'home.test.ts'),
+    `import { expect } from 'vitest';
+import { vitest } from 'luqu/vitest';
+import lq from './luqu.config';
+lq.test(vitest)('saved SSR model hydrates', { needs: ['routerSite'] }, async ({ routerSite }) => {
+  const first = await (await fetch(routerSite.url)).text();
+  const second = await (await fetch(routerSite.url)).text();
+  const id = (html: string) => html.match(/data-testid="render-id">([^<]+)<\\/p>/)?.[1];
+  expect(id(first)).toBeTruthy();
+  expect(id(second)).not.toBe(id(first));
+  const home = await routerSite.client.open('page-root');
+  expect(await home.text('${testId('render-id')}')).toBeTruthy();
+  await home.fill('element-textbox-your-name', 'Ada');
+  await home.click('element-button-greet');
+  expect(await home.text('${testId('greeting')}')).toBe('Hello, Ada!');
+});`,
+  );
+}
+
+function assertTransferredSsr(cwd: string, fixture: Example, port: number) {
+  const transferred = createConsumer(fixture, port);
+  try {
+    cpSync(join(cwd, '.luqu'), join(transferred, '.luqu'), { recursive: true });
+    for (const name of [
+      'discovery.json',
+      'registry.d.ts',
+      'web.json',
+      'web.ts',
+      'luqu-manifest.json',
+    ]) {
+      const content = readFileSync(join(transferred, '.luqu', fixture.binding, name), 'utf8');
+      expect(content).not.toContain(cwd);
+    }
+    writeConsumer(transferred, fixture.binding);
+    const types = checkTypes(transferred);
+    expect(types.stderr + types.stdout).toBe('');
+    expect(types.status).toBe(0);
+    writeSsrTest(transferred);
+    const run = spawnSync(
+      process.execPath,
+      [resolve('packages/cli/dist/commands/bin.js'), 'test', '--runner=vitest', 'home.test.ts'],
+      { cwd: transferred, encoding: 'utf8', timeout: 90_000, env: process.env },
+    );
+    expect(run.stderr + run.stdout).toContain(
+      'Live state and application/service changes were not verified',
+    );
+    expect(run.status, run.stderr + run.stdout).toBe(0);
+    expect(consent.questions).toHaveLength(1);
+  } finally {
+    rmSync(transferred, { force: true, recursive: true });
+  }
+}
+
+async function assertChangedTestId(cwd: string, fixture: Example) {
+  const source = join(cwd, fixture.button);
+  const generated = join(cwd, '.luqu', fixture.binding, 'web.ts');
+  const original = readFileSync(source, 'utf8');
+  const id = testId('render-id');
+  writeFileSync(
+    join(cwd, 'consumer.ts'),
+    `import { vitest } from 'luqu/vitest'; import lq from './luqu.config'; lq.test(vitest)('id', { needs: ['routerSite'] }, async ({ routerSite }) => { const page = await routerSite.client.open('page-root'); await page.text('${id}'); });`,
+  );
+  expect(checkTypes(cwd).status).toBe(0);
+  writeFileSync(
+    source,
+    original.replace('<main>', '<main><p data-testid="render-id">duplicate</p>'),
+  );
+  await withTTY(() => generateProjects({ cwd, generate: true }));
+  expect(readFileSync(join(cwd, '.luqu', fixture.binding, 'discovery.json'), 'utf8')).toContain(
+    'WEB-LOCATOR-AMBIGUOUS',
+  );
+  expect(readFileSync(generated, 'utf8')).not.toContain(id);
+  const duplicate = checkTypes(cwd);
+  expect(duplicate.status).not.toBe(0);
+  expect(duplicate.stderr + duplicate.stdout).toContain(id);
+  writeFileSync(source, original.replace('data-testid="render-id"', ''));
+  await withTTY(() => generateProjects({ cwd, generate: true }));
+  expect(readFileSync(generated, 'utf8')).not.toContain(id);
+  const removed = checkTypes(cwd);
+  expect(removed.status).not.toBe(0);
+  expect(removed.stderr + removed.stdout).toContain(id);
+}
+
 it.each(examples)(
   'generates and typechecks live $directory consumer semantics',
   async (fixture) => {
@@ -251,6 +368,7 @@ it.each(examples)(
       const valid = checkTypes(cwd);
       expect(valid.stderr + valid.stdout).toBe('');
       expect(valid.status).toBe(0);
+      if (fixture.directory === 'react-router-ssr') assertTransferredSsr(cwd, fixture, port);
 
       checkOffline(cwd, fixture.binding);
       expect(consent.questions).toHaveLength(1);
@@ -263,6 +381,7 @@ it.each(examples)(
       const invalid = checkTypes(cwd);
       expect(invalid.status).not.toBe(0);
       expect(invalid.stdout + invalid.stderr).toContain('element-button-greet');
+      if (fixture.directory === 'react-router-ssr') await assertChangedTestId(cwd, fixture);
     } finally {
       rmSync(cwd, { force: true, recursive: true });
     }

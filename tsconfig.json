@@ -7,8 +7,13 @@
     "tests/**/*.ts",
     "examples/**/*.ts",
     "examples/**/*.tsx",
-    "examples/next-ssr/.luqu/site/registry.d.ts",
-    "examples/react-router-ssr/.luqu/routerSite/registry.d.ts"
+    "examples/next-ssr/.luqu/site/registry.d.ts"
   ],
-  "exclude": ["**/node_modules", "**/dist", "examples/private-examples", "examples/observed-ssr"]
+  "exclude": [
+    "**/node_modules",
+    "**/dist",
+    "examples/private-examples",
+    "examples/observed-ssr",
+    "examples/react-router-ssr"
+  ]
 }

@@ -16,6 +16,7 @@ const centralConfig =
 function approvedTypeScriptConfig(file: string, registry: Registry): boolean {
   if (file === 'tsconfig.json' || file === 'tsconfig.base.json') return true;
   if (file === 'tests/distribution/tsconfig.json') return true;
+  if (file === 'examples/react-router-ssr/tsconfig.json') return true;
   if (
     (registry.toolingRoots ?? []).some(
       (source) => file === `${path.posix.dirname(source)}/tsconfig.json`,

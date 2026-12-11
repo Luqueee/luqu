@@ -131,7 +131,12 @@ function createConsumer(fixture: Example, port: number): string {
   }
   const config = join(cwd, 'luqu.config.ts');
   const contents = readFileSync(config, 'utf8')
-    .replace(`port: ${fixture.port},`, `port: ${port}, cwd: ${JSON.stringify(cwd)},`)
+    .replace(
+      `port: ${fixture.port},`,
+      fixture.directory === 'next-ssr'
+        ? `port: ${port}, cwd: ${JSON.stringify(cwd)},`
+        : `port: ${port},`,
+    )
     .replace(
       "source: { kind: 'web', path: 'web-contract.json' }",
       `source: { kind: 'web', driver: '${fixture.driver}' }`,

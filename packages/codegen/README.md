@@ -11,3 +11,36 @@ When route evidence is present, `web.ts` also exports `routeEvidence`,
 associations are compared with declared page routes. Missing, unassociated or
 ambiguous evidence is diagnosed rather than guessed. The generated `web`
 binding includes a declared route only when a person added it to the input.
+
+`writeNewArtifacts(plan, directory)` publishes a complete manifest-backed set only
+to an absent destination. Its parent must already exist as a real directory,
+and the caller must exclusively control the staging namespace and keep the
+parent and its ancestors stable until publication completes. A destination that
+exists or appears concurrently is never replaced, even if it is empty.
+On POSIX systems the published directory retains the staging directory's
+private `0700` permissions, subject to the process umask.
+Publication uses `@openclaw/fs-safe@0.29.0` and its native-only
+`retainEntryForPublication` operation, without changing its global
+configuration or falling back to ordinary rename or copying. The dependency
+admits local ext-family, XFS, Btrfs and tmpfs on Linux; APFS and HFS on macOS;
+and fixed local NTFS on Windows, subject to native operation availability.
+Overlay, FUSE, network and unknown filesystems fail closed. These are dependency
+capabilities, not a claim that Luqu has been tested on each platform.
+Windows publication also requires nonzero device and inode identities from the
+runtime. If either is unavailable, publication fails closed; try a newer Node
+release on fixed local NTFS. Node 22.14.0 has been observed to report a zero
+device identity, while Node 22.24.0 reported usable identities in a Windows VM.
+
+Failed or interrupted attempts can leave `.luqu-stage-*` directories: do not
+infer their ownership from their names or contents, and do not automatically
+remove them. If the destination remains absent, a new attempt can use a new
+staging directory. An indeterminate or committed-with-error result requires
+inspection rather than assuming that nothing was published. These guarantees
+concern process interruption, not power-loss durability. The caller must prevent
+other actors from replacing the staging entry or changing its contents; the
+primitive does not provide source compare-and-swap or protect unstable ancestors.
+
+`writeArtifacts` continues to write into an existing directory, including an
+empty one. Its ownership checks and per-file replacement do not make an update
+or removal atomic across the set and do not protect against arbitrary concurrent
+writers. `checkArtifacts` remains non-mutating.

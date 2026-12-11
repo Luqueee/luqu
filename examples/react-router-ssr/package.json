@@ -3,16 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "react-router dev --host 127.0.0.1 --port 3101 --strictPort"
+    "dev": "react-router dev --host 127.0.0.1 --port 3101 --strictPort",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@react-router/node": "7.14.2",
+    "isbot": "5.2.5",
     "react": "19.1.1",
     "react-dom": "19.1.1",
     "react-router": "7.14.2"
   },
   "devDependencies": {
     "@luqu/cli": "0.0.0",
+    "@luqu/codegen": "0.0.0",
     "@luqu/web": "0.0.0",
     "@react-router/dev": "7.14.2",
     "@types/node": "26.6.11",
@@ -23,5 +26,8 @@
     "typescript": "6.0.3",
     "vite": "7.3.1",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "postcss": "8.5.6"
   }
 }

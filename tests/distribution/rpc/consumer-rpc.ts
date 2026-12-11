@@ -7,6 +7,7 @@ import type {
   ArtifactInputs,
   checkArtifacts,
   writeArtifacts,
+  writeNewArtifacts,
   generateClients,
 } from '@luqu/codegen';
 import type {
@@ -60,6 +61,9 @@ export type RpcCompilerExports = [
   Assert<Equal<Awaited<ReturnType<typeof generateClients>>, ArtifactInputs>>,
   Assert<Equal<Parameters<typeof checkArtifacts>[0], ArtifactInputs>>,
   Assert<Equal<Parameters<typeof writeArtifacts>[0], ArtifactInputs>>,
+  Assert<
+    Equal<typeof writeNewArtifacts, (plan: ArtifactInputs, directory: string) => Promise<void>>
+  >,
 ];
 export type RpcClientExports = [
   Assert<Equal<Parameters<typeof grpcJs>[0], GrpcClientOptions>>,

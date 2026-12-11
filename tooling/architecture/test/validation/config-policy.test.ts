@@ -77,6 +77,7 @@ it('permits central and registered project configurations, ignoring installed or
     'packages/core/tsconfig.json',
     'packages/core/typetest/tsconfig.json',
     'tests/distribution/tsconfig.json',
+    'examples/react-router-ssr/tsconfig.json',
     'node_modules/dependency/.oxlintrc.json',
     'packages/core/dist/tsconfig.json',
   ]);
@@ -100,6 +101,8 @@ it('rejects nested lint and formatter overrides and unauthorized project configu
     'packages/core/src/tsconfig.json',
     'packages/core/tsconfig.loose.json',
     'packages/unknown/tsconfig.json',
+    'examples/react-router-ssr/tsconfig.loose.json',
+    'examples/other/tsconfig.json',
   ];
   const root = fixture(files);
   expect(

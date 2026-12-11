@@ -1364,6 +1364,7 @@
     "@bufbuild/protobuf",
     "@bufbuild/protoc-gen-es",
     "@grpc/grpc-js",
+    "@openclaw/fs-safe",
     "@standard-schema/spec",
     "typescript",
     "ajv",

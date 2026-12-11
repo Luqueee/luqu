@@ -24,6 +24,9 @@ export declare function planArtifacts(plan: ArtifactInputs, directory: string, o
     readonly validateOwnership?: boolean;
 }): Promise<readonly string[]>;
 
+/** Publishes a complete artifact set only when the destination does not exist. */
+export declare function writeNewArtifacts(plan: ArtifactInputs, directory: string): Promise<void>;
+
 export declare function generateClients(contract: PortableRpcContract, descriptorBytes: Uint8Array): Promise<ArtifactInputs>;
 
 export declare function checkGenerated(contract: PortableHttpContract, directory: string): Promise<readonly string[]>;

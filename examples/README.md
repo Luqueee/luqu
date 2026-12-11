@@ -15,7 +15,7 @@ Most projects are a `luqu.config.ts` (the resources) plus a test file (which bin
 | [cache](cache)                       | `store: true`: one key-value client for Redis, Valkey and Dragonfly, served by a single driver                | Docker          |
 | [go-checkout](go-checkout)           | Two Go services and PostgreSQL: lose a committed billing reply, retry, and verify one invoice and one order   | Go + Docker     |
 | [next-ssr](next-ssr)                 | Next.js App Router SSR with a reviewed generated web model and a real browser test                            | Node + Chromium |
-| [react-router-ssr](react-router-ssr) | React Router Framework SSR with a reviewed generated web model and a real browser test                        | Node + Chromium |
+| [react-router-ssr](react-router-ssr) | React Router Framework SSR with static discovery, consented observation and a real browser test               | Node + Chromium |
 
 From the repository root:
 

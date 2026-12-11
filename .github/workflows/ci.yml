@@ -68,6 +68,8 @@ jobs:
           go-version: '1.27.4'
           cache-dependency-path: tests/projects/checkout/services/billing/go.sum
       - run: bun install --frozen-lockfile
+      - name: Prepare React Router example
+        run: bun tooling/distribution/src/consumer/prepare-example.ts "$(command -v node)" "$(dirname "$(command -v node)")/../lib/node_modules/npm/bin/npm-cli.js"
       - run: bun run verify:checks
       - run: >-
           bun --bun vitest run

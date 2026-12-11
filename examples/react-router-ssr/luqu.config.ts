@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { luqu, service } from 'luqu';
 import { playwright, webClient } from '@luqu/web';
 
@@ -5,11 +6,12 @@ const lq = luqu.bind(
   'routerSite',
   service({
     command: ['npm', 'run', 'dev'],
+    cwd: fileURLToPath(new URL('.', import.meta.url)),
     port: 3101,
     ready: { type: 'http', path: '/', timeoutMs: 60_000 },
   }),
   {
-    source: { kind: 'web', path: 'web-contract.json' },
+    source: { kind: 'web', driver: 'playwright' },
     clientScope: 'test',
     client: webClient({
       driver: playwright(),

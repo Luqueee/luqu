@@ -636,6 +636,8 @@ luqu/
 
 This is the target organization, not an instruction to create empty placeholders. Initially implement core, contracts, HTTP and the minimal facade, then add compiler/runtime/CLI as needed. Grouping directories are not packages and do not get fake manifests. Root scripts own repository tooling; each workspace declares its direct production and development dependencies. Use a single lockfile, workspace protocol for internal references, catalogs for aligned shared versions, and isolated dependency installation. Explicit workspace paths or validated patterns must exclude grouping directories. Use `bun install --frozen-lockfile` in CI. Pin Bun and all critical tools; test upgrades through dedicated PRs.
 
+The React Router SSR example's external npm lock is an approved exception solely for reproducible isolated installation of that example's external dependencies; the workspace retains its single lockfile.
+
 ### 12.3 Production dependency matrix
 
 An allowed edge does not mean that it is required. All undeclared edges are forbidden. External dependencies are separately reviewed.
@@ -907,6 +909,8 @@ The repository's pure modules may not import Node/Bun I/O, Docker, browser or ne
 ### 18.1 TypeScript baseline
 
 Use a common strict `tsconfig.base.json`, package-specific project configs and project references/build graph where appropriate. Pin a compiler version; declaration builds and type checks must work on a clean checkout. Bun transpilation does not replace TypeScript checking.
+
+The standalone React Router SSR example may maintain `examples/react-router-ssr/tsconfig.json` so it can be checked independently of incompatible workspace framework dependencies. It must preserve the common strict baseline.
 
 Illustrative baseline (validate full project-specific resolution, target and declaration settings in Phase 0):
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { importDescriptorSet, DescriptorImportError } from '@luqu/compiler';
-import { checkArtifacts, writeArtifacts, generateClients } from '@luqu/codegen';
+import { checkArtifacts, writeArtifacts, writeNewArtifacts, generateClients } from '@luqu/codegen';
 import { grpcJs, UnaryCallError } from '@luqu/clients';
 
 const grpc = grpcJs({ baseUrl: 'http://localhost:5000', security: { kind: 'insecure' } });
@@ -38,6 +38,10 @@ const directory = mkdtempSync(join(tmpdir(), 'luqu-rpc-consumer-'));
 try {
   await writeArtifacts(rpcArtifacts, directory);
   assert.deepEqual(await checkArtifacts(rpcArtifacts, directory), []);
+  const fresh = join(directory, 'fresh');
+  await writeNewArtifacts(rpcArtifacts, fresh);
+  assert.deepEqual(await checkArtifacts(rpcArtifacts, fresh), []);
+  await assert.rejects(writeNewArtifacts(rpcArtifacts, fresh));
 } finally {
   rmSync(directory, { recursive: true, force: true });
 }

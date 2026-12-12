@@ -1,0 +1,99 @@
+name: Publish reviewed artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Release alpha run ID
+        required: true
+        type: string
+      source_sha:
+        description: Source commit SHA
+        required: true
+        type: string
+      version:
+        description: Package version
+        required: true
+        type: string
+      dist_tag:
+        description: npm dist-tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require existing reviewer-protected environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/environments/npm-publish" | jq -e '
+            [.protection_rules[]? | select(.type == "required_reviewers") |
+              .reviewers[]? | select((.type == "User" or .type == "Team") and .reviewer.id != null)] | length > 0'
+      - name: Verify source run and artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e \
+            --arg sha "$SOURCE_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              .event == "workflow_dispatch" and .status == "completed" and .conclusion == "success" and
+              .path == ".github/workflows/release-alpha.yml" and .head_branch == "main" and
+              .head_sha == $sha and .repository.full_name == $repo and .head_repository.full_name == $repo'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" | jq -e \
+            --arg name "luqu-$VERSION" '[.artifacts[] | select(.name == $name and .expired == false)] | length == 1'
+
+  publish:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm-publish
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - name: Recheck environment protection after approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/environments/npm-publish" | jq -e '
+            [.protection_rules[]? | select(.type == "required_reviewers") |
+              .reviewers[]? | select((.type == "User" or .type == "Team") and .reviewer.id != null)] | length > 0'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.21.0'
+      - uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e # v4.2.1
+        with:
+          name: luqu-${{ inputs.version }}
+          path: ${{ runner.temp }}/release
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify exact archives and publish in dependency order
+        env:
+          VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          DIST_TAG: ${{ inputs.dist_tag }}
+          npm_config_fetch_retries: '0'
+        run: |
+          bash tooling/distribution/src/consumer/verify-release.sh "$RUNNER_TEMP/release" "$VERSION" "$SOURCE_SHA" "$DIST_TAG" "$RUNNER_TEMP/publish-order"
+          while IFS= read -r archive; do
+            npm publish "$archive" --access public --tag "$DIST_TAG" --provenance --ignore-scripts
+          done < "$RUNNER_TEMP/publish-order"

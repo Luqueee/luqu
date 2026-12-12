@@ -4,10 +4,10 @@ import { references } from '../../data/reference';
 import ApiReference from '../../components/ApiReference.astro';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { repo } from '../../data/snippets';
-import spaceGrotesk from '@fontsource-variable/space-grotesk/index.css?url';
-import geistMono from '@fontsource-variable/geist-mono/index.css?url';
-import globalStyles from '../../styles/global.css?url';
-import docsStyles from '../../styles/docs.css?url';
+import spaceGrotesk from '@fontsource-variable/space-grotesk/index.css?inline';
+import geistMono from '@fontsource-variable/geist-mono/index.css?inline';
+import globalStyles from '../../styles/global.css?inline';
+import docsStyles from '../../styles/docs.css?inline';
 
 export async function getStaticPaths() {
   const pages = (await getCollection('docs')).map((entry) => ({
@@ -50,11 +50,8 @@ const outline = page?.headings.filter(({ depth }) => depth === 2 || depth === 3)
 <!doctype html>
 <html lang="en" data-theme="dark">
   <head>
-    <link rel="stylesheet" href={spaceGrotesk} />
-    <link rel="stylesheet" href={geistMono} />
-    <link rel="stylesheet" href={globalStyles} />
-    <link rel="stylesheet" href={docsStyles} />
     <meta charset="utf-8" />
+    <style is:inline set:html={[spaceGrotesk, geistMono, globalStyles, docsStyles].join('\n')} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={data.description ?? 'Luqu documentation for testing real services.'} />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />

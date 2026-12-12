@@ -3,7 +3,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import type { Diagnostic, PackageRecord, Policy, Registry } from './model';
 
-const requiredFiles = ['package.json', 'tsconfig.json', 'README.md', 'src/index.ts'];
+const requiredFiles = ['package.json', 'tsconfig.json', 'README.md'];
 const packageEntries = [
   'src',
   'test',
@@ -195,7 +195,10 @@ function checkProfile(
         ),
       );
   }
-  if (!item.entryPoints.includes(`${item.path}/src/index.ts`))
+  checkLibraryEntry(item, diagnostics);
+}
+function checkLibraryEntry(item: PackageRecord, diagnostics: Diagnostic[]): void {
+  if (item.profile !== 'cli' && !item.entryPoints.includes(`${item.path}/src/index.ts`))
     diagnostics.push(
       problem(
         'PROFILE-005',

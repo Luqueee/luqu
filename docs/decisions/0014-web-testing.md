@@ -81,7 +81,7 @@ export interface WebPage<Native = unknown> {
 
 `WebElement` offers `click`, `fill`, `text`, `waitFor`. Anything richer goes through `native`, so the port stays minimal instead of re-wrapping a browser library.
 
-The first engine is Playwright; the second technology that must pass the same conformance unchanged is Puppeteer (CDP). Engines live next to the port, as containers engines do, with `playwright-core` and `puppeteer-core` as optional peers loaded on first use. Browser binaries are never downloaded implicitly; a missing browser is reported with the command that installs it.
+The first engine is Playwright; the second technology that must pass the same conformance unchanged is Puppeteer (CDP). Engines live next to the port. `luqu` installs both SDKs and loads only the selected SDK on launch. Chromium launch reuses an explicit compatible executable or compatible browser cache when available; otherwise it obtains the selected SDK's pinned revision using the vendor installer. Downloads do not happen on import, package install or before live observation consent. Non-Chromium variants retain their explicit installation behavior.
 
 ### 3. Locators are semantic, never identifiers
 

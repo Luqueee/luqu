@@ -1,0 +1,50 @@
+import type {
+  Host,
+  SessionOutputs,
+  StartOptions,
+  WebBindingMetadata,
+} from '../../../runtime/environment';
+
+export interface ConsentNotice {
+  readonly target: string;
+  readonly limits: {
+    readonly pages: number;
+    readonly depth: number;
+    readonly timeMs: number;
+    readonly elements: number;
+    readonly links: number;
+  };
+  readonly risks: string;
+  readonly coverage: string;
+}
+export interface CommandOptions {
+  readonly cwd?: string;
+  readonly project?: string;
+  readonly type?: string;
+  readonly output?: string;
+  readonly generate?: boolean;
+  readonly runner?: 'vitest' | 'node:test';
+  readonly files?: readonly string[];
+  readonly only?: readonly string[];
+  readonly signal?: AbortSignal;
+  readonly onWebConsent?: (
+    name: string,
+    metadata: WebBindingMetadata,
+    notice: ConsentNotice,
+  ) => Promise<boolean>;
+  readonly onProgress?: StartOptions['onProgress'];
+  readonly onStart?: () => void;
+  readonly onReady?: (outputs: SessionOutputs) => void;
+  readonly onWaitForKept?: (host: Pick<Host, 'kept'>, signal: AbortSignal) => Promise<void>;
+  readonly onWarning?: (message: string) => void;
+  readonly onOutput?: (stream: 'stdout' | 'stderr', chunk: string) => void;
+}
+export interface GeneratedProject {
+  readonly project: string;
+  readonly files: readonly string[];
+}
+export interface CheckedProject {
+  readonly project: string;
+  readonly stale: readonly string[];
+  readonly unknown?: readonly string[];
+}

@@ -21,7 +21,7 @@
  * // users.test.ts
  * import assert from 'node:assert/strict';
  * import { nodeTest } from 'luqu/node-test';
- * import lq from './luqu.config';
+ * import lq from '../../node-test/luqu.config';
  *
  * const test = lq.test(nodeTest);
  * test('creates a user', { needs: ['api'], timeout: 10_000 }, async ({ api }) => {

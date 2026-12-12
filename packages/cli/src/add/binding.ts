@@ -1,5 +1,5 @@
-import { plan } from '@luqu/kit';
-import type { Manifest } from '@luqu/kit';
+import { plan } from 'luqu/project';
+import type { Manifest } from 'luqu/project';
 import type { Decision } from './choose';
 
 /** The manifest with one binding for the decision; `directory` is the project relative to the configuration. */

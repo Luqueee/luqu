@@ -2,7 +2,7 @@ import { addProject, parseAdd } from '../add';
 import { createDemo } from '../create';
 import { log } from '../report';
 import { composeInfra } from './compose';
-import { discoverWeb } from '../project';
+import { discoverWeb } from 'luqu/project';
 import { checkProjects, generateProjects } from './generate';
 import { cleanProjects, introspectProject } from './maintenance';
 import { testProjects } from './test';

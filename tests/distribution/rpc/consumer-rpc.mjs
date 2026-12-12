@@ -3,9 +3,9 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { importDescriptorSet, DescriptorImportError } from '@luqu/compiler';
-import { checkArtifacts, writeArtifacts, writeNewArtifacts, generateClients } from '@luqu/codegen';
-import { grpcJs, UnaryCallError } from '@luqu/clients';
+import { importDescriptorSet, DescriptorImportError } from 'luqu/sources';
+import { checkArtifacts, writeArtifacts, writeNewArtifacts, generateClients } from 'luqu/artifacts';
+import { grpcJs, UnaryCallError } from 'luqu/rpc';
 
 const grpc = grpcJs({ baseUrl: 'http://localhost:5000', security: { kind: 'insecure' } });
 await grpc[Symbol.asyncDispose]();

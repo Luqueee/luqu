@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve as resolvePath } from 'node:path';
 import type * as AddModule from '../../../src/add';
 import { afterEach, expect, it, vi } from 'vitest';
-import { generateProjects } from '../../../src';
+import { generateProjects } from '../../../src/commands/generate';
 import { checkOffline, service, setupStaticRoutes } from './live-web-service';
 
 // Mock only terminal input/key presses; the CLI consent gate and service/browser lifecycle remain real.
@@ -203,6 +203,7 @@ it.each(engines)(
       expect(prompt).toContain(`Target: http://127.0.0.1:${port}/`);
       expect(prompt).toContain('Deadline and limits:');
       expect(prompt).toContain('Effects and privacy:');
+      expect(prompt).toContain('may download its pinned Chromium browser');
       expect(prompt).toContain('native AX data');
       expect(prompt).toContain('identity are not guaranteed in other states or later');
       expect(prompt).not.toContain('PRIVATE_VALUE');
@@ -254,40 +255,32 @@ it.each(engines)(
   30_000,
 );
 
-it('rejects before starting the configured service when consent is declined', async () => {
-  const port = await freePort();
-  const fixture = project(port);
-  const controller = new AbortController();
-  consent.respond = async () => 'no';
-  try {
-    await expect(
-      withTTY(() =>
-        generateProjects({ cwd: fixture.cwd, generate: true, signal: controller.signal }),
-      ),
-    ).rejects.toThrow(/consent/i);
-    expect(consent.calls).toHaveLength(1);
-    expect(existsSync(fixture.marker)).toBe(false);
-    expect(await isListening(port)).toBe(false);
-  } finally {
-    controller.abort();
-    rmSync(fixture.cwd, { force: true, recursive: true });
-  }
-}, 30_000);
-
-it('fails closed without an interactive terminal before starting the service', async () => {
-  const port = await freePort();
-  const fixture = project(port);
-  try {
-    await expect(
-      withTTY(() => generateProjects({ cwd: fixture.cwd, generate: true }), false),
-    ).rejects.toThrow(/explicit terminal consent/i);
-    expect(consent.calls).toHaveLength(0);
-    expect(existsSync(fixture.marker)).toBe(false);
-    expect(await isListening(port)).toBe(false);
-  } finally {
-    rmSync(fixture.cwd, { force: true, recursive: true });
-  }
-}, 30_000);
+it.each(
+  engines.flatMap(([name, driver]) =>
+    [true, false].map((interactive) => ({ name, driver, interactive })),
+  ),
+)(
+  'starts no service or $name provisioning when consent is declined or unavailable (TTY: $interactive)',
+  async ({ driver, interactive }) => {
+    const port = await freePort();
+    const fixture = project(port, 'normal', driver);
+    vi.stubEnv('XDG_CACHE_HOME', join(fixture.cwd, 'cache'));
+    consent.respond = async () => 'no';
+    try {
+      await expect(
+        withTTY(() => generateProjects({ cwd: fixture.cwd, generate: true }), interactive),
+      ).rejects.toThrow(interactive ? /consent/i : /explicit terminal consent/i);
+      expect(consent.calls).toHaveLength(interactive ? 1 : 0);
+      expect(existsSync(fixture.marker)).toBe(false);
+      expect(existsSync(join(fixture.cwd, 'cache', 'luqu', 'chromium'))).toBe(false);
+      expect(await isListening(port)).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(fixture.cwd, { force: true, recursive: true });
+    }
+  },
+  30_000,
+);
 
 it('releases the configured process when readiness fails', async () => {
   const port = await freePort();

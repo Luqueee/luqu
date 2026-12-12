@@ -1,0 +1,104 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { packageClosure } from '../workspaces';
+import type { DistributionPackage } from '../workspaces';
+
+type Archive = { readonly name: string; readonly path: string };
+
+function checkImportGraph(graph: string): void {
+  const modules = new Set(readFileSync(graph, 'utf8').trim().split('\n'));
+  for (const url of modules) {
+    if (
+      /\/node_modules\/(?:@apidevtools\/swagger-parser|@balena\/dockerignore|@bufbuild\/protoc-gen-es|@grpc\/grpc-js|@luqu\/(?:cli|kit|discovery-go-[^/]+)|@openclaw\/fs-safe|@puppeteer\/browsers|dockerode|testcontainers|playwright-core|puppeteer-core|json-schema-to-typescript|typescript|vite|vitest|yaml|ioredis|mysql2|pg)(?:\/|$)/.test(
+        url,
+      )
+    ) {
+      throw new Error(`SDK or unrelated package loaded by facade: ${url}`);
+    }
+  }
+  console.log(`Cold import graph: ${modules.size} distinct resolved modules`);
+}
+
+function checkDeclarations(isolated: string): void {
+  const dist = join(isolated, 'node_modules', 'luqu', 'dist');
+  const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((file) =>
+    file.endsWith('.d.ts'),
+  );
+  for (const file of files)
+    if (/@luqu\/discovery-/.test(readFileSync(join(dist, file), 'utf8')))
+      throw new Error(`luqu/dist/${file} references a discovery package`);
+  console.log(`Declarations: ${files.length} files free of parser packages`);
+}
+
+function installClosure(
+  cwd: string,
+  packages: DistributionPackage[],
+  archives: readonly Archive[],
+  name: string,
+): void {
+  const names = new Set(packageClosure(packages, name).map((item) => item.name));
+  execFileSync(
+    'npm',
+    [
+      'install',
+      '--ignore-scripts',
+      '--no-audit',
+      '--no-fund',
+      ...archives.filter((item) => names.has(item.name)).map((item) => item.path),
+    ],
+    { cwd, stdio: 'inherit' },
+  );
+}
+
+export function verifyColdConsumers(
+  root: string,
+  packages: DistributionPackage[],
+  archives: readonly Archive[],
+): void {
+  const isolated = mkdtempSync(join(tmpdir(), 'luqu-facade-'));
+  try {
+    writeFileSync(
+      join(isolated, 'package.json'),
+      JSON.stringify({ private: true, type: 'module' }),
+    );
+    installClosure(isolated, packages, archives, 'luqu');
+    for (const name of ['cold-import', 'import-graph']) {
+      execFileSync(
+        'bun',
+        [
+          'build',
+          resolve(root, 'tests/distribution', `${name}.ts`),
+          '--target=node',
+          '--format=esm',
+          '--packages=external',
+          `--outfile=${join(isolated, `${name}.mjs`)}`,
+        ],
+        { cwd: root, stdio: 'inherit' },
+      );
+    }
+    execFileSync('node', ['cold-import.mjs'], { cwd: isolated, stdio: 'inherit' });
+    const graph = join(isolated, 'import-graph.txt');
+    execFileSync('node', ['--experimental-loader', './import-graph.mjs', 'cold-import.mjs'], {
+      cwd: isolated,
+      env: { ...process.env, LUQU_IMPORT_GRAPH: graph },
+      stdio: 'inherit',
+    });
+    checkImportGraph(graph);
+    checkDeclarations(isolated);
+    execFileSync(
+      'node',
+      ['--input-type=module', '-e', "import { plan } from 'luqu/project'; plan();"],
+      { cwd: isolated, stdio: 'inherit' },
+    );
+    installClosure(isolated, packages, archives, '@luqu/kit');
+    execFileSync(
+      'node',
+      ['--input-type=module', '-e', "import { inspect } from '@luqu/kit'; await inspect('.');"],
+      { cwd: isolated, stdio: 'inherit' },
+    );
+  } finally {
+    rmSync(isolated, { recursive: true, force: true });
+  }
+}

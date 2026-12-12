@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { decodeWebContract } from '@luqu/contracts';
-import { generateWebModel, planArtifacts, writeArtifacts } from '@luqu/codegen';
-import { resolveWebDiscovery } from '@luqu/discovery';
-import { nextAppRouter, reactRouterFramework } from '@luqu/discovery-ts';
+import { generateWebModel, planArtifacts, writeArtifacts } from 'luqu/artifacts';
+import { resolveWebDiscovery } from 'luqu/sources';
+import { nextAppRouter, reactRouterFramework } from 'luqu/sources';
 import { compareStartPlan, serviceFromStartPlan } from '@luqu/kit';
-import { observeWebAdapter, webClient } from '@luqu/web';
+import { observeWebAdapter, webClient } from 'luqu/web';
 
 /** @param {string} left @param {string} right */
 function compareSources(left, right) {
@@ -48,7 +48,7 @@ assert.doesNotMatch(webModel.files['web.ts'].split('export const facts')[0], /dy
 assert.match(webModel.files['web.ts'], /No stable locator/);
 assert.equal(webModel.generator, 'luqu-web-model-2');
 
-/** @type {{ value?: import('@luqu/web').WebObservationNotice }} */
+/** @type {{ value?: import('luqu/web').WebObservationNotice }} */
 const notice = {};
 const observation = observeWebAdapter(
   {

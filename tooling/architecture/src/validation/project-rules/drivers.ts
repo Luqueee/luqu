@@ -48,15 +48,8 @@ function valueImports(file: string): string[] {
     .map((statement) => statement.moduleSpecifier.getText(source));
 }
 
-function driverDiagnostics(
-  root: string,
-  base: string,
-  driver: string,
-  family: Family,
-): Diagnostic[] {
+function driverDiagnostics(root: string, dir: string, tests: string, family: Family): Diagnostic[] {
   const { files, tests: requiredTests } = families[family];
-  const dir = `${base}/src/${driver}`;
-  const tests = `${base}/test/${driver}`;
   const missing = requiredTests
     .filter((name) => !existsSync(path.join(root, tests, `${name}.test.ts`)))
     .map((name) => ({
@@ -85,7 +78,7 @@ function driverDiagnostics(
   return [...folder(root, dir, 'DRIVER-001', files), ...missing, ...impure];
 }
 
-/** Every driver folder of a `driver` package has the same files, tests and a pure dialect. */
+/** Driver implementations share a folder shape, mirrored tests and a pure dialect. */
 export function driverShapeDiagnostics(
   root: string,
   registry: {
@@ -93,17 +86,27 @@ export function driverShapeDiagnostics(
     readonly modules?: readonly { readonly path: string; readonly family?: Family }[];
   },
 ): Diagnostic[] {
-  return registry.packages
-    .filter((pkg) => pkg.profile === 'driver')
-    .flatMap((pkg) =>
-      children(root, `${pkg.path}/src`).flatMap((driver) =>
-        driverDiagnostics(
-          root,
-          pkg.path,
-          driver,
-          registry.modules?.find((m) => m.path === `${pkg.path}/src/${driver}`)?.family ??
-            'relational',
-        ),
-      ),
-    );
+  const layouts = [
+    {
+      source: 'packages/luqu/src/infrastructure/drivers',
+      tests: 'packages/luqu/test/infrastructure/drivers',
+    },
+    ...registry.packages
+      .filter((pkg) => pkg.profile === 'driver')
+      .map(({ path: packagePath }) => ({
+        source: `${packagePath}/src`,
+        tests: `${packagePath}/test`,
+      })),
+  ];
+  return layouts.flatMap((layout) =>
+    children(root, layout.source).flatMap((driver) => {
+      const dir = `${layout.source}/${driver}`;
+      return driverDiagnostics(
+        root,
+        dir,
+        `${layout.tests}/${driver}`,
+        registry.modules?.find((m) => m.path === dir)?.family ?? 'relational',
+      );
+    }),
+  );
 }

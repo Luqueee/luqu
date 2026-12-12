@@ -1,4 +1,4 @@
-import { compose } from '@luqu/compose';
+import { compose } from 'luqu/project';
 import { luqu } from 'luqu';
 
 // The explicit name keeps the generated type at .luqu/stack/infra.ts; luqu generate writes it.

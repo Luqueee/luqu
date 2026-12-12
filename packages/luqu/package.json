@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "license": "MIT",
   "bin": {
-    "luqu": "./dist/launcher/bin.js"
+    "luqu": "./dist/project/launcher/bin.js"
   },
   "files": [
     "dist"
@@ -16,27 +16,86 @@
       "import": "./dist/index.js"
     },
     "./vitest": {
-      "types": "./dist/vitest/index.d.ts",
-      "import": "./dist/vitest/index.js"
+      "types": "./dist/runtime/vitest.d.ts",
+      "import": "./dist/runtime/vitest.js"
     },
     "./node-test": {
-      "types": "./dist/node-test/index.d.ts",
-      "import": "./dist/node-test/index.js"
+      "types": "./dist/runtime/node-test.d.ts",
+      "import": "./dist/runtime/node-test.js"
+    },
+    "./project": {
+      "types": "./dist/project/index.d.ts",
+      "import": "./dist/project/index.js"
+    },
+    "./http": {
+      "types": "./dist/clients/http/index.d.ts",
+      "import": "./dist/clients/http/index.js"
+    },
+    "./rpc": {
+      "types": "./dist/clients/rpc/index.d.ts",
+      "import": "./dist/clients/rpc/index.js"
+    },
+    "./web": {
+      "types": "./dist/clients/web/index.d.ts",
+      "import": "./dist/clients/web/index.js"
+    },
+    "./resources": {
+      "types": "./dist/infrastructure/index.d.ts",
+      "import": "./dist/infrastructure/index.js"
+    },
+    "./sources": {
+      "types": "./dist/sources/index.d.ts",
+      "import": "./dist/sources/index.js"
+    },
+    "./artifacts": {
+      "types": "./dist/artifacts/index.d.ts",
+      "import": "./dist/artifacts/index.js"
     }
   },
   "dependencies": {
+    "@apidevtools/swagger-parser": "13.1.0",
+    "@balena/dockerignore": "^1.0.2",
+    "@bufbuild/protobuf": "2.10.2",
+    "@bufbuild/protoc-gen-es": "2.10.2",
     "@luqu/contracts": "workspace:*",
-    "@luqu/discovery": "workspace:*",
-    "@luqu/http": "workspace:*",
-    "@luqu/runtime": "workspace:*",
+    "@openclaw/fs-safe": "0.29.0",
+    "@openclaw/proc-safe": "0.9.0",
+    "@puppeteer/browsers": "3.3.1",
     "@standard-schema/spec": "1.1.0",
     "ajv": "8.17.1",
-    "effect": "4.2.0"
+    "cross-spawn": "7.1.2",
+    "dockerode": "^5.0.1",
+    "effect": "4.2.0",
+    "ioredis": "^6.1.1",
+    "json-schema-to-typescript": "15.0.4",
+    "mysql2": "^3.26.1",
+    "pg": "^8.23.1",
+    "playwright-core": "1.58.2",
+    "puppeteer-core": "26.0.0",
+    "testcontainers": "12.2.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "yaml": "2.8.2"
+  },
+  "devDependencies": {
+    "@grpc/grpc-js": "1.14.3"
   },
   "peerDependencies": {
+    "@grpc/grpc-js": "1.14.3",
+    "@luqu/discovery-go-darwin-arm64": "0.0.0",
+    "@luqu/discovery-go-linux-x64": "0.0.0",
     "vitest": ">=5.0.0 <6.0.0"
   },
   "peerDependenciesMeta": {
+    "@grpc/grpc-js": {
+      "optional": true
+    },
+    "@luqu/discovery-go-darwin-arm64": {
+      "optional": true
+    },
+    "@luqu/discovery-go-linux-x64": {
+      "optional": true
+    },
     "vitest": {
       "optional": true
     }

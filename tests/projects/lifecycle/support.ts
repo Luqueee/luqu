@@ -25,7 +25,7 @@ export function setup(): Context {
   const billing = join(root, 'billing');
   const goBin = join(execFileSync('go', ['env', 'GOROOT'], { encoding: 'utf8' }).trim(), 'bin');
   for (const [cwd, binary, target] of [
-    [join(workspace, 'packages/discovery/go/analyzer'), analyzer, './cmd/luqu-go-discovery'],
+    [join(workspace, 'packages/luqu/analyzer'), analyzer, './cmd/luqu-go-discovery'],
     [fiberRoot, billing, '.'],
   ]) {
     if (!cwd || !binary || !target) throw new Error('Invalid Go fixture');

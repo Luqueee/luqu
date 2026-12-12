@@ -2,7 +2,7 @@ import { createServer } from 'node:net';
 import { existsSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
-import { nextAppRouter } from '@luqu/discovery-ts';
+import { nextAppRouter } from 'luqu/sources';
 import { inspect, plan, probe, serviceFromStartPlan } from '@luqu/kit';
 import { scratch } from '../scratch';
 

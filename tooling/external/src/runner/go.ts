@@ -53,7 +53,7 @@ export function stageGo(root: string, destination: string): void {
   const cache = goCache();
   stageGoToolchain(destination);
 
-  const analyzer = join(root, 'packages/discovery/go/analyzer');
+  const analyzer = join(root, 'packages/luqu/analyzer');
   const target = join(destination, 'analyzer');
   mkdirSync(target, { recursive: true });
   for (const file of ['go.mod', 'go.sum']) copyFileSync(join(analyzer, file), join(target, file));
@@ -109,7 +109,7 @@ export function testGrpcHealth(
   execute(container, '/work/case', [
     'ln',
     '-s',
-    '/work/packages/clients/node_modules/@bufbuild',
+    '/work/packages/luqu/node_modules/@bufbuild',
     'node_modules/@bufbuild',
   ]);
   phase('typecheck');

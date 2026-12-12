@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.4'
-          cache-dependency-path: packages/discovery/go/analyzer/go.sum
+          cache-dependency-path: packages/luqu/analyzer/go.sum
       - run: bun install --frozen-lockfile
       - name: Materialize reviewed alpha versions
         shell: bash
@@ -40,13 +40,18 @@ jobs:
           bun run changeset pre enter alpha
           bun run changeset version
           version=$(jq -er '.version | select(. == "0.1.0-alpha.0")' packages/luqu/package.json)
-          go_manifest=packages/discovery/go/package.json
+          go_manifest=packages/cli/package.json
           # The platform tarballs are generated, not versioned by Changesets.
           jq --arg version "$version" '
             .optionalDependencies["@luqu/discovery-go-linux-x64"] = $version |
             .optionalDependencies["@luqu/discovery-go-darwin-arm64"] = $version
           ' "$go_manifest" > "$RUNNER_TEMP/go-package.json"
           mv "$RUNNER_TEMP/go-package.json" "$go_manifest"
+          jq --arg version "$version" '
+            .peerDependencies["@luqu/discovery-go-linux-x64"] = $version |
+            .peerDependencies["@luqu/discovery-go-darwin-arm64"] = $version
+          ' packages/luqu/package.json > "$RUNNER_TEMP/luqu-package.json"
+          mv "$RUNNER_TEMP/luqu-package.json" packages/luqu/package.json
           # Bun pack resolves workspace:* against its lockfile.
           bun install --ignore-scripts
           mkdir "$RUNNER_TEMP/alpha"
@@ -61,7 +66,7 @@ jobs:
           for workspace in $(jq -r '.workspaces[]' package.json); do
             jq -er --arg version "$version" 'select(.version == $version) | .name' "$workspace/package.json"
           done > "$RUNNER_TEMP/expected-packages"
-          jq -r '.optionalDependencies | keys[]' packages/discovery/go/package.json >> "$RUNNER_TEMP/expected-packages"
+          printf '%s\n' '@luqu/discovery-go-linux-x64' '@luqu/discovery-go-darwin-arm64' >> "$RUNNER_TEMP/expected-packages"
           for archive in "$out"/*.tgz; do
             tar -tf "$archive" > "$RUNNER_TEMP/tar-contents"
             grep -Fxq 'package/LICENSE' "$RUNNER_TEMP/tar-contents"

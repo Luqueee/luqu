@@ -7,5 +7,9 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts"],
-  "references": [{ "path": "../runtime" }, { "path": "../containers" }]
+  "references": [
+    {
+      "path": "../luqu"
+    }
+  ]
 }

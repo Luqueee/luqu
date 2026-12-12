@@ -36,7 +36,7 @@ The smoke command also runs distribution consumer checks and packs both supporte
 
 ```sh
 cat > luqu-negative.ts <<'EOF'
-import type { WebClient, WebModels } from '@luqu/web';
+import type { WebClient, WebModels } from 'luqu/web';
 export async function rejectsUndeclared(client: WebClient<WebModels['routerSite']>) {
   const home = await client.open('page-root');
   await home.text('undeclared');

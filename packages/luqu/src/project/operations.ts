@@ -1,0 +1,66 @@
+import type { WebContract } from '@luqu/contracts';
+import type { WebDiscoveryResult } from '../sources/core';
+import type { CheckedProject, CommandOptions, GeneratedProject } from './config/options';
+
+export type { CheckedProject, ConsentNotice, GeneratedProject } from './config/options';
+export type GenerationOptions = Pick<
+  CommandOptions,
+  'cwd' | 'project' | 'type' | 'output' | 'generate' | 'signal' | 'onWebConsent'
+>;
+export type TestOptions = GenerationOptions &
+  Pick<
+    CommandOptions,
+    | 'runner'
+    | 'files'
+    | 'only'
+    | 'onProgress'
+    | 'onStart'
+    | 'onReady'
+    | 'onWaitForKept'
+    | 'onWarning'
+    | 'onOutput'
+  >;
+export type SelectionOptions = Pick<CommandOptions, 'cwd' | 'project' | 'signal'>;
+export type CleanupOptions = SelectionOptions;
+export type IntrospectionOptions = SelectionOptions & {
+  readonly name: string;
+  readonly check: boolean;
+};
+export interface ComposeOptions {
+  readonly cwd?: string;
+  readonly name: string;
+  readonly files: readonly string[];
+  readonly check: boolean;
+  readonly output?: string;
+}
+
+// Operations load on demand so importing the project API does not require optional feature packages.
+
+export async function generateProjects(
+  options: GenerationOptions = {},
+): Promise<readonly GeneratedProject[]> {
+  return (await import('./generation')).generateProjects(options);
+}
+export async function checkProjects(
+  options: GenerationOptions = {},
+): Promise<readonly CheckedProject[]> {
+  return (await import('./generation')).checkProjects(options);
+}
+export async function testProjects(options: TestOptions = {}): Promise<void> {
+  return (await import('./test-run')).testProjects(options);
+}
+export async function cleanProjects(options: CleanupOptions = {}): Promise<readonly string[]> {
+  return (await import('./maintenance')).cleanProjects(options);
+}
+export async function introspectProject(options: IntrospectionOptions): Promise<string> {
+  return (await import('./maintenance')).introspectProject(options);
+}
+export async function composeInfra(options: ComposeOptions): Promise<string> {
+  return (await import('./generation')).composeInfra(options);
+}
+type WebDiscoveryReport = Pick<WebDiscoveryResult, 'level' | 'diagnostics' | 'conflicts'> & {
+  readonly routeEvidence: NonNullable<WebContract['routeEvidence']>;
+};
+export async function discoverWeb(cwd: string, signal: AbortSignal): Promise<WebDiscoveryReport> {
+  return (await import('./observation')).discoverWeb(cwd, signal);
+}

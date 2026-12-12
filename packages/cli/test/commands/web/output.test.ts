@@ -36,7 +36,7 @@ async function prepareProject(cwd: string, configured: string | undefined) {
   await writeFile(join(cwd, 'package.json'), '{"type":"module"}');
   await writeFile(join(cwd, 'web.json'), JSON.stringify(contract));
   const luquEntry = resolve('packages/luqu/dist/index.js');
-  const webEntry = resolve('packages/web/dist/index.js');
+  const webEntry = resolve('packages/luqu/dist/clients/web/index.js');
   await writeFile(
     join(cwd, 'project.mjs'),
     `

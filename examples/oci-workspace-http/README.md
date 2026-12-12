@@ -8,12 +8,10 @@ Use [Nestlet `c6be347`](https://github.com/Luqueee/nestlet/tree/c6be3476f6090038
 
 Run `bash crates/nestlet-runtime/tests/fixtures/oci/build.sh "$fixture/oci"` from Nestlet, with `fixture` an existing absolute output directory and `oci` a new subdirectory. Verify `SHA256SUMS` from `oci/layout`. For the local run, extract `workload` from the first layer blob into `$fixture` (`tar -xf "$fixture/oci/layout/blobs/sha256/<layer-digest>" -C "$fixture" workload`; the manifest referenced by `index.json` lists that digest). Port 8080 must be free on Linux for this run.
 
-For KVM only, pack [`@nestlet/client` 0.1.0 from the same commit](https://github.com/Luqueee/nestlet/tree/c6be3476f60900385165c168dabf807990f3e334/packages/client), using its Node 24 and protoc 36.2 instructions. Verify the tarball digest and install it only in the example, from the Luqu root:
+For KVM only, install the pinned npm client into the example, from the Luqu root:
 
 ```sh
-archive=/absolute/path/to/nestlet-client-0.1.0.tgz
-printf '%s  %s\n' b5c86a60160e6dcdc5d3dafee67f07f254751dc78f355a6c65ead1b7601279c4 "$archive" | sha256sum -c -
-npm install --prefix examples/oci-workspace-http --no-save --package-lock=false --ignore-scripts "$archive"
+npm install --prefix examples/oci-workspace-http --no-save --package-lock=false --ignore-scripts @nestlet/client@0.1.1
 ```
 
 Create an input JSON file with absolute paths:

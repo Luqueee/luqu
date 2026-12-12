@@ -33,22 +33,30 @@ export function goAnalyzerDistribution(root: string): {
   version: string;
   targets: readonly { os: string; cpu: string; goarch: string }[];
 } {
-  const manifest = read(root, 'packages/discovery/go/package.json');
+  const manifest = read(root, 'packages/cli/package.json');
   const version = manifest.version;
   if (
     typeof version !== 'string' ||
     !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)
   )
-    throw new Error('Invalid discovery-go package version');
+    throw new Error('Invalid CLI package version');
   const dependencies = object(manifest.optionalDependencies);
+  const library = read(root, 'packages/luqu/package.json');
+  const peers = object(library.peerDependencies);
+  const meta = object(library.peerDependenciesMeta);
   const targets = [
     { os: 'linux', cpu: 'x64', goarch: 'amd64' },
     { os: 'darwin', cpu: 'arm64', goarch: 'arm64' },
   ];
   for (const { os, cpu } of targets) {
     const name = `@luqu/discovery-go-${os}-${cpu}`;
-    if (dependencies[name] !== version)
-      throw new Error(`${name} must be pinned to discovery-go version ${version}`);
+    if (
+      dependencies[name] !== version ||
+      peers[name] !== version ||
+      object(meta[name]).optional !== true ||
+      library.version !== version
+    )
+      throw new Error(`${name} must be pinned to matching CLI and library version ${version}`);
   }
   return { version, targets };
 }
@@ -83,6 +91,19 @@ function binEntries(path: string, value: unknown): Entry[] {
     };
   });
 }
+function validateEntries(
+  record: Record<string, unknown>,
+  result: { entries: Entry[]; bin: Entry[]; path: string; hasExports: boolean },
+): void {
+  const approved = strings(record.entryPoints);
+  const executableOnly = record.profile === 'cli' && result.bin.length > 0 && result.hasExports;
+  const actual = result.entries
+    .map((item) => item.source)
+    .toSorted()
+    .join('\0');
+  if ((!result.entries.length && !executableOnly) || actual !== approved.toSorted().join('\0'))
+    throw new Error(`Public entry mismatch: ${result.path}`);
+}
 function distributionPackage(
   root: string,
   record: Record<string, unknown>,
@@ -107,21 +128,13 @@ function distributionPackage(
     dependencies.toSorted().join('\0') !== declared.toSorted().join('\0')
   )
     throw new Error(`Package dependency mismatch: ${path}`);
-  const entries = Object.entries(object(manifest.exports)).map(([name, value]) =>
+  const entries = Object.entries(object(manifest.exports ?? {})).map(([name, value]) =>
     entry(path, name, value),
   );
-  const approved = strings(record.entryPoints);
-  if (
-    !entries.length ||
-    new Set(approved).size !== approved.length ||
-    entries
-      .map((item) => item.source)
-      .toSorted()
-      .join('\0') !== approved.toSorted().join('\0')
-  )
-    throw new Error(`Public entry mismatch: ${path}`);
+  const bin = binEntries(path, manifest.bin);
+  validateEntries(record, { entries, bin, path, hasExports: manifest.exports !== undefined });
   return {
-    bin: binEntries(path, manifest.bin),
+    bin,
     name: String(record.name),
     path,
     dependencies,

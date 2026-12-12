@@ -9,30 +9,6 @@
   "include": ["src/**/*.ts"],
   "references": [
     {
-      "path": "../contracts"
-    },
-    {
-      "path": "../codegen"
-    },
-    {
-      "path": "../compiler"
-    },
-    {
-      "path": "../discovery/core"
-    },
-    {
-      "path": "../discovery/go"
-    },
-    {
-      "path": "../discovery/ts"
-    },
-    {
-      "path": "../adapters/compose"
-    },
-    {
-      "path": "../kit"
-    },
-    {
       "path": "../luqu"
     }
   ]

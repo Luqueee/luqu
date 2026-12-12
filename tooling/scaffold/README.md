@@ -5,7 +5,7 @@ Preview a package, adapter or feature (no files are written by default):
 ```sh
 bun run scaffold:package --name example --profile foundation --module project
 bun run scaffold:adapter --name example --profile adapter --module request
-bun run scaffold:feature --package @luqu/runtime --name example
+bun run scaffold:feature --package luqu --name example
 ```
 
 To write a proposal, supply actual source files with `--entry <path> --implementation <path> --test <path> --write`; package and adapter proposals also require `--package-entry <path>`. The package entry becomes `src/index.ts`; the module entry and implementation become `src/<module>/index.ts` and `src/<module>/model.ts`. A feature uses its name as the module. Tests belong at `test/<module>/<name>.test.ts`. Write imports for those destination paths. Without source inputs, preview shows the boundary and supporting configuration only; it cannot be written.

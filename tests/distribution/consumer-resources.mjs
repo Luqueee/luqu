@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ComposeError, compose, renderInfra } from '@luqu/compose';
+import { ComposeError, compose, renderInfra } from 'luqu/project';
 import {
   checkResourceSpec,
   defineContainerResource,
@@ -7,7 +7,7 @@ import {
   postgres,
   redis,
   testcontainers,
-} from '@luqu/containers';
+} from 'luqu/resources';
 import {
   container as facadeContainer,
   external as facadeExternal,
@@ -41,7 +41,7 @@ import {
   service,
   validateHostPorts,
   withSession,
-} from '@luqu/runtime';
+} from 'luqu';
 
 const functions = [
   ref,

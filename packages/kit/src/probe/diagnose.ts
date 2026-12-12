@@ -1,4 +1,4 @@
-import { ResourceError } from '@luqu/runtime';
+import { ResourceError } from 'luqu';
 import type { Logs } from './logs';
 import type { ProbeProblem } from './model';
 import type { Watcher } from './watch';

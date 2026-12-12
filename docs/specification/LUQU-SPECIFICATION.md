@@ -129,15 +129,17 @@ The same compatible operation should look the same to a test regardless of wheth
 Proposed canonical installation names (verify availability before release):
 
 ```sh
-bun add -d luqu @luqu/http
+bun add -d luqu
 ```
 
-The main `luqu` package exposes lightweight composition primitives. Protocol adapters are separately installable packages, e.g. `@luqu/http`, `@luqu/grpc`, `@luqu/postgres`, `@luqu/web`. No redundant `luqu/http` alias is required initially. Heavy optional dependencies MUST NOT become mandatory dependencies of `luqu`. Compiler tooling and runner integrations are separate entry points or packages. The `luqu` package provides a lightweight `luqu` executable that resolves the matching `@luqu/cli` version on demand through npm, pnpm or Bun, without a dependency on the CLI.
+The root `luqu` entry exposes lightweight composition and runtime primitives. Use `luqu/http`, `luqu/rpc` and `luqu/web` for clients, `luqu/resources` for infrastructure, `luqu/sources` for importers, `luqu/artifacts` for generation, and `luqu/project` for reusable project operations. Runner integrations remain at `luqu/node-test` and `luqu/vitest`. Luqu installs the SDKs and tools needed by its built-in adapters; the root entry does not load them. Installation does not download browsers or modify the operating system. Project-selected Vitest and the platform Go helper keep their separate installation contracts. The `luqu` executable resolves the matching `@luqu/cli` version through npm, pnpm or Bun without a mandatory CLI dependency. `@luqu/kit` is the programmatic agent workflow; `@luqu/contracts` supplies portable models.
+
+Built-in web drivers provision Chromium only on launch if no compatible executable is available. The driver uses its pinned vendor revision, reuses completed caches without network access, and does not install operating-system dependencies. The CLI discloses a possible download before asking for live observation consent. Non-Chromium browsers still require explicit installation.
 
 ### 4.2 Raw and manual clients (illustrative)
 
 ```ts
-import { http } from '@luqu/http';
+import { http } from 'luqu/http';
 
 const api = http.client({ baseUrl: 'http://localhost:8080' });
 const result = await api.get('/health');
@@ -145,7 +147,7 @@ const result = await api.get('/health');
 ```
 
 ```ts
-import { http } from '@luqu/http';
+import { http } from 'luqu/http';
 import { z } from 'zod';
 
 const users = http.define({
@@ -169,8 +171,8 @@ The manual path MUST work without the compiler package, file generation or globa
 
 ```ts
 import { luqu, ref, service } from 'luqu';
-import { docker, postgres } from '@luqu/containers';
-import { web } from '@luqu/web';
+import { docker, postgres } from 'luqu/resources';
+import { web } from 'luqu/web';
 
 export default luqu
   .use(docker()) // capability: where containers run
@@ -433,7 +435,7 @@ An execution plan includes selected tests, known dependencies, ownership, isolat
 
 Start with in-process/local execution. Keep execution and reporting interfaces independent from the local scheduler so remote workers can be added later. Remote execution requires an explicit serializable plan, artifact distribution, version negotiation, authenticated transport, secret delivery, cancellation, leases and recovery. Arbitrary local closures are not portable by default. Do not build these distributed mechanisms before a demonstrated need.
 
-The container platform is a registered capability (`docker({ via })`), and Docker Compose is an importer (`@luqu/compose`) that analyzes the file statically and runs the real `docker compose` under a per-session project name, with an ownership label and `down -v` on release. Static generation and compilation never acquire infrastructure: reading a database schema is the explicit `luqu introspect` command. See ADR 0011 and ADR 0013.
+The container platform is a registered capability (`docker({ via })`), and Docker Compose is an importer (`luqu/project`) that analyzes the file statically and runs the real `docker compose` under a per-session project name, with an ownership label and `down -v` on release. Static generation and compilation never acquire infrastructure: reading a database schema is the explicit `luqu introspect` command. See ADR 0011 and ADR 0013.
 
 ## 8. Testing, evidence and adaptive verification
 
@@ -585,23 +587,18 @@ Use `model.ts`, `schema.ts`, `service.ts`, `layer.ts`, `errors.ts`, `codec.ts`, 
 ```text
 luqu/
   packages/
-    core/                     # primitives, references, minimal extension ports
-    contracts/                # interface/semantic/behavior model, schemas
-    compiler/                 # import orchestration, linking, generation
-    runtime/                  # sessions, lifecycle, graph planning, execution
-    containers/               # container engines (docker via cli or api, testcontainers) and containerized resources
-    adapters/
-      http/
-      process/
-      grpc/                   # later
-      postgres/               # later
-      compose/                # later: Compose importer, executed by the real docker compose
-      docker/                 # later
-      web/                    # later
-    integrations/
-      vitest/                 # when validated
-    luqu/                    # lightweight public declaration facade
-    cli/                      # CLI and outer composition root
+    contracts/                # portable contracts, validation and source shapes
+    luqu/
+      src/
+        runtime/             # graph, lifecycle, provider ports and runners
+        clients/             # HTTP, unary gRPC and browser clients
+        infrastructure/     # engines, resources and database drivers
+        sources/             # static discovery and protocol importers
+        artifacts/           # generation, ownership and artifact plans
+        project/             # configuration, preparation and orchestration
+      analyzer/              # native Go source analyzer
+    cli/                     # executable and terminal interaction
+    kit/                     # structured workflows for scripts and agents
   tooling/
     architecture/             # policy checker and its own tests
     policies/                 # canonical registry, rules, exception schema
@@ -642,20 +639,14 @@ The React Router SSR example's external npm lock is an approved exception solely
 
 An allowed edge does not mean that it is required. All undeclared edges are forbidden. External dependencies are separately reviewed.
 
-| From             | Allowed direct workspace dependencies                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------ |
-| core             | None                                                                                             |
-| contracts        | core                                                                                             |
-| compiler         | core, contracts                                                                                  |
-| runtime          | core, contracts                                                                                  |
-| adapters/*       | core, contracts                                                                                  |
-| adapters/compose | core, contracts, runtime                                                                         |
-| containers       | runtime (port types only); each third-party library is an optional peer                          |
-| integrations/*   | core, contracts, runtime                                                                         |
-| luqu             | core, contracts; runtime only through an explicitly approved runtime entry point                 |
-| cli              | luqu, compiler, runtime, selected adapters and integrations through approved public entry points |
+| From              | Allowed direct workspace dependencies |
+| ----------------- | ------------------------------------- |
+| `@luqu/contracts` | None                                  |
+| `luqu`            | `@luqu/contracts`                     |
+| `@luqu/cli`       | `luqu`                                |
+| `@luqu/kit`       | `luqu`                                |
 
-This refines the earlier facade proposal: the CLI is the outer composition root, not a reason to make the lightweight main package import every optional provider or the compiler. If a standalone public compiler or runtime entry point is needed, expose it from its owning package without loading unrelated capabilities. Composition is the responsibility of the consumer, CLI or an approved integration. Runtime and compiler must not depend on one another directly; share appropriate models/ports in core or contracts. Adapters do not depend on sibling concrete adapters unless a documented exception is approved. Do not use core as a generic shared library. Ports that would create a reverse dependency belong in an appropriate lower-level owner.
+The registry enforces module edges inside Luqu as well. Project orchestration coordinates the lower capabilities; runtime does not import concrete engines, parsers or generators. Sources and artifacts remain independent: sources read evidence and produce contracts, while artifacts use contracts or plans without executing services. Infrastructure engines implement ports; resources and database drivers are not engine-specific. The four workspaces produce four JavaScript tarballs and two platform-filtered Go analyzer tarballs.
 
 Check manifest dependencies and actual resolved source imports, including type-only edges, re-exports, literal dynamic imports, package aliases and TS resolution. Keep development/test edges separate; production cannot import tests, tooling or examples. Ban cross-workspace relative paths, private subpath imports, source aliases that bypass package exports and unapproved nonliteral dynamic imports. Native module loading in an explicitly designed plugin loader is a reviewed exception, not a general loophole. Cycles are forbidden including type-only edges unless a future ADR changes that rule.
 
@@ -768,7 +759,7 @@ Boolean names should describe positive states; avoid double negatives. Use units
 | ------------------------------- | ----------------------------------------------------------------------- |
 | Same feature module             | Relative direct implementation file (`./model`)                         |
 | Another feature in same package | Authorized module entry (`../session`)                                  |
-| Another workspace               | Public package name/subpath (`@luqu/runtime`)                           |
+| Another workspace               | Public package name/subpath (`luqu`)                                    |
 | External consumer               | Published package export/subpath only                                   |
 | Public API test                 | Public entry point (explicit test exception for package self-reference) |
 
@@ -809,25 +800,25 @@ Namespace re-exports are not the same as wildcard flattening. They still load th
 
 ```json
 {
-  "name": "@luqu/runtime",
+  "name": "luqu",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./testing": {
-      "types": "./dist/testing/index.d.ts",
-      "import": "./dist/testing/index.js"
+    "./http": {
+      "types": "./dist/clients/http/index.d.ts",
+      "import": "./dist/clients/http/index.js"
     }
   },
   "files": ["dist"]
 }
 ```
 
-Illustrative manifest; only publish `./testing` when implemented. Require explicit `exports` keys and condition paths to real build artifacts. No wildcard subpaths, no `src/*` or arbitrary `dist/*` exposure. Do not rely on package exports as a security sandbox; enforce boundaries in source and installed-consumer tests. Publish `.d.ts` and required declaration dependencies, include license/readme, and avoid shipping tests, secrets or repository tooling. ESM-only is the proposed initial format; verify the declared supported Node and Bun versions. Do not promise CommonJS compatibility or browser bundling of the infrastructure runtime. Mark `sideEffects: false` only when verified for every relevant shipped entry, not by default.
+Illustrative excerpt. Require explicit `exports` keys and condition paths to authorized build artifacts. The executable-only CLI registers its bin and no library exports. No wildcard subpaths, `src/*` or arbitrary `dist/*` exposure. Do not rely on package exports as a security sandbox; enforce boundaries in source and installed-consumer tests. Publish `.d.ts` and required declaration dependencies, include license/readme, and avoid shipping tests, secrets or repository tooling. ESM-only is the proposed initial format; verify the declared supported Node and Bun versions. Do not promise CommonJS compatibility or browser bundling of the infrastructure runtime. Mark `sideEffects: false` only when verified for every relevant shipped entry, not by default.
 
-Keep the root package lightweight even in native ESM environments without tree shaking. Test cold import graphs and optional-dependency absence. A package that imports code from a dependency at runtime MUST declare it; a type dependency used in public declarations must also resolve correctly for consumers. Validate actual tarballs rather than relying on workspace links.
+Keep root imports lightweight even in native ESM environments without tree shaking. Test cold import graphs with the built-in SDKs installed and optional runners and native helpers absent. A package that imports code from a dependency at runtime MUST declare it; a type dependency used in public declarations must also resolve correctly for consumers. Validate actual tarballs rather than relying on workspace links.
 
 ## 16. Structural rules and code quality
 
@@ -1033,7 +1024,7 @@ All exceptions are narrow, centrally recorded and reviewed. Example:
 ```json
 {
   "ruleId": "SIZE-001",
-  "path": "packages/compiler/src/normalize/normalize.ts",
+  "path": "packages/luqu/src/sources/compiler/normalize/normalize.ts",
   "reason": "A cohesive mapping algorithm would be obscured by artificial splitting",
   "owner": "maintainer",
   "issue": "LUQU-42",
@@ -1124,7 +1115,7 @@ Provide a stable required aggregate check; ensure conditional jobs do not bypass
 
 ### 21.3 Packaging and compatibility
 
-Build ESM JS and TypeScript declarations in dependency order. A clean consumer installs packed tarballs, not local workspace source; check all declared entry points, missing/unlisted dependencies, optional adapters, type resolution and CLI execution. Test a minimal raw/manual client without compiler, browser or container packages. Verify runtime imports do not rely on TS-only aliases. Publish support matrices rather than saying all Node/Bun versions work. Target modern Node and Bun where feasible, with Linux/macOS/Windows support declared per provider after actual verification; Docker/process/browser support may differ by environment. Unsupported platforms produce explicit diagnostics.
+Build ESM JS and TypeScript declarations in dependency order. A clean consumer installs packed tarballs, not local workspace source; check all declared entry points, built-in SDK resolution without extra project dependencies, type resolution and CLI execution. Test a minimal raw/manual client without loading the installed compiler, browser or container SDKs. Verify runtime imports do not rely on TS-only aliases. Publish support matrices rather than saying all Node/Bun versions work. Target modern Node and Bun where feasible, with Linux/macOS/Windows support declared per provider after actual verification; Docker/process/browser support may differ by environment. Unsupported platforms produce explicit diagnostics.
 
 Use Changesets for reviewed release notes and version management, with an initially synchronized fixed group for tightly coupled packages. Independent adapter versions may be introduced when compatibility contracts are mature. SemVer governs stable public APIs; explicit IR/plugin/event/manifest schema versions are distinct from npm version numbers. A new symbol, changed inference, error taxonomy, output format or semantic behavior can affect consumers even when JS still compiles.
 

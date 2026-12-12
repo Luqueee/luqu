@@ -1,5 +1,5 @@
 import { Effect, Result } from 'effect';
-import type { Lease, Provider, Resource } from '@luqu/runtime';
+import type { Lease, Provider, Resource } from 'luqu';
 import type { NestletClient, WorkspaceLease } from '@nestlet/client';
 import { ready, readyMs } from './lifecycle';
 

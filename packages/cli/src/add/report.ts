@@ -1,4 +1,4 @@
-import type { Facts, Start } from '@luqu/kit';
+import type { Facts, Start } from 'luqu/project';
 import { log } from '../report';
 import { label } from './choose';
 import type { Decision } from './choose';

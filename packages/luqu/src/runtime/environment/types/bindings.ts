@@ -1,0 +1,229 @@
+import type { Handle, ProgressEvent, Resource } from '../../resources';
+
+/**
+ * How long a binding lives.
+ *
+ * - `session`: once per run. Infrastructure (databases, services) lives here.
+ * - `suite`: once per test file.
+ * - `test`: once per test; every test gets a fresh value.
+ *
+ * A binding may only use bindings that live at least as long as it does.
+ */
+export type ScopeKind = 'session' | 'suite' | 'test';
+
+/** Type-level record of a bound resource: its outputs. Appears in the type of a {@link Luqu}. */
+export interface ResourceBinding<Outputs extends Record<string, string>> {
+  readonly kind: 'resource';
+  readonly outputs: Outputs;
+}
+
+/**
+ * A bound resource that also hands the test a typed client; see `Luqu.bind` with a `contract`.
+ *
+ * @typeParam Client - The type of the `client` the test receives next to the outputs.
+ */
+export interface ClientBinding<
+  Outputs extends Record<string, string>,
+  Client,
+> extends ResourceBinding<Outputs> {
+  readonly client: Client;
+}
+
+/** Type-level record of a bound value: its type and scope. Appears in the type of a {@link Luqu}. */
+export interface ValueBinding<Value, Kind extends ScopeKind> {
+  readonly kind: 'value';
+  readonly value: Value;
+  readonly scope: Kind;
+}
+
+/** The bindings a {@link Luqu} knows, by name. */
+export type Bindings = Readonly<
+  Record<string, ResourceBinding<Record<string, string>> | ValueBinding<unknown, ScopeKind>>
+>;
+
+/** The names bound in `B`. */
+export type Names<B extends Bindings> = keyof B & string;
+
+/** Scopes whose values a binding of scope `S` may use: its own and the longer-lived ones. */
+type Visible<S extends ScopeKind> = S extends 'session'
+  ? 'session'
+  : S extends 'suite'
+    ? 'session' | 'suite'
+    : ScopeKind;
+
+/** The outputs a resource exposes. */
+export type OutputsOf<R> = R extends Resource<infer O> ? O : never;
+
+/**
+ * Typed stand-ins for the resources bound so far.
+ *
+ * A resource factory receives them and turns them into `ref(handle, 'output')` inputs; a misspelled
+ * name or output does not compile.
+ */
+export type Handles<B extends Bindings> = {
+  readonly [
+    K in keyof B as B[K] extends ResourceBinding<Record<string, string>> ? K : never
+  ]: B[K] extends ResourceBinding<infer O> ? Handle<O> : never;
+};
+
+/** What a binding yields to the test: the outputs of a resource, or the value its factory built. */
+export type ValueOf<Binding, S extends ScopeKind = 'test'> =
+  Binding extends ResourceBinding<infer O>
+    ? Readonly<O> &
+        (Binding extends { readonly client: infer C }
+          ? Binding extends { readonly clientScope: 'test' }
+            ? S extends 'test'
+              ? { readonly client: C }
+              : unknown
+            : { readonly client: C }
+          : unknown)
+    : Binding extends ValueBinding<infer V, ScopeKind>
+      ? V
+      : never;
+
+/** The values a factory of scope `S` may be given: resources, and values that live at least as long. */
+export type Values<B extends Bindings, S extends ScopeKind = 'test'> = {
+  readonly [
+    K in keyof B as B[K] extends ValueBinding<unknown, infer T>
+      ? T extends Visible<S>
+        ? K
+        : never
+      : K
+  ]: ValueOf<B[K], S>;
+};
+
+/** Options of a value binding. */
+export interface ValueOptions<
+  Kind extends ScopeKind,
+  Needs extends readonly string[],
+  Value = unknown,
+> {
+  /** When the factory runs and how long its value lives. */
+  readonly scope: Kind;
+  /**
+   * Bindings the factory reads. It receives exactly these, so dependencies are explicit and never
+   * inferred from the function. Defaults to none.
+   */
+  readonly needs?: Needs;
+  /**
+   * Cleans the value up when its scope closes, even if the test failed. It replaces the value's own
+   * `[Symbol.asyncDispose]` / `[Symbol.dispose]`, which is still used when this is omitted.
+   */
+  readonly dispose?: (value: Value) => void | Promise<void>;
+}
+
+/** The outputs of acquired resources by binding name; plain strings, so they can cross a process boundary. */
+export type SessionOutputs = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+/** Options for opening a run. */
+export interface StartOptions {
+  /** Cancels the start, or a running session, and releases everything that was acquired. */
+  readonly signal?: AbortSignal;
+  /**
+   * Attaches to shared resources acquired by `Luqu.host`. Shorter scopes still start and release
+   * their own dependents of isolated resources. Every requested resource must be present in the
+   * host's outputs; an empty record marks one that starts in a shorter scope.
+   */
+  readonly outputs?: SessionOutputs;
+  /** Called while resources are acquired, for example with the lines of an image build. */
+  readonly onProgress?: (event: ProgressEvent) => void;
+}
+
+/** What `Scope.close` accepts. */
+export interface CloseOptions {
+  /** The code that used the scope failed: bindings declared with `keep: 'on-failure'` keep their data. */
+  readonly failed?: boolean;
+  /** What to call the failed test in the report of what was kept. */
+  readonly name?: string;
+}
+
+/** Resources acquired by a process on behalf of others; see `Luqu.host`. */
+export interface Host extends AsyncDisposable {
+  /** Shared outputs and deferred binding names, to pass unchanged as `StartOptions.outputs`. */
+  readonly outputs: SessionOutputs;
+  /** Releases the resources, in reverse order. Calling it again returns the same result. */
+  close(): Promise<void>;
+  /** Describes the isolated copies that still exist, such as the ones kept after a failed test. */
+  kept(): Promise<readonly string[]>;
+}
+
+/** The values of the requested names `N`, typed per binding. */
+export type Selected<B extends Bindings, N extends string, S extends ScopeKind = 'test'> = {
+  readonly [K in N & keyof B]: ValueOf<B[K], S>;
+};
+
+/** What `Luqu.with` accepts: a new definition for any name already bound. */
+export type Overrides<B extends Bindings> = {
+  readonly [K in Names<B>]?: B[K] extends ResourceBinding<Record<string, string>>
+    ? Resource | ((handles: Handles<B>) => Resource)
+    : (values: Values<B>) => unknown;
+};
+
+declare const none: unique symbol;
+
+/** The bindings of a project that has bound nothing yet. */
+export type NoBindings = { readonly [none]: never };
+
+/**
+ * One open level of a run. Closing it releases what it opened, in reverse order.
+ *
+ * @remarks `AsyncDisposable`: `await using scope = await lq.session([...])` closes it for you.
+ */
+export interface Scope<
+  B extends Bindings,
+  N extends string,
+  S extends ScopeKind = 'test',
+> extends AsyncDisposable {
+  /** Which level this is. */
+  readonly kind: S;
+  /** The requested bindings that exist at this level or an enclosing one. */
+  readonly values: Selected<B, N, S>;
+  /**
+   * Closes the open scopes inside this one, then releases what this one opened, in reverse order.
+   * Calling it again returns the same result. If several cleanups fail, the errors are aggregated.
+   *
+   * @param options - `failed: true` keeps the data of bindings declared with `keep: 'on-failure'`.
+   */
+  close(options?: CloseOptions): Promise<void>;
+}
+
+/** The longest-lived scope, opened with `Luqu.session`: one per run. */
+export interface SessionScope<B extends Bindings, N extends string> extends Scope<B, N, 'session'> {
+  /**
+   * Opens the scope of one test file inside this session. It builds only the `suite` values and
+   * reuses what the session opened.
+   *
+   * @param names - The bindings wanted; their resources must have been acquired by the session.
+   * @returns The suite scope; close it (or `await using`) when the file ends.
+   * @throws If a binding of a longer-lived scope was not opened by the session.
+   * @example
+   * ```ts
+   * const suite = await session.suite(['db', 'users']);
+   * ```
+   */
+  suite<const M extends readonly Names<B>[]>(names: M): Promise<SuiteScope<B, M[number]>>;
+  /**
+   * Opens the scope of one test directly inside this session; every `test` value is built fresh.
+   *
+   * @param names - The bindings wanted.
+   * @returns The test scope; close it when the test ends.
+   * @throws Like {@link SessionScope.suite}.
+   */
+  test<const M extends readonly Names<B>[]>(names: M): Promise<Scope<B, M[number]>>;
+}
+
+/** The scope of one test file, opened with `SessionScope.suite`. */
+export interface SuiteScope<B extends Bindings, N extends string> extends Scope<B, N, 'suite'> {
+  /**
+   * Opens the scope of one test: every `test` value is built fresh and released with it.
+   *
+   * @param names - The bindings wanted; their resources must have been acquired by the session.
+   * @returns The test scope; close it (or `await using`) when the test ends.
+   * @throws If a binding of a longer-lived scope was not opened by an enclosing scope.
+   * @example
+   * ```ts
+   * const test = await suite.test(['user']);
+   * ```
+   */
+  test<const M extends readonly Names<B>[]>(names: M): Promise<Scope<B, M[number]>>;
+}

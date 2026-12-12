@@ -9,7 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 function object(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
@@ -58,7 +58,7 @@ function copyLicenses(root: string, metafile: string, packagePath: string): void
 
 export function finishClientsBundle(
   root: string,
-  output: string,
+  output: readonly string[],
   metafile: string,
   packagePath: string,
 ): void {
@@ -66,16 +66,23 @@ export function finishClientsBundle(
   const credentials = readFileSync(join(grpc, 'build/src/channel-credentials.js'), 'utf8');
   if (!credentials.includes('net_1.isIP)(remoteHost)'))
     throw new Error('The required grpc-js IP SNI patch is not installed');
-  const path = resolve(root, output);
   const original = JSON.stringify(join(grpc, 'build/src'));
-  const bundle = readFileSync(path, 'utf8');
-  const parts = bundle.split(original);
-  if (parts.length !== 3) throw new Error('Unexpected grpc-js bundled asset paths');
-  writeFileSync(
-    path,
-    `import { fileURLToPath as __luquFileURLToPath } from 'node:url';\n` +
-      parts.join('__luquFileURLToPath(new URL("./grpc/build/src", import.meta.url))'),
-  );
+  const assets = resolve(root, packagePath, 'dist/grpc/build/src');
+  let replaced = 0;
+  for (const file of output) {
+    const path = resolve(root, file);
+    const bundle = readFileSync(path, 'utf8');
+    const parts = bundle.split(original);
+    if (parts.length === 1) continue;
+    replaced += parts.length - 1;
+    const assetPath = JSON.stringify(relative(dirname(path), assets).replaceAll('\\', '/'));
+    writeFileSync(
+      path,
+      `import { fileURLToPath as __luquFileURLToPath } from 'node:url';\n` +
+        parts.join(`__luquFileURLToPath(new URL(${assetPath}, import.meta.url))`),
+    );
+  }
+  if (replaced !== 2) throw new Error('Unexpected grpc-js bundled asset paths');
   cpSync(join(grpc, 'proto'), resolve(root, packagePath, 'dist/grpc/proto'), {
     recursive: true,
   });

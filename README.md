@@ -27,7 +27,7 @@ No Docker needed.
 | Imported contracts | Import the supported OpenAPI subset and generate typed HTTP clients.           |
 
 ```typescript
-import { http } from '@luqu/http';
+import { http } from 'luqu/http';
 
 const client = http.client({ baseUrl: 'https://api.example.test' });
 const response = await client.get('/health');

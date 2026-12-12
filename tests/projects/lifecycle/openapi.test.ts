@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { importOpenApi } from '@luqu/compiler';
+import { importOpenApi } from 'luqu/sources';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { cleanup, configure, run, setup } from './support';
 import type { Context } from './support';
@@ -76,7 +76,7 @@ it('checks generated files without writing and reports drift', async () => {
   expect(stale.stderr).toContain('luqu generate');
   expect(readFileSync(contract, 'utf8')).toBe('corrupt');
   expect(readFileSync(spec, 'utf8')).toContain('# edited');
-  const { checkProjects } = await import('@luqu/cli');
+  const { checkProjects } = await import('luqu/project');
   expect(await checkProjects({ cwd: context.root, project: 'orders' })).toEqual([
     { project: 'orders', stale: ['.luqu/orders/contract.ts', 'specs/checked.yaml'] },
   ]);

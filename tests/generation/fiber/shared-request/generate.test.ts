@@ -9,7 +9,7 @@ import { fiberSourceImporter } from 'luqu/sources';
 
 const fixture = new URL('./app/', import.meta.url);
 const helper = new URL('../../../../packages/luqu/analyzer/', import.meta.url);
-const codegen = new URL('../../../../packages/codegen/', import.meta.url);
+const workspace = new URL('../../../../packages/luqu/', import.meta.url);
 const tsc = fileURLToPath(new URL('../../../../node_modules/typescript/bin/tsc', import.meta.url));
 const operations = [
   { id: 'strict', path: '/api/strict' },
@@ -128,7 +128,7 @@ async function stop(server: ChildProcess | undefined): Promise<void> {
 }
 
 it('generates distinct requests for Fiber handlers sharing the same Go struct', async () => {
-  const directory = mkdtempSync(fileURLToPath(new URL('.fiber-client-', codegen)));
+  const directory = mkdtempSync(fileURLToPath(new URL('.fiber-client-', workspace)));
   let server: ChildProcess | undefined;
   try {
     const analyzer = buildGo(helper, directory, 'analyzer', './cmd/luqu-go-discovery');

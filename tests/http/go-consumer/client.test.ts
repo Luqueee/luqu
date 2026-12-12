@@ -142,7 +142,7 @@ async function executeGoConformance(): Promise<void> {
   const client = http.client({ baseUrl, contract });
   const fixture = fileURLToPath(new URL('./server/', import.meta.url));
   const generatedDirectory = mkdtempSync(
-    fileURLToPath(new URL('../../../packages/codegen/generated-', import.meta.url)),
+    fileURLToPath(new URL('../../../packages/luqu/generated-', import.meta.url)),
   );
   try {
     const imported = await importOpenApi(join(fixture, 'openapi.yaml'), { roots: [fixture] });

@@ -8,7 +8,7 @@ import { expressSourceImporter } from '../../../../../src/sources/ts';
 
 const fixtures = fileURLToPath(new URL('../../fixtures/express/', import.meta.url));
 const root = fileURLToPath(new URL('../../../../../../../', import.meta.url));
-const codegen = join(root, 'packages/luqu');
+const workspace = join(root, 'packages/luqu');
 const operation = { id: 'validateEmail', path: '/api/users/validate' };
 
 function copyFixtures(directory: string, files: readonly string[]): void {
@@ -70,7 +70,7 @@ type RequireEmail = Assert<{ body: {} } extends Input ? false : true>;
 }
 
 it('generates and runs a typed client against a mounted Express router', async () => {
-  const directory = mkdtempSync(join(codegen, '.express-client-'));
+  const directory = mkdtempSync(join(workspace, '.express-client-'));
   try {
     copyFixtures(directory, ['app.mjs', 'users.mjs', 'validate-email.mjs', 'consumer.mjs']);
     const contract = await importContract(directory);
@@ -104,12 +104,7 @@ it.each([
 return res.status(200).json({ email });`,
   ],
 ])('rejects request bodies without sufficient evidence (%s)', async (_name, body) => {
-  const directory = mkdtempSync(
-    join(
-      fileURLToPath(new URL('../../../../../../discovery/ts/', import.meta.url)),
-      '.express-source-',
-    ),
-  );
+  const directory = mkdtempSync(join(workspace, '.express-source-'));
   try {
     copyFixtures(directory, ['app.mjs', 'users.mjs']);
     writeFileSync(
@@ -134,12 +129,7 @@ it.each([
   ['assignment', 'email = await send(email);'],
   ['member call', 'await sender.send(email);'],
 ])('rejects unsafe business calls (%s)', async (_name, call) => {
-  const directory = mkdtempSync(
-    join(
-      fileURLToPath(new URL('../../../../../../discovery/ts/', import.meta.url)),
-      '.express-source-',
-    ),
-  );
+  const directory = mkdtempSync(join(workspace, '.express-source-'));
   try {
     copyFixtures(directory, ['app.mjs', 'users.mjs']);
     writeFileSync(join(directory, 'sender.mjs'), 'export async function send(value) {}');
@@ -160,12 +150,7 @@ export async function validateEmail(req, res) {
 });
 
 it('accepts an awaited imported business call with a proven scalar binding', async () => {
-  const directory = mkdtempSync(
-    join(
-      fileURLToPath(new URL('../../../../../../discovery/ts/', import.meta.url)),
-      '.express-source-',
-    ),
-  );
+  const directory = mkdtempSync(join(workspace, '.express-source-'));
   try {
     copyFixtures(directory, ['app.mjs', 'users.mjs']);
     writeFileSync(join(directory, 'sender.mjs'), 'export async function send(value) {}');
@@ -230,12 +215,7 @@ it.each([
     'UNSUPPORTED_HANDLER',
   ],
 ])('analyzes or rejects %s without guessing', async (_name, imports, handler, error) => {
-  const directory = mkdtempSync(
-    join(
-      fileURLToPath(new URL('../../../../../../discovery/ts/', import.meta.url)),
-      '.express-source-',
-    ),
-  );
+  const directory = mkdtempSync(join(workspace, '.express-source-'));
   try {
     writeFileSync(
       join(directory, 'app.mjs'),

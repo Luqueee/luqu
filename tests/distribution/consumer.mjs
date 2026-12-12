@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { execPath } from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { importOpenApi } from 'luqu/sources';
-import { checkGenerated, generateClient, writeGenerated } from 'luqu/artifacts';
+import { importOpenApi } from 'luqu';
+import { checkGenerated, generateClient, writeGenerated } from 'luqu';
 import {
   checkGenerated as codegenCheck,
   generateClient as codegenGenerate,
@@ -17,7 +17,7 @@ import {
   schemaKeys,
   generateOpenApi,
   generateServiceContract,
-} from 'luqu/artifacts';
+} from 'luqu';
 import { defineHttpContract as facadeContract } from 'luqu';
 import {
   inspect,
@@ -30,7 +30,7 @@ import {
   workspace,
   write,
 } from '@luqu/kit';
-import { launch, playwright, puppeteer, runWebDriverConformance } from 'luqu/web';
+import { launch, playwright, puppeteer, runWebDriverConformance } from 'luqu';
 import {
   fiberSourceImporter,
   fiberSourceAdapter,
@@ -39,7 +39,7 @@ import {
   ginSourceAdapter,
   GinSourceError,
   resolveGoAnalyzer,
-} from 'luqu/sources';
+} from 'luqu';
 import {
   expressSourceImporter,
   expressSourceAdapter,
@@ -47,7 +47,7 @@ import {
   fastifySourceImporter,
   fastifySourceAdapter,
   FastifySourceError,
-} from 'luqu/sources';
+} from 'luqu';
 import {
   defineSourceAdapter,
   parseRoutePattern,
@@ -55,16 +55,16 @@ import {
   validateSelections,
   sha256,
   treeDigest,
-} from 'luqu/sources';
-import { defineHttpContract, assembleHttpContract, ContractAssemblyError } from 'luqu/contracts';
-import { validateHttpOperations, jsonSchemaCodec } from 'luqu/contracts';
+} from 'luqu';
+import { defineHttpContract, assembleHttpContract, ContractAssemblyError } from 'luqu';
+import { validateHttpOperations, jsonSchemaCodec } from 'luqu';
 import {
   createHttpClient,
   http,
   HttpResponseParseError,
   HttpStatusError,
   HttpValidationError,
-} from 'luqu/http';
+} from 'luqu';
 
 assert.equal(typeof defineSourceAdapter, 'function');
 assert.equal(fiberSourceAdapter.kind, 'fiber');

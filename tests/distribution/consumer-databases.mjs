@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import { nestlet, runWorkspaceRuntimeConformance, sshDocker, workspaces } from '@luqu/workspaces';
-import { dragonfly, mysql, redis, valkey } from 'luqu/resources';
-import {
-  mysqlDriver,
-  mysqlIsolation,
-  postgresDriver,
-  postgresIsolation,
-  redisDriver,
-} from 'luqu/resources';
+import { dragonfly, mysql, redis, valkey } from 'luqu';
+import { mysqlDriver, mysqlIsolation, postgresDriver, postgresIsolation, redisDriver } from 'luqu';
 import {
   ConstraintViolation,
   defineKeyValueDriver,

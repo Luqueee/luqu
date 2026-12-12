@@ -1,4 +1,4 @@
-import type { Facts, PortSetting, Start } from 'luqu/project';
+import type { Facts, PortSetting, Start } from 'luqu';
 import { confirm, select } from './prompt';
 import type { AddOptions } from './args';
 

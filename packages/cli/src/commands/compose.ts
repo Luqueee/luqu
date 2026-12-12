@@ -1,4 +1,4 @@
-import { composeInfra as compose } from 'luqu/project';
+import { composeInfra as compose } from 'luqu';
 import { log } from '../report';
 
 export async function composeInfra(options: Parameters<typeof compose>[0]): Promise<void> {

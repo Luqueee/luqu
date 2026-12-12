@@ -1,6 +1,6 @@
 import { Effect, Schema, SchemaGetter } from 'effect';
 import { expect, it } from 'vitest';
-import { http } from 'luqu/http';
+import { http } from 'luqu';
 
 const asyncNumber = Schema.String.pipe(
   Schema.decodeTo(Schema.Number, {

@@ -8,7 +8,7 @@ import { createFileRegistry, fromBinary } from '@bufbuild/protobuf';
 import type { DescMethod, DescMethodUnary } from '@bufbuild/protobuf';
 import { FileDescriptorSetSchema } from '@bufbuild/protobuf/wkt';
 import { expect, it } from 'vitest';
-import { grpcJs } from '../../../../../src/protocols/clients/rpc';
+import { grpc } from '../../../../../src/protocols/clients/rpc';
 
 const bytes = await readFile(
   new URL('../../../../sources/compiler/fixtures/descriptors/complete.pb', import.meta.url),
@@ -33,7 +33,7 @@ it('rejects invalid Unix endpoint configurations at runtime', () => {
     { socketPath: '/tmp/luqu.sock', security: { kind: 'tls' } },
   ]) {
     expect(() => {
-      Reflect.apply(grpcJs, undefined, [options]);
+      Reflect.apply(grpc.client, undefined, [options]);
     }).toThrow();
   }
 });
@@ -41,7 +41,7 @@ it('rejects invalid Unix endpoint configurations at runtime', () => {
 it('preserves local unary semantics or rejects Unix transport on Windows', async () => {
   if (process.platform === 'win32') {
     expect(() =>
-      grpcJs({ socketPath: '/private/rpc.sock', security: { kind: 'insecure' } }),
+      grpc.client({ socketPath: '/private/rpc.sock', security: { kind: 'insecure' } }),
     ).toThrow('not supported on Windows');
     return;
   }
@@ -70,7 +70,7 @@ it('preserves local unary semantics or rejects Unix transport on Windows', async
   const listening = once(instance, 'listening');
   instance.listen(socketPath);
   await listening;
-  const client = grpcJs({ socketPath, security: { kind: 'insecure' } });
+  const client = grpc.client({ socketPath, security: { kind: 'insecure' } });
   try {
     const unary = client.bind(method);
     const input = { value: -9223372036854775808n, limit: 18446744073709551615n };

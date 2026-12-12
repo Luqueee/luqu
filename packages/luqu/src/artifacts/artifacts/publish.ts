@@ -1,6 +1,5 @@
 import { lstat, mkdtemp } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
-import { retainEntryForPublication } from '@openclaw/fs-safe/advanced';
 import { Effect } from 'effect';
 import { attempt, missing, realDirectory, run, write, type ArtifactInputs } from './manage';
 
@@ -19,6 +18,9 @@ function identity(path: string, staging: boolean) {
 
 function publish(plan: ArtifactInputs, directory: string) {
   return Effect.gen(function* () {
+    const { retainEntryForPublication } = yield* attempt(
+      () => import('@openclaw/fs-safe/advanced'),
+    );
     const destination = resolve(directory);
     const parentPath = yield* realDirectory(dirname(destination));
     const parentInfo = yield* identity(parentPath, false);

@@ -36,12 +36,10 @@ async function prepareProject(cwd: string, configured: string | undefined) {
   await writeFile(join(cwd, 'package.json'), '{"type":"module"}');
   await writeFile(join(cwd, 'web.json'), JSON.stringify(contract));
   const luquEntry = resolve('packages/luqu/dist/index.js');
-  const webEntry = resolve('packages/luqu/dist/protocols/clients/web/index.js');
   await writeFile(
     join(cwd, 'project.mjs'),
     `
-    import { luqu, external } from ${JSON.stringify(luquEntry)};
-    import { webClient } from ${JSON.stringify(webEntry)};
+    import { luqu, external, webClient } from ${JSON.stringify(luquEntry)};
     import { writeFile } from 'node:fs/promises';
     const contexts = [];
     const capabilities = { request: false, response: false };

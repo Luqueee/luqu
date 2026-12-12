@@ -55,14 +55,13 @@ export function bindings(
   }
   if (!services.length) throw new Error('No selected unary methods');
   return [
-    "import { grpcJs } from 'luqu/rpc';",
-    "import type { GrpcClientOptions } from 'luqu/rpc';",
+    "import { grpc, type GrpcClientOptions } from 'luqu';",
     ...imports,
     '',
     "export function createClient(options: Pick<GrpcClientOptions, 'security'>) {",
     '  return async (outputs: Readonly<Record<string, string>>) => {',
     "    if (outputs['url'] === undefined) throw new TypeError('Client resource needs a url');",
-    "    const transport = grpcJs({ baseUrl: outputs['url'], security: options.security });",
+    "    const transport = grpc.client({ baseUrl: outputs['url'], security: options.security });",
     `    return { ${services.join(', ')}, [Symbol.asyncDispose]: () => transport[Symbol.asyncDispose]() };`,
     '  };',
     '}',

@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { generateWebModel, writeArtifacts } from 'luqu/artifacts';
+import { generateWebModel, writeArtifacts } from 'luqu';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { playwright, puppeteer, webClient } from '../../../../src/protocols/clients/web';
 

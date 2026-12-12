@@ -3,7 +3,7 @@ import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { plan, secret } from 'luqu/project';
+import { projectPlan as plan, secret } from 'luqu';
 import { probe } from '../../src/probe';
 import type { ProbeResult } from '../../src/probe';
 

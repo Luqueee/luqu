@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { cleanProjects } from 'luqu/project';
+import { cleanProjects } from 'luqu';
 
 const dirs: string[] = [];
 const entry = JSON.stringify(resolve('packages/luqu/src/index.ts'));

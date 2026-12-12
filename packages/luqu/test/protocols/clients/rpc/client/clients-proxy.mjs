@@ -6,7 +6,7 @@ import { createSecureServer } from 'node:http2';
 import { connect } from 'node:net';
 import { createFileRegistry, fromBinary } from '@bufbuild/protobuf';
 import { FileDescriptorSetSchema } from '@bufbuild/protobuf/wkt';
-import { grpcJs } from 'luqu/rpc';
+import { grpc } from 'luqu';
 
 const [descriptorPath, certPath, keyPath] = process.argv.slice(2);
 const [descriptor, cert, key] = await Promise.all([
@@ -64,7 +64,7 @@ process.env.grpc_proxy = `http://user:pass@127.0.0.1:${proxy.address().port}`;
 process.env.no_grpc_proxy = '';
 process.env.no_proxy = '';
 process.env.NO_PROXY = '';
-const client = grpcJs({ baseUrl: `https://${target}`, security: { kind: 'tls', ca: cert } });
+const client = grpc.client({ baseUrl: `https://${target}`, security: { kind: 'tls', ca: cert } });
 try {
   const result = await client.bind(method).call({ value: 7n }, { timeoutMs: 5000 });
   assert.equal(result.value, 7n);

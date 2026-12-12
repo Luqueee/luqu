@@ -9,7 +9,7 @@ export const links = {
   spec: `${repo}/blob/main/docs/specification/LUQU-SPECIFICATION.md`,
 };
 
-export const raw = `import { http } from 'luqu/http';
+export const raw = `import { http } from 'luqu';
 
 export const client = http.client({ baseUrl: 'http://127.0.0.1:3000' });`;
 
@@ -55,8 +55,8 @@ paths:
                 properties:
                   message: { type: string }`;
 
-export const openapiScript = `import { generateClient } from 'luqu/artifacts';
-import { importOpenApi } from 'luqu/sources';
+export const openapiScript = `import { generateClient } from 'luqu';
+import { importOpenApi } from 'luqu';
 
 const contract = await importOpenApi('./openapi.yaml', { roots: [process.cwd()] });
 const { files } = await generateClient(contract);

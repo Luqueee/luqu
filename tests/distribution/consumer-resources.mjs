@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ComposeError, compose, renderInfra } from 'luqu/project';
+import { ComposeError, compose, renderInfra } from 'luqu';
 import {
   checkResourceSpec,
   defineContainerResource,
@@ -7,7 +7,7 @@ import {
   postgres,
   redis,
   testcontainers,
-} from 'luqu/resources';
+} from 'luqu';
 import {
   container as facadeContainer,
   external as facadeExternal,

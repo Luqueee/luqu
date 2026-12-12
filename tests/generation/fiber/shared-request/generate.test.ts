@@ -4,8 +4,8 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { writeGenerated } from 'luqu/artifacts';
-import { fiberSourceImporter } from 'luqu/sources';
+import { writeGenerated } from 'luqu';
+import { fiberSourceImporter } from 'luqu';
 
 const fixture = new URL('./app/', import.meta.url);
 const helper = new URL('../../../../packages/luqu/analyzer/', import.meta.url);
@@ -57,7 +57,7 @@ function consumerSource(directory: string, baseUrl: string): string {
   const relaxed = operationImport(directory, 'relaxed');
   return `
 import assert from 'node:assert/strict';
-import { HttpValidationError } from 'luqu/http';
+import { HttpValidationError } from 'luqu';
 import { createClient as strictClient } from ${JSON.stringify(strict)};
 import { createClient as relaxedClient } from ${JSON.stringify(relaxed)};
 

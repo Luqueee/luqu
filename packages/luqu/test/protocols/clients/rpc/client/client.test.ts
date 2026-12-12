@@ -11,7 +11,7 @@ import { createFileRegistry, fromBinary } from '@bufbuild/protobuf';
 import type { DescMethod, DescMethodUnary } from '@bufbuild/protobuf';
 import { FileDescriptorSetSchema } from '@bufbuild/protobuf/wkt';
 import { expect, it } from 'vitest';
-import { grpcJs } from '../../../../../src/protocols/clients/rpc';
+import { grpc } from '../../../../../src/protocols/clients/rpc';
 
 const bytes = await readFile(
   new URL('../../../../sources/compiler/fixtures/descriptors/complete.pb', import.meta.url),
@@ -78,7 +78,7 @@ it.each(['ok', 'invalid', 'failure', 'failure-invalid'] as const)(
   'preserves %s status and evidence',
   async (mode) => {
     const peer = await server(mode);
-    const client = grpcJs({ baseUrl: peer.url, security: { kind: 'insecure' } });
+    const client = grpc.client({ baseUrl: peer.url, security: { kind: 'insecure' } });
     try {
       const input = {
         value: -9223372036854775808n,
@@ -132,14 +132,19 @@ it.each(['ok', 'invalid', 'failure', 'failure-invalid'] as const)(
 
 it('requires explicit security compatible with the endpoint and complete client credentials', () => {
   expect(() =>
-    grpcJs({ baseUrl: 'https://localhost:5000', security: { kind: 'insecure' } }),
-  ).toThrow();
-  expect(() => grpcJs({ baseUrl: 'http://localhost:5000', security: { kind: 'tls' } })).toThrow();
-  expect(() =>
-    grpcJs({ baseUrl: 'https://localhost:5000', security: { kind: 'tls', cert: 'certificate' } }),
+    grpc.client({ baseUrl: 'https://localhost:5000', security: { kind: 'insecure' } }),
   ).toThrow();
   expect(() =>
-    grpcJs({ baseUrl: 'https://user:secret@localhost:5000', security: { kind: 'tls' } }),
+    grpc.client({ baseUrl: 'http://localhost:5000', security: { kind: 'tls' } }),
+  ).toThrow();
+  expect(() =>
+    grpc.client({
+      baseUrl: 'https://localhost:5000',
+      security: { kind: 'tls', cert: 'certificate' },
+    }),
+  ).toThrow();
+  expect(() =>
+    grpc.client({ baseUrl: 'https://user:secret@localhost:5000', security: { kind: 'tls' } }),
   ).toThrow();
 });
 
@@ -191,11 +196,11 @@ it.each([
       const bytes = await readFile(new URL(${JSON.stringify(new URL('../../../../sources/compiler/fixtures/descriptors/complete.pb', import.meta.url).href)}));
       const method = createFileRegistry(decodeDescriptor(FileDescriptorSetSchema, bytes))
         .getService('fixture.Tree').methods.find(item => item.name === 'Get');
-      const client = grpcJs({ baseUrl: ${JSON.stringify(baseUrl)}, security: { kind: ${JSON.stringify(kind)} } });
+      const probe = grpc.client({ baseUrl: ${JSON.stringify(baseUrl)}, security: { kind: ${JSON.stringify(kind)} } });
       try {
-        console.error(JSON.stringify((await client.bind(method).result({}, { timeoutMs: 500 })).status));
+        console.error(JSON.stringify((await probe.bind(method).result({}, { timeoutMs: 500 })).status));
       } finally {
-        await client[Symbol.asyncDispose]();
+        await probe[Symbol.asyncDispose]();
       }
     `;
     const { stderr } = await promisify(execFile)(
@@ -226,7 +231,7 @@ it.each([
 
 it('cancels, expires and closes the channel', async () => {
   const peer = await server('slow');
-  const client = grpcJs({ baseUrl: peer.url, security: { kind: 'insecure' } });
+  const client = grpc.client({ baseUrl: peer.url, security: { kind: 'insecure' } });
   try {
     const unary = client.bind(method);
     const controller = new AbortController();
@@ -269,8 +274,8 @@ it.each(['localhost', '127.0.0.1'])(
     const address = instance.address();
     if (!address || typeof address === 'string') throw new Error('Missing TLS server address');
     const baseUrl = `https://${host}:${address.port}`;
-    const trusted = grpcJs({ baseUrl, security: { kind: 'tls', ca: cert } });
-    const untrusted = grpcJs({ baseUrl, security: { kind: 'tls' } });
+    const trusted = grpc.client({ baseUrl, security: { kind: 'tls', ca: cert } });
+    const untrusted = grpc.client({ baseUrl, security: { kind: 'tls' } });
     try {
       expect(await trusted.bind(method).call({ value: 7n }, { timeoutMs: 1000 })).toMatchObject({
         value: 7n,
@@ -311,7 +316,7 @@ it('rejects a trusted certificate without the target IP subjectAltName', async (
   await listening;
   const address = instance.address();
   if (!address || typeof address === 'string') throw new Error('Missing TLS server address');
-  const client = grpcJs({
+  const client = grpc.client({
     baseUrl: `https://127.0.0.1:${address.port}`,
     security: { kind: 'tls', ca: cert },
   });
@@ -359,8 +364,8 @@ it.each([
   const address = instance.address();
   if (!address || typeof address === 'string') throw new Error('Missing TLS server address');
   const target = `${host}:${address.port}`;
-  const client = grpcJs({ baseUrl: `https://${target}`, security: { kind: 'tls', ca: cert } });
-  const untrusted = grpcJs({ baseUrl: `https://${target}`, security: { kind: 'tls' } });
+  const client = grpc.client({ baseUrl: `https://${target}`, security: { kind: 'tls', ca: cert } });
+  const untrusted = grpc.client({ baseUrl: `https://${target}`, security: { kind: 'tls' } });
   try {
     const result = await client.bind(method).result({ value: 7n }, { timeoutMs: 1000 });
     expect(result.status.code === 0).toBe(matches);

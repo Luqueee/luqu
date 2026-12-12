@@ -1,9 +1,15 @@
 import { resolve } from 'node:path';
-import { postgres, redis } from 'luqu/resources';
-import { container, handle, ref, service } from 'luqu';
-import type { Address, Environment, Ref, Resource, ServiceObserver } from 'luqu';
-import { KitError } from 'luqu/project';
-import type { Binding, Manifest, Value } from 'luqu/project';
+import { postgres, redis, container, handle, ref, service, KitError } from 'luqu';
+import type {
+  Address,
+  Environment,
+  Ref,
+  Resource,
+  ServiceObserver,
+  Binding,
+  Manifest,
+  Value,
+} from 'luqu';
 
 /** What the environment needs from the caller: where files are, where secrets are read, who watches services. */
 export interface Context {

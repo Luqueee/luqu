@@ -15,10 +15,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./contracts": {
-      "types": "./dist/protocols/contracts/index.d.ts",
-      "import": "./dist/protocols/contracts/index.js"
-    },
     "./vitest": {
       "types": "./dist/runtime/vitest.d.ts",
       "import": "./dist/runtime/vitest.js"
@@ -26,34 +22,6 @@
     "./node-test": {
       "types": "./dist/runtime/node-test.d.ts",
       "import": "./dist/runtime/node-test.js"
-    },
-    "./project": {
-      "types": "./dist/project/index.d.ts",
-      "import": "./dist/project/index.js"
-    },
-    "./http": {
-      "types": "./dist/protocols/clients/http/index.d.ts",
-      "import": "./dist/protocols/clients/http/index.js"
-    },
-    "./rpc": {
-      "types": "./dist/protocols/clients/rpc/index.d.ts",
-      "import": "./dist/protocols/clients/rpc/index.js"
-    },
-    "./web": {
-      "types": "./dist/protocols/clients/web/index.d.ts",
-      "import": "./dist/protocols/clients/web/index.js"
-    },
-    "./resources": {
-      "types": "./dist/infrastructure/index.d.ts",
-      "import": "./dist/infrastructure/index.js"
-    },
-    "./sources": {
-      "types": "./dist/sources/index.d.ts",
-      "import": "./dist/sources/index.js"
-    },
-    "./artifacts": {
-      "types": "./dist/artifacts/index.d.ts",
-      "import": "./dist/artifacts/index.js"
     }
   },
   "dependencies": {

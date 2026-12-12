@@ -60,7 +60,7 @@ describe('write: a new file', () => {
     expect(text.indexOf("'db-main'")).toBeLessThan(text.indexOf("'mongo'"));
     expect(text.indexOf("'mongo'")).toBeLessThan(text.indexOf("'billing'"));
     expect(text).toMatch(
-      /^import \{ fileURLToPath \} from 'node:url';\nimport \{ docker, postgres \} from 'luqu\/resources';\nimport \{ container, luqu, ref, service \} from 'luqu';/,
+      /^import \{ fileURLToPath \} from 'node:url';\nimport \{ container, docker, luqu, postgres, ref, service \} from 'luqu';/,
     );
   });
 
@@ -74,7 +74,7 @@ describe('write: a new file', () => {
     });
     await write(site, file);
     const text = await readFile(file, 'utf8');
-    expect(text).toContain("import { playwright, webClient } from 'luqu/web';");
+    expect(text).toContain("import { luqu, playwright, service, webClient } from 'luqu';");
     expect(text).toContain("clientScope: 'test'");
     expect(text).toContain('driver: playwright()');
     expect(text).toContain("model: 'site'");
@@ -93,8 +93,7 @@ describe('write: a new file', () => {
       file,
     );
     const text = await readFile(file, 'utf8');
-    expect(text).not.toContain('luqu/web');
-    expect(text).not.toContain('webClient(');
+    expect(text).not.toMatch(/\b(?:playwright|puppeteer|webClient)\b/);
   });
 
   it('gives the same file for the same manifest, whatever the order it was declared in', async () => {
@@ -128,7 +127,7 @@ describe('write: a new file', () => {
 });
 
 describe('write: an existing file', () => {
-  const existing = `import { docker } from 'luqu/resources';
+  const existing = `import { docker } from 'luqu';
 import { container, luqu } from 'luqu';
 
 // my own config
@@ -155,12 +154,7 @@ export default lq;
     expect(text).toContain("image: 'mongo:6'");
     expect(text.match(/\.use\(docker\(\)\)/g)).toHaveLength(1);
     expect(text.match(/'mongo'/g)).toHaveLength(1);
-    expect(text).toContain(
-      'import { docker, postgres }'.replace('docker, ', '') === ''
-        ? ''
-        : "import { postgres } from 'luqu/resources';",
-    );
-    expect(text).toContain("import { ref, service } from 'luqu';");
+    expect(text).toContain("import { postgres, ref, service } from 'luqu';");
     expect(text).toContain('const required = ');
     expect(text.endsWith('export default lq;\n')).toBe(true);
   });

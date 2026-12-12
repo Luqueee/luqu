@@ -2,7 +2,7 @@ import { lstat, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
-import { checkProjects, generateProjects, testProjects } from 'luqu/project';
+import { checkProjects, generateProjects, testProjects } from 'luqu';
 
 let cwd = '';
 function singleResult<T>(results: readonly T[]): T {

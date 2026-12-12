@@ -2,9 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createFileRegistry, fromBinary } from '@bufbuild/protobuf';
 import { FileDescriptorSetSchema } from '@bufbuild/protobuf/wkt';
-import { grpcJs } from 'luqu/rpc';
-import { http } from 'luqu/http';
-import { service } from 'luqu';
+import { grpc, http, service } from 'luqu';
 import { Effect } from 'effect';
 import { luqu } from 'luqu';
 
@@ -50,7 +48,7 @@ async function run(fail) {
         ready: { type: 'tcp', timeoutMs: 5000 },
         observe: observer(pids),
       }),
-      { client: async ({ url }) => grpcJs({ baseUrl: url, security: { kind: 'insecure' } }) },
+      { client: async ({ url }) => grpc.client({ baseUrl: url, security: { kind: 'insecure' } }) },
     )
     .bind(
       'http',
@@ -61,7 +59,7 @@ async function run(fail) {
         observe: observer(pids),
       }),
     );
-  /** @type {import('luqu/rpc').UnaryMethod<Record<string, unknown>, import('@bufbuild/protobuf').Message & { value: bigint }> | undefined} */
+  /** @type {import('luqu').UnaryMethod<Record<string, unknown>, import('@bufbuild/protobuf').Message & { value: bigint }> | undefined} */
   let check;
   const test = Effect.gen(function* () {
     const env = yield* Effect.acquireRelease(

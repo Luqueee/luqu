@@ -1,4 +1,4 @@
-import type { Binding, Value } from 'luqu/project';
+import type { Binding, Value } from 'luqu';
 
 const keep = 200;
 const secretName = /TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|API_?KEY|PRIVATE/i;

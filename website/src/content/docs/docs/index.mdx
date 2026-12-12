@@ -6,7 +6,7 @@ description: Run your first Luqu integration test from a source checkout.
 import CodeExample from '../../../components/CodeExample.astro';
 import { ArrowRight } from 'lucide-react';
 
-Luqu is experimental and not published on npm yet. Start from the source checkout to run a real HTTP test. You need Node.js 24 and Bun 1.4.2; this example does not need Docker.
+Luqu starts the dependencies of an integration test, gives the test typed access to them and releases the resources it owns. Run your first example from source with Node.js 24 and Bun 1.4.2. No Docker required.
 
 ## Run your first test
 
@@ -23,11 +23,18 @@ Luqu is experimental and not published on npm yet. Start from the source checkou
 
 Luqu starts the example HTTP service, waits for it to be ready, gives Vitest a typed client, and stops the service at the end. Edit `examples/http/users.test.ts` and run the same command again.
 
+## Choose your path
+
+- **Write a suite:** [configure the project and runner](/docs/guides/projects/), then select [HTTP](/docs/guides/http-contracts/), [RPC](/docs/guides/rpc/) or a [browser](/docs/guides/browser/).
+- **Provide infrastructure:** start [services and containers](/docs/guides/resources/), isolate [databases and caches](/docs/guides/storage/) or run a [workspace](/docs/guides/workspaces/).
+- **Automate setup:** [inspect a project](/docs/guides/kit/), [generate artifacts](/docs/guides/generation/) and [check them in CI](/docs/guides/troubleshooting/).
+- **Look up a signature:** start with the [core API](/docs/reference/luqu/) or choose a package under API reference.
+
 ## Explore the docs
 
 <div className="grid divide-y divide-site-line border-y border-site-line" data-docs-links>
-  <a href="/docs/guides/http-contracts/">
-    HTTP contracts <ArrowRight className="size-4 self-center" aria-hidden="true" />
+  <a href="/docs/examples/catalog/">
+    All example projects <ArrowRight className="size-4 self-center" aria-hidden="true" />
   </a>
   <a href="/docs/examples/isolated-postgres/">
     Isolated Postgres <ArrowRight className="size-4 self-center" aria-hidden="true" />

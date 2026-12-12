@@ -1,9 +1,4 @@
-import type {
-  ginSourceAdapter,
-  ginSourceImporter,
-  GinSourceError,
-  GinSourceOptions,
-} from 'luqu/sources';
+import type { ginSourceAdapter, ginSourceImporter, GinSourceError, GinSourceOptions } from 'luqu';
 import type { LuquSources } from 'luqu';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;

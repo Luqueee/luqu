@@ -1,4 +1,4 @@
-export { grpcJs } from './create';
+export { grpc } from './create';
 export { UnaryCallError } from './errors';
 export type {
   ClientSecurity,

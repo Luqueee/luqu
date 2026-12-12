@@ -12,7 +12,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkArtifacts, writeNewArtifacts } from '../../../../dist/artifacts/index.js';
+import { checkArtifacts, writeNewArtifacts } from '../../../../dist/index.js';
 
 if (process.platform !== 'win32') throw new Error('This smoke test requires Windows');
 const root = await mkdtemp(join(await realpath(tmpdir()), 'luqu-publication-'));

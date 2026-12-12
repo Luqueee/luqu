@@ -1,9 +1,7 @@
-import type { WebBindingMetadata } from 'luqu';
-import type { TestOptions } from 'luqu/project';
+import type { WebBindingMetadata, TestOptions } from 'luqu';
 import { terminal } from '../add';
 
 export type CommandOptions = TestOptions;
-export type { GeneratedProject, CheckedProject } from 'luqu/project';
 
 type ConsentNotice = Parameters<NonNullable<CommandOptions['onWebConsent']>>[2];
 export function askWebConsent(

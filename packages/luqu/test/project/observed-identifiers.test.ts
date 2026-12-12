@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { generateWebModel } from 'luqu/artifacts';
-import type { WebEvidence } from 'luqu/sources';
+import { generateWebModel } from 'luqu';
+import type { WebEvidence } from 'luqu';
 import { observedPages } from '../../src/project/observation/observed-model';
 
 const source = 'http://example.test/';
@@ -295,8 +295,8 @@ it('typechecks observed test identifier consumers and rejects removed or changed
     writeFileSync(
       join(cwd, 'consumer.ts'),
       [
-        "import { webClient } from 'luqu/web';",
-        "import type { WebDriver } from 'luqu/web';",
+        "import { webClient } from 'luqu';",
+        "import type { WebDriver } from 'luqu';",
         'declare const driver: WebDriver;',
         "const factory = webClient({ driver, model: 'site', root: new URL('.', import.meta.url) });",
         "const client = await factory({ url: 'http://localhost' }, { signal: new AbortController().signal });",
@@ -317,7 +317,7 @@ it('typechecks observed test identifier consumers and rejects removed or changed
           lib: ['ESNext', 'DOM'],
           types: ['node'],
           typeRoots: [resolve('node_modules/@types')],
-          paths: { 'luqu/web': [resolve('packages/luqu/src/protocols/clients/web/index.ts')] },
+          paths: { luqu: [resolve('packages/luqu/src/protocols/clients/web/index.ts')] },
         },
         files: ['consumer.ts', 'registry.d.ts'],
       }),

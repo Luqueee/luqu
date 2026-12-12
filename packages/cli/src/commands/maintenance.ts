@@ -1,5 +1,5 @@
-import { cleanProjects as clean, introspectProject as introspect } from 'luqu/project';
-import type { CleanupOptions, IntrospectionOptions } from 'luqu/project';
+import { cleanProjects as clean, introspectProject as introspect } from 'luqu';
+import type { CleanupOptions, IntrospectionOptions } from 'luqu';
 import { log } from '../report';
 
 export async function introspectProject(options: IntrospectionOptions): Promise<void> {

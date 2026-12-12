@@ -170,7 +170,7 @@ export function provider(
       const runtime = context.capabilities.containers;
       if (!runtime)
         throw new Error(
-          'No container platform is available: pass capabilities.containers (for example docker() from luqu/resources)',
+          'No container platform is available: pass capabilities.containers (for example docker() from luqu)',
         );
       const built = await imageOf(runtime, options, context);
       const labels = {

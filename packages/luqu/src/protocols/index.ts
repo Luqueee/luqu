@@ -1,2 +1,2 @@
 export { defineHttpContract } from './contracts';
-export { grpcJs, http, webClient } from './clients';
+export { grpc, http, webClient } from './clients';

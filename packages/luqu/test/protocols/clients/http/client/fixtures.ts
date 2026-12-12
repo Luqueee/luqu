@@ -1,5 +1,5 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-import { http } from 'luqu/http';
+import { http } from 'luqu';
 
 export const stringSchema: StandardSchemaV1<unknown, string> = {
   '~standard': {

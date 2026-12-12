@@ -3,12 +3,12 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { importDescriptorSet, DescriptorImportError } from 'luqu/sources';
-import { checkArtifacts, writeArtifacts, writeNewArtifacts, generateClients } from 'luqu/artifacts';
-import { grpcJs, UnaryCallError } from 'luqu/rpc';
+import { importDescriptorSet, DescriptorImportError } from 'luqu';
+import { checkArtifacts, writeArtifacts, writeNewArtifacts, generateClients } from 'luqu';
+import { grpc, UnaryCallError } from 'luqu';
 
-const grpc = grpcJs({ baseUrl: 'http://localhost:5000', security: { kind: 'insecure' } });
-await grpc[Symbol.asyncDispose]();
+const client = grpc.client({ baseUrl: 'http://localhost:5000', security: { kind: 'insecure' } });
+await client[Symbol.asyncDispose]();
 const unaryFailure = {
   status: { code: 3, message: 'invalid argument' },
   headers: {},
@@ -33,7 +33,7 @@ const services = rpcContract.services.map((service) => ({
   methods: service.methods.filter((method) => method.fullName === 'fixture.Tree.Get'),
 }));
 const rpcArtifacts = await generateClients({ ...rpcContract, services }, readFileSync(descriptor));
-assert.match(rpcArtifacts.files['client.ts'], /grpcJs/);
+assert.match(rpcArtifacts.files['client.ts'], /grpc\.client/);
 const directory = mkdtempSync(join(tmpdir(), 'luqu-rpc-consumer-'));
 try {
   await writeArtifacts(rpcArtifacts, directory);

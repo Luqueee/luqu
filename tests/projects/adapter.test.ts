@@ -23,7 +23,7 @@ async function configure(
     join(root, 'luqu.config.ts'),
     `
     import { appendFileSync } from 'node:fs';
-    import { defineSourceAdapter } from 'luqu/sources';
+    import { defineSourceAdapter } from 'luqu';
     import { luqu, service } from 'luqu';
     const adapter = defineSourceAdapter({
       kind: ${JSON.stringify(duplicate ? 'express' : 'fake')}, version: '1',

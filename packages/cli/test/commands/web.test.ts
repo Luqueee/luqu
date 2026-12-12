@@ -3,7 +3,7 @@ import { copyFile, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { checkProjects, generateProjects, testProjects } from 'luqu/project';
+import { checkProjects, generateProjects, testProjects } from 'luqu';
 
 const login = {
   id: 'login',
@@ -32,8 +32,8 @@ async function prepareTypedConsumer(cwd: string) {
   await writeFile(
     join(cwd, 'typed.ts'),
     [
-      "import { webClient } from 'luqu/web';",
-      "import type { WebDriver } from 'luqu/web';",
+      "import { webClient } from 'luqu';",
+      "import type { WebDriver } from 'luqu';",
       'declare const driver: WebDriver;',
       "const factory = webClient({ driver, model: 'site', root: new URL('.', import.meta.url) });",
       "const client = await factory({url:'http://localhost'}, {signal: new AbortController().signal});",
@@ -55,7 +55,7 @@ async function prepareTypedConsumer(cwd: string) {
         lib: ['ESNext', 'DOM'],
         types: ['node'],
         typeRoots: [resolve('node_modules/@types')],
-        paths: { 'luqu/web': [resolve('packages/luqu/src/protocols/clients/web/index.ts')] },
+        paths: { luqu: [resolve('packages/luqu/src/protocols/clients/web/index.ts')] },
       },
       files: ['typed.ts', '.luqu/site/registry.d.ts'],
     }),

@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
-import { writeNewArtifacts, checkArtifacts } from '../../../../dist/artifacts/index.js';
+import { writeNewArtifacts, checkArtifacts } from '../../../../dist/index.js';
 
 const plan = { files: { file: 'hello' }, generator: 'test', dependencies: {}, sources: [] };
 const cases = [
@@ -20,7 +20,7 @@ try {
   for (const [index, [name, stop]] of cases.entries()) {
     const dir = await mkdtemp(join(root, 'case-'));
     const output = join(dir, 'output');
-    const moduleUrl = new URL('../../../../dist/artifacts/index.js', import.meta.url).href;
+    const moduleUrl = new URL('../../../../dist/index.js', import.meta.url).href;
     const code = `import {writeNewArtifacts} from ${JSON.stringify(moduleUrl)}; await writeNewArtifacts(${JSON.stringify(plan)}, ${JSON.stringify(output)});`;
     const args = [
       '-q',

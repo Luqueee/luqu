@@ -1,6 +1,5 @@
-import type { StartPlan } from 'luqu/sources';
-import { KitError } from 'luqu/project';
-import type { ServiceSpec } from 'luqu/project';
+import { KitError } from 'luqu';
+import type { StartPlan, ServiceSpec } from 'luqu';
 import { checkedCwd } from './setup';
 
 /** Result of comparing manifest data, not a loaded or executed configuration file. */

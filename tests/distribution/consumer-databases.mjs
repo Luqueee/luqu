@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { nestlet, runWorkspaceRuntimeConformance, workspaces } from 'luqu/workspaces';
 import { dragonfly, mysql, redis, valkey } from 'luqu/resources';
 import {
   mysqlDriver,
@@ -46,3 +47,22 @@ const violation = new ConstraintViolation('unique', 'users', 'email', new Error(
 assert.equal(violation.code, 'constraint_violation');
 assert.equal(violation.kind, 'unique');
 assert.match(violation.message, /users/);
+
+const workspaceRuntime = {
+  kind: 'fake',
+  connect: async () => ({
+    acquire: async () => ({
+      failed: new Promise(() => {}),
+      ready: async () => ({ host: '127.0.0.1', port: 4000 }),
+      release: async () => {},
+    }),
+    close: async () => {},
+  }),
+};
+const workspace = workspaces(workspaceRuntime)('spec', { readyPath: '/health' });
+assert.equal(workspace.kind, 'workspace:fake');
+assert.deepEqual(workspace.provider.outputs, ['url']);
+assert.equal(workspace.config.readyPath, '/health');
+assert.equal(runWorkspaceRuntimeConformance(workspaceRuntime, { spec: 'spec' }).length, 4);
+// The optional client is loaded only when a workspace starts.
+assert.equal(nestlet({ socketPath: '/run/nestlet.sock' }).kind, 'nestlet');

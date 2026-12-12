@@ -8,6 +8,7 @@ Install `luqu` as a development dependency. Use these import paths from the same
 | `luqu/project`                      | Inspect, generate, check, run, and clean projects without the CLI |
 | `luqu/http`, `luqu/rpc`, `luqu/web` | HTTP, unary gRPC, and browser clients                             |
 | `luqu/resources`                    | Container engines, resource definitions, and database drivers     |
+| `luqu/workspaces`                   | Run HTTP services in the workspaces of a pluggable runtime        |
 | `luqu/sources`, `luqu/artifacts`    | Import contracts and generate standalone artifacts                |
 | `luqu/node-test`, `luqu/vitest`     | Integrate the test runner you use                                 |
 
@@ -85,6 +86,40 @@ acquired resources when cancelled. Returned clients can implement
 Client factories also receive `outputRoot`: the effective generated-artifact directory, relative to
 the project root for a project setting or default, and absolute when supplied by `luqu test`. In
 the latter case `outputProject` identifies the project directory that owns the output.
+
+Run an HTTP service in a workspace with `workspaces(runtime)` from `luqu/workspaces`.
+`nestlet({ host })` is the bundled runtime (it needs the optional `@nestlet/client`
+0.1.1); to run elsewhere, pass any object that implements `WorkspaceRuntime` and check it
+with `runWorkspaceRuntimeConformance`. Luqu opens one connection per session, publishes
+`url` only after `readyPath` answers 2xx, and releases everything when the session ends:
+
+```ts
+import { luqu } from 'luqu';
+import { nestlet, workspaces } from 'luqu/workspaces';
+
+const sandbox = workspaces(nestlet({ host }));
+export default luqu.bind(
+  'api',
+  sandbox({ imageId: 'http', argv: ['/app'], guestTcpPort: 8080 }, { readyPath: '/health' }),
+);
+```
+
+For a trusted local unary gRPC service on POSIX, import `grpcJs` from `luqu/rpc`
+and pass an absolute Unix socket path:
+
+```ts
+import { grpcJs } from 'luqu/rpc';
+
+await using client = grpcJs({
+  socketPath: '/run/user/1000/service.sock',
+  security: { kind: 'insecure' },
+});
+```
+
+Use `socketPath` instead of `baseUrl`, not both. The Unix socket transport does
+not use TLS or fall back to TCP; the service and socket directory permissions
+control local access. Unary calls, deadlines, cancellation and channel
+disposal are unchanged. Unix transport is not supported on Windows.
 
 The command reports with levels (`Starting resources`, `Ready: db, api`, `Wrote ...`), as plain text without a terminal or with `NO_COLOR`; an error prints its message only, and `luqu --verbose <command>` adds the stack and causes.
 Services start once per session. The server prints `LUQU_READY http://127.0.0.1:<port>` on

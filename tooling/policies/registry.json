@@ -31,7 +31,8 @@
         "packages/luqu/src/clients/web/index.ts",
         "packages/luqu/src/infrastructure/index.ts",
         "packages/luqu/src/sources/index.ts",
-        "packages/luqu/src/artifacts/index.ts"
+        "packages/luqu/src/artifacts/index.ts",
+        "packages/luqu/src/infrastructure/workspaces/index.ts"
       ],
       "modules": [
         "luqu/clients/rpc/client",
@@ -133,7 +134,10 @@
         "luqu/sources/ts",
         "luqu/sources/compiler",
         "luqu/sources/compose",
-        "luqu/artifacts"
+        "luqu/artifacts",
+        "luqu/infrastructure/workspaces",
+        "luqu/infrastructure/workspaces/runtime",
+        "luqu/infrastructure/workspaces/nestlet"
       ],
       "nativeGoAnalyzer": true,
       "exportNames": {
@@ -142,7 +146,8 @@
         "clients/http/index": "./http",
         "clients/rpc/index": "./rpc",
         "clients/web/index": "./web",
-        "infrastructure/index": "./resources"
+        "infrastructure/index": "./resources",
+        "infrastructure/workspaces/index": "./workspaces"
       }
     },
     {
@@ -1405,6 +1410,31 @@
         "luqu/artifacts/generation",
         "luqu/artifacts/schemas"
       ]
+    },
+    {
+      "id": "luqu/infrastructure/workspaces",
+      "package": "luqu",
+      "path": "packages/luqu/src/infrastructure/workspaces",
+      "entryPoints": ["packages/luqu/src/infrastructure/workspaces/index.ts"],
+      "allowedModules": [
+        "luqu/infrastructure/workspaces/nestlet",
+        "luqu/infrastructure/workspaces/runtime"
+      ]
+    },
+    {
+      "id": "luqu/infrastructure/workspaces/runtime",
+      "package": "luqu",
+      "path": "packages/luqu/src/infrastructure/workspaces/runtime",
+      "entryPoints": ["packages/luqu/src/infrastructure/workspaces/runtime/index.ts"],
+      "allowedModules": ["luqu/runtime/resources"],
+      "effectExecution": true
+    },
+    {
+      "id": "luqu/infrastructure/workspaces/nestlet",
+      "package": "luqu",
+      "path": "packages/luqu/src/infrastructure/workspaces/nestlet",
+      "entryPoints": ["packages/luqu/src/infrastructure/workspaces/nestlet/index.ts"],
+      "allowedModules": ["luqu/infrastructure/workspaces/runtime"]
     }
   ],
   "toolingRoots": [
@@ -1442,6 +1472,7 @@
     "pg",
     "mysql2",
     "ioredis",
-    "consola"
+    "consola",
+    "@nestlet/client"
   ]
 }

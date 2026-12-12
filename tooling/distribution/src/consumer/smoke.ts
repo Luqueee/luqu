@@ -91,6 +91,7 @@ try {
       '--save-exact',
       'ajv@8.17.1',
       'vitest@5.1.2',
+      '@nestlet/client@0.1.1',
       '@types/node@26.6.11',
       ...archives.map((item) => item.path),
       binaryArchive,

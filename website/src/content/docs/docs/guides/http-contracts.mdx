@@ -1,6 +1,6 @@
 ---
 title: Test an HTTP service
-description: Use raw HTTP, declare a contract in TypeScript, or import OpenAPI 3.1.
+description: Test HTTP services with raw requests, handwritten TypeScript contracts or imported OpenAPI 3.1 definitions in Luqu.
 ---
 
 import CodeExample from '../../../../components/CodeExample.astro';
@@ -9,7 +9,7 @@ import { links, openapi, openapiScript, raw, rawTest } from '../../../../data/sn
 import config from '../../../../../../examples/http/luqu.config.ts?raw';
 import tests from '../../../../../../examples/http/users.test.ts?raw';
 
-Start with a raw request when you only need an assertion. Add a contract when you want typed operations and response validation, or import an existing OpenAPI document instead of duplicating it. These choices do not require one another.
+Start with a raw request when you only need an assertion. Add a contract when you want typed operations and response validation, or import an existing OpenAPI document instead of duplicating it. These choices do not require one another. For contracts derived from a service source, see [generation and drift checks](/docs/guides/generation/).
 
 ## Raw HTTP
 

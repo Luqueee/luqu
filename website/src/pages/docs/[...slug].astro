@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import { references } from '../../data/reference';
 import ApiReference from '../../components/ApiReference.astro';
+import SiteHead from '../../components/SiteHead.astro';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { repo } from '../../data/snippets';
 import spaceGrotesk from '@fontsource-variable/space-grotesk/index.css?inline';
@@ -52,10 +53,11 @@ const outline = page?.headings.filter(({ depth }) => depth === 2 || depth === 3)
   <head>
     <meta charset="utf-8" />
     <style is:inline set:html={[spaceGrotesk, geistMono, globalStyles, docsStyles].join('\n')} />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={data.description ?? 'Luqu documentation for testing real services.'} />
-    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
-    <title>{data.title} — Luqu Docs</title>
+    <SiteHead
+      title={api ? `${data.title} API reference — Luqu` : `${data.title} — Luqu Docs`}
+      article={data.title}
+      description={data.description}
+    />
   </head>
   <body class="docs-page bg-site font-sans text-site-ink">
     <a class="fixed top-3 left-3 z-50 -translate-y-24 bg-site-panel px-4 py-2 focus:translate-y-0" href="#content">Skip to content</a>
@@ -86,7 +88,10 @@ const outline = page?.headings.filter(({ depth }) => depth === 2 || depth === 3)
       </nav>
       <main id="content" tabindex="0" aria-labelledby="page-title">
         <article class="mx-auto w-full max-w-[50rem] px-5 py-8 md:px-10 md:py-12 xl:px-12">
-        <p class="font-mono text-[11px] tracking-wider text-site-link uppercase">{sections[current]?.name}</p>
+        <div class="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] tracking-wider text-site-link uppercase">
+          <span>{sections[current].name}</span>
+          {import.meta.env.PROD && <a class="hover:underline" href={`${sections[current].href}index.md`}>View Markdown</a>}
+        </div>
         <h1 id="page-title" class="mt-2 mb-5 break-words text-4xl leading-[1.12] font-semibold tracking-[-.04em] sm:text-5xl">{data.title}</h1>
         <div class="docs-prose">{api ? <ApiReference api={api} /> : Content && <Content />}</div>
         <nav class="mt-8 flex flex-wrap justify-between gap-4 border-t border-site-line pt-4 text-sm text-site-link" aria-label="Previous and next pages">

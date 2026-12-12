@@ -1,6 +1,6 @@
 ---
 title: Call a unary gRPC method
-description: Call unary gRPC methods with typed protobuf descriptors and manage transport security.
+description: Call unary gRPC methods from TypeScript with protobuf descriptors, configure transport security and inspect RPC results.
 ---
 
 Use `luqu` to call a running gRPC service without changing the server. You need its address and a generated protobuf service descriptor for the method you want to call. The unary client is backed by grpc-js and is separate from the HTTP contract client: a portable RPC contract describes methods and messages, while the runtime call uses a protobuf method descriptor.

@@ -1,6 +1,6 @@
 ---
 title: Run a service in a workspace
-description: Run HTTP services in Nestlet or over SSH with Docker.
+description: Run HTTP services for Luqu tests in Nestlet workspaces or on a remote Docker host over SSH, with readiness checks and cleanup.
 ---
 
 Use `@luqu/workspaces` when a test needs an HTTP service running in a Nestlet workspace or on a remote Docker host. Install it alongside `luqu` and prepare the runtime before running the test. Project loading and planning start nothing; a session opens one runtime connection, shares it among that session's workspaces, and releases workspaces and the connection at the end. Luqu waits for an HTTP 2xx response before publishing the resource's `url`; your test can then make its own assertions against the service.

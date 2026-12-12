@@ -2,9 +2,11 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
+import { discovery } from './src/discovery';
 
 export default defineConfig({
-  integrations: [mdx(), react()],
+  site: 'https://luqu.luqueee.dev',
+  integrations: [mdx(), react(), discovery],
   markdown: { shikiConfig: { theme: 'github-dark' } },
   vite: {
     plugins: [tailwindcss()],

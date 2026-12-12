@@ -1,9 +1,9 @@
 ---
 title: Manage resources for a test
-description: Start services, containers and Compose stacks with predictable lifetimes.
+description: Bind local services, Docker containers and Compose stacks to Luqu tests, with explicit ownership, readiness and cleanup.
 ---
 
-Bind the infrastructure your test needs, then request its names in the test. Luqu starts dependencies in order and releases owned resources after use; declaring a project does not start infrastructure. Choose a managed resource when Luqu should own its lifecycle, or borrow an existing endpoint when it should not.
+Bind the infrastructure your test needs, then request its names in the test. Luqu starts dependencies in order and releases owned resources after use; declaring a project does not start infrastructure. Choose a managed resource when Luqu should own its lifecycle, or borrow an existing endpoint when it should not. For database and cache isolation, see [storage resources](/docs/guides/storage/).
 
 ## Containers and services
 

@@ -6,15 +6,16 @@ Install `luqu` as a development dependency. Use these import paths from the same
 | ----------------------------------- | ----------------------------------------------------------------- |
 | `luqu`                              | Declare projects and manage resource lifecycles                   |
 | `luqu/project`                      | Inspect, generate, check, run, and clean projects without the CLI |
+| `luqu/contracts`                    | Define and validate portable protocol contracts                   |
 | `luqu/http`, `luqu/rpc`, `luqu/web` | HTTP, unary gRPC, and browser clients                             |
 | `luqu/resources`                    | Container engines, resource definitions, and database drivers     |
 | `luqu/sources`, `luqu/artifacts`    | Import contracts and generate standalone artifacts                |
 | `luqu/node-test`, `luqu/vitest`     | Integrate the test runner you use                                 |
 
 `@luqu/cli` is executable-only. `@luqu/kit` adds structured setup and probe workflows;
-`@luqu/workspaces` runs HTTP services in the workspaces of a pluggable runtime;
-`luqu/contracts` contains portable contracts. Luqu installs the SDKs for its built-in
-browser, database and container adapters, but loads them only when used. It does not
+`@luqu/workspaces` runs HTTP services in the workspaces of a pluggable runtime.
+Luqu installs the SDKs for its built-in browser, database and container adapters,
+but loads them only when used. It does not
 install Docker, browser binaries or operating-system libraries during package installation.
 
 `luqu/contracts` provides protocol contract types and declaration functions. HTTP

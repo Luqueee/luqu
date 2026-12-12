@@ -1,6 +1,6 @@
-# 0016 — Remote workspace endpoints and the E2B runtime
+# 0016 — Remote workspace endpoints
 
-Status: proposed; amends ADR 0015 and is accepted when the maintainer approves the PR that introduces it. The E2B runtime in the last section is a direction, not part of that PR.
+Status: proposed; amends ADR 0015 and is accepted when the maintainer approves the PR that introduces it.
 
 ## Context
 
@@ -51,17 +51,11 @@ A workspace resource takes no inputs from other resources, so a service in a rem
 
 Only the Nestlet runtime changes: it maps the client's `{ host, port }` to `http://127.0.0.1:<port>`. The conformance suite checks the endpoint with the same rules the resource applies, and compares workspaces by `url`. `@luqu/workspaces` is in its first alpha, whose changeset states that APIs may change, so no compatibility shim is kept.
 
-## Direction: the E2B runtime
+## Second runtime
 
-Follow-up PR, to be confirmed against the SDK. It is a sketch, not a decision.
+The port's second implementation is a Docker runtime that lives in the package's tests, over the `docker()` engine of `luqu/resources`. It passes `runWorkspaceRuntimeConformance` against a real Docker engine and serves HTTP from a `busybox` container. It forwards the port to `127.0.0.1`, starts from an image reference instead of a registered OCI layout, and cannot report a later failure, so it leaves `failed` out. The port needed no change for it. It is not exported: a runtime over Docker would duplicate `container()`.
 
-- `e2b(options?)` exported from `@luqu/workspaces`, with the `e2b` package as an optional peer pinned to the tested version and imported when a workspace starts, as `nestlet` does with its client.
-- A spec such as `{ template, command, port, env? }`: a prebuilt template plus the command to run. Uploading files into a sandbox is out of scope.
-- One sandbox per workspace. `ready()` returns `https://${getHost(port)}`; `release()` kills the sandbox and rejects if that fails.
-- The API key is read by the SDK from its own environment variable. It never appears in outputs, errors or logs.
-- Sandbox lifetime: the adapter keeps it alive while the workspace is held and rejects `failed` if it expires, once the SDK confirms how to extend a timeout.
-- Leftovers after a crash have no reaper. The sandbox timeout is the only backstop, so a failed release is reported loudly because it can cost money.
-- Tests are hermetic, with a fake SDK. The conformance suite runs against the real service only when an API key is set, and never in CI.
+E2B was the first remote target and was dropped because it is a paid service. The widening above stays: it is what any remote runtime needs, and E2B's documentation was the evidence for it. No remote runtime exists yet, so the `https` path is exercised only by Luqu's own tests. When one is built, it should check three things this ADR left open: how a runtime bounds a sandbox's lifetime, how it removes leftovers after a crash, and whether the provider's URLs need credentials.
 
 ## Alternatives considered
 
@@ -79,7 +73,7 @@ Follow-up PR, to be confirmed against the SDK. It is a sketch, not a decision.
 
 ## Risks
 
-- **E2B details unconfirmed.** The sketch rests on documentation read, not on running the SDK; the port may still need a change when the adapter is written.
+- **No remote runtime yet.** The `https` endpoint rules are tested with fakes, not with a provider, so the first real one may still need a change.
 - **Cost.** A remote workspace that fails to release keeps costing until its timeout.
 - **Reachability.** A restricted URL, or a sandbox without a public route, cannot be used.
 - **Strict URL rules.** An endpoint behind a path prefix is rejected, and so is a name like `localhost`; widening either is a security decision.

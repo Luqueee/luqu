@@ -12,6 +12,7 @@
         "@luqu/cli": "workspace:*",
         "@luqu/contracts": "workspace:*",
         "@luqu/kit": "workspace:*",
+        "@nestlet/client": "0.1.1",
         "@react-router/dev": "7.14.2",
         "@react-router/node": "7.14.2",
         "@standard-schema/spec": "1.1.0",

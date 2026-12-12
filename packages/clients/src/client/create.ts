@@ -1,5 +1,6 @@
 import { X509Certificate } from 'node:crypto';
 import { isIP } from 'node:net';
+import { isAbsolute } from 'node:path';
 import { Client, credentials } from '@grpc/grpc-js';
 import type { DescMethodUnary, MessageInitShape, MessageShape } from '@bufbuild/protobuf';
 import { execute, UnaryCallError } from './execute';
@@ -29,9 +30,15 @@ function channelSecurity(security: GrpcClientOptions['security'], hostname: stri
   );
 }
 
-export function grpcJs(options: GrpcClientOptions): GrpcClient {
-  const url = new URL(options.baseUrl);
-  const secure = options.security.kind === 'tls';
+const channelOptions = {
+  'grpc.enable_retries': 0,
+  'grpc.max_receive_message_length': 4 * 1024 * 1024,
+  'grpc.max_send_message_length': 4 * 1024 * 1024,
+};
+
+function openTcpChannel(baseUrl: string, security: GrpcClientOptions['security']): Client {
+  const url = new URL(baseUrl);
+  const secure = security.kind === 'tls';
   if (
     url.protocol !== (secure ? 'https:' : 'http:') ||
     url.username ||
@@ -41,15 +48,26 @@ export function grpcJs(options: GrpcClientOptions): GrpcClient {
     url.hash
   )
     throw new TypeError('Client URL must be an origin matching its explicit security mode');
-  const channel = new Client(
+  return new Client(
     `${url.hostname}:${url.port || (secure ? '443' : '80')}`,
-    channelSecurity(options.security, url.hostname),
-    {
-      'grpc.enable_retries': 0,
-      'grpc.max_receive_message_length': 4 * 1024 * 1024,
-      'grpc.max_send_message_length': 4 * 1024 * 1024,
-    },
+    channelSecurity(security, url.hostname),
+    channelOptions,
   );
+}
+
+function openChannel(options: GrpcClientOptions): Client {
+  if (options.socketPath === undefined) return openTcpChannel(options.baseUrl, options.security);
+  if (options.baseUrl !== undefined || options.security.kind !== 'insecure')
+    throw new TypeError('Unix socket transport cannot be combined with a TCP origin or TLS');
+  if (process.platform === 'win32')
+    throw new TypeError('Unix socket transport is not supported on Windows');
+  if (!isAbsolute(options.socketPath) || options.socketPath.includes('\0'))
+    throw new TypeError('Client socketPath must be an absolute Unix socket path');
+  return new Client(`unix:${options.socketPath}`, credentials.createInsecure(), channelOptions);
+}
+
+export function grpcJs(options: GrpcClientOptions): GrpcClient {
+  const channel = openChannel(options);
   let closed = false;
   return {
     bind<M extends DescMethodUnary>(

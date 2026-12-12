@@ -71,6 +71,32 @@ export type RpcClientExports = [
   Assert<Equal<Parameters<ClientFactory<GrpcClient>>[0], Readonly<Record<string, string>>>>,
   Assert<Equal<ReturnType<ClientFactory<GrpcClient>>, Promise<GrpcClient>>>,
   Assert<Equal<GrpcClientOptions['security'], ClientSecurity>>,
+  Assert<
+    Equal<
+      { socketPath: string; security: { kind: 'insecure' } } extends GrpcClientOptions
+        ? true
+        : false,
+      true
+    >
+  >,
+  Assert<
+    Equal<
+      {
+        socketPath: string;
+        baseUrl: string;
+        security: { kind: 'insecure' };
+      } extends GrpcClientOptions
+        ? true
+        : false,
+      false
+    >
+  >,
+  Assert<
+    Equal<
+      { socketPath: string; security: { kind: 'tls' } } extends GrpcClientOptions ? true : false,
+      false
+    >
+  >,
   Assert<Equal<NonNullable<UnaryOptions['metadata']>, Metadata>>,
   Assert<Equal<UnaryResult<string>['status'], UnaryStatus>>,
   Assert<Equal<ReturnType<UnaryMethod<string, number>['result']>, Promise<UnaryResult<number>>>>,

@@ -37,10 +37,17 @@ export type ClientSecurity =
       readonly cert?: string | Uint8Array;
       readonly key?: string | Uint8Array;
     };
-export interface GrpcClientOptions {
-  readonly baseUrl: string;
-  readonly security: ClientSecurity;
-}
+export type GrpcClientOptions =
+  | {
+      readonly baseUrl: string;
+      readonly socketPath?: never;
+      readonly security: ClientSecurity;
+    }
+  | {
+      readonly socketPath: string;
+      readonly baseUrl?: never;
+      readonly security: { readonly kind: 'insecure' };
+    };
 export interface GrpcClient extends AsyncDisposable {
   bind<M extends DescMethodUnary>(
     method: M,

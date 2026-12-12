@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
-import { createSecureServer } from 'node:http2';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createSecureServer, createServer } from 'node:http2';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createFileRegistry, fromBinary } from '@bufbuild/protobuf';
 import { FileDescriptorSetSchema } from '@bufbuild/protobuf/wkt';
 import { grpcJs } from '@luqu/clients';
@@ -9,8 +11,57 @@ import { grpcJs } from '@luqu/clients';
 const registry = createFileRegistry(
   fromBinary(FileDescriptorSetSchema, await readFile('./clients-tls/complete.pb')),
 );
-const method = registry.getService('fixture.Tree').methods.find((item) => item.name === 'Get');
+const method = registry.getService('fixture.Tree')?.methods.find((item) => item.name === 'Get');
+if (!method || method.methodKind !== 'unary') throw new Error('Missing fixture method');
 const key = await readFile('./clients-tls/localhost-key.pem');
+
+/** @param {import('node:http2').ServerHttp2Stream} stream */
+function echoUnary(stream) {
+  /** @type {Buffer[]} */
+  const chunks = [];
+  stream.on('error', () => {});
+  stream.on('data', (chunk) => {
+    if (Buffer.isBuffer(chunk)) chunks.push(chunk);
+  });
+  stream.on('end', () => {
+    stream.respond(
+      { ':status': 200, 'content-type': 'application/grpc' },
+      { waitForTrailers: true },
+    );
+    stream.on('wantTrailers', () => stream.sendTrailers({ 'grpc-status': '0' }));
+    stream.end(Buffer.concat(chunks));
+  });
+}
+
+async function checkUnixSocket() {
+  if (process.platform === 'win32') {
+    assert.throws(
+      () => grpcJs({ socketPath: '/private/rpc.sock', security: { kind: 'insecure' } }),
+      /not supported on Windows/,
+    );
+    return;
+  }
+  const directory = await mkdtemp(join(tmpdir(), 'luqu-rpc-socket-'));
+  const socketPath = join(directory, 'rpc.sock');
+  const server = createServer();
+  server.on('stream', echoUnary);
+  const listening = once(server, 'listening');
+  server.listen(socketPath);
+  await listening;
+  const client = grpcJs({ socketPath, security: { kind: 'insecure' } });
+  try {
+    const result = await client.bind(method).call({ value: 42n }, { timeoutMs: 2_000 });
+    assert.equal(result.value, 42n);
+  } finally {
+    await client[Symbol.asyncDispose]();
+    const closed = once(server, 'close');
+    server.close();
+    await closed;
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+await checkUnixSocket();
 
 /** @param {{ fixture: string, target: string, valid: boolean, cert: Buffer, getAuthority: () => string | undefined, mutual: boolean }} options */
 async function checkCase({ fixture, target, valid, cert, getAuthority, mutual }) {
@@ -53,17 +104,7 @@ async function checkFixture(fixture, expectations, mutual = false) {
   let authority;
   server.on('stream', (stream, headers) => {
     authority = headers[':authority'];
-    const chunks = [];
-    stream.on('data', (chunk) => chunks.push(chunk));
-    stream.on('end', () => {
-      stream.respond(
-        { ':status': 200, 'content-type': 'application/grpc' },
-        { waitForTrailers: true },
-      );
-      stream.on('wantTrailers', () => stream.sendTrailers({ 'grpc-status': '0' }));
-      stream.end(Buffer.concat(chunks));
-    });
-    stream.on('error', () => {});
+    echoUnary(stream);
   });
   const listening = once(server, 'listening');
   server.listen(0, '::');

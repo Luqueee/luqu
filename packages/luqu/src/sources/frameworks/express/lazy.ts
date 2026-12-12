@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { Schema } from 'effect';
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '../../../protocols/contracts/http';
 import { defineSourceAdapter, httpMethods } from '../../core';
 import type { ContractImporter, ImportResult, SourceAdapter } from '../../core';
 import type { ExpressSourceOptions } from './model';

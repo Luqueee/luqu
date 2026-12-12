@@ -6,6 +6,15 @@
 
 ````text
 /**
+ * A Playwright driver; the SDK and browser are loaded only at launch.
+ * Aborting navigation closes the native page to stop it.
+ */
+export declare function playwright(): WebDriver;
+
+/** A Chromium-only driver; the SDK and browser are loaded only at launch. */
+export declare function puppeteer(): WebDriver;
+
+/**
  * Creates an explicitly authorized N0 adapter for a borrowed running application.
  *
  * The consent callback receives the target, risks and effective limits before any browser starts.
@@ -250,15 +259,6 @@ export interface WebDriver<Native = unknown> {
         readonly signal: AbortSignal;
     }): Promise<WebBrowser<Native>>;
 }
-
-/**
- * A Playwright driver; the SDK and browser are loaded only at launch.
- * Aborting navigation closes the native page to stop it.
- */
-export declare function playwright(): WebDriver;
-
-/** A Chromium-only driver; the SDK and browser are loaded only at launch. */
-export declare function puppeteer(): WebDriver;
 
 /** Header names and values as the browser reported them. */
 export type Headers = Readonly<Record<string, string>>;

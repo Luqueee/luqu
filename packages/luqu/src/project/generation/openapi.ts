@@ -1,6 +1,6 @@
 import { lstat, mkdir, readFile, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '../../protocols/contracts/http';
 import { generateOpenApi } from '../../artifacts';
 import { writeChanged } from './cache';
 import { validateOutputDirectory } from '../config';

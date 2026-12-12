@@ -1,6 +1,6 @@
 import { realpath } from 'node:fs/promises';
-import { decodeWebContract } from '@luqu/contracts';
-import type { WebContract } from '@luqu/contracts';
+import { decodeWebContract } from '../../protocols/contracts/web';
+import type { WebContract } from '../../protocols/contracts/web';
 import { resolveWebDiscovery } from '../../sources/core';
 import type {
   WebDiscoveryAdapter,

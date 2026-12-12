@@ -1,7 +1,7 @@
-import type { JsonValue, PortableSchema } from '@luqu/contracts';
+import type { JsonValue, PortableSchema } from '../../../../protocols/contracts/json-schema';
 import { type DocumentSession, type Document, record } from '../../documents';
 
-import { jsonSchemaCodec } from '@luqu/contracts';
+import { jsonSchemaCodec } from '../../../../protocols/contracts/json-schema';
 const { scalarKeys, schemaKeys, listKeys, mapKeys } = jsonSchemaCodec;
 function json(value: unknown, where: string, depth = 0): JsonValue {
   if (depth > 100) throw new Error(`${where}: maximum nesting exceeded`);

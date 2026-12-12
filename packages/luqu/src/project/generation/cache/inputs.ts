@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { lstat, readFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '../../../protocols/contracts/http';
 import type { SourceAdapter, SourceContext } from '../../../sources/core';
 
 export const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');

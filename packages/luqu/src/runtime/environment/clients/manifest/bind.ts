@@ -81,7 +81,7 @@ export async function bindService(
   if (Object.keys(contract).length !== service.operations.length)
     throw new Error('Duplicate project client operation');
   // Load the HTTP adapter only when a client is bound.
-  const { createHttpClient } = await import('../../../../clients/http');
+  const { createHttpClient } = await import('../../../../protocols/clients/http');
   const client = createHttpClient({
     baseUrl,
     contract,

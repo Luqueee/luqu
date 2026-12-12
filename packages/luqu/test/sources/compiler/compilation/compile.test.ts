@@ -1,6 +1,6 @@
 import { Effect, Exit, Layer } from 'effect';
 import { expect, it } from 'vitest';
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from 'luqu/contracts';
 import {
   compile,
   type EffectContractImporter as ContractImporter,

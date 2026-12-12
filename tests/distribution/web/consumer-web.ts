@@ -1,5 +1,5 @@
 import type { generateWebModel, planArtifacts, ArtifactInputs } from 'luqu/artifacts';
-import type { decodeWebContract, WebContract } from '@luqu/contracts';
+import type { decodeWebContract, WebContract } from 'luqu/contracts';
 import type {
   resolveWebDiscovery,
   FrontendAdapter,

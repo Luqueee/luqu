@@ -1,4 +1,4 @@
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '../../../protocols/contracts/http';
 import { validateSelections } from '../../core';
 import type { ContractImporter, ImportResult } from '../../core';
 import { Effect } from 'effect';

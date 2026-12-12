@@ -1,4 +1,4 @@
-import type { PortableSource } from '@luqu/contracts';
+import type { PortableSource } from '../../../protocols/contracts/portable';
 import type { Document } from './load';
 
 export interface DocumentSession {

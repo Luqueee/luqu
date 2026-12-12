@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import type { JsonValue } from '@luqu/contracts';
+import type { JsonValue } from '../../../protocols/contracts/json-schema';
 import { literal, objectExpression, properties } from './schema/literals';
 
 export interface FastifySchemaNode {

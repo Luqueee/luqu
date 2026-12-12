@@ -1,5 +1,5 @@
 import { expectTypeOf } from 'vitest';
-import type { PortableRpcContract, RpcScalarType } from '@luqu/contracts';
+import type { PortableRpcContract, RpcScalarType } from 'luqu/contracts';
 import { importDescriptorSet } from '../../../src/sources';
 
 expectTypeOf(importDescriptorSet('service.pb', { roots: ['.'] })).toEqualTypeOf<

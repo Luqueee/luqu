@@ -1,4 +1,4 @@
-import type { WebContract } from '@luqu/contracts';
+import type { WebContract } from '../protocols/contracts/web';
 import type { WebDiscoveryResult } from '../sources/core';
 import type { CheckedProject, CommandOptions, GeneratedProject } from './config/options';
 

@@ -1,12 +1,12 @@
 import { relative } from 'node:path';
-import { assembleHttpContract, ContractAssemblyError } from '@luqu/contracts';
+import { assembleHttpContract, ContractAssemblyError } from '../../../protocols/contracts/assembly';
 import type {
   DiscoveredOperation,
   DiscoveredParameter,
   DiscoveredSchema,
-  JsonValue,
-  PortableHttpContract,
-} from '@luqu/contracts';
+} from '../../../protocols/contracts/assembly';
+import type { JsonValue } from '../../../protocols/contracts/json-schema';
+import type { PortableHttpContract } from '../../../protocols/contracts/http';
 import { parseRoutePattern, sha256 } from '../../core';
 import type ts from 'typescript';
 import type { SourceProject } from '../../ts/project';

@@ -132,7 +132,7 @@ Proposed canonical installation names (verify availability before release):
 bun add -d luqu
 ```
 
-The root `luqu` entry exposes lightweight composition and runtime primitives. Use `luqu/http`, `luqu/rpc` and `luqu/web` for clients, `luqu/resources` for infrastructure, `luqu/sources` for importers, `luqu/artifacts` for generation, and `luqu/project` for reusable project operations. Runner integrations remain at `luqu/node-test` and `luqu/vitest`. Luqu installs the SDKs and tools needed by its built-in adapters; the root entry does not load them. Installation does not download browsers or modify the operating system. Project-selected Vitest and the platform Go helper keep their separate installation contracts. The `luqu` executable resolves the matching `@luqu/cli` version through npm, pnpm or Bun without a mandatory CLI dependency. `@luqu/kit` is the programmatic agent workflow; `@luqu/contracts` supplies portable models.
+The root `luqu` entry exposes lightweight composition and runtime primitives. Use `luqu/http`, `luqu/rpc` and `luqu/web` for clients, `luqu/resources` for infrastructure, `luqu/sources` for importers, `luqu/artifacts` for generation, and `luqu/project` for reusable project operations. Runner integrations remain at `luqu/node-test` and `luqu/vitest`. Luqu installs the SDKs and tools needed by its built-in adapters; the root entry does not load them. Installation does not download browsers or modify the operating system. Project-selected Vitest and the platform Go helper keep their separate installation contracts. The `luqu` executable resolves the matching `@luqu/cli` version through npm, pnpm or Bun without a mandatory CLI dependency. `@luqu/kit` is the programmatic agent workflow; `luqu/contracts` supplies portable models.
 
 Built-in web drivers provision Chromium only on launch if no compatible executable is available. The driver uses its pinned vendor revision, reuses completed caches without network access, and does not install operating-system dependencies. The CLI discloses a possible download before asking for live observation consent. Non-Chromium browsers still require explicit installation.
 
@@ -641,8 +641,7 @@ An allowed edge does not mean that it is required. All undeclared edges are forb
 
 | From               | Allowed direct workspace dependencies |
 | ------------------ | ------------------------------------- |
-| `@luqu/contracts`  | None                                  |
-| `luqu`             | `@luqu/contracts`                     |
+| `luqu`             | None                                  |
 | `@luqu/cli`        | `luqu`                                |
 | `@luqu/kit`        | `luqu`                                |
 | `@luqu/workspaces` | `luqu`                                |
@@ -809,8 +808,8 @@ Namespace re-exports are not the same as wildcard flattening. They still load th
       "import": "./dist/index.js"
     },
     "./http": {
-      "types": "./dist/clients/http/index.d.ts",
-      "import": "./dist/clients/http/index.js"
+      "types": "./dist/protocols/clients/http/index.d.ts",
+      "import": "./dist/protocols/clients/http/index.js"
     }
   },
   "files": ["dist"]

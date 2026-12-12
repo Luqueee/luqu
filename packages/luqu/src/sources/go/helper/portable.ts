@@ -1,10 +1,10 @@
-import { assembleHttpContract, ContractAssemblyError } from '@luqu/contracts';
+import { assembleHttpContract, ContractAssemblyError } from '../../../protocols/contracts/assembly';
 import type {
   DiscoveredOperation,
   DiscoveredParameter,
   DiscoveredSchema,
-  PortableHttpContract,
-} from '@luqu/contracts';
+} from '../../../protocols/contracts/assembly';
+import type { PortableHttpContract } from '../../../protocols/contracts/http';
 import { parseRoutePattern } from '../../core';
 import type { GoLocation, GoReport } from './report';
 

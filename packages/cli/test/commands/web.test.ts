@@ -55,7 +55,7 @@ async function prepareTypedConsumer(cwd: string) {
         lib: ['ESNext', 'DOM'],
         types: ['node'],
         typeRoots: [resolve('node_modules/@types')],
-        paths: { 'luqu/web': [resolve('packages/luqu/src/clients/web/index.ts')] },
+        paths: { 'luqu/web': [resolve('packages/luqu/src/protocols/clients/web/index.ts')] },
       },
       files: ['typed.ts', '.luqu/site/registry.d.ts'],
     }),

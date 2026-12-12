@@ -4,7 +4,7 @@ import { isAbsolute, relative, sep } from 'node:path';
 import { fromBinary } from '@bufbuild/protobuf';
 import { FileDescriptorSetSchema } from '@bufbuild/protobuf/wkt';
 import { Effect } from 'effect';
-import type { PortableRpcContract } from '@luqu/contracts';
+import type { PortableRpcContract } from '../../../../protocols/contracts/rpc';
 import { DescriptorImportError, DescriptorImportFailure } from './errors';
 import { convertDescriptors } from './convert';
 

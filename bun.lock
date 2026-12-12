@@ -10,7 +10,6 @@
         "@effect/vitest": "4.2.0",
         "@fission-ai/openspec": "2.3.0",
         "@luqu/cli": "workspace:*",
-        "@luqu/contracts": "workspace:*",
         "@luqu/kit": "workspace:*",
         "@luqu/workspaces": "workspace:*",
         "@nestlet/client": "0.1.1",
@@ -68,15 +67,6 @@
         "vitest",
       ],
     },
-    "packages/contracts": {
-      "name": "@luqu/contracts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@standard-schema/spec": "1.1.0",
-        "ajv": "8.17.1",
-        "effect": "4.2.0",
-      },
-    },
     "packages/kit": {
       "name": "@luqu/kit",
       "version": "0.0.0",
@@ -96,7 +86,6 @@
         "@balena/dockerignore": "^1.0.2",
         "@bufbuild/protobuf": "2.10.2",
         "@bufbuild/protoc-gen-es": "2.10.2",
-        "@luqu/contracts": "workspace:*",
         "@openclaw/fs-safe": "0.29.0",
         "@openclaw/proc-safe": "0.9.0",
         "@puppeteer/browsers": "3.3.1",
@@ -445,8 +434,6 @@
     "@kwsites/file-exists": ["@kwsites/file-exists@1.1.1", "", { "dependencies": { "debug": "^4.1.1" } }, "sha512-m9/5YGR18lIwxSFDwfE3oA7bWuq9kdau6ugN4H2rJeyhFQZcG9AgSHkQtSD15a8WvTgfz9aikZMrKPHvbpqFiw=="],
 
     "@luqu/cli": ["@luqu/cli@workspace:packages/cli"],
-
-    "@luqu/contracts": ["@luqu/contracts@workspace:packages/contracts"],
 
     "@luqu/kit": ["@luqu/kit@workspace:packages/kit"],
 

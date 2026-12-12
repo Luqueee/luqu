@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { decodeWebContract } from '@luqu/contracts';
-import type { WebContract } from '@luqu/contracts';
+import { decodeWebContract } from '../../../protocols/contracts/web';
+import type { WebContract } from '../../../protocols/contracts/web';
 import type { ArtifactInputs } from '../../artifacts';
 import { renderRouteFacts } from './route-evidence';
 

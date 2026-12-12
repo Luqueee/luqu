@@ -125,7 +125,7 @@ try {
     );
   }
   cpSync(
-    resolve(root, 'packages/luqu/test/clients/rpc/client/fixtures'),
+    resolve(root, 'packages/luqu/test/protocols/clients/rpc/fixtures'),
     join(temp, 'clients-tls'),
     {
       recursive: true,
@@ -146,7 +146,7 @@ try {
     copyFileSync(resolve(root, 'tests/distribution', name), join(temp, name));
   }
   copyFileSync(
-    resolve(root, 'packages/luqu/test/clients/rpc/client/clients-tls.mjs'),
+    resolve(root, 'packages/luqu/test/protocols/clients/rpc/client/clients-tls.mjs'),
     join(temp, 'clients-tls.mjs'),
   );
   for (const runner of ['node', 'bun'])

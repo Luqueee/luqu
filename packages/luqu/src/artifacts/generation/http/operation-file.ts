@@ -1,6 +1,7 @@
 import { dirname, relative } from 'node:path';
 import type { compile as compileType } from 'json-schema-to-typescript';
-import type { JsonValue, PortableHttpOperation } from '@luqu/contracts';
+import type { JsonValue } from '../../../protocols/contracts/json-schema';
+import type { PortableHttpOperation } from '../../../protocols/contracts/http';
 
 function relativeImport(from: string, to: string): string {
   const path = relative(dirname(from), to).replaceAll('\\', '/').replace(/\.ts$/, '');

@@ -2,7 +2,7 @@ import type {
   PortableHttpOperation,
   PortableHttpParameter,
   PortableHttpResponse,
-} from '@luqu/contracts';
+} from '../../../../protocols/contracts/http';
 import { record } from '../../documents';
 import { only, parameter, requestBody, response, type ImportContext } from './components';
 

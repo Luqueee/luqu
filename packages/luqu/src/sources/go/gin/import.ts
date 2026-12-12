@@ -8,7 +8,7 @@ import {
   validateReport,
 } from '../helper';
 import { resolve } from 'node:path';
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '../../../protocols/contracts/http';
 import { Effect, Schema } from 'effect';
 import { defineSourceAdapter, httpMethods } from '../../core';
 import type { ContractImporter, ImportResult } from '../../core';

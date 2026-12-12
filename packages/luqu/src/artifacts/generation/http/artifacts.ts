@@ -1,4 +1,4 @@
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '../../../protocols/contracts/http';
 import { checkArtifacts, writeArtifacts, type ArtifactInputs } from '../../artifacts';
 import { generateClient } from './generate';
 

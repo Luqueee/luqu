@@ -1,6 +1,6 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-import { http } from '../../../src/clients/http';
-import type { HttpClient } from '../../../src/clients/http';
+import { http } from '../../../src/protocols/clients/http';
+import type { HttpClient } from '../../../src/protocols/clients/http';
 import { external, ref, service } from '../../../src';
 import { expectTypeOf } from 'vitest';
 import { luqu } from '../../../src/runtime/environment';

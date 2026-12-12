@@ -30,7 +30,7 @@ const good = {
   [`${p}/src/infrastructure/resources/dbs/db.ts`]: resource,
   [`${p}/test/infrastructure/resources/dbs/db.test.ts`]: '',
 };
-const web = 'packages/luqu/src/clients/web/engines';
+const web = 'packages/luqu/src/protocols/clients/web-engines';
 const browser = {
   [`${web}/index.ts`]: '',
   [`${web}/lifecycle.ts`]: '',

@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { PortableContract } from '@luqu/contracts';
+import type { PortableContract } from '../../../protocols/contracts/portable';
 import type { ContractImporter, ImportDiagnostic, ImportResult } from '../../../sources/core';
 import type { ArtifactPlan, ContractGenerator } from '../../../artifacts/compiler';
 

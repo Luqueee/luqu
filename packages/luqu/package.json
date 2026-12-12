@@ -15,6 +15,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./contracts": {
+      "types": "./dist/protocols/contracts/index.d.ts",
+      "import": "./dist/protocols/contracts/index.js"
+    },
     "./vitest": {
       "types": "./dist/runtime/vitest.d.ts",
       "import": "./dist/runtime/vitest.js"
@@ -28,16 +32,16 @@
       "import": "./dist/project/index.js"
     },
     "./http": {
-      "types": "./dist/clients/http/index.d.ts",
-      "import": "./dist/clients/http/index.js"
+      "types": "./dist/protocols/clients/http/index.d.ts",
+      "import": "./dist/protocols/clients/http/index.js"
     },
     "./rpc": {
-      "types": "./dist/clients/rpc/index.d.ts",
-      "import": "./dist/clients/rpc/index.js"
+      "types": "./dist/protocols/clients/rpc/index.d.ts",
+      "import": "./dist/protocols/clients/rpc/index.js"
     },
     "./web": {
-      "types": "./dist/clients/web/index.d.ts",
-      "import": "./dist/clients/web/index.js"
+      "types": "./dist/protocols/clients/web/index.d.ts",
+      "import": "./dist/protocols/clients/web/index.js"
     },
     "./resources": {
       "types": "./dist/infrastructure/index.d.ts",
@@ -57,7 +61,6 @@
     "@balena/dockerignore": "^1.0.2",
     "@bufbuild/protobuf": "2.10.2",
     "@bufbuild/protoc-gen-es": "2.10.2",
-    "@luqu/contracts": "workspace:*",
     "@openclaw/fs-safe": "0.29.0",
     "@openclaw/proc-safe": "0.9.0",
     "@puppeteer/browsers": "3.3.1",

@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import type { JsonValue } from '@luqu/contracts';
+import type { JsonValue } from '../../../../protocols/contracts/json-schema';
 type FastifyFail = (node: ts.Node, message: string) => never;
 
 type Context = {

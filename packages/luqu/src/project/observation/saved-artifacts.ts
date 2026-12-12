@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import { decodeWebContract } from '@luqu/contracts';
-import type { WebContract } from '@luqu/contracts';
+import { decodeWebContract } from '../../protocols/contracts/web';
+import type { WebContract } from '../../protocols/contracts/web';
 import type { WebDiscoveryAdapter, WebDiscoveryDiagnostic } from '../../sources/core';
 import { Schema } from 'effect';
 

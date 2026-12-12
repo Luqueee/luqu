@@ -2,39 +2,33 @@
   "version": 1,
   "packages": [
     {
-      "name": "@luqu/contracts",
-      "profile": "contracts",
-      "path": "packages/contracts",
-      "dependencies": [],
-      "entryPoints": ["packages/contracts/src/index.ts"],
-      "modules": [
-        "@luqu/contracts/http",
-        "@luqu/contracts/rpc",
-        "@luqu/contracts/web",
-        "@luqu/contracts/portable",
-        "@luqu/contracts/json-schema",
-        "@luqu/contracts/assembly"
-      ]
-    },
-    {
       "name": "luqu",
       "profile": "facade",
       "path": "packages/luqu",
-      "dependencies": ["@luqu/contracts"],
+      "dependencies": [],
       "entryPoints": [
         "packages/luqu/src/index.ts",
+        "packages/luqu/src/protocols/contracts/index.ts",
         "packages/luqu/src/runtime/vitest.ts",
         "packages/luqu/src/runtime/node-test.ts",
         "packages/luqu/src/project/index.ts",
-        "packages/luqu/src/clients/http/index.ts",
-        "packages/luqu/src/clients/rpc/index.ts",
-        "packages/luqu/src/clients/web/index.ts",
+        "packages/luqu/src/protocols/clients/http/index.ts",
+        "packages/luqu/src/protocols/clients/rpc/index.ts",
+        "packages/luqu/src/protocols/clients/web/index.ts",
         "packages/luqu/src/infrastructure/index.ts",
         "packages/luqu/src/sources/index.ts",
         "packages/luqu/src/artifacts/index.ts"
       ],
       "modules": [
-        "luqu/clients/rpc/client",
+        "luqu/protocols",
+        "luqu/protocols/contracts",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/rpc",
+        "luqu/protocols/contracts/web",
+        "luqu/protocols/contracts/portable",
+        "luqu/protocols/contracts/json-schema",
+        "luqu/protocols/contracts/assembly",
+        "luqu/protocols/clients/rpc/client",
         "luqu/sources/core/importer",
         "luqu/sources/core/adapter",
         "luqu/artifacts/compiler",
@@ -58,10 +52,10 @@
         "luqu/artifacts/schemas/json-schema",
         "luqu/artifacts/artifacts",
         "luqu/project/generation/compiler",
-        "luqu/clients/http/client",
-        "luqu/clients/http/request",
-        "luqu/clients/http/response",
-        "luqu/clients/http/validation",
+        "luqu/protocols/clients/http/client",
+        "luqu/protocols/clients/http/request",
+        "luqu/protocols/clients/http/response",
+        "luqu/protocols/clients/http/validation",
         "luqu/sources/compose/topology",
         "luqu/sources/compose/source",
         "luqu/artifacts/compose",
@@ -114,15 +108,15 @@
         "luqu/infrastructure/drivers/mysql",
         "luqu/infrastructure/drivers/postgres",
         "luqu/runtime/environment",
-        "luqu/clients/web/observation",
-        "luqu/clients/web/driver",
-        "luqu/clients/web/session",
-        "luqu/clients/web/discovery",
-        "luqu/clients/web/engines",
-        "luqu/clients",
-        "luqu/clients/http",
-        "luqu/clients/rpc",
-        "luqu/clients/web",
+        "luqu/protocols/clients/web/observation",
+        "luqu/protocols/clients/web/driver",
+        "luqu/protocols/clients/web/session",
+        "luqu/protocols/clients/web/discovery",
+        "luqu/protocols/clients/web-engines",
+        "luqu/protocols/clients",
+        "luqu/protocols/clients/http",
+        "luqu/protocols/clients/rpc",
+        "luqu/protocols/clients/web",
         "luqu/infrastructure",
         "luqu/infrastructure/engines/compose",
         "luqu/infrastructure/drivers",
@@ -137,11 +131,12 @@
       ],
       "nativeGoAnalyzer": true,
       "exportNames": {
+        "protocols/contracts/index": "./contracts",
         "runtime/vitest": "./vitest",
         "runtime/node-test": "./node-test",
-        "clients/http/index": "./http",
-        "clients/rpc/index": "./rpc",
-        "clients/web/index": "./web",
+        "protocols/clients/http/index": "./http",
+        "protocols/clients/rpc/index": "./rpc",
+        "protocols/clients/web/index": "./web",
         "infrastructure/index": "./resources"
       }
     },
@@ -172,48 +167,51 @@
   ],
   "modules": [
     {
-      "id": "luqu/clients/rpc/client",
+      "id": "luqu/protocols/clients/rpc/client",
       "package": "luqu",
-      "path": "packages/luqu/src/clients/rpc/client",
-      "entryPoints": ["packages/luqu/src/clients/rpc/client/index.ts"],
+      "path": "packages/luqu/src/protocols/clients/rpc/client",
+      "entryPoints": ["packages/luqu/src/protocols/clients/rpc/client/index.ts"],
       "allowedModules": [],
       "effectExecution": true
     },
     {
-      "id": "@luqu/contracts/http",
-      "package": "@luqu/contracts",
-      "path": "packages/contracts/src/http",
-      "entryPoints": ["packages/contracts/src/http/index.ts"],
-      "allowedModules": ["@luqu/contracts/json-schema", "@luqu/contracts/portable"]
+      "id": "luqu/protocols/contracts/http",
+      "package": "luqu",
+      "path": "packages/luqu/src/protocols/contracts/http",
+      "entryPoints": ["packages/luqu/src/protocols/contracts/http/index.ts"],
+      "allowedModules": [
+        "luqu/protocols/contracts/json-schema",
+        "luqu/protocols/contracts/portable"
+      ]
     },
     {
-      "id": "@luqu/contracts/rpc",
-      "package": "@luqu/contracts",
-      "path": "packages/contracts/src/rpc",
-      "entryPoints": ["packages/contracts/src/rpc/index.ts"],
-      "allowedModules": ["@luqu/contracts/portable"],
+      "id": "luqu/protocols/contracts/rpc",
+      "package": "luqu",
+      "path": "packages/luqu/src/protocols/contracts/rpc",
+      "entryPoints": ["packages/luqu/src/protocols/contracts/rpc/index.ts"],
+      "allowedModules": ["luqu/protocols/contracts/portable"],
       "pure": true
     },
     {
-      "id": "@luqu/contracts/web",
-      "package": "@luqu/contracts",
-      "path": "packages/contracts/src/web",
-      "entryPoints": ["packages/contracts/src/web/index.ts"],
+      "id": "luqu/protocols/contracts/web",
+      "package": "luqu",
+      "path": "packages/luqu/src/protocols/contracts/web",
+      "entryPoints": ["packages/luqu/src/protocols/contracts/web/index.ts"],
       "allowedModules": []
     },
     {
-      "id": "@luqu/contracts/portable",
-      "package": "@luqu/contracts",
-      "path": "packages/contracts/src/portable",
-      "entryPoints": ["packages/contracts/src/portable/index.ts"],
+      "id": "luqu/protocols/contracts/portable",
+      "package": "luqu",
+      "path": "packages/luqu/src/protocols/contracts/portable",
+      "entryPoints": ["packages/luqu/src/protocols/contracts/portable/index.ts"],
       "allowedModules": [],
       "pure": true
     },
     {
-      "id": "@luqu/contracts/json-schema",
-      "package": "@luqu/contracts",
-      "path": "packages/contracts/src/json-schema",
-      "entryPoints": ["packages/contracts/src/json-schema/index.ts"],
+      "id": "luqu/protocols/contracts/json-schema",
+      "package": "luqu",
+      "path": "packages/luqu/src/protocols/contracts/json-schema",
+      "entryPoints": ["packages/luqu/src/protocols/contracts/json-schema/index.ts"],
       "allowedModules": [],
       "pure": true
     },
@@ -239,8 +237,8 @@
       "path": "packages/luqu/src/artifacts/compiler",
       "entryPoints": ["packages/luqu/src/artifacts/compiler/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/http",
-        "@luqu/contracts/portable",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/portable",
         "luqu/artifacts/generation",
         "luqu/artifacts/generation/http"
       ]
@@ -250,7 +248,10 @@
       "package": "luqu",
       "path": "packages/luqu/src/sources/compiler/documents",
       "entryPoints": ["packages/luqu/src/sources/compiler/documents/index.ts"],
-      "allowedModules": ["@luqu/contracts/json-schema", "@luqu/contracts/portable"]
+      "allowedModules": [
+        "luqu/protocols/contracts/json-schema",
+        "luqu/protocols/contracts/portable"
+      ]
     },
     {
       "id": "luqu/sources/compiler/schemas",
@@ -265,7 +266,7 @@
       "path": "packages/luqu/src/sources/compiler/schemas/json-schema",
       "entryPoints": ["packages/luqu/src/sources/compiler/schemas/json-schema/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/json-schema",
+        "luqu/protocols/contracts/json-schema",
         "luqu/artifacts/schemas/json-schema",
         "luqu/sources/compiler/documents"
       ]
@@ -286,8 +287,8 @@
       "path": "packages/luqu/src/sources/compiler/importers/openapi",
       "entryPoints": ["packages/luqu/src/sources/compiler/importers/openapi/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/http",
-        "@luqu/contracts/json-schema",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/json-schema",
         "luqu/artifacts/schemas/json-schema",
         "luqu/sources/compiler/documents",
         "luqu/sources/compiler/schemas/json-schema"
@@ -298,7 +299,7 @@
       "package": "luqu",
       "path": "packages/luqu/src/sources/compiler/importers/descriptors",
       "entryPoints": ["packages/luqu/src/sources/compiler/importers/descriptors/index.ts"],
-      "allowedModules": ["@luqu/contracts/portable", "@luqu/contracts/rpc"],
+      "allowedModules": ["luqu/protocols/contracts/portable", "luqu/protocols/contracts/rpc"],
       "effectExecution": true
     },
     {
@@ -307,7 +308,7 @@
       "path": "packages/luqu/src/sources/frameworks",
       "entryPoints": ["packages/luqu/src/sources/frameworks/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/http",
+        "luqu/protocols/contracts/http",
         "luqu/sources/frameworks/express",
         "luqu/sources/frameworks/fastify",
         "luqu/sources/frameworks/web"
@@ -327,9 +328,9 @@
       "path": "packages/luqu/src/sources/frameworks/express",
       "entryPoints": ["packages/luqu/src/sources/frameworks/express/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/assembly",
-        "@luqu/contracts/http",
-        "@luqu/contracts/json-schema",
+        "luqu/protocols/contracts/assembly",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/json-schema",
         "luqu/sources/core",
         "luqu/sources/core/adapter",
         "luqu/sources/core/fingerprint",
@@ -347,8 +348,8 @@
       "path": "packages/luqu/src/sources/go/helper",
       "entryPoints": ["packages/luqu/src/sources/go/helper/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/assembly",
-        "@luqu/contracts/http",
+        "luqu/protocols/contracts/assembly",
+        "luqu/protocols/contracts/http",
         "luqu/sources/core",
         "luqu/sources/core/fingerprint",
         "luqu/sources/core/route",
@@ -362,9 +363,9 @@
       "path": "packages/luqu/src/sources/go/fiber",
       "entryPoints": ["packages/luqu/src/sources/go/fiber/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/assembly",
-        "@luqu/contracts/http",
-        "@luqu/contracts/json-schema",
+        "luqu/protocols/contracts/assembly",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/json-schema",
         "luqu/sources/core",
         "luqu/sources/core/adapter",
         "luqu/sources/core/fingerprint",
@@ -382,9 +383,9 @@
       "path": "packages/luqu/src/sources/go/gin",
       "entryPoints": ["packages/luqu/src/sources/go/gin/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/assembly",
-        "@luqu/contracts/http",
-        "@luqu/contracts/json-schema",
+        "luqu/protocols/contracts/assembly",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/json-schema",
         "luqu/sources/core",
         "luqu/sources/core/adapter",
         "luqu/sources/core/fingerprint",
@@ -412,7 +413,7 @@
       "package": "luqu",
       "path": "packages/luqu/src/artifacts/generation/clients",
       "entryPoints": ["packages/luqu/src/artifacts/generation/clients/index.ts"],
-      "allowedModules": ["@luqu/contracts/rpc", "luqu/artifacts/artifacts"],
+      "allowedModules": ["luqu/protocols/contracts/rpc", "luqu/artifacts/artifacts"],
       "effectExecution": true
     },
     {
@@ -420,7 +421,7 @@
       "package": "luqu",
       "path": "packages/luqu/src/artifacts/generation/web",
       "entryPoints": ["packages/luqu/src/artifacts/generation/web/index.ts"],
-      "allowedModules": ["@luqu/contracts/web", "luqu/artifacts/artifacts"]
+      "allowedModules": ["luqu/protocols/contracts/web", "luqu/artifacts/artifacts"]
     },
     {
       "id": "luqu/artifacts/generation/http",
@@ -428,9 +429,9 @@
       "path": "packages/luqu/src/artifacts/generation/http",
       "entryPoints": ["packages/luqu/src/artifacts/generation/http/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/assembly",
-        "@luqu/contracts/http",
-        "@luqu/contracts/json-schema",
+        "luqu/protocols/contracts/assembly",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/json-schema",
         "luqu/artifacts/artifacts",
         "luqu/artifacts/schemas/json-schema"
       ]
@@ -447,7 +448,7 @@
       "package": "luqu",
       "path": "packages/luqu/src/artifacts/schemas/json-schema",
       "entryPoints": ["packages/luqu/src/artifacts/schemas/json-schema/index.ts"],
-      "allowedModules": ["@luqu/contracts/json-schema"]
+      "allowedModules": ["luqu/protocols/contracts/json-schema"]
     },
     {
       "id": "luqu/artifacts/artifacts",
@@ -463,7 +464,7 @@
       "path": "packages/luqu/src/project/generation/compiler",
       "entryPoints": ["packages/luqu/src/project/generation/compiler/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/portable",
+        "luqu/protocols/contracts/portable",
         "luqu/artifacts/compiler",
         "luqu/sources/core",
         "luqu/sources/core/importer"
@@ -471,39 +472,39 @@
       "pure": true
     },
     {
-      "id": "luqu/clients/http/client",
+      "id": "luqu/protocols/clients/http/client",
       "package": "luqu",
-      "path": "packages/luqu/src/clients/http/client",
-      "entryPoints": ["packages/luqu/src/clients/http/client/index.ts"],
+      "path": "packages/luqu/src/protocols/clients/http/client",
+      "entryPoints": ["packages/luqu/src/protocols/clients/http/client/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/http",
-        "@luqu/contracts/json-schema",
-        "@luqu/contracts/portable",
-        "luqu/clients/http/request",
-        "luqu/clients/http/response",
-        "luqu/clients/http/validation"
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/json-schema",
+        "luqu/protocols/contracts/portable",
+        "luqu/protocols/clients/http/request",
+        "luqu/protocols/clients/http/response",
+        "luqu/protocols/clients/http/validation"
       ],
       "effectExecution": true
     },
     {
-      "id": "luqu/clients/http/request",
+      "id": "luqu/protocols/clients/http/request",
       "package": "luqu",
-      "path": "packages/luqu/src/clients/http/request",
-      "entryPoints": ["packages/luqu/src/clients/http/request/index.ts"],
+      "path": "packages/luqu/src/protocols/clients/http/request",
+      "entryPoints": ["packages/luqu/src/protocols/clients/http/request/index.ts"],
       "allowedModules": []
     },
     {
-      "id": "luqu/clients/http/response",
+      "id": "luqu/protocols/clients/http/response",
       "package": "luqu",
-      "path": "packages/luqu/src/clients/http/response",
-      "entryPoints": ["packages/luqu/src/clients/http/response/index.ts"],
-      "allowedModules": ["luqu/clients/http/validation"]
+      "path": "packages/luqu/src/protocols/clients/http/response",
+      "entryPoints": ["packages/luqu/src/protocols/clients/http/response/index.ts"],
+      "allowedModules": ["luqu/protocols/clients/http/validation"]
     },
     {
-      "id": "luqu/clients/http/validation",
+      "id": "luqu/protocols/clients/http/validation",
       "package": "luqu",
-      "path": "packages/luqu/src/clients/http/validation",
-      "entryPoints": ["packages/luqu/src/clients/http/validation/index.ts"],
+      "path": "packages/luqu/src/protocols/clients/http/validation",
+      "entryPoints": ["packages/luqu/src/protocols/clients/http/validation/index.ts"],
       "allowedModules": []
     },
     {
@@ -683,7 +684,7 @@
       "path": "packages/luqu/src/project",
       "entryPoints": ["packages/luqu/src/project/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/web",
+        "luqu/protocols/contracts/web",
         "luqu/project/config/options",
         "luqu/project/generation",
         "luqu/project/generation/compose-adapter",
@@ -729,7 +730,7 @@
       "path": "packages/luqu/src/project/config",
       "entryPoints": ["packages/luqu/src/project/config/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/http",
+        "luqu/protocols/contracts/http",
         "luqu/artifacts",
         "luqu/artifacts/artifacts",
         "luqu/runtime/environment",
@@ -752,8 +753,8 @@
       "path": "packages/luqu/src/project/generation",
       "entryPoints": ["packages/luqu/src/project/generation/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/http",
-        "@luqu/contracts/rpc",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/rpc",
         "luqu/artifacts",
         "luqu/artifacts/artifacts",
         "luqu/artifacts/generation/clients",
@@ -780,13 +781,13 @@
       "path": "packages/luqu/src/project/observation",
       "entryPoints": ["packages/luqu/src/project/observation/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/web",
+        "luqu/protocols/contracts/web",
         "luqu/artifacts",
         "luqu/artifacts/generation/web",
-        "luqu/clients/web",
-        "luqu/clients/web/discovery",
-        "luqu/clients/web/driver",
-        "luqu/clients/web/engines",
+        "luqu/protocols/clients/web",
+        "luqu/protocols/clients/web/discovery",
+        "luqu/protocols/clients/web/driver",
+        "luqu/protocols/clients/web-engines",
         "luqu/runtime/environment",
         "luqu/runtime/environment/types",
         "luqu/sources",
@@ -820,11 +821,11 @@
       "path": "packages/luqu/src/runtime/environment/clients/manifest",
       "entryPoints": ["packages/luqu/src/runtime/environment/clients/manifest/index.ts"],
       "allowedModules": [
-        "luqu/clients/http",
-        "luqu/clients/http/client",
-        "luqu/clients/http/request",
-        "luqu/clients/http/response",
-        "luqu/clients/http/validation"
+        "luqu/protocols/clients/http",
+        "luqu/protocols/clients/http/client",
+        "luqu/protocols/clients/http/request",
+        "luqu/protocols/clients/http/response",
+        "luqu/protocols/clients/http/validation"
       ]
     },
     {
@@ -841,12 +842,12 @@
       "path": "packages/luqu/src/runtime/environment/clients",
       "entryPoints": ["packages/luqu/src/runtime/environment/clients/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/http",
-        "luqu/clients/http",
-        "luqu/clients/http/client",
-        "luqu/clients/http/request",
-        "luqu/clients/http/response",
-        "luqu/clients/http/validation",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/clients/http",
+        "luqu/protocols/clients/http/client",
+        "luqu/protocols/clients/http/request",
+        "luqu/protocols/clients/http/response",
+        "luqu/protocols/clients/http/validation",
         "luqu/runtime/databases",
         "luqu/runtime/environment/clients/manifest",
         "luqu/runtime/resources"
@@ -858,9 +859,9 @@
       "path": "packages/luqu/src/runtime/environment/types",
       "entryPoints": ["packages/luqu/src/runtime/environment/types/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/http",
-        "luqu/clients/http",
-        "luqu/clients/http/client",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/clients/http",
+        "luqu/protocols/clients/http/client",
         "luqu/runtime/databases",
         "luqu/runtime/environment/clients",
         "luqu/runtime/environment/config",
@@ -1006,9 +1007,9 @@
       "path": "packages/luqu/src/sources/frameworks/fastify",
       "entryPoints": ["packages/luqu/src/sources/frameworks/fastify/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/assembly",
-        "@luqu/contracts/http",
-        "@luqu/contracts/json-schema",
+        "luqu/protocols/contracts/assembly",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/json-schema",
         "luqu/sources/core",
         "luqu/sources/core/adapter",
         "luqu/sources/core/fingerprint",
@@ -1058,14 +1059,36 @@
       "allowedModules": []
     },
     {
-      "id": "@luqu/contracts/assembly",
-      "package": "@luqu/contracts",
-      "path": "packages/contracts/src/assembly",
-      "entryPoints": ["packages/contracts/src/assembly/index.ts"],
+      "id": "luqu/protocols",
+      "package": "luqu",
+      "path": "packages/luqu/src/protocols",
+      "entryPoints": ["packages/luqu/src/protocols/index.ts"],
+      "allowedModules": ["luqu/protocols/clients", "luqu/protocols/contracts"]
+    },
+    {
+      "id": "luqu/protocols/contracts",
+      "package": "luqu",
+      "path": "packages/luqu/src/protocols/contracts",
+      "entryPoints": ["packages/luqu/src/protocols/contracts/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/http",
-        "@luqu/contracts/json-schema",
-        "@luqu/contracts/portable"
+        "luqu/protocols/contracts/assembly",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/json-schema",
+        "luqu/protocols/contracts/portable",
+        "luqu/protocols/contracts/rpc",
+        "luqu/protocols/contracts/web"
+      ],
+      "pure": true
+    },
+    {
+      "id": "luqu/protocols/contracts/assembly",
+      "package": "luqu",
+      "path": "packages/luqu/src/protocols/contracts/assembly",
+      "entryPoints": ["packages/luqu/src/protocols/contracts/assembly/index.ts"],
+      "allowedModules": [
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/contracts/json-schema",
+        "luqu/protocols/contracts/portable"
       ],
       "pure": true
     },
@@ -1198,9 +1221,9 @@
       "path": "packages/luqu/src/runtime/environment",
       "entryPoints": ["packages/luqu/src/runtime/environment/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/http",
-        "luqu/clients/http",
-        "luqu/clients/http/client",
+        "luqu/protocols/contracts/http",
+        "luqu/protocols/clients/http",
+        "luqu/protocols/clients/http/client",
         "luqu/runtime/containers",
         "luqu/runtime/databases",
         "luqu/runtime/environment/clients",
@@ -1214,84 +1237,94 @@
       "effectExecution": true
     },
     {
-      "id": "luqu/clients/web/observation",
+      "id": "luqu/protocols/clients/web/observation",
       "package": "luqu",
-      "path": "packages/luqu/src/clients/web/observation",
-      "entryPoints": ["packages/luqu/src/clients/web/observation/index.ts"],
+      "path": "packages/luqu/src/protocols/clients/web/observation",
+      "entryPoints": ["packages/luqu/src/protocols/clients/web/observation/index.ts"],
       "allowedModules": []
     },
     {
-      "id": "luqu/clients/web/driver",
+      "id": "luqu/protocols/clients/web/driver",
       "package": "luqu",
-      "path": "packages/luqu/src/clients/web/driver",
-      "entryPoints": ["packages/luqu/src/clients/web/driver/index.ts"],
-      "allowedModules": ["luqu/clients/web/observation"],
+      "path": "packages/luqu/src/protocols/clients/web/driver",
+      "entryPoints": ["packages/luqu/src/protocols/clients/web/driver/index.ts"],
+      "allowedModules": ["luqu/protocols/clients/web/observation"],
       "effectExecution": true
     },
     {
-      "id": "luqu/clients/web/session",
+      "id": "luqu/protocols/clients/web/session",
       "package": "luqu",
-      "path": "packages/luqu/src/clients/web/session",
-      "entryPoints": ["packages/luqu/src/clients/web/session/index.ts"],
-      "allowedModules": ["luqu/clients/web/driver", "luqu/clients/web/observation"],
-      "effectExecution": true
-    },
-    {
-      "id": "luqu/clients/web/discovery",
-      "package": "luqu",
-      "path": "packages/luqu/src/clients/web/discovery",
-      "entryPoints": ["packages/luqu/src/clients/web/discovery/index.ts"],
+      "path": "packages/luqu/src/protocols/clients/web/session",
+      "entryPoints": ["packages/luqu/src/protocols/clients/web/session/index.ts"],
       "allowedModules": [
-        "luqu/clients/web/driver",
+        "luqu/protocols/clients/web/driver",
+        "luqu/protocols/clients/web/observation"
+      ],
+      "effectExecution": true
+    },
+    {
+      "id": "luqu/protocols/clients/web/discovery",
+      "package": "luqu",
+      "path": "packages/luqu/src/protocols/clients/web/discovery",
+      "entryPoints": ["packages/luqu/src/protocols/clients/web/discovery/index.ts"],
+      "allowedModules": [
+        "luqu/protocols/clients/web/driver",
         "luqu/sources/core",
         "luqu/sources/core/adapter"
       ],
       "effectExecution": true
     },
     {
-      "id": "luqu/clients/web/engines",
+      "id": "luqu/protocols/clients/web-engines",
       "package": "luqu",
-      "path": "packages/luqu/src/clients/web/engines",
-      "entryPoints": ["packages/luqu/src/clients/web/engines/index.ts"],
-      "allowedModules": ["luqu/clients/web/driver", "luqu/clients/web/observation"],
+      "path": "packages/luqu/src/protocols/clients/web-engines",
+      "entryPoints": ["packages/luqu/src/protocols/clients/web-engines/index.ts"],
+      "allowedModules": [
+        "luqu/protocols/clients/web/driver",
+        "luqu/protocols/clients/web/observation"
+      ],
       "effectExecution": true
     },
     {
-      "id": "luqu/clients",
+      "id": "luqu/protocols/clients",
       "package": "luqu",
-      "path": "packages/luqu/src/clients",
-      "entryPoints": ["packages/luqu/src/clients/index.ts"],
-      "allowedModules": ["luqu/clients/http", "luqu/clients/rpc", "luqu/clients/web"]
-    },
-    {
-      "id": "luqu/clients/http",
-      "package": "luqu",
-      "path": "packages/luqu/src/clients/http",
-      "entryPoints": ["packages/luqu/src/clients/http/index.ts"],
+      "path": "packages/luqu/src/protocols/clients",
+      "entryPoints": ["packages/luqu/src/protocols/clients/index.ts"],
       "allowedModules": [
-        "luqu/clients/http/client",
-        "luqu/clients/http/response",
-        "luqu/clients/http/validation"
+        "luqu/protocols/clients/http",
+        "luqu/protocols/clients/rpc",
+        "luqu/protocols/clients/web"
       ]
     },
     {
-      "id": "luqu/clients/rpc",
+      "id": "luqu/protocols/clients/http",
       "package": "luqu",
-      "path": "packages/luqu/src/clients/rpc",
-      "entryPoints": ["packages/luqu/src/clients/rpc/index.ts"],
-      "allowedModules": ["luqu/clients/rpc/client"]
+      "path": "packages/luqu/src/protocols/clients/http",
+      "entryPoints": ["packages/luqu/src/protocols/clients/http/index.ts"],
+      "allowedModules": [
+        "luqu/protocols/clients/http/client",
+        "luqu/protocols/clients/http/response",
+        "luqu/protocols/clients/http/validation"
+      ]
     },
     {
-      "id": "luqu/clients/web",
+      "id": "luqu/protocols/clients/rpc",
       "package": "luqu",
-      "path": "packages/luqu/src/clients/web",
-      "entryPoints": ["packages/luqu/src/clients/web/index.ts"],
+      "path": "packages/luqu/src/protocols/clients/rpc",
+      "entryPoints": ["packages/luqu/src/protocols/clients/rpc/index.ts"],
+      "allowedModules": ["luqu/protocols/clients/rpc/client"]
+    },
+    {
+      "id": "luqu/protocols/clients/web",
+      "package": "luqu",
+      "path": "packages/luqu/src/protocols/clients/web",
+      "entryPoints": ["packages/luqu/src/protocols/clients/web/index.ts"],
       "allowedModules": [
-        "luqu/clients/web/discovery",
-        "luqu/clients/web/driver",
-        "luqu/clients/web/engines",
-        "luqu/clients/web/observation",
-        "luqu/clients/web/session"
+        "luqu/protocols/clients/web/discovery",
+        "luqu/protocols/clients/web/driver",
+        "luqu/protocols/clients/web-engines",
+        "luqu/protocols/clients/web/observation",
+        "luqu/protocols/clients/web/session"
       ]
     },
     {

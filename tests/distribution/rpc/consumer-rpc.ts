@@ -20,7 +20,7 @@ import type {
   PortableRpcEnum,
   PortableRpcEnumValue,
   RpcScalarType,
-} from '@luqu/contracts';
+} from 'luqu/contracts';
 import type {
   grpcJs,
   UnaryCallError,

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { decodeWebContract } from '@luqu/contracts';
+import { decodeWebContract } from 'luqu/contracts';
 import { generateWebModel, planArtifacts, writeArtifacts } from 'luqu/artifacts';
 import { resolveWebDiscovery } from 'luqu/sources';
 import { nextAppRouter, reactRouterFramework } from 'luqu/sources';

@@ -1,6 +1,6 @@
 import { realpath } from 'node:fs/promises';
 import { basename, join, relative, resolve } from 'node:path';
-import { inspect, write } from '@luqu/kit';
+import { inspect, write } from 'luqu/project';
 import { log } from '../report';
 import { manifestOf } from './binding';
 import { choose } from './choose';

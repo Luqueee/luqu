@@ -4,6 +4,7 @@ import ts from 'typescript';
 import type { Diagnostic, PackageRecord, Policy, Registry } from '../registry/model';
 import { rootTestCategories } from '../separation';
 import { imports } from './imports';
+import { entrySpecifier } from './manifest';
 import { testSelectionDiagnostics } from './test-selection';
 
 const sourceExtension = /\.[cm]?tsx?$/;
@@ -85,13 +86,7 @@ function declared(root: string, directory: string, name: string): boolean {
   );
 }
 function publicSpecifier(item: PackageRecord, specifier: string): boolean {
-  return item.entryPoints.some((entry) => {
-    const subpath = path.posix
-      .relative(`${item.path}/src`, entry)
-      .replace(/\.ts$/, '')
-      .replace(/\/index$/, '');
-    return specifier === (subpath === 'index' ? item.name : `${item.name}/${subpath}`);
-  });
+  return item.entryPoints.some((entry) => specifier === entrySpecifier(item, entry));
 }
 type ImportContext = {
   root: string;

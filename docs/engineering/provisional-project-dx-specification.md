@@ -21,7 +21,7 @@ Earlier sketches of imports from `.luqu/vitest` or `luqu/project` were illustrat
 ### 3.1 Raw access
 
 ```typescript
-import { http } from '@luqu/http';
+import { http } from 'luqu/http';
 
 const api = http.client('http://localhost:3000');
 const response = await api.get('/health');
@@ -32,7 +32,7 @@ This would be a proposed simpler construction form. It must remain usable withou
 ### 3.2 Manual contracts and named calls
 
 ```typescript
-import { http } from '@luqu/http';
+import { http } from 'luqu/http';
 import { z } from 'zod';
 
 const user = z.object({ id: z.string(), name: z.string() });
@@ -110,9 +110,9 @@ The product and engineering baseline proposes `luqu.config.ts` as a declarative 
 
 ```typescript
 import { defineProject } from 'luqu';
-import { http } from '@luqu/http';
-import { postgres } from '@luqu/containers';
-import { web } from '@luqu/web';
+import { http } from 'luqu/http';
+import { postgres } from 'luqu/resources';
+import { web } from 'luqu/web';
 
 const db = postgres({ id: 'db', image: 'postgres:17' });
 const api = http.service({
@@ -225,7 +225,7 @@ The desired workflow is automatic preparation on project setup or development/te
 
 Generated artifacts remain committed by default under the approved direction. Generation must be deterministic and owned by a manifest; protect handwritten files, traversal and symlinks. `generate --check` is non-mutating and fails on drift. A cache-only or ignored-artifact policy is a separate maintainer decision. Candidate generated API baselines require explicit review; never automatically accept them.
 
-Manual Standard Schema execution and raw HTTP do not require compiler or generation dependencies. Generated clients may require their explicitly declared runtime dependencies; current generated HTTP clients require `@luqu/http` and the compiler-documented Ajv version. Preserve valid Node ESM distribution despite extensionless handwritten TypeScript imports.
+Manual Standard Schema execution and raw HTTP do not require compiler or generation dependencies. Generated clients may require their explicitly declared runtime dependencies; current generated HTTP clients require `luqu/http` and the compiler-documented Ajv version. Preserve valid Node ESM distribution despite extensionless handwritten TypeScript imports.
 
 ## 8. Suggested first prototype and acceptance criteria
 

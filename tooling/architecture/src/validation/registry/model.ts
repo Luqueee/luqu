@@ -14,6 +14,7 @@ export type PackageRecord = {
   path: string;
   dependencies: string[];
   entryPoints: string[];
+  exportNames?: Record<string, string>;
   modules: string[];
   generatedRoots?: string[];
   nativeGoAnalyzer?: true;

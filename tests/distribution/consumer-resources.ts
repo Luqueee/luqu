@@ -13,7 +13,7 @@ import type {
   testcontainers,
   postgres,
   redis,
-} from '@luqu/containers';
+} from 'luqu/resources';
 import type {
   ColumnSchema as FacadeColumnSchema,
   ColumnType as FacadeColumnType,
@@ -111,7 +111,7 @@ import type {
   Session,
   SessionOptions,
   StartedReady,
-} from '@luqu/runtime';
+} from 'luqu';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 

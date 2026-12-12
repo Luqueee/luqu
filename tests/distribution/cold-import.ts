@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 
-for (const name of ['@luqu/compiler', '@luqu/web']) {
-  assert.throws(() => import.meta.resolve(name), { code: 'ERR_MODULE_NOT_FOUND' });
-}
-
 const start = performance.now();
 const facade = await import('luqu');
 const elapsedMs = performance.now() - start;

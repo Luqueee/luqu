@@ -24,7 +24,7 @@ beforeAll(() => {
   goBin = join(execFileSync('go', ['env', 'GOROOT'], { encoding: 'utf8' }).trim(), 'bin');
   root = scratch('.luqu-methods-gin-');
   buildGo(
-    join(workspace, 'packages/discovery/go/analyzer'),
+    join(workspace, 'packages/luqu/analyzer'),
     join(root, 'analyzer'),
     './cmd/luqu-go-discovery',
   );

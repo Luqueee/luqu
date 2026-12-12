@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { dragonfly, mysql, redis, valkey } from '@luqu/containers';
+import { dragonfly, mysql, redis, valkey } from 'luqu/resources';
 import {
   mysqlDriver,
   mysqlIsolation,
   postgresDriver,
   postgresIsolation,
   redisDriver,
-} from '@luqu/databases';
+} from 'luqu/resources';
 import {
   ConstraintViolation,
   defineKeyValueDriver,
@@ -19,7 +19,7 @@ import {
   relationalSchemaSource,
   runKeyValueDriverConformance,
   runRelationalDriverConformance,
-} from '@luqu/runtime';
+} from 'luqu';
 
 for (const value of [
   postgresIsolation,

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { rollup } from './rollup';
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -65,8 +65,15 @@ function packageReports(root: string, workspacePath: string): ApiReport[] {
   const manifest = readObject(resolve(packageRoot, 'package.json'));
   if (typeof manifest.name !== 'string' || !isObject(manifest.exports))
     throw new Error(`Missing public exports in ${workspacePath}`);
-  if (Object.keys(manifest.exports).length === 0)
+  if (Object.keys(manifest.exports).length === 0) {
+    if (
+      manifest.name === '@luqu/cli' &&
+      isObject(manifest.bin) &&
+      typeof manifest.bin['luqu-cli'] === 'string'
+    )
+      return [];
     throw new Error(`No public exports in ${workspacePath}`);
+  }
   const name = manifest.name;
   return Object.entries(manifest.exports)
     .toSorted(([a], [b]) => a.localeCompare(b))
@@ -92,7 +99,7 @@ export function apiDrift(root: string, reports: ApiReport[]): string[] {
         ? [`API report drift: ${report.baseline}`]
         : [];
   });
-  const directories = new Set(reports.map((report) => dirname(report.baseline)));
+  const directories = workspacePaths(root).map((workspacePath) => `${workspacePath}/etc`);
   for (const directory of directories) {
     const path = resolve(root, directory);
     if (!existsSync(path)) continue;

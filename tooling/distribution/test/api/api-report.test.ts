@@ -67,6 +67,20 @@ it('rejects missing declarations and obsolete reports', () => {
   expect(() => apiReports(root)).toThrow();
 });
 
+it('accepts the executable-only CLI and rejects stale library reports for it', () => {
+  const root = fixture();
+  const cli = join(root, 'packages/cli');
+  mkdirSync(join(cli, 'etc'), { recursive: true });
+  const put = (manifest: object) =>
+    writeFileSync(join(cli, 'package.json'), JSON.stringify(manifest));
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ workspaces: ['packages/cli'] }));
+  put({ name: '@luqu/cli', exports: {} });
+  expect(() => apiReports(root)).toThrow('No public exports');
+  put({ name: '@luqu/cli', exports: {}, bin: { 'luqu-cli': './dist/commands/bin.js' } });
+  expect(apiReports(root)).toEqual([]);
+  writeFileSync(join(cli, 'etc/index.api.md'), 'retired');
+  expect(apiDrift(root, [])).toEqual(['Obsolete API baseline: packages/cli/etc/index.api.md']);
+});
 it('fences declarations that contain code blocks with a longer fence', () => {
   const root = fixture();
   writeFileSync(

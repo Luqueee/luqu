@@ -1,6 +1,8 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { checkModuleEdge } from '../../src/validation/edge-policy';
+import { checkModuleEdge, checkPackageEdge } from '../../src/validation/edge-policy';
 import type { EdgeContext } from '../../src/validation/edge-policy';
 
 it('requires registered module dependencies even through package barrels', () => {
@@ -71,4 +73,62 @@ it('requires registered module dependencies even through package barrels', () =>
     context,
   );
   expect(context.diagnostics.map((item) => item.ruleId)).toEqual(['MODULE-002']);
+});
+
+it('permits a declared optional peer only through its registered public subpath', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'luqu-package-edge-'));
+  const source = {
+    name: 'source',
+    path: 'src-package',
+    dependencies: [],
+    entryPoints: ['src-package/src/index.ts'],
+    modules: [],
+  };
+  const entry = 'target-package/src/project/index.ts';
+  const context: EdgeContext = {
+    root,
+    options: {},
+    diagnostics: [],
+    registry: {
+      version: 1,
+      packages: [
+        source,
+        {
+          name: 'target',
+          path: 'target-package',
+          dependencies: [],
+          entryPoints: [entry],
+          modules: [],
+        },
+      ],
+      modules: [],
+      externalDependencies: [],
+    },
+  };
+  const edge = {
+    file: path.join(root, 'src-package/src/use.ts'),
+    target: path.join(root, entry),
+    specifier: 'target/project',
+  };
+  try {
+    mkdirSync(path.join(root, source.path));
+    checkPackageEdge(edge, context);
+    expect(context.diagnostics.map(({ ruleId }) => ruleId)).toEqual(['DEPS-005']);
+
+    writeFileSync(
+      path.join(root, source.path, 'package.json'),
+      JSON.stringify({
+        peerDependencies: { target: '1.0.0' },
+        peerDependenciesMeta: { target: { optional: true } },
+      }),
+    );
+    context.diagnostics.length = 0;
+    checkPackageEdge(edge, context);
+    expect(context.diagnostics).toEqual([]);
+
+    checkPackageEdge({ ...edge, specifier: 'target/private' }, context);
+    expect(context.diagnostics.map(({ ruleId }) => ruleId)).toEqual(['MODULE-006']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

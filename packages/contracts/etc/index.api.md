@@ -132,6 +132,21 @@ export interface PortableHttpContract extends PortableContract<'http'> {
     readonly operations: readonly PortableHttpOperation[];
 }
 
+export interface SchemaBundle {
+    readonly schema: {
+        readonly $defs: Readonly<Record<string, JsonValue>>;
+    };
+    readonly names: ReadonlyMap<string, string>;
+}
+
+export declare const jsonSchemaCodec: {
+    bundleSchemas: typeof bundleSchemas;
+    listKeys: Readonly<Record<string, true>>;
+    mapKeys: Readonly<Record<string, true>>;
+    scalarKeys: Readonly<Record<string, true>>;
+    schemaKeys: Readonly<Record<string, true>>;
+};
+
 export type JsonValue = null | boolean | number | string | readonly JsonValue[] | {
     readonly [key: string]: JsonValue;
 };
@@ -250,6 +265,8 @@ export declare function decodeWebContract(value: unknown): WebContract;
 ## Referenced, not exported
 
 ```text
+export declare function bundleSchemas(schemas: readonly PortableSchema[]): SchemaBundle;
+
 declare const webContract: Schema.Struct<{
     readonly version: Schema.Literal<1>;
     readonly protocol: Schema.Literal<"web">;

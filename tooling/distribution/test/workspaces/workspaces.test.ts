@@ -106,15 +106,28 @@ it('rejects unsupported export conditions instead of silently omitting consumers
   expect(() => distributionPackages(root)).toThrow();
 });
 
-it('rejects platform helper versions that do not match the bridge', () => {
+it('rejects platform helper pins that do not match the CLI and library', () => {
   const root = fixture();
-  const directory = join(root, 'packages/discovery/go');
+  const directory = join(root, 'packages/cli');
   mkdirSync(directory, { recursive: true });
   const manifest = join(directory, 'package.json');
   const optionalDependencies = {
     '@luqu/discovery-go-linux-x64': '1.0.0',
     '@luqu/discovery-go-darwin-arm64': '1.0.0',
   };
+  const library = join(root, 'packages/luqu');
+  mkdirSync(library, { recursive: true });
+  const peerDependenciesMeta = Object.fromEntries(
+    Object.keys(optionalDependencies).map((name) => [name, { optional: true }]),
+  );
+  writeFileSync(
+    join(library, 'package.json'),
+    JSON.stringify({
+      version: '1.0.0',
+      peerDependencies: optionalDependencies,
+      peerDependenciesMeta,
+    }),
+  );
   writeFileSync(manifest, JSON.stringify({ version: '1.0.0', optionalDependencies }));
   expect(goAnalyzerDistribution(root).version).toBe('1.0.0');
   writeFileSync(manifest, JSON.stringify({ version: '1.0.1', optionalDependencies }));

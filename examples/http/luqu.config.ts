@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { http } from '@luqu/http';
+import { http } from 'luqu/http';
 import { luqu, service } from 'luqu';
 import { z } from 'zod';
 

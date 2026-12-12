@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { docker, mysql } from '@luqu/containers';
+import { docker, mysql } from 'luqu/resources';
 import { luqu } from 'luqu';
 import { schema } from './schema';
 

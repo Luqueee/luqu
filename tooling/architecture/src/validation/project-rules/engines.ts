@@ -52,9 +52,11 @@ export function folder(
   ];
 }
 
-function transportDiagnostics(root: string, base: string, engine: string, transport: string) {
-  const dir = `${base}/src/engines/${engine}/${transport}`;
-  const tests = `${base}/test/engines/${engine}/${transport}`;
+type Mirrored = { readonly source: string; readonly tests: string };
+const infrastructure = 'packages/luqu/src/infrastructure';
+function transportDiagnostics(root: string, layout: Mirrored, engine: string, transport: string) {
+  const dir = `${layout.source}/engines/${engine}/${transport}`;
+  const tests = `${layout.tests}/engines/${engine}/${transport}`;
   const hasLoader = existsSync(path.join(root, dir, 'loader.ts'));
   return [
     ...folder(root, dir, 'ENGINE-002', transportFiles),
@@ -68,8 +70,7 @@ function transportDiagnostics(root: string, base: string, engine: string, transp
   ];
 }
 
-function browserEngineDiagnostics(root: string, base: string): Diagnostic[] {
-  const dir = `${base}/src/engines`;
+function browserEngineDiagnostics(root: string, dir: string): Diagnostic[] {
   if (!existsSync(path.join(root, dir))) return [];
   const dirs = children(root, dir);
   const unexpectedEntries = (folderPath: string, allowedDirs: string[]): Diagnostic[] =>
@@ -93,7 +94,7 @@ function browserEngineDiagnostics(root: string, base: string): Diagnostic[] {
         return [
           ...folder(root, engineDir, 'ENGINE-001', {
             required: ['chromium-semantic'],
-            optional: [],
+            optional: ['chrome-for-testing', 'installer', 'provision'],
           }),
           ...unexpectedEntries(engineDir, []),
         ];
@@ -110,16 +111,21 @@ function browserEngineDiagnostics(root: string, base: string): Diagnostic[] {
   ];
 }
 
-function engineDiagnostics(root: string, base: string): Diagnostic[] {
-  return children(root, `${base}/src/engines`).flatMap((engine) => {
-    const dir = `${base}/src/engines/${engine}`;
+function engineDiagnostics(root: string, layout: Mirrored): Diagnostic[] {
+  const infra = layout.source === infrastructure;
+  const dir = `${layout.source}/engines`;
+  return children(root, dir).flatMap((engine) => {
+    if (infra && (engine === 'build' || engine === 'compose')) return [];
+    const engineDir = `${dir}/${engine}`;
     const names = {
       required: engineFiles.required.map((name) => (name === 'ENGINE' ? engine : name)),
       optional: engineFiles.optional,
     };
     return [
-      ...folder(root, dir, 'ENGINE-001', names),
-      ...children(root, dir).flatMap((t) => transportDiagnostics(root, base, engine, t)),
+      ...folder(root, engineDir, 'ENGINE-001', names),
+      ...children(root, engineDir)
+        .filter((transport) => !(infra && engine === 'docker' && transport === 'reaper'))
+        .flatMap((transport) => transportDiagnostics(root, layout, engine, transport)),
     ];
   });
 }
@@ -153,9 +159,9 @@ function exportsOf(file: string): { values: string[]; resources: string[] } {
   };
 }
 
-function resourceDiagnostics(root: string, base: string): Diagnostic[] {
+function resourceDiagnostics(root: string, layout: Mirrored): Diagnostic[] {
   const out: Diagnostic[] = [];
-  const dir = `${base}/src/resources`;
+  const dir = `${layout.source}/resources`;
   const catalog = existsSync(path.join(root, dir, 'index.ts'))
     ? readFileSync(path.join(root, dir, 'index.ts'), 'utf8')
     : '';
@@ -176,10 +182,10 @@ function resourceDiagnostics(root: string, base: string): Diagnostic[] {
           path: `${dir}/index.ts`,
           message: `The catalog does not export ${category}/${name}; every resource must be listed.`,
         });
-      if (!existsSync(path.join(root, base, 'test/resources', category, `${name}.test.ts`)))
+      if (!existsSync(path.join(root, layout.tests, 'resources', category, `${name}.test.ts`)))
         out.push({
           ruleId: 'RESOURCE-003',
-          path: `${base}/test/resources/${category}/${name}.test.ts`,
+          path: `${layout.tests}/resources/${category}/${name}.test.ts`,
           message: `Missing test for ${file}, mirrored under test/.`,
         });
     }
@@ -187,12 +193,20 @@ function resourceDiagnostics(root: string, base: string): Diagnostic[] {
   return out;
 }
 
-/** Validate engine and resource shapes for every package. */
+/** Validate container and browser ports where their implementations live. */
 export function engineShapeDiagnostics(root: string): Diagnostic[] {
-  return children(root, 'packages').flatMap((name) => [
-    ...(name === 'web'
-      ? browserEngineDiagnostics(root, `packages/${name}`)
-      : engineDiagnostics(root, `packages/${name}`)),
-    ...resourceDiagnostics(root, `packages/${name}`),
-  ]);
+  const layouts = [
+    { source: infrastructure, tests: 'packages/luqu/test/infrastructure' },
+    ...children(root, 'packages').map((name) => ({
+      source: `packages/${name}/src`,
+      tests: `packages/${name}/test`,
+    })),
+  ];
+  return [
+    ...browserEngineDiagnostics(root, 'packages/luqu/src/clients/web/engines'),
+    ...layouts.flatMap((layout) => [
+      ...engineDiagnostics(root, layout),
+      ...resourceDiagnostics(root, layout),
+    ]),
+  ];
 }

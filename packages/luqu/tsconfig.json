@@ -10,15 +10,6 @@
   "references": [
     {
       "path": "../contracts"
-    },
-    {
-      "path": "../discovery/core"
-    },
-    {
-      "path": "../runtime"
-    },
-    {
-      "path": "../adapters/http"
     }
   ]
 }

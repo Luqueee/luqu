@@ -13,7 +13,8 @@
     "web/consumer-web.ts",
     "rpc/consumer-rpc.ts",
     "consumer-gin.ts",
-    "consumer-cli.ts",
+    "project/types.ts",
+    "project/api.ts",
     "consumer-resources.ts",
     "consumer-databases.ts"
   ]

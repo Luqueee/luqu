@@ -43,7 +43,7 @@ it('runs the checkout pilot cold and warm against persisted invoices', () => {
     const billing = join(root, 'billing-server');
     build(join(root, 'billing'), billing, '.');
     if (!process.env.LUQU_PILOT_ANALYZER)
-      build(join(workspace, 'packages/discovery/go/analyzer'), analyzer, './cmd/luqu-go-discovery');
+      build(join(workspace, 'packages/luqu/analyzer'), analyzer, './cmd/luqu-go-discovery');
     const wrapper = join(root, 'analyzer-wrapper');
     const count = join(root, 'analyzer-count');
     writeFileSync(wrapper, `#!/bin/sh\nprintf x >> '${count}'\nexec '${analyzer}' "$@"\n`);

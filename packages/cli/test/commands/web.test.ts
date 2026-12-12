@@ -3,7 +3,7 @@ import { copyFile, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { checkProjects, generateProjects, testProjects } from '../../src';
+import { checkProjects, generateProjects, testProjects } from 'luqu/project';
 
 const login = {
   id: 'login',
@@ -32,8 +32,8 @@ async function prepareTypedConsumer(cwd: string) {
   await writeFile(
     join(cwd, 'typed.ts'),
     [
-      "import { webClient } from '@luqu/web';",
-      "import type { WebDriver } from '@luqu/web';",
+      "import { webClient } from 'luqu/web';",
+      "import type { WebDriver } from 'luqu/web';",
       'declare const driver: WebDriver;',
       "const factory = webClient({ driver, model: 'site', root: new URL('.', import.meta.url) });",
       "const client = await factory({url:'http://localhost'}, {signal: new AbortController().signal});",
@@ -55,7 +55,7 @@ async function prepareTypedConsumer(cwd: string) {
         lib: ['ESNext', 'DOM'],
         types: ['node'],
         typeRoots: [resolve('node_modules/@types')],
-        paths: { '@luqu/web': [resolve('packages/web/src/index.ts')] },
+        paths: { 'luqu/web': [resolve('packages/luqu/src/clients/web/index.ts')] },
       },
       files: ['typed.ts', '.luqu/site/registry.d.ts'],
     }),
@@ -313,7 +313,7 @@ it('rejects missing, stale and failed generation before starting services or tes
 it('generates web and Express sources together at the selected output root', async () => {
   const root = await mkdtemp(join(tmpdir(), 'luqu-mixed-sources-'));
   try {
-    const fixtures = resolve('packages/discovery/ts/test/frameworks/express/fixtures');
+    const fixtures = resolve('packages/luqu/test/sources/ts/fixtures/express');
     for (const file of ['app.mjs', 'users.mjs', 'validate-email.mjs']) {
       await copyFile(join(fixtures, `${file}.txt`), join(root, file));
     }

@@ -6,7 +6,8 @@ export type {
   PortableHttpParameter,
   PortableHttpResponse,
 } from './http';
-export type { JsonValue, PortableSchema } from './json-schema';
+export type { JsonValue, PortableSchema, SchemaBundle } from './json-schema';
+export { jsonSchemaCodec } from './json-schema';
 export type { PortableContract, PortableSource } from './portable';
 export { decodeWebContract } from './web';
 export type { WebContract } from './web';

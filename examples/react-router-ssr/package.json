@@ -15,8 +15,6 @@
   },
   "devDependencies": {
     "@luqu/cli": "0.0.0",
-    "@luqu/codegen": "0.0.0",
-    "@luqu/web": "0.0.0",
     "@react-router/dev": "7.14.2",
     "@types/node": "26.6.11",
     "@types/react": "19.1.13",

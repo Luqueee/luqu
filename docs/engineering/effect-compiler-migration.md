@@ -5,7 +5,7 @@ Status: maintainer approved the migration and candidate public API baselines. Ar
 ## Implemented boundaries
 
 - `@luqu/contracts` owns the minimal `PortableContract` envelope and separate HTTP and JSON Schema representations. The v1 HTTP wire representation remains unchanged.
-- `@luqu/compiler` separates document loading, importer and generator contracts, OpenAPI interpretation, JSON Schema processing, HTTP generation, compilation, and artifact management. JSON Schema keywords are maintained in one module.
+- `luqu/sources` separates document loading, importer and generator contracts, OpenAPI interpretation, JSON Schema processing, HTTP generation, compilation, and artifact management. JSON Schema keywords are maintained in one module.
 - Typed composition preserves concrete options, contract, failure, and Effect requirement types. A test-only importer and an in-memory document Layer exercise replacement without a global registry.
 - Artifact planning is separate from writing and drift checking. Filesystem operations are composed with Effect; invalid paths and manifests owned by a different generator are rejected, and modified owned files are not overwritten.
 - `DocumentService` and `DocumentLive` provide the controlled document session. Public functions remain Promise-based. The current importer and generator wrap existing Promise implementations; those operations do not support cooperative interruption. The cancellation test establishes interruption and cleanup only for a cooperative test importer.
@@ -26,7 +26,7 @@ To reproduce, create a temporary JSON document with OpenAPI 3.1, ten distinct GE
 
 In another single Bun run, 1,000 raw HTTP calls with an in-memory stub fetch took 0.48 ms directly and 2.44 ms when each call was wrapped in `Effect.tryPromise` and `Effect.runPromise`. This measures a per-call runner, not a migrated execution pipeline or real network latency. Reproduce with `http.client({ baseUrl: 'http://example.test', fetch: async () => new Response('ok') })`, warm up 100 `client.get('/x')` calls, then time each loop separately with `performance.now()`.
 
-In a separate Bun 1.3.14 run after the HTTP migration, 1,000 declared operations using an in-memory fetch and response schema took 15.38 ms after 100 warmup calls. One cold Node 25.2.1 import of `@luqu/http` took 82.78 ms with 94,961,664 bytes resident afterward. These are single samples, not a before/after comparison.
+In a separate Bun 1.3.14 run after the HTTP migration, 1,000 declared operations using an in-memory fetch and response schema took 15.38 ms after 100 warmup calls. One cold Node 25.2.1 import of `luqu/http` took 82.78 ms with 94,961,664 bytes resident afterward. These are single samples, not a before/after comparison.
 
 ## Remaining work and limitations
 

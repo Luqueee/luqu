@@ -83,6 +83,31 @@ function checkPackage(root: string, item: PackageRecord, diagnostics: Diagnostic
       message: 'Registry workspace dependencies must match package.json.',
     });
   for (const entry of item.entryPoints) checkEntry(root, item.path, entry, diagnostics);
+  if (item.profile === 'cli' && item.entryPoints.length === 0)
+    checkExecutable(root, item.path, manifest.bin, diagnostics);
+}
+function checkExecutable(
+  root: string,
+  packagePath: string,
+  bin: unknown,
+  diagnostics: Diagnostic[],
+): void {
+  const values = isObject(bin) ? Object.values(bin) : [];
+  const sources = values.flatMap((value) =>
+    typeof value === 'string' && /^\.\/dist\/[\w/-]+\.js$/.test(value)
+      ? [value.replace(/^\.\/dist\//, 'src/').replace(/\.js$/, '.ts')]
+      : [],
+  );
+  if (sources.length === 0 || sources.length !== values.length) {
+    diagnostics.push({
+      ruleId: 'EXPORT-004',
+      path: `${packagePath}/package.json`,
+      message: 'An executable-only CLI package must register a valid bin.',
+    });
+    return;
+  }
+  for (const source of sources)
+    checkEntry(root, packagePath, `${packagePath}/${source}`, diagnostics);
 }
 function checkModuleEdges(
   item: Registry['modules'][number],

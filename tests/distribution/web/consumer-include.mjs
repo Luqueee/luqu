@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { generateWebModel, writeArtifacts } from '@luqu/codegen';
-import { external } from '@luqu/runtime';
-import { webClient } from '@luqu/web';
+import { generateWebModel, writeArtifacts } from 'luqu/artifacts';
+import { external } from 'luqu';
+import { webClient } from 'luqu/web';
 import { luqu } from 'luqu';
 
 const calls = [];

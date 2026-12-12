@@ -17,7 +17,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { Schema } from 'effect';
 import { expect, it, vi } from 'vitest';
 import type * as AddModule from '../../../src/add';
-import { generateProjects } from '../../../src';
+import { generateProjects } from '../../../src/commands/generate';
 
 const consent = vi.hoisted(() => ({ questions: [] as string[] }));
 vi.mock('../../../src/add', async (importOriginal) => {
@@ -362,6 +362,7 @@ it.each(examples)(
       expect(html).toContain('Greet</button>');
       expect(consent.questions).toHaveLength(1);
       expect(consent.questions[0]).toContain(`http://127.0.0.1:${port}/`);
+      expect(consent.questions[0]).toContain('may download its pinned Chromium browser');
       const generated = join(cwd, '.luqu', fixture.binding, 'web.ts');
       const first = readFileSync(generated, 'utf8');
       expect(first).toContain(fixture.heading);

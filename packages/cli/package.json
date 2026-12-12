@@ -9,28 +9,11 @@
     "dist"
   ],
   "type": "module",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
+  "exports": {},
   "dependencies": {
-    "@luqu/codegen": "workspace:*",
-    "@luqu/compiler": "workspace:*",
-    "@luqu/compose": "workspace:*",
-    "@luqu/contracts": "workspace:*",
-    "@luqu/discovery": "workspace:*",
-    "@luqu/discovery-go": "workspace:*",
-    "@luqu/discovery-ts": "workspace:*",
-    "@luqu/kit": "workspace:*",
-    "@luqu/web": "workspace:*",
     "consola": "3.4.2",
     "effect": "4.2.0",
-    "luqu": "workspace:*",
-    "typescript": "6.0.3",
-    "vite": "8.4.1"
+    "luqu": "workspace:*"
   },
   "peerDependencies": {
     "vitest": ">=5.0.0 <6.0.0"
@@ -39,5 +22,9 @@
     "vitest": {
       "optional": true
     }
+  },
+  "optionalDependencies": {
+    "@luqu/discovery-go-darwin-arm64": "0.0.0",
+    "@luqu/discovery-go-linux-x64": "0.0.0"
   }
 }

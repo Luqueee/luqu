@@ -18,23 +18,25 @@ function fixture(files: Record<string, string>): string {
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
-const p = 'packages/c';
+const p = 'packages/luqu';
 const good = {
-  [`${p}/src/engines/box/index.ts`]: '',
-  [`${p}/src/engines/box/box.ts`]: '',
-  [`${p}/src/engines/box/cli/index.ts`]: '',
-  [`${p}/src/engines/box/cli/runtime.ts`]: '',
-  [`${p}/src/engines/box/cli/adapter.ts`]: '',
-  [`${p}/test/engines/box/cli/runtime.test.ts`]: '',
-  [`${p}/src/resources/index.ts`]: "export { db } from './dbs/db';\n",
-  [`${p}/src/resources/dbs/db.ts`]: resource,
-  [`${p}/test/resources/dbs/db.test.ts`]: '',
+  [`${p}/src/infrastructure/engines/box/index.ts`]: '',
+  [`${p}/src/infrastructure/engines/box/box.ts`]: '',
+  [`${p}/src/infrastructure/engines/box/cli/index.ts`]: '',
+  [`${p}/src/infrastructure/engines/box/cli/runtime.ts`]: '',
+  [`${p}/src/infrastructure/engines/box/cli/adapter.ts`]: '',
+  [`${p}/test/infrastructure/engines/box/cli/runtime.test.ts`]: '',
+  [`${p}/src/infrastructure/resources/index.ts`]: "export { db } from './dbs/db';\n",
+  [`${p}/src/infrastructure/resources/dbs/db.ts`]: resource,
+  [`${p}/test/infrastructure/resources/dbs/db.test.ts`]: '',
 };
-const web = 'packages/web/src/engines';
+const web = 'packages/luqu/src/clients/web/engines';
 const browser = {
   [`${web}/index.ts`]: '',
   [`${web}/lifecycle.ts`]: '',
   [`${web}/shared/chromium-semantic.ts`]: '',
+  [`${web}/shared/installer.ts`]: '',
+  [`${web}/shared/provision.ts`]: '',
   [`${web}/puppeteer/locators.ts`]: '',
   ...Object.fromEntries(
     ['playwright', 'puppeteer', 'another-engine'].flatMap((engine) =>
@@ -60,7 +62,9 @@ it('accepts the private browser engines alongside standard engines', () => {
 
 it('allows optional locator modules symmetrically and validates the shared adapter', () => {
   expect(rules({ ...browser, [`${web}/playwright/locators.ts`]: '' })).toEqual([]);
-  expect(rules(without(browser, `${web}/shared/chromium-semantic.ts`))).toEqual([]);
+  expect(rules(without(browser, `${web}/shared/chromium-semantic.ts`))).toEqual([
+    `ENGINE-001 ${web}/shared`,
+  ]);
   expect(rules({ ...browser, [`${web}/shared/other.ts`]: '' })).toEqual([
     `ENGINE-001 ${web}/shared/other.ts`,
   ]);
@@ -137,52 +141,52 @@ it('rejects legacy browser file names', () => {
 
 it('does not allow browser engine files in another package', () => {
   const files = {
-    [`${p}/src/engines/box/driver.ts`]: '',
-    [`${p}/src/engines/box/events.ts`]: '',
-    [`${p}/src/engines/box/page.ts`]: '',
+    [`${p}/src/infrastructure/engines/box/driver.ts`]: '',
+    [`${p}/src/infrastructure/engines/box/events.ts`]: '',
+    [`${p}/src/infrastructure/engines/box/page.ts`]: '',
   };
   expect(rules(files).toSorted()).toEqual(
     [
-      `ENGINE-001 ${p}/src/engines/box`,
-      `ENGINE-001 ${p}/src/engines/box`,
-      `ENGINE-001 ${p}/src/engines/box/driver.ts`,
-      `ENGINE-001 ${p}/src/engines/box/events.ts`,
-      `ENGINE-001 ${p}/src/engines/box/page.ts`,
+      `ENGINE-001 ${p}/src/infrastructure/engines/box`,
+      `ENGINE-001 ${p}/src/infrastructure/engines/box`,
+      `ENGINE-001 ${p}/src/infrastructure/engines/box/driver.ts`,
+      `ENGINE-001 ${p}/src/infrastructure/engines/box/events.ts`,
+      `ENGINE-001 ${p}/src/infrastructure/engines/box/page.ts`,
     ].toSorted(),
   );
 });
 
 it('rejects a transport that misses adapter.ts or invents a file name', () => {
   const files = {
-    ...without(good, `${p}/src/engines/box/cli/adapter.ts`),
-    [`${p}/src/engines/box/cli/helpers.ts`]: '',
+    ...without(good, `${p}/src/infrastructure/engines/box/cli/adapter.ts`),
+    [`${p}/src/infrastructure/engines/box/cli/helpers.ts`]: '',
   };
   expect(rules(files)).toEqual([
-    `ENGINE-002 ${p}/src/engines/box/cli`,
-    `ENGINE-002 ${p}/src/engines/box/cli/helpers.ts`,
+    `ENGINE-002 ${p}/src/infrastructure/engines/box/cli`,
+    `ENGINE-002 ${p}/src/infrastructure/engines/box/cli/helpers.ts`,
   ]);
 });
 
 it('requires the factory named like the engine and the mirrored tests', () => {
   const files = {
-    ...without(good, `${p}/src/engines/box/box.ts`),
-    [`${p}/src/engines/box/cli/loader.ts`]: '',
+    ...without(good, `${p}/src/infrastructure/engines/box/box.ts`),
+    [`${p}/src/infrastructure/engines/box/cli/loader.ts`]: '',
   };
   expect(rules(files)).toEqual([
-    `ENGINE-001 ${p}/src/engines/box`,
-    `ENGINE-003 ${p}/test/engines/box/cli/loader.test.ts`,
+    `ENGINE-001 ${p}/src/infrastructure/engines/box`,
+    `ENGINE-003 ${p}/test/infrastructure/engines/box/cli/loader.test.ts`,
   ]);
 });
 
 it('requires one defineContainerResource per resource file, listed in the catalog and tested', () => {
   const files = {
-    ...without(good, `${p}/test/resources/dbs/db.test.ts`),
-    [`${p}/src/resources/dbs/db.ts`]: `${resource}export const other = 1;\n`,
-    [`${p}/src/resources/index.ts`]: '',
+    ...without(good, `${p}/test/infrastructure/resources/dbs/db.test.ts`),
+    [`${p}/src/infrastructure/resources/dbs/db.ts`]: `${resource}export const other = 1;\n`,
+    [`${p}/src/infrastructure/resources/index.ts`]: '',
   };
   expect(rules(files)).toEqual([
-    `RESOURCE-001 ${p}/src/resources/dbs/db.ts`,
-    `RESOURCE-002 ${p}/src/resources/index.ts`,
-    `RESOURCE-003 ${p}/test/resources/dbs/db.test.ts`,
+    `RESOURCE-001 ${p}/src/infrastructure/resources/dbs/db.ts`,
+    `RESOURCE-002 ${p}/src/infrastructure/resources/index.ts`,
+    `RESOURCE-003 ${p}/test/infrastructure/resources/dbs/db.test.ts`,
   ]);
 });

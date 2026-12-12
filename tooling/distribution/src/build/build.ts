@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { distributionPackages } from '../workspaces';
 import { buildState } from './build-state';
-import { finishClientsBundle } from './clients-bundle';
+import { bundleLibrary } from './library-bundle';
 import { declarationSpecifier } from './declaration-specifier';
 
 const root = resolve(import.meta.dirname, '../../../..');
@@ -69,10 +69,10 @@ function rewriteDeclarations(directory: string): void {
 for (const [index, item] of packages.entries()) {
   rewriteDeclarations(resolve(root, item.path, 'dist'));
   if (!state.bundle(index)) continue;
+  const entryPoints = item.name === 'luqu' ? [] : item.entries;
+  if (item.name === 'luqu') bundleLibrary(root, item);
   const bin = item.bin ?? [];
-  for (const entry of [...item.entries, ...bin]) {
-    const clients = item.name === '@luqu/clients';
-    const metafile = resolve(root, item.path, 'dist/grpc-metafile.json');
+  for (const entry of [...entryPoints, ...bin]) {
     execFileSync(
       'bun',
       [
@@ -80,14 +80,11 @@ for (const [index, item] of packages.entries()) {
         entry.source,
         '--target=node',
         '--format=esm',
-        ...(clients
-          ? ['--external=@bufbuild/protobuf', '--external=effect', `--metafile=${metafile}`]
-          : ['--packages=external']),
+        '--packages=external',
         `--outfile=${entry.output}`,
       ],
       { cwd: root, stdio: 'inherit' },
     );
-    if (clients) finishClientsBundle(root, entry.output, metafile, item.path);
     if (bin.includes(entry)) chmodSync(resolve(root, entry.output), 0o755);
   }
 }

@@ -19,24 +19,27 @@ afterEach(() => {
 });
 
 const registry = {
-  modules: [{ path: 'packages/db/src/kv', family: 'keyvalue' as const }],
+  modules: [{ path: 'packages/luqu/src/infrastructure/drivers/kv', family: 'keyvalue' as const }],
   packages: [
-    { profile: 'driver', path: 'packages/db' },
+    { profile: 'facade', path: 'packages/luqu' },
     { profile: 'engine', path: 'packages/other' },
   ],
 };
-const p = 'packages/db';
+const p = 'packages/luqu';
 const good: Record<string, string> = {
   ...Object.fromEntries(
     ['index', 'driver', 'dialect', 'catalog', 'isolation', 'errors'].map((n) => [
-      `${p}/src/pg/${n}.ts`,
-      n === 'dialect' ? "import type { Dialect } from '@luqu/runtime';\nexport const d = 1;\n" : '',
+      `${p}/src/infrastructure/drivers/pg/${n}.ts`,
+      n === 'dialect' ? "import type { Dialect } from 'luqu';\nexport const d = 1;\n" : '',
     ]),
   ),
   ...Object.fromEntries(
-    ['dialect', 'catalog', 'conformance'].map((n) => [`${p}/test/pg/${n}.test.ts`, '']),
+    ['dialect', 'catalog', 'conformance'].map((n) => [
+      `${p}/test/infrastructure/drivers/pg/${n}.test.ts`,
+      '',
+    ]),
   ),
-  // Only packages of the driver profile are inspected.
+  // Unrelated modules do not use the driver shape.
   'packages/other/src/free/anything.ts': '',
 };
 const without = (key: string) =>
@@ -49,44 +52,55 @@ it('accepts a driver with the standard files, tests and a pure dialect', () => {
 });
 
 it('rejects a missing file and an invented file name', () => {
-  expect(rules({ ...without(`${p}/src/pg/errors.ts`), [`${p}/src/pg/helpers.ts`]: '' })).toEqual([
-    `DRIVER-001 ${p}/src/pg`,
-    `DRIVER-001 ${p}/src/pg/helpers.ts`,
+  expect(
+    rules({
+      ...without(`${p}/src/infrastructure/drivers/pg/errors.ts`),
+      [`${p}/src/infrastructure/drivers/pg/helpers.ts`]: '',
+    }),
+  ).toEqual([
+    `DRIVER-001 ${p}/src/infrastructure/drivers/pg`,
+    `DRIVER-001 ${p}/src/infrastructure/drivers/pg/helpers.ts`,
   ]);
 });
 
 it('rejects a driver without its conformance test', () => {
-  expect(rules(without(`${p}/test/pg/conformance.test.ts`))).toEqual([
-    `DRIVER-002 ${p}/test/pg/conformance.test.ts`,
+  expect(rules(without(`${p}/test/infrastructure/drivers/pg/conformance.test.ts`))).toEqual([
+    `DRIVER-002 ${p}/test/infrastructure/drivers/pg/conformance.test.ts`,
   ]);
 });
 
 it('requires a loader test only when the driver has a loader', () => {
-  expect(rules({ ...good, [`${p}/src/pg/loader.ts`]: '' })).toEqual([
-    `DRIVER-002 ${p}/test/pg/loader.test.ts`,
+  expect(rules({ ...good, [`${p}/src/infrastructure/drivers/pg/loader.ts`]: '' })).toEqual([
+    `DRIVER-002 ${p}/test/infrastructure/drivers/pg/loader.test.ts`,
   ]);
 });
 
 it('rejects a dialect that imports a value', () => {
   expect(
-    rules({ ...good, [`${p}/src/pg/dialect.ts`]: "import { readFileSync } from 'node:fs';\n" }),
-  ).toEqual([`DRIVER-003 ${p}/src/pg/dialect.ts`]);
+    rules({
+      ...good,
+      [`${p}/src/infrastructure/drivers/pg/dialect.ts`]:
+        "import { readFileSync } from 'node:fs';\n",
+    }),
+  ).toEqual([`DRIVER-003 ${p}/src/infrastructure/drivers/pg/dialect.ts`]);
 });
 
-const kv = (name: string) => `${p}/src/kv/${name}.ts`;
+const kv = (name: string) => `${p}/src/infrastructure/drivers/kv/${name}.ts`;
 const keyvalue: Record<string, string> = {
   ...Object.fromEntries(['index', 'driver', 'errors'].map((n) => [kv(n), ''])),
-  [`${p}/test/kv/conformance.test.ts`]: '',
+  [`${p}/test/infrastructure/drivers/kv/conformance.test.ts`]: '',
 };
 
 it('holds a driver of a declared key-value family to its own shape, with no dialect or catalog', () => {
   expect(rules(keyvalue)).toEqual([]);
   expect(rules({ ...keyvalue, [kv('dialect')]: '' })).toEqual([
-    `DRIVER-001 ${p}/src/kv/dialect.ts`,
+    `DRIVER-001 ${p}/src/infrastructure/drivers/kv/dialect.ts`,
   ]);
 });
 
 it('still requires the conformance test of a key-value driver', () => {
-  const { [`${p}/test/kv/conformance.test.ts`]: _, ...rest } = keyvalue;
-  expect(rules(rest)).toEqual([`DRIVER-002 ${p}/test/kv/conformance.test.ts`]);
+  const { [`${p}/test/infrastructure/drivers/kv/conformance.test.ts`]: _, ...rest } = keyvalue;
+  expect(rules(rest)).toEqual([
+    `DRIVER-002 ${p}/test/infrastructure/drivers/kv/conformance.test.ts`,
+  ]);
 });

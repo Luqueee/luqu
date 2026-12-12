@@ -18,7 +18,7 @@ if (!output) throw new Error('Usage: bun run pack:go-analyzers <output-directory
 const directory = resolve(output);
 mkdirSync(directory, { recursive: true });
 const { version, targets } = goAnalyzerDistribution(root);
-const analyzer = join(root, 'packages/discovery/go/analyzer');
+const analyzer = join(root, 'packages/luqu/analyzer');
 const goEnv = { ...process.env, GOTOOLCHAIN: 'local', GOFLAGS: '', GOWORK: 'off' };
 const goRoot = execFileSync('go', ['env', 'GOROOT'], { env: goEnv, encoding: 'utf8' }).trim();
 

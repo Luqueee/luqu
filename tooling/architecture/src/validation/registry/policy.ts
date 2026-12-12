@@ -1,14 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type {
-  Diagnostic,
-  ExceptionRecord,
-  PackageRecord,
-  ModuleRecord,
-  Policy,
-  Registry,
-} from './model';
-import { exactKeys, object, stringArray, validProfiles, validTooling } from './shape';
+import type { Diagnostic, ExceptionRecord, ModuleRecord, Policy, Registry } from './model';
+import { exactKeys, object, stringArray, validPackage, validProfiles, validTooling } from './shape';
 
 const policyPath = 'tooling/policies/policy.json';
 const registryPath = 'tooling/policies/registry.json';
@@ -39,37 +32,6 @@ const topPolicyKeys = [
   'profiles',
   'exceptions',
 ];
-
-function packageProperties(value: Record<string, unknown>): boolean {
-  return (
-    Object.keys(value).every((key) =>
-      [
-        'name',
-        'profile',
-        'path',
-        'dependencies',
-        'entryPoints',
-        'modules',
-        'generatedRoots',
-        'nativeGoAnalyzer',
-      ].includes(key),
-    ) &&
-    ['name', 'path'].every((key) => typeof value[key] === 'string') &&
-    stringArray(value.dependencies) &&
-    stringArray(value.entryPoints) &&
-    stringArray(value.modules)
-  );
-}
-
-function isPackage(value: unknown): value is PackageRecord {
-  return (
-    object(value) &&
-    packageProperties(value) &&
-    (value.profile === undefined || typeof value.profile === 'string') &&
-    (value.generatedRoots === undefined || stringArray(value.generatedRoots)) &&
-    (value.nativeGoAnalyzer === undefined || value.nativeGoAnalyzer === true)
-  );
-}
 
 function moduleProperties(value: Record<string, unknown>): boolean {
   return (
@@ -189,7 +151,7 @@ function validateRegistry(value: unknown): value is Registry {
     registryProperties(value) &&
     Array.isArray(value.packages) &&
     Array.isArray(value.modules) &&
-    value.packages.every(isPackage) &&
+    value.packages.every(validPackage) &&
     value.modules.every(isModule)
   );
 }

@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { testProjects } from '../../src';
+import { testProjects } from 'luqu/project';
 
 let cwd = '';
 const acquired = (name: string) => existsSync(join(cwd, `acquired-${name}`));

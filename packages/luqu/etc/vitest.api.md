@@ -19,11 +19,11 @@
  * ```ts
  * // test.ts
  * import { vitest } from 'luqu/vitest';
- * import lq from './luqu.config';
+ * import lq from '../../vitest/luqu.config';
  * export const test = lq.test(vitest);
  *
  * // users.test.ts
- * import { test } from './test';
+ * import { test } from '../../vitest/test';
  * test('creates a user', { needs: ['api'], timeout: 10_000 }, async ({ api }) => {
  *   await fetch(`${api.url}/users`, { method: 'POST' });
  * });

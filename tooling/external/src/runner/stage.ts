@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const packages = ['contracts', 'luqu', 'cli', 'kit'];
+const packages = ['contracts', 'luqu', 'cli', 'kit', 'workspaces'];
 
 export function copyCaseFiles(casePath: string, target: string): void {
   const destinations = new Set<string>();

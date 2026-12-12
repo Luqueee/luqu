@@ -1,4 +1,4 @@
-import type { AcquireContext, Lease, Provider } from '../../../runtime/resources';
+import type { AcquireContext, Lease, Provider } from 'luqu';
 import type {
   WorkspaceConfig,
   WorkspaceConnection,

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { runWorkspaceRuntimeConformance } from '../../../src/infrastructure/workspaces';
-import type { WorkspaceRuntime } from '../../../src/infrastructure/workspaces';
+import { runWorkspaceRuntimeConformance } from '../../src';
+import type { WorkspaceRuntime } from '../../src';
 
 function runtime(options: { sharedPort?: boolean; ignoresCancellation?: boolean }) {
   let next = 4000;

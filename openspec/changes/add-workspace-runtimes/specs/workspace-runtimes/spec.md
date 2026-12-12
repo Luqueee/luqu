@@ -2,7 +2,7 @@
 
 ### Requirement: Host HTTP services in the workspaces of a runtime
 
-Proposed: `luqu/workspaces` SHALL expose a runtime port and `workspaces(runtime)`, whose factory declares an owned resource that runs one HTTP service in a workspace and exposes its `url` output. The runtime SHALL be passed as a value, so a runtime outside this repository can be added without changing Luqu. The public API SHALL be Promise-based and SHALL NOT expose Effect types.
+Proposed: `@luqu/workspaces` SHALL expose a runtime port and `workspaces(runtime)`, whose factory declares an owned resource that runs one HTTP service in a workspace and exposes its `url` output. The runtime SHALL be passed as a value, so a runtime outside this repository can be added without changing Luqu. The public API SHALL be Promise-based and SHALL NOT expose Effect types.
 
 #### Scenario: Reuse the same binding with another runtime
 
@@ -53,9 +53,14 @@ Proposed: Luqu SHALL export `runWorkspaceRuntimeConformance`. A runtime SHALL be
 
 ### Requirement: Provide a Nestlet runtime
 
-Proposed: `luqu/workspaces` SHALL export `nestlet(options)`, a runtime that delegates host ownership, protocol and lease lifecycle to `@nestlet/client`. The client SHALL be an optional peer loaded only when a workspace starts; a missing client SHALL fail with an actionable message. The runtime SHALL NOT fall back to Docker or a local process.
+Proposed: `@luqu/workspaces` SHALL export `nestlet(source)`, a runtime that delegates host ownership, protocol and lease lifecycle to `@nestlet/client`. The client SHALL be an optional peer loaded only when a workspace starts; a missing client SHALL fail with an actionable message. The runtime SHALL NOT fall back to Docker or a local process.
 
 #### Scenario: Client is not installed
 
 - **WHEN** a Nestlet workspace is acquired without `@nestlet/client`
 - **THEN** acquisition fails naming the missing optional dependency
+
+#### Scenario: Describe the host with a JSON file
+
+- **WHEN** `nestlet` receives the path of a JSON file with the host's `executable`, `assets` and `images`
+- **THEN** the file is read when the first workspace starts, not when the project loads, and a file that is not a host description fails with its path

@@ -31,8 +31,7 @@
         "packages/luqu/src/clients/web/index.ts",
         "packages/luqu/src/infrastructure/index.ts",
         "packages/luqu/src/sources/index.ts",
-        "packages/luqu/src/artifacts/index.ts",
-        "packages/luqu/src/infrastructure/workspaces/index.ts"
+        "packages/luqu/src/artifacts/index.ts"
       ],
       "modules": [
         "luqu/clients/rpc/client",
@@ -134,10 +133,7 @@
         "luqu/sources/ts",
         "luqu/sources/compiler",
         "luqu/sources/compose",
-        "luqu/artifacts",
-        "luqu/infrastructure/workspaces",
-        "luqu/infrastructure/workspaces/runtime",
-        "luqu/infrastructure/workspaces/nestlet"
+        "luqu/artifacts"
       ],
       "nativeGoAnalyzer": true,
       "exportNames": {
@@ -146,8 +142,7 @@
         "clients/http/index": "./http",
         "clients/rpc/index": "./rpc",
         "clients/web/index": "./web",
-        "infrastructure/index": "./resources",
-        "infrastructure/workspaces/index": "./workspaces"
+        "infrastructure/index": "./resources"
       }
     },
     {
@@ -165,6 +160,14 @@
       "dependencies": ["luqu"],
       "entryPoints": ["packages/kit/src/index.ts"],
       "modules": ["@luqu/kit/probe"]
+    },
+    {
+      "name": "@luqu/workspaces",
+      "profile": "cli",
+      "path": "packages/workspaces",
+      "dependencies": ["luqu"],
+      "entryPoints": ["packages/workspaces/src/index.ts"],
+      "modules": ["@luqu/workspaces/runtime", "@luqu/workspaces/nestlet"]
     }
   ],
   "modules": [
@@ -1412,29 +1415,19 @@
       ]
     },
     {
-      "id": "luqu/infrastructure/workspaces",
-      "package": "luqu",
-      "path": "packages/luqu/src/infrastructure/workspaces",
-      "entryPoints": ["packages/luqu/src/infrastructure/workspaces/index.ts"],
-      "allowedModules": [
-        "luqu/infrastructure/workspaces/nestlet",
-        "luqu/infrastructure/workspaces/runtime"
-      ]
-    },
-    {
-      "id": "luqu/infrastructure/workspaces/runtime",
-      "package": "luqu",
-      "path": "packages/luqu/src/infrastructure/workspaces/runtime",
-      "entryPoints": ["packages/luqu/src/infrastructure/workspaces/runtime/index.ts"],
+      "id": "@luqu/workspaces/runtime",
+      "package": "@luqu/workspaces",
+      "path": "packages/workspaces/src/runtime",
+      "entryPoints": ["packages/workspaces/src/runtime/index.ts"],
       "allowedModules": ["luqu/runtime/resources"],
       "effectExecution": true
     },
     {
-      "id": "luqu/infrastructure/workspaces/nestlet",
-      "package": "luqu",
-      "path": "packages/luqu/src/infrastructure/workspaces/nestlet",
-      "entryPoints": ["packages/luqu/src/infrastructure/workspaces/nestlet/index.ts"],
-      "allowedModules": ["luqu/infrastructure/workspaces/runtime"]
+      "id": "@luqu/workspaces/nestlet",
+      "package": "@luqu/workspaces",
+      "path": "packages/workspaces/src/nestlet",
+      "entryPoints": ["packages/workspaces/src/nestlet/index.ts"],
+      "allowedModules": ["@luqu/workspaces/runtime"]
     }
   ],
   "toolingRoots": [

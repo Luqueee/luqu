@@ -162,7 +162,11 @@
       "path": "packages/workspaces",
       "dependencies": ["luqu"],
       "entryPoints": ["packages/workspaces/src/index.ts"],
-      "modules": ["@luqu/workspaces/runtime", "@luqu/workspaces/nestlet"]
+      "modules": [
+        "@luqu/workspaces/runtime",
+        "@luqu/workspaces/nestlet",
+        "@luqu/workspaces/ssh-docker"
+      ]
     }
   ],
   "modules": [
@@ -1460,6 +1464,13 @@
       "package": "@luqu/workspaces",
       "path": "packages/workspaces/src/nestlet",
       "entryPoints": ["packages/workspaces/src/nestlet/index.ts"],
+      "allowedModules": ["@luqu/workspaces/runtime"]
+    },
+    {
+      "id": "@luqu/workspaces/ssh-docker",
+      "package": "@luqu/workspaces",
+      "path": "packages/workspaces/src/ssh-docker",
+      "entryPoints": ["packages/workspaces/src/ssh-docker/index.ts"],
       "allowedModules": ["@luqu/workspaces/runtime"]
     }
   ],

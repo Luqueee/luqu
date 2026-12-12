@@ -17,4 +17,19 @@ Luqu opens one connection per session, shares it between that session's workspac
 
 `nestlet(source)` is the bundled runtime. It needs the optional peer `@nestlet/client` 0.1.1, loaded when a workspace starts. `source` is the path of a JSON file with the host's `executable`, `assets` and `images`, read when the first workspace starts, or the client options themselves (`{ host }` to launch one, `{ socketPath }` for a running one).
 
+`sshDocker(host, options?)` runs the service as a container on the Docker engine of a machine you reach over SSH, and forwards its port to a free local one through an SSH tunnel, so the URL is plain loopback and nothing is exposed on a network. It needs only the `ssh` command with key-based access that works without prompts, and `docker` for the user on the host. `host` is whatever `ssh` takes, so aliases, users and jump hosts from your SSH configuration apply:
+
+```ts
+const remote = workspaces(sshDocker('luqu@lab'));
+export default luqu.bind(
+  'api',
+  remote(
+    { image: 'ghcr.io/acme/api:1', port: 8080, env: { MODE: 'test' } },
+    { readyPath: '/health' },
+  ),
+);
+```
+
+A workspace is `{ image, command?, port, env? }`. Environment values travel as arguments, so they are visible on the host and must not be secrets. Containers carry the label `luqu.workspace=ssh-docker`; if Luqu is killed, `docker ps -a --filter label=luqu.workspace=ssh-docker` on the host finds any left behind.
+
 To run elsewhere, implement `WorkspaceRuntime` (`connect()` returns a connection that acquires `WorkspaceInstance`s) and pass it to `workspaces()`. Check it with `runWorkspaceRuntimeConformance(runtime, { spec })`, which returns checks to register with your test framework. `ready()` returns `{ url }`: an `https:` origin for any host, or an `http:` origin for `127.0.0.1` or `[::1]`, with no path, query or credentials. `failed` is optional for runtimes that cannot report a later failure. A workspace gets no inputs from other resources, so a remote one cannot reach a database that Luqu started locally.

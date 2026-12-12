@@ -1,5 +1,7 @@
 import type {
   NestletWorkspace,
+  SshDockerOptions,
+  SshDockerWorkspace,
   WorkspaceConfig,
   WorkspaceConformanceCheck,
   WorkspaceConformanceOptions,
@@ -11,6 +13,7 @@ import type {
   WorkspaceRuntime,
   nestlet,
   runWorkspaceRuntimeConformance,
+  sshDocker,
   workspaces,
 } from '@luqu/workspaces';
 import type { dragonfly, mysql, MysqlOptions, RedisOptions, redis, valkey } from 'luqu/resources';
@@ -112,6 +115,8 @@ export const insertShape: Same<
 
 export type WorkspaceExports = [
   Same<ReturnType<typeof nestlet>, WorkspaceRuntime<NestletWorkspace>>,
+  Same<ReturnType<typeof sshDocker>, WorkspaceRuntime<SshDockerWorkspace>>,
+  Same<Parameters<typeof sshDocker>[1], SshDockerOptions | undefined>,
   Same<ReturnType<typeof workspaces<number>>, WorkspaceFactory<number>>,
   Same<Awaited<ReturnType<WorkspaceRuntime<number>['connect']>>, WorkspaceConnection<number>>,
   Same<Awaited<ReturnType<WorkspaceConnection<number>['acquire']>>, WorkspaceInstance>,

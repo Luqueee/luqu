@@ -11,7 +11,7 @@ function checkImportGraph(graph: string): void {
   const modules = new Set(readFileSync(graph, 'utf8').trim().split('\n'));
   for (const url of modules) {
     if (
-      /\/node_modules\/(?:@apidevtools\/swagger-parser|@balena\/dockerignore|@bufbuild\/protoc-gen-es|@grpc\/grpc-js|@luqu\/(?:cli|kit|discovery-go-[^/]+)|@openclaw\/fs-safe|@puppeteer\/browsers|dockerode|testcontainers|playwright-core|puppeteer-core|json-schema-to-typescript|typescript|vite|vitest|yaml|ioredis|mysql2|pg)(?:\/|$)/.test(
+      /\/node_modules\/(?:@apidevtools\/swagger-parser|@balena\/dockerignore|@bufbuild\/protoc-gen-es|@grpc\/grpc-js|@luqu\/(?:cli|kit|workspaces|discovery-go-[^/]+)|@openclaw\/fs-safe|@puppeteer\/browsers|dockerode|testcontainers|playwright-core|puppeteer-core|json-schema-to-typescript|typescript|vite|vitest|yaml|ioredis|mysql2|pg)(?:\/|$)/.test(
         url,
       )
     ) {
@@ -49,6 +49,31 @@ function installClosure(
       ...archives.filter((item) => names.has(item.name)).map((item) => item.path),
     ],
     { cwd, stdio: 'inherit' },
+  );
+}
+
+/** Installs each companion package alone and imports it from a clean directory. */
+function verifyCompanions(
+  isolated: string,
+  packages: DistributionPackage[],
+  archives: readonly Archive[],
+): void {
+  installClosure(isolated, packages, archives, '@luqu/kit');
+  execFileSync(
+    'node',
+    ['--input-type=module', '-e', "import { inspect } from '@luqu/kit'; await inspect('.');"],
+    { cwd: isolated, stdio: 'inherit' },
+  );
+  // The Nestlet client is an optional peer: absent here, and only a started workspace needs it.
+  installClosure(isolated, packages, archives, '@luqu/workspaces');
+  execFileSync(
+    'node',
+    [
+      '--input-type=module',
+      '-e',
+      "import { nestlet } from '@luqu/workspaces'; const connect = nestlet({ socketPath: '/run/nestlet.sock' }).connect(); await connect.then(() => { throw new Error('connected without the client'); }, (error) => { if (!String(error?.message).includes('Missing optional dependency \"@nestlet/client\"')) throw error; });",
+    ],
+    { cwd: isolated, stdio: 'inherit' },
   );
 }
 
@@ -92,12 +117,7 @@ export function verifyColdConsumers(
       ['--input-type=module', '-e', "import { plan } from 'luqu/project'; plan();"],
       { cwd: isolated, stdio: 'inherit' },
     );
-    installClosure(isolated, packages, archives, '@luqu/kit');
-    execFileSync(
-      'node',
-      ['--input-type=module', '-e', "import { inspect } from '@luqu/kit'; await inspect('.');"],
-      { cwd: isolated, stdio: 'inherit' },
-    );
+    verifyCompanions(isolated, packages, archives);
   } finally {
     rmSync(isolated, { recursive: true, force: true });
   }

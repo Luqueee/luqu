@@ -2,7 +2,7 @@
 
 ### Requirement: Publish the URL only after the application answers
 
-Proposed: A workspace SHALL publish `url` only after the runtime's endpoint answers the configured readiness path with a 2xx status, without following redirects, within the configured timeout. A workspace failure, cancellation or invalid endpoint SHALL fail the resource without publishing `url`.
+A workspace SHALL publish `url` only after the runtime's endpoint answers the configured readiness path with a 2xx status, without following redirects, within the configured timeout. A workspace failure, cancellation or invalid endpoint SHALL fail the resource without publishing `url`.
 
 #### Scenario: Application is not listening yet
 
@@ -27,7 +27,7 @@ Luqu SHALL export `runWorkspaceRuntimeConformance`. A runtime SHALL be accepted 
 
 ### Requirement: Accept only endpoints that are safe to probe
 
-Proposed: A workspace endpoint SHALL be an origin with an `https:` scheme for any host, or an `http:` scheme for a loopback address (`127.0.0.1` or `[::1]`), and SHALL carry no path other than `/`, query, fragment or credentials. An invalid endpoint SHALL fail the resource with an error that does not include the URL.
+A workspace endpoint SHALL be an origin with an `https:` scheme for any host, or an `http:` scheme for a loopback address (`127.0.0.1` or `[::1]`), and SHALL carry no path other than `/`, query, fragment or credentials. An invalid endpoint SHALL fail the resource with an error that does not include the URL.
 
 #### Scenario: Reach a remote workspace over HTTPS
 
@@ -41,7 +41,7 @@ Proposed: A workspace endpoint SHALL be an origin with an `https:` scheme for an
 
 ### Requirement: Run workspaces whose death the runtime cannot report
 
-Proposed: A runtime MAY omit `failed` from a workspace instance. Luqu SHALL then publish `url` after readiness as usual and SHALL NOT expose a `failed` signal for that resource.
+A runtime MAY omit `failed` from a workspace instance. Luqu SHALL then publish `url` after readiness as usual and SHALL NOT expose a `failed` signal for that resource.
 
 #### Scenario: No failure signal
 

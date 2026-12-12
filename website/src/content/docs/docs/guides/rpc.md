@@ -1,9 +1,9 @@
 ---
-title: RPC and other protocols
+title: Call a unary gRPC method
 description: Call unary gRPC methods with typed protobuf descriptors and manage transport security.
 ---
 
-`luqu` provides a unary gRPC client backed by grpc-js. Bind a protobuf unary method descriptor, then call it with the descriptor's typed input. This is a separate client from the HTTP contract client: a portable RPC contract describes methods and messages, while the runtime call uses a protobuf method descriptor.
+Use `luqu` to call a running gRPC service without changing the server. You need its address and a generated protobuf service descriptor for the method you want to call. The unary client is backed by grpc-js and is separate from the HTTP contract client: a portable RPC contract describes methods and messages, while the runtime call uses a protobuf method descriptor.
 
 ```ts
 import { grpc } from 'luqu';
@@ -19,7 +19,7 @@ const response = await method.call({ id: '123' }, { timeoutMs: 5000 });
 console.log(response);
 ```
 
-`ExampleService` represents your own generated protobuf service descriptor; use the actual service and method names from your schema. `call()` resolves to the decoded response and throws `UnaryCallError` for a failed result. Use `result()` when you need the status and evidence even on failure:
+Replace `ExampleService`, the method and input with those from your schema, and point `baseUrl` at your running service. `call()` resolves to the decoded response, which you can assert in your test, and throws `UnaryCallError` for a failed result. Use `result()` when you need the status and evidence even on failure:
 
 ```ts
 const result = await method.result(

@@ -1,9 +1,11 @@
 ---
-title: Sources and generation
+title: Generate and check a contract
 description: Import contracts, generate typed artifacts and check them for drift.
 ---
 
-A source describes where Luqu discovers a contract; a contract describes operations or pages that clients can use. Generated artifacts are files derived from those inputs. Review and commit the generated contract and OpenAPI document, but not `.luqu/*/source-*.json` discovery caches. Luqu refuses to replace handwritten files at generated contract and OpenAPI paths.
+Generate artifacts when you want a typed contract from a supported source rather than maintaining the same description by hand. A source tells Luqu where to discover the contract; generation writes files derived from it. You can instead use a manual contract or a raw client without generation.
+
+Review and commit the generated contract and OpenAPI document, but not `.luqu/*/source-*.json` discovery caches. Luqu refuses to replace handwritten files at generated contract and OpenAPI paths.
 
 ## Generate from a service source
 
@@ -36,7 +38,9 @@ luqu generate api --check
 luqu test
 ```
 
-Generation writes `.luqu/api/contract.ts` and the requested OpenAPI document. Import the generated `contract` and pass it in the binding alongside `source` to provide a typed client to tests. `--check` reports missing or stale outputs without writing; `luqu test` checks local generated artifacts before acquiring resources. `luqu test --generate` runs the project plan first. OpenAPI output requires a source. The [HTTP example](https://github.com/Luqueee/luqu/tree/main/examples/http) shows a manually declared contract as an alternative; [Go checkout](https://github.com/Luqueee/luqu/tree/main/examples/go-checkout) demonstrates a source-backed service.
+Generation writes `.luqu/api/contract.ts` and the requested OpenAPI document. Import the generated `contract` and pass it in the binding alongside `source` to provide a typed client to tests. The test still decides what behavior to assert.
+
+`--check` reports missing or stale outputs without writing; if it fails, regenerate and review the changes before committing them. `luqu test` checks local generated artifacts before acquiring resources, while `luqu test --generate` runs the project plan first. OpenAPI output requires a source. The [HTTP example](https://github.com/Luqueee/luqu/tree/main/examples/http) shows a manually declared contract as an alternative; [Go checkout](https://github.com/Luqueee/luqu/tree/main/examples/go-checkout) demonstrates a source-backed service.
 
 `luqu generate [name] [--type web] [--output <path>] [--check]` also plans configured local resource and importer generators, including Compose. Set a project-wide output root with `Object.assign(project, { output: 'generated' })`; `--output` overrides it for generation, checks and clients under `luqu test`. Direct sessions use the project setting. With neither setting, existing generator paths remain unchanged. `luqu compose <name> <file>... [--output <path>] [--check]` generates a Compose outline without loading the project or starting containers. Database introspection is separate and explicit: `luqu introspect <name> [--check]` is not part of offline project generation.
 
@@ -54,7 +58,9 @@ const rpcContract = await importDescriptorSet('./proto/service.pb', {
 });
 ```
 
-`service.pb` is a compiled descriptor set, not a `.proto` source file. Include its imported descriptors when producing it. For standalone generation, `luqu` exposes `generateClient(httpContract)`, `generateOpenApi(httpContract, title)`, and `generateClients(rpcContract, descriptorBytes)`. The last takes the bytes of the same descriptor set. `generateClients` returns an artifact plan; `writeArtifacts(plan, directory)` writes it and `checkArtifacts(plan, directory)` returns drift without writing. `planArtifacts` plans paths and validates ownership by default; `writeNewArtifacts` only publishes into a destination that does not exist. Keep generated files under ownership management rather than editing them by hand.
+`service.pb` is a compiled descriptor set, not a `.proto` source file. Include its imported descriptors when producing it. If an import cannot resolve a reference, check both the descriptor contents and the permitted roots.
+
+For standalone generation, `luqu` exposes `generateClient(httpContract)`, `generateOpenApi(httpContract, title)`, and `generateClients(rpcContract, descriptorBytes)`. The last takes the bytes of the same descriptor set. `generateClients` returns an artifact plan; `writeArtifacts(plan, directory)` writes it and `checkArtifacts(plan, directory)` returns drift without writing. `planArtifacts` plans paths and validates ownership by default; `writeNewArtifacts` only publishes into a destination that does not exist. Keep generated files under ownership management rather than editing them by hand.
 
 For web models, declare a JSON web source or use consent-based browser observation. `luqu discover-web` reports static route evidence without changing a contract; see [browser testing](/docs/guides/browser/) for the review and observation workflow. Static and observed evidence does not automatically become a declared expectation.
 

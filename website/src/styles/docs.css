@@ -1,10 +1,53 @@
 @reference './global.css';
+.docs-page {
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: 70px minmax(0, 1fr);
+}
+.docs-layout {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+.docs-layout > :is(main, aside),
 .docs-links {
-  @apply sticky top-0 max-h-dvh overflow-auto;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scroll-padding-block: 1.5rem;
+}
+.docs-layout > main {
+  position: relative;
+}
+.docs-layout > main:focus-visible {
+  outline: 1px solid var(--color-site-link);
+  outline-offset: -1px;
+}
+.docs-menu {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.docs-links {
+  @apply px-5 py-8;
 }
 @media (width < 48rem) {
-  nav:not(:has(input:checked)) > .docs-links {
+  .docs-page {
+    grid-template-rows: 56px minmax(0, 1fr);
+  }
+  .docs-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .docs-menu {
+    max-height: 55dvh;
+  }
+  .docs-menu:not(:has(input:checked)) > .docs-links {
     display: none;
+  }
+  .docs-links {
+    padding-top: 0.75rem;
   }
 }
 .docs-prose pre:not([data-slot]) {
@@ -21,7 +64,10 @@
 }
 
 .docs-prose {
-  @apply leading-relaxed;
+  @apply leading-7;
+  :is(p, li) {
+    overflow-wrap: anywhere;
+  }
 
   > :first-child {
     @apply max-w-[58ch] text-lg leading-relaxed text-site-muted;
@@ -52,9 +98,6 @@
   }
   a {
     @apply text-site-link underline underline-offset-3;
-  }
-  [data-docs-links] > a {
-    @apply flex justify-between gap-4 py-2.5 font-medium no-underline hover:underline;
   }
   :not(pre) > code {
     @apply bg-site-panel px-1 text-[.85em] text-site-ink wrap-anywhere;

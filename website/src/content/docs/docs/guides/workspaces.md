@@ -1,9 +1,9 @@
 ---
-title: Remote workspaces
+title: Run a service in a workspace
 description: Run HTTP services in Nestlet or over SSH with Docker.
 ---
 
-`@luqu/workspaces` binds an HTTP service running in a workspace as a Luqu resource. Install it alongside `luqu`. Project loading and planning start nothing; a session opens one runtime connection, shares it among that session's workspaces, and releases workspaces and the connection at the end. Luqu waits for an HTTP 2xx response before publishing the resource's `url`.
+Use `@luqu/workspaces` when a test needs an HTTP service running in a Nestlet workspace or on a remote Docker host. Install it alongside `luqu` and prepare the runtime before running the test. Project loading and planning start nothing; a session opens one runtime connection, shares it among that session's workspaces, and releases workspaces and the connection at the end. Luqu waits for an HTTP 2xx response before publishing the resource's `url`; your test can then make its own assertions against the service.
 
 ## Nestlet
 
@@ -75,7 +75,9 @@ test('workspace is healthy', { needs: ['api'] }, async ({ api }) => {
 });
 ```
 
-On timeout, check the host prerequisites, image and command, guest/container port, and health path; use `luqu --verbose test` for startup and cleanup errors. For Nestlet, use a short local `TMPDIR` if Unix socket paths exceed platform limits. If release cannot be confirmed, the client reports the workspace ID and control socket and retains the private host; inspect the workspaces before removing its directory or stopping the host. For SSH, verify noninteractive SSH and remote Docker access. After a crash, inspect remote leftovers with `docker ps -a --filter label=luqu.workspace=ssh-docker` before removing any container.
+Run the test with `luqu test`. If it times out before receiving a URL, check the host prerequisites, image and command, guest/container port, and whether the health path returns 2xx; use `luqu --verbose test` for startup and cleanup errors.
+
+For Nestlet, use a short local `TMPDIR` if Unix socket paths exceed platform limits. If release cannot be confirmed, the client reports the workspace ID and control socket and retains the private host; inspect the workspaces before removing its directory or stopping the host. For SSH, verify noninteractive SSH and remote Docker access. After a crash, inspect remote leftovers with `docker ps -a --filter label=luqu.workspace=ssh-docker` before removing any container.
 
 A workspace receives no inputs from other Luqu resources: a remote workspace cannot automatically reach a database started locally. Nestlet mode does not silently fall back to a local process. The example does not recover from a host crash or make untrusted workloads safe.
 

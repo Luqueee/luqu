@@ -1,6 +1,6 @@
 ---
-title: Isolated Postgres
-description: Run integration tests against real Postgres without sharing data between tests.
+title: Give each test its own database
+description: Use a migrated Postgres template to test a write without cleaning up rows in the next test.
 ---
 
 import CodeExample from '../../../../components/CodeExample.astro';
@@ -9,22 +9,30 @@ import config from '../../../../../../examples/database/luqu.config.ts?raw';
 import tests from '../../../../../../examples/database/isolation.test.ts?raw';
 import migrate from '../../../../../../examples/database/migrate.ts?raw';
 
-## Setup
+One test inserts a user. Another expects an empty table. Both should pass in either order, even if neither test deletes a row.
 
-With Docker running and dependencies installed, run `bun run example:database` from the repository root. The command introspects the database, checks the generated schema, and runs the tests.
+## Run the database example
 
-## The example
+Start Docker and use the [source checkout](/docs/first-test/) with dependencies installed. From the repository root, run `bun run example:database`. Use a disposable checkout: the script removes the example’s `.luqu` directory when it finishes.
 
-The project binds Postgres with `isolate: 'test'`. Luqu runs the migration on a template database and copies it for each test.
+The command reads the database schema, prints the generated types, checks them against the database and runs the tests. In the schema, look for `created_at`. Postgres supplies its default, so the insert below only needs an ID and a name.
+
+## Follow the write
 
 <CodeExample
   files={[
-    { name: 'luqu.config.ts', code: config },
     { name: 'isolation.test.ts', code: tests },
+    { name: 'luqu.config.ts', code: config },
     { name: 'migrate.ts', code: migrate },
   ]}
 />
 
-## What the tests prove
+Compare the two calls to `count('users')`. The test that inserted Ana sees one row. The other sees zero. Neither assertion relies on which test ran first.
 
-One test inserts and reads a row. A separate test checks that the table is empty, so either test can run without depending on the other's data. <a href={links.databaseExample}>Read the complete example and schema workflow</a>.
+## Find the isolation boundary
+
+Switch to `luqu.config.ts` and find `isolate: 'test'`. Luqu runs the migration on a template database and copies it for each test. The tests share the schema, including the foreign key on `memberships`, but each writes to its own copy.
+
+The third test tries to create a membership for a user who doesn’t exist. Postgres rejects it. A fresh database still enforces the same constraints.
+
+[Compare the database and cache isolation options](/docs/guides/storage/) or <a href={links.databaseExample}>read the complete project on GitHub</a>.

@@ -1,5 +1,5 @@
 ---
-title: Projects and runners
+title: Use a project with your test runner
 description: Configure a project, inject named dependencies and switch between Vitest and node:test.
 ---
 
@@ -10,7 +10,7 @@ import scope from '../../../../../../examples/object/session.test.ts?raw';
 import nodeConfig from '../../../../../../examples/node-test/luqu.config.ts?raw';
 import nodeTests from '../../../../../../examples/node-test/users.test.ts?raw';
 
-Start with a project when several tests need the same running service. The configuration describes what to start. A test chooses what it receives. The runner decides when the test and its cleanup hooks run.
+When several tests need the same service, declare it once in a project and ask for it by name in each test. The configuration describes the environment; your test still makes the assertions. You can also use a client without a project when you already have a running endpoint.
 
 ## Build the dependency graph
 
@@ -27,7 +27,7 @@ Run `bun run example:object` at the checkout root. Despite the database URL, thi
 1. Default-export the builder from `luqu.config.ts`. The CLI loads it before Vitest starts, so keep runner imports in the test file.
 2. Give each binding a distinct name. `ref(db, 'url')` connects a specific output to a consumer. It is not the eventual URL. Luqu resolves it when starting the consumer.
 3. Declare the names each callback uses in `needs`. A dependency needed to start a service is not automatically a property of the callback.
-4. Use a value for an in-process object and provide `dispose` when it owns a resource. Run the scope tests together: the second sees the same admin ID and a different scratch path. Do not rely on a session value being a singleton across worker processes.
+4. Use a value for an in-process object and provide `dispose` when it owns a resource. Run the scope tests together: the second sees the same admin ID and a different scratch path. Do not rely on a session value being a singleton across worker processes. The `db` binding is borrowed: Luqu passes its URL along but does not start or stop it.
 
 ## Use Node's test runner
 
@@ -42,7 +42,7 @@ Run `bun run example:node-test` from the root. The CLI starts the environment an
 
 ## Run a subset
 
-From `examples/object`, run `node ../../packages/cli/dist/commands/bin.js test users.test.ts` after building the checkout. A filename restricts the runner; `--only` restricts the environment. Keep every binding required by the selected tests available. Use a fresh project for a different dependency graph instead of changing shared outputs mid-test.
+From `examples/object`, run `node ../../packages/cli/dist/commands/bin.js test users.test.ts` after building the checkout. A filename restricts which tests the runner executes; `--only` restricts which environment bindings Luqu acquires. If a selected test cannot find a binding, check both its `needs` and the `--only` selection. Use a fresh project for a different dependency graph instead of changing shared outputs mid-test.
 
 ## Without a test runner
 

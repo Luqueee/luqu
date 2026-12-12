@@ -1,8 +1,8 @@
-import { docker } from '@luqu/containers';
-import { select, withSession } from '@luqu/runtime';
+import { docker } from 'luqu/resources';
+import { select, withSession } from 'luqu';
 import { Effect, Result } from 'effect';
-import { validate } from '../check';
-import type { Manifest } from '../manifest';
+import { validate } from 'luqu/project';
+import type { Manifest } from 'luqu/project';
 import { consentProblem, runsOf } from './consent';
 import { diagnose } from './diagnose';
 import { environmentOf } from './environment';

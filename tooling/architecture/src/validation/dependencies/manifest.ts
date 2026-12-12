@@ -5,16 +5,10 @@ import type { Diagnostic, PackageRecord } from '../registry/model';
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-export function declaresDependency(root: string, item: PackageRecord, name: string): boolean {
-  let manifest: unknown;
-  try {
-    manifest = JSON.parse(readFileSync(path.join(root, item.path, 'package.json'), 'utf8'));
-  } catch {
-    return true;
-  }
-  if (!object(manifest)) return false;
-  if (object(manifest.dependencies) && name in manifest.dependencies) return true;
-  // An optional peer is declared (consumers choose to install it) and is loaded lazily.
+function readManifest(root: string, item: PackageRecord): unknown {
+  return JSON.parse(readFileSync(path.join(root, item.path, 'package.json'), 'utf8'));
+}
+function optionalPeer(manifest: Record<string, unknown>, name: string): boolean {
   const meta = object(manifest.peerDependenciesMeta)
     ? manifest.peerDependenciesMeta[name]
     : undefined;
@@ -23,6 +17,48 @@ export function declaresDependency(root: string, item: PackageRecord, name: stri
     name in manifest.peerDependencies &&
     object(meta) &&
     meta.optional === true
+  );
+}
+export function declaresOptionalPeer(root: string, item: PackageRecord, name: string): boolean {
+  try {
+    const manifest = readManifest(root, item);
+    return object(manifest) && optionalPeer(manifest, name);
+  } catch {
+    return false;
+  }
+}
+export function declaresDependency(root: string, item: PackageRecord, name: string): boolean {
+  try {
+    const manifest = readManifest(root, item);
+    return (
+      object(manifest) &&
+      ((object(manifest.dependencies) && name in manifest.dependencies) ||
+        optionalPeer(manifest, name))
+    );
+  } catch {
+    return true;
+  }
+}
+function exportName(item: PackageRecord, source: string): string {
+  return (
+    item.exportNames?.[source] ?? (source === 'index' ? '.' : `./${source.replace(/\/index$/, '')}`)
+  );
+}
+export function entrySpecifier(item: PackageRecord, entry: string): string {
+  const source = path.posix.relative(`${item.path}/src`, entry).replace(/\.ts$/, '');
+  const name = exportName(item, source);
+  return name === '.' ? item.name : `${item.name}/${name.slice(2)}`;
+}
+function matchesEntries(
+  exports: Record<string, unknown>,
+  item: PackageRecord,
+  expected: Map<string, string>,
+): boolean {
+  const sources = new Set(expected.values());
+  return (
+    Object.keys(exports).length === expected.size &&
+    expected.size === item.entryPoints.length &&
+    Object.keys(item.exportNames ?? {}).every((source) => sources.has(source))
   );
 }
 export function manifestDiagnostics(
@@ -34,11 +70,11 @@ export function manifestDiagnostics(
   const expected = new Map(
     item.entryPoints.map((entry) => {
       const source = path.posix.relative(`${item.path}/src`, entry).replace(/\.ts$/, '');
-      const subpath = source === 'index' ? '.' : `./${source.replace(/\/index$/, '')}`;
+      const subpath = exportName(item, source);
       return [subpath, source] as const;
     }),
   );
-  if (!object(exports) || Object.keys(exports).length !== expected.size)
+  if (!object(exports) || !matchesEntries(exports, item, expected))
     return [
       {
         ruleId: 'EXPORT-004',

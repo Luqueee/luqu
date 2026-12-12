@@ -1,5 +1,5 @@
-import type { Capabilities } from '@luqu/runtime';
-import type { Problem } from '../manifest';
+import type { Capabilities } from 'luqu';
+import type { Problem } from 'luqu/project';
 
 /** Options of {@link probe}. */
 export interface ProbeOptions {

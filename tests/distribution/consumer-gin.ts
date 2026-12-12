@@ -3,7 +3,7 @@ import type {
   ginSourceImporter,
   GinSourceError,
   GinSourceOptions,
-} from '@luqu/discovery-go';
+} from 'luqu/sources';
 import type { LuquSources } from 'luqu';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;

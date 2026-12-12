@@ -22,7 +22,7 @@ On an interactive color terminal, move through the choices with `↑` and `↓`,
 
 It reports with levels, as plain text without a terminal or with `NO_COLOR`; an error prints its message only, and `luqu --verbose <command>` adds the stack and causes, and the lines an image build prints (`luqu test` shows its steps — “Building api…”, “Built api in 1.8 s” — without them). `vitest` is an optional peer dependency, needed only for `luqu test` with the default runner.
 
-The same commands are available from code: `addProject`, `generateProjects`, `checkProjects`, `testProjects` and `cleanProjects`.
+For programmatic generation, checking, testing and cleanup, import `generateProjects`, `checkProjects`, `testProjects` and `cleanProjects` from `luqu/project`. `@luqu/cli` adapts these operations to the terminal; use `@luqu/kit` for programmatic project setup.
 
 ### A reviewed web model
 
@@ -57,7 +57,7 @@ luqu.bind('site', external({ url: 'http://localhost:3000' }), {
 }
 ```
 
-`luqu generate site` writes `.luqu/site/web.ts` and its ownership manifest. Import `web.home.elements.login` to use the typed locator with `@luqu/web`; removing it from the input removes it from the type. `luqu generate site --check` reports drift without writing or starting the application. Unknown facts can use `opaque` instead of `locator`; they and static or observed facts are retained as evidence, not made into declared expectations. The manifest refuses replacement of handwritten or edited files.
+`luqu generate site` writes `.luqu/site/web.ts` and its ownership manifest. Import `web.home.elements.login` to use the typed locator with `luqu/web`; removing it from the input removes it from the type. `luqu generate site --check` reports drift without writing or starting the application. Unknown facts can use `opaque` instead of `locator`; they and static or observed facts are retained as evidence, not made into declared expectations. The manifest refuses replacement of handwritten or edited files.
 
 To review static route findings, run `luqu discover-web` from the application
 directory. Copy selected `routeEvidence` entries into the JSON contract; they

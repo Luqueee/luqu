@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type ts from 'typescript';
+import { declaresOptionalPeer, entrySpecifier } from './dependencies/manifest';
 import type { Diagnostic, ModuleRecord, PackageRecord, Registry } from './registry/model';
 
 export type EdgeContext = {
@@ -156,6 +157,12 @@ function checkTargetOwnership(
       message: 'Resolved workspace source is not owned by a registered module.',
     });
 }
+function isPublicImport(edge: EdgeTarget, item: PackageRecord, root: string): boolean {
+  return item.entryPoints.some(
+    (entry) =>
+      path.resolve(root, entry) === edge.target && entrySpecifier(item, entry) === edge.specifier,
+  );
+}
 export function checkPackageEdge(edge: EdgeTarget, context: EdgeContext): void {
   const { file, target, specifier } = edge;
   const { root, registry, diagnostics } = context;
@@ -165,7 +172,8 @@ export function checkPackageEdge(edge: EdgeTarget, context: EdgeContext): void {
     targetPackage &&
     sourcePackage &&
     targetPackage.name !== sourcePackage.name &&
-    !sourcePackage.dependencies.includes(targetPackage.name)
+    !sourcePackage.dependencies.includes(targetPackage.name) &&
+    !declaresOptionalPeer(root, sourcePackage, targetPackage.name)
   )
     diagnostics.push({
       ruleId: 'DEPS-005',
@@ -173,7 +181,11 @@ export function checkPackageEdge(edge: EdgeTarget, context: EdgeContext): void {
       actual: specifier,
       message: `Workspace package ${targetPackage.name} is not an allowed dependency of ${sourcePackage.name}.`,
     });
-  if (targetPackage && targetPackage !== sourcePackage && specifier !== targetPackage.name)
+  if (
+    targetPackage &&
+    targetPackage !== sourcePackage &&
+    !isPublicImport(edge, targetPackage, root)
+  )
     diagnostics.push({
       ruleId: 'MODULE-006',
       path: relative(root, file),

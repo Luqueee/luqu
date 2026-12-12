@@ -6,7 +6,7 @@ import { checkModuleEdge, checkPackageEdge, moduleFor, packageFor } from './edge
 import type { EdgeContext, EdgeTarget } from './edge-policy';
 import { configuredOptions } from './dependencies/compiler-options';
 import { imports } from './dependencies/imports';
-import { declaresDependency } from './dependencies/manifest';
+import { declaresDependency, entrySpecifier } from './dependencies/manifest';
 import { barrelOwners } from './project-rules/barrel-ownership';
 
 export type GraphResult = { edges: Map<string, Set<string>>; diagnostics: Diagnostic[] };
@@ -120,13 +120,12 @@ function inspectEdge(
   source: ts.SourceFile,
   specifier: string,
   edges: Set<string>,
-  context: EdgeContext,
+  context: EdgeContext & { readonly workspaceEntries: ReadonlyMap<string, string> },
 ): void {
   const file = source.fileName;
-  const { root, registry, options, diagnostics } = context;
+  const { root, registry, options, diagnostics, workspaceEntries } = context;
   if (specifier.startsWith('node:')) return;
-  const workspace = registry.packages.find((item) => item.name === specifier);
-  const registeredEntry = workspace?.entryPoints[0];
+  const registeredEntry = workspaceEntries.get(specifier);
   const resolved = ts.resolveModuleName(specifier, file, options, ts.sys).resolvedModule;
   const targetName = registeredEntry
     ? path.resolve(root, registeredEntry)
@@ -151,15 +150,23 @@ function inspectEdge(
   if (isSourceTarget(target, registry, root)) edges.add(target);
 }
 
+function registeredWorkspaceEntries(registry: Registry): ReadonlyMap<string, string> {
+  return new Map(
+    registry.packages.flatMap((item) =>
+      item.entryPoints.map((entry) => [entrySpecifier(item, entry), entry] as const),
+    ),
+  );
+}
 export function resolveGraph(root: string, files: string[], registry: Registry): GraphResult {
   const diagnostics: Diagnostic[] = [];
   const edges = new Map<string, Set<string>>();
   const options = configuredOptions(root, diagnostics);
   const programOptions = { ...options, noLib: true };
   const host = ts.createCompilerHost(programOptions);
+  const workspaceEntries = registeredWorkspaceEntries(registry);
   host.resolveModuleNames = (names, containingFile) =>
     names.map((name) => {
-      const entry = registry.packages.find((item) => item.name === name)?.entryPoints[0];
+      const entry = workspaceEntries.get(name);
       return ts.resolveModuleName(
         entry ? path.resolve(root, entry) : name,
         containingFile,
@@ -168,6 +175,7 @@ export function resolveGraph(root: string, files: string[], registry: Registry):
       ).resolvedModule;
     });
   const program = ts.createProgram(files, programOptions, host);
+  const context = { root, registry, options, diagnostics, program, workspaceEntries };
   for (const file of files) {
     if (
       !moduleFor(file, registry.modules, root) &&
@@ -190,13 +198,7 @@ export function resolveGraph(root: string, files: string[], registry: Registry):
     const dependencies = new Set<string>();
     edges.set(file, dependencies);
     for (const specifier of imports(source, root, diagnostics))
-      inspectEdge(source, specifier, dependencies, {
-        root,
-        registry,
-        options,
-        diagnostics,
-        program,
-      });
+      inspectEdge(source, specifier, dependencies, context);
   }
   return { edges, diagnostics };
 }

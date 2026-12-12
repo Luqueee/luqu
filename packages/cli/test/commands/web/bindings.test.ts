@@ -4,11 +4,11 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, it } from 'vitest';
 import { plan, write } from '@luqu/kit';
-import { webClient } from '@luqu/web';
-import type { WebDriver } from '@luqu/web';
-import { checkProjects, generateProjects, testProjects } from '../../../src';
+import { webClient } from 'luqu/web';
+import type { WebDriver } from 'luqu/web';
+import { checkProjects, generateProjects, testProjects } from 'luqu/project';
 
-declare module '@luqu/web' {
+declare module 'luqu/web' {
   interface WebModels {
     'kit-fixture': Record<string, never>;
   }

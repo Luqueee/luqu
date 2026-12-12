@@ -77,9 +77,9 @@ jobs:
           --exclude 'tests/generation/fiber/**'
           --exclude 'tests/projects/**'
           --exclude 'examples/**'
-          --exclude 'packages/web/test/engines/**'
+          --exclude 'packages/luqu/test/clients/web/engines/**'
           --exclude 'packages/cli/test/commands/engines/**'
-          --exclude 'packages/discovery/ts/test/**'
+          --exclude 'packages/luqu/test/sources/ts/**'
 
   browser:
     name: browser
@@ -131,7 +131,7 @@ jobs:
       - name: Test saved observed SSR model
         working-directory: examples/observed-ssr
         run: node ../../packages/cli/dist/commands/bin.js test --runner=vitest home.test.ts
-      - run: bun --bun vitest run packages/web/test/engines --no-file-parallelism
+      - run: bun --bun vitest run packages/luqu/test/clients/web/engines --no-file-parallelism
       - run: bun --bun vitest run packages/cli/test/commands/engines --no-file-parallelism
 
   integration:
@@ -158,7 +158,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
       - name: Download analyzer modules for external case
-        working-directory: packages/discovery/go/analyzer
+        working-directory: packages/luqu/analyzer
         env:
           GOTOOLCHAIN: local
           GOENV: 'off'
@@ -178,7 +178,7 @@ jobs:
         working-directory: examples/go-checkout
         run: node --test go-test.test.ts
       - name: Go static checks
-        working-directory: packages/discovery/go/analyzer
+        working-directory: packages/luqu/analyzer
         run: |
           gofmt_output="$(gofmt -l .)"
           test -z "$gofmt_output"
@@ -187,9 +187,9 @@ jobs:
           go vet ./...
           go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
       - run: go test -mod=readonly ./...
-        working-directory: packages/discovery/go/analyzer
+        working-directory: packages/luqu/analyzer
       - name: Build compatibility test
-        working-directory: packages/discovery/go/analyzer
+        working-directory: packages/luqu/analyzer
         run: |
           go test -mod=readonly -c -o "$RUNNER_TEMP/gin.test" ./test/gin
           go test -mod=readonly -c -o "$RUNNER_TEMP/fiber.test" ./test/fiber
@@ -199,25 +199,25 @@ jobs:
           go-version: '1.25.0'
           cache: false
       - name: Analyze with Go 1.25
-        working-directory: packages/discovery/go/analyzer/test/gin
+        working-directory: packages/luqu/analyzer/test/gin
         run: '"$RUNNER_TEMP/gin.test" -test.run "^TestAnalyze/serve$"'
       - name: Analyze raw JSON with Go 1.25
-        working-directory: packages/discovery/go/analyzer/test/fiber
+        working-directory: packages/luqu/analyzer/test/fiber
         run: '"$RUNNER_TEMP/fiber.test" -test.run "^TestTypedJSONHandler$"'
       - name: Check raw JSON schemas with Go 1.25
-        working-directory: packages/discovery/go/analyzer/test/gosource
+        working-directory: packages/luqu/analyzer/test/gosource
         run: '"$RUNNER_TEMP/gosource.test" -test.run "^TestSchema$"'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.4'
           cache: false
       - name: Analyze with Go 1.27
-        working-directory: packages/discovery/go/analyzer/test/gin
+        working-directory: packages/luqu/analyzer/test/gin
         run: '"$RUNNER_TEMP/gin.test" -test.run "^TestAnalyze/serve$"'
       - run: >-
           bun --bun vitest run
           tests/http/go-consumer tests/generation/fiber tests/projects
-          packages/discovery/ts/test
+          packages/luqu/test/sources/ts
 
   distribution:
     name: distribution
@@ -238,11 +238,11 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.4'
-          cache-dependency-path: packages/discovery/go/analyzer/go.sum
+          cache-dependency-path: packages/luqu/analyzer/go.sum
       - run: bun install --frozen-lockfile
       - run: npm install --global --ignore-scripts pnpm@10.17.1
-      - run: bun run test:distribution
+      - run: bun run test:distribution "$RUNNER_TEMP/packed"
       - name: Test packed proxy consumers
-        run: bun tests/distribution/proxy-smoke.mjs
+        run: bun tests/distribution/proxy-smoke.mjs "$RUNNER_TEMP/packed"
       - name: Test packed multiprotocol consumers
-        run: bun tooling/distribution/src/consumer/multiprotocol.ts
+        run: bun tooling/distribution/src/consumer/multiprotocol.ts "$RUNNER_TEMP/packed"

@@ -19,7 +19,7 @@ it('accepts registered adapter and root test locations and rejects misplaced tes
           modules: ['core'],
         },
         {
-          name: '@luqu/http',
+          name: 'luqu/http',
           path: 'packages/adapters/http',
           dependencies: [],
           entryPoints: ['packages/adapters/http/src/index.ts'],
@@ -36,7 +36,7 @@ it('accepts registered adapter and root test locations and rejects misplaced tes
         },
         {
           id: 'http',
-          package: '@luqu/http',
+          package: 'luqu/http',
           path: 'packages/adapters/http/src',
           entryPoints: ['packages/adapters/http/src/index.ts'],
           allowedModules: [],
@@ -46,7 +46,7 @@ it('accepts registered adapter and root test locations and rejects misplaced tes
       externalDependencies: [],
     }),
     'packages/adapters/http/package.json': JSON.stringify({
-      name: '@luqu/http',
+      name: 'luqu/http',
       exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
     }),
     'packages/adapters/http/src/index.ts': 'export {};',

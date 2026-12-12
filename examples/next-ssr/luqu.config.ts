@@ -1,5 +1,5 @@
 import { luqu, service } from 'luqu';
-import { playwright, webClient } from '@luqu/web';
+import { playwright, webClient } from 'luqu/web';
 
 const lq = luqu.bind(
   'site',

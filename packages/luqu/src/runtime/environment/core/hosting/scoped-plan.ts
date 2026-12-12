@@ -1,0 +1,123 @@
+import { LuquError } from '../../../resources';
+import { plan, select } from '../../../execution/graph';
+import type { Environment, IsolationScope, Resource } from '../../../resources';
+import { repoint } from '../state';
+
+export interface ScopedPlan {
+  readonly resources: Environment;
+  readonly shared: readonly string[];
+  readonly deferred: ReadonlyMap<string, IsolationScope>;
+}
+
+function checkFresh(id: string, resource: Resource): void {
+  if (resource.fresh === undefined) return;
+  const why =
+    resource.provider.ownership === 'borrowed'
+      ? 'it is borrowed and Luqu must not start a new one'
+      : resource.isolate !== undefined
+        ? 'it is also isolated: choose one'
+        : undefined;
+  if (why) throw new LuquError('isolation_unsupported', `Resource "${id}" cannot be fresh: ${why}`);
+}
+
+function checkIsolation(id: string, resource: Resource): void {
+  checkFresh(id, resource);
+  if (resource.isolate === undefined) return;
+  const why = !resource.isolation
+    ? 'this kind of resource cannot isolate itself'
+    : resource.provider.ownership === 'borrowed'
+      ? 'it is borrowed and Luqu must not create anything on it'
+      : resource.keep && !resource.isolation.keeps
+        ? 'its copies cannot be kept'
+        : undefined;
+  if (why)
+    throw new LuquError('isolation_unsupported', `Resource "${id}" cannot be isolated: ${why}`);
+}
+
+function dependencyScope(
+  resource: Resource,
+  scopes: ReadonlyMap<string, IsolationScope>,
+): IsolationScope | undefined {
+  let scope: IsolationScope | undefined;
+  for (const input of Object.values(resource.inputs)) {
+    if (typeof input === 'string' || !('binding' in input)) continue;
+    const dependency = scopes.get(input.binding);
+    if (dependency === 'test') return 'test';
+    if (dependency === 'suite') scope = 'suite';
+  }
+  return scope;
+}
+
+function checkScoped(id: string, resource: Resource, scope: IsolationScope): void {
+  const reason =
+    resource.isolate !== undefined
+      ? 'its isolation template must be shared'
+      : resource.provider.ownership === 'borrowed'
+        ? 'it is borrowed and cannot be restarted'
+        : undefined;
+  if (reason)
+    throw new LuquError(
+      'isolation_unsupported',
+      `Resource "${id}" cannot depend on a resource scoped per ${scope}: ${reason}`,
+    );
+}
+
+function deferredResources(
+  resources: Environment,
+  levels: readonly (readonly string[])[],
+): ReadonlyMap<string, IsolationScope> {
+  const scopes = new Map<string, IsolationScope>();
+  const deferred = new Map<string, IsolationScope>();
+  for (const id of levels.flat()) {
+    const resource = resources[id];
+    if (!resource) throw new Error(`Planned resource "${id}" is missing`);
+    const dependency = dependencyScope(resource, scopes);
+    const scope =
+      dependency === 'test' || resource.fresh === 'test' ? 'test' : (dependency ?? resource.fresh);
+    if (scope !== undefined) {
+      checkScoped(id, resource, scope);
+      deferred.set(id, scope);
+    }
+    const effective = resource.isolate === 'test' ? 'test' : (scope ?? resource.isolate);
+    if (effective !== undefined) scopes.set(id, effective);
+  }
+  return deferred;
+}
+
+export function scopedPlan(environment: Environment, roots: readonly string[]): ScopedPlan {
+  const selected = select(environment, roots);
+  const ids = new Map<object, string>(
+    Object.entries(environment).map(([id, resource]) => [resource, id]),
+  );
+  const resources: Environment = Object.fromEntries(
+    Object.entries(selected).map(([id, resource]) => [
+      id,
+      { ...resource, inputs: repoint(resource.inputs, ids) },
+    ]),
+  );
+  const validation: Environment = Object.fromEntries(
+    Object.entries(resources).map(([id, resource]) => {
+      checkIsolation(id, resource);
+      const { isolate: _isolate, ...shared } = resource;
+      return [id, shared];
+    }),
+  );
+  const deferred = deferredResources(resources, plan(validation));
+  const shared = Object.keys(resources).filter((id) => !deferred.has(id));
+  return { resources, shared, deferred };
+}
+
+export function scopedResources(
+  scoped: ScopedPlan,
+  roots: readonly string[],
+): {
+  readonly forks: readonly string[];
+  readonly deferred: ReadonlyMap<string, IsolationScope>;
+} {
+  const selected = select(scoped.resources, roots);
+  const forks = Object.entries(selected)
+    .filter(([, resource]) => resource.isolate !== undefined)
+    .map(([id]) => id);
+  const deferred = new Map([...scoped.deferred].filter(([id]) => Object.hasOwn(selected, id)));
+  return { forks, deferred };
+}

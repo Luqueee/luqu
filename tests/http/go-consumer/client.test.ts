@@ -7,8 +7,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Schema } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { generateClient, importOpenApi, writeGenerated } from '@luqu/compiler';
-import { http, HttpStatusError, HttpValidationError } from '@luqu/http';
+import { importOpenApi } from 'luqu/sources';
+import { generateClient, writeGenerated } from 'luqu/artifacts';
+import { http, HttpStatusError, HttpValidationError } from 'luqu/http';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 
 const responseSchema: StandardSchemaV1<unknown, { readonly id: string; readonly name: string }> = {
@@ -154,7 +155,7 @@ async function executeGoConformance(): Promise<void> {
       runner,
       `
         import assert from 'node:assert/strict';
-        import { HttpStatusError, HttpValidationError } from '@luqu/http';
+        import { HttpStatusError, HttpValidationError } from 'luqu/http';
         import { createClient } from './getUser.mjs';
         import { createClient as createItem } from './createItem.mjs';
         import { createClient as getItem } from './getItem.mjs';

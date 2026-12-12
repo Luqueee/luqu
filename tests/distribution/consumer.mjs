@@ -3,7 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { execPath } from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkGenerated, generateClient, importOpenApi, writeGenerated } from '@luqu/compiler';
+import { importOpenApi } from 'luqu/sources';
+import { checkGenerated, generateClient, writeGenerated } from 'luqu/artifacts';
 import {
   checkGenerated as codegenCheck,
   generateClient as codegenGenerate,
@@ -15,15 +16,8 @@ import {
   schemaKeys,
   generateOpenApi,
   generateServiceContract,
-} from '@luqu/codegen';
+} from 'luqu/artifacts';
 import { defineHttpContract as facadeContract } from 'luqu';
-import {
-  addProject,
-  checkProjects,
-  cleanProjects,
-  generateProjects,
-  testProjects,
-} from '@luqu/cli';
 import {
   inspect,
   KitError,
@@ -35,7 +29,7 @@ import {
   workspace,
   write,
 } from '@luqu/kit';
-import { launch, playwright, puppeteer, runWebDriverConformance } from '@luqu/web';
+import { launch, playwright, puppeteer, runWebDriverConformance } from 'luqu/web';
 import {
   fiberSourceImporter,
   fiberSourceAdapter,
@@ -44,7 +38,7 @@ import {
   ginSourceAdapter,
   GinSourceError,
   resolveGoAnalyzer,
-} from '@luqu/discovery-go';
+} from 'luqu/sources';
 import {
   expressSourceImporter,
   expressSourceAdapter,
@@ -52,7 +46,7 @@ import {
   fastifySourceImporter,
   fastifySourceAdapter,
   FastifySourceError,
-} from '@luqu/discovery-ts';
+} from 'luqu/sources';
 import {
   defineSourceAdapter,
   parseRoutePattern,
@@ -60,16 +54,16 @@ import {
   validateSelections,
   sha256,
   treeDigest,
-} from '@luqu/discovery';
+} from 'luqu/sources';
 import { defineHttpContract, assembleHttpContract, ContractAssemblyError } from '@luqu/contracts';
-import { validateHttpOperations } from '@luqu/contracts';
+import { validateHttpOperations, jsonSchemaCodec } from '@luqu/contracts';
 import {
   createHttpClient,
   http,
   HttpResponseParseError,
   HttpStatusError,
   HttpValidationError,
-} from '@luqu/http';
+} from 'luqu/http';
 
 assert.equal(typeof defineSourceAdapter, 'function');
 assert.equal(fiberSourceAdapter.kind, 'fiber');
@@ -109,8 +103,6 @@ assert.throws(() => validateHttpOperations([informational]), ContractAssemblyErr
 validateHttpOperations([informational], { strict: false });
 if (typeof execPath !== 'string') throw new TypeError('Expected Node executable path');
 assert.equal(resolveGoAnalyzer(execPath), execPath);
-for (const value of [generateProjects, checkProjects, testProjects, cleanProjects, addProject])
-  assert.equal(typeof value, 'function');
 assert.equal(facadeContract, defineHttpContract);
 assert.equal(typeof (await inspect('.')).classification.kind, 'string');
 assert.equal(typeof launch, 'function');
@@ -205,6 +197,7 @@ try {
   assert.match(emitted ?? '', /^openapi: 3\.1\.0/);
   assert.equal(generateOpenApi(imported, 'consumer').files['openapi.yaml'], emitted);
   const bundled = bundleSchemas(imported.schemas);
+  assert.deepEqual(bundled, jsonSchemaCodec.bundleSchemas(imported.schemas));
   assert.equal(bundled.names.size, imported.schemas.length);
   assert.ok(listKeys.anyOf && mapKeys.properties && scalarKeys.type && schemaKeys.items);
   const generated = await generateClient(imported);

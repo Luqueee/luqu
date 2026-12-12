@@ -1,0 +1,404 @@
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, delimiter, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { expect, it } from 'vitest';
+import { webClient } from 'luqu/web';
+import type { WebDriver } from 'luqu/web';
+import { checkProjects, generateProjects, testProjects } from 'luqu/project';
+import { context } from '../../src/project/generation/context';
+import { planAutomaticWeb } from '../../src/project/generation/prepare';
+import {
+  checkObservedArtifacts,
+  observeConfiguredWeb,
+  resolveWebModel,
+} from '../../src/project/observation';
+import type { WebDiscoveryAdapter, WebEvidence } from 'luqu/sources';
+
+declare module 'luqu/web' {
+  interface WebModels {
+    observedFixture: {
+      readonly 'page-root': { readonly elements: { readonly 'element-button-greet': {} } };
+    };
+  }
+}
+const close = async () => {};
+
+function observation(evidence: readonly WebEvidence[]): WebDiscoveryAdapter {
+  return {
+    id: 'test-observation',
+    level: 'N0',
+    detect: async () => ({ matched: true, diagnostics: [] }),
+    discover: async () => ({ evidence, diagnostics: [] }),
+  };
+}
+async function assertConsumer(cwd: string, signal: AbortSignal) {
+  let launches = 0;
+  const calls: unknown[] = [];
+  const bodyCapabilities = { request: false, response: false };
+  const driver: WebDriver = {
+    name: 'fixture',
+    bodyCapabilities,
+    async launch() {
+      launches++;
+      return {
+        bodyCapabilities,
+        close,
+        [Symbol.asyncDispose]: close,
+        async newContext() {
+          return {
+            events: (async function* () {})(),
+            close,
+            [Symbol.asyncDispose]: close,
+            async newPage() {
+              return {
+                native: null,
+                async goto(url) {
+                  calls.push(url);
+                },
+                url: () => 'http://localhost:43993/',
+                async enumerate() {
+                  throw new Error('Unexpected enumeration');
+                },
+                locate(locator) {
+                  calls.push(locator);
+                  return {
+                    async click() {
+                      calls.push('click');
+                    },
+                    async fill() {
+                      throw new Error('Unexpected fill');
+                    },
+                    async text() {
+                      throw new Error('Unexpected text');
+                    },
+                    async waitFor() {
+                      throw new Error('Unexpected wait');
+                    },
+                  };
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  };
+  const factory = webClient({ driver, model: 'observedFixture', root: pathToFileURL(`${cwd}/`) });
+  const client = await factory({ url: 'http://localhost:43993' }, { signal });
+  await (await client.open('page-root')).click('element-button-greet');
+  expect(calls).toEqual([
+    'http://localhost:43993/',
+    { by: 'role', role: 'button', name: 'Greet', exact: true },
+    'click',
+  ]);
+  await client[Symbol.asyncDispose]();
+  const evidence = join(cwd, '.luqu/observedFixture/discovery.json');
+  const originalEvidence = readFileSync(evidence, 'utf8');
+  writeFileSync(evidence, `${originalEvidence} `);
+  await expect(factory({ url: 'http://localhost:43993' }, { signal })).rejects.toThrow('stale');
+  expect(launches).toBe(1);
+  const manifestPath = join(cwd, '.luqu/observedFixture/luqu-manifest.json');
+  const originalManifest = readFileSync(manifestPath, 'utf8');
+  const changedEvidence = originalEvidence.replace('"protocol": "web"', '"protocol": "changed"');
+  const manifest: unknown = JSON.parse(originalManifest);
+  if (
+    typeof manifest !== 'object' ||
+    manifest === null ||
+    !('files' in manifest) ||
+    typeof manifest.files !== 'object' ||
+    manifest.files === null
+  )
+    throw new Error('Invalid manifest');
+  Object.assign(manifest.files, {
+    'discovery.json': createHash('sha256').update(changedEvidence).digest('hex'),
+  });
+  writeFileSync(evidence, changedEvidence);
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+  await expect(factory({ url: 'http://localhost:43993' }, { signal })).rejects.toThrow('stale');
+  expect(launches).toBe(1);
+  writeFileSync(evidence, originalEvidence);
+  writeFileSync(manifestPath, originalManifest);
+}
+
+async function assertChangedRoutes(cwd: string, router: boolean) {
+  if (router) {
+    const routes = join(cwd, 'app', 'routes.ts');
+    const original = readFileSync(routes, 'utf8');
+    writeFileSync(
+      routes,
+      `import { index, route } from '@react-router/dev/routes'; export default [index('home.tsx'), route('changed', 'changed.tsx')];`,
+    );
+    await expect(testProjects({ cwd, runner: 'node:test' })).rejects.toThrow();
+    writeFileSync(routes, original);
+  } else {
+    mkdirSync(join(cwd, 'app', 'changed'));
+    writeFileSync(join(cwd, 'app', 'changed', 'page.tsx'), 'export default function Page() {}');
+    await expect(testProjects({ cwd, runner: 'node:test' })).rejects.toThrow();
+    rmSync(join(cwd, 'app', 'changed'), { recursive: true });
+  }
+}
+
+async function assertSavedEvidence(
+  cwd: string,
+  files: readonly string[],
+  started: string,
+  router: boolean,
+) {
+  const before = files.map((file) => readFileSync(join(cwd, file), 'utf8'));
+  const checked = await checkProjects({ cwd });
+  expect(checked.find((item) => item.project === 'observedFixture')?.unknown).toEqual(files);
+  const testFile = join(cwd, 'saved-evidence.test.mjs');
+  const ran = join(cwd, 'test-ran');
+  writeFileSync(
+    testFile,
+    `import { test } from 'node:test'; import { writeFileSync } from 'node:fs'; test('runs', () => writeFileSync(${JSON.stringify(ran)}, 'yes'));\n`,
+  );
+  const result = spawnSync(
+    'node',
+    [
+      resolve('packages/cli/dist/commands/bin.js'),
+      'test',
+      '--runner=node:test',
+      '--only=noop',
+      testFile,
+    ],
+    {
+      cwd,
+      encoding: 'utf8',
+      timeout: 60_000,
+      env: {
+        ...process.env,
+        PATH: process.env.PATH?.split(delimiter)
+          .filter((entry) => !basename(entry).startsWith('bun-node-'))
+          .join(delimiter),
+      },
+    },
+  );
+  expect(result.status, result.stderr + result.stdout).toBe(0);
+  expect(result.stderr).toContain('Live state and application/service changes were not verified');
+  expect(readFileSync(ran, 'utf8')).toBe('yes');
+  expect(existsSync(started)).toBe(false);
+  expect(files.map((file) => readFileSync(join(cwd, file), 'utf8'))).toEqual(before);
+  for (const file of files) {
+    const path = join(cwd, file);
+    const content = readFileSync(path, 'utf8');
+    writeFileSync(path, `${content} `);
+    await expect(testProjects({ cwd, runner: 'node:test' })).rejects.toThrow();
+    expect(existsSync(started)).toBe(false);
+    writeFileSync(path, content);
+    rmSync(path);
+    await expect(testProjects({ cwd, runner: 'node:test' })).rejects.toThrow();
+    expect(existsSync(started)).toBe(false);
+    writeFileSync(path, content);
+  }
+  const manifestFile = join(cwd, '.luqu/observedFixture/luqu-manifest.json');
+  const originalManifest = readFileSync(manifestFile, 'utf8');
+  const manifest: unknown = JSON.parse(originalManifest);
+  if (
+    typeof manifest !== 'object' ||
+    manifest === null ||
+    !('sources' in manifest) ||
+    !Array.isArray(manifest.sources)
+  )
+    throw new Error('Expected manifest sources');
+  const sources: readonly unknown[] = manifest.sources;
+  const source = sources[0];
+  if (typeof source !== 'object' || source === null) throw new Error('Expected manifest source');
+  Object.assign(source, { sha256: '0'.repeat(64) });
+  writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
+  await expect(testProjects({ cwd, runner: 'node:test' })).rejects.toThrow();
+  expect(existsSync(started)).toBe(false);
+  writeFileSync(manifestFile, originalManifest);
+  await assertChangedRoutes(cwd, router);
+  expect(existsSync(started)).toBe(false);
+}
+
+function setupFramework(cwd: string, framework: string) {
+  mkdirSync(join(cwd, 'app'), { recursive: true });
+  const router = framework === 'react-router';
+  const version = router ? '7.14.2' : '15.5.9';
+  mkdirSync(join(cwd, 'node_modules', framework), { recursive: true });
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({ type: 'module', dependencies: { [framework]: version } }),
+  );
+  writeFileSync(
+    join(cwd, 'node_modules', framework, 'package.json'),
+    JSON.stringify({ name: framework, version }),
+  );
+  if (router) {
+    writeFileSync(
+      join(cwd, 'app', 'routes.ts'),
+      `import { index } from '@react-router/dev/routes'; export default [index('home.tsx')];`,
+    );
+    writeFileSync(join(cwd, 'react-router.config.ts'), 'export default {};');
+  } else {
+    writeFileSync(join(cwd, 'app', 'page.tsx'), 'export default function Page() {}');
+    writeFileSync(join(cwd, 'next.config.ts'), 'export default {};');
+  }
+  return router;
+}
+
+async function assertIncompleteCoverage(
+  cwd: string,
+  framework: string,
+  started: string,
+  signal: AbortSignal,
+) {
+  const router = framework === 'react-router';
+  const unsupported = router ? join(cwd, 'app', 'routes.ts') : join(cwd, 'app', 'linked-page.tsx');
+  const originalRoutes = router ? readFileSync(unsupported, 'utf8') : undefined;
+  if (router)
+    writeFileSync(
+      unsupported,
+      `import { index } from '@react-router/dev/routes'; export default [index('home.tsx'), ...dynamicRoutes];`,
+    );
+  else symlinkSync('page.tsx', unsupported);
+  expect((await resolveWebModel(cwd, signal)).staticCoverage).toBe('incomplete');
+  await expect(testProjects({ cwd, runner: 'node:test' })).rejects.toThrow();
+  expect(existsSync(started)).toBe(false);
+  if (originalRoutes !== undefined) writeFileSync(unsupported, originalRoutes);
+  else rmSync(unsupported);
+  const installedManifest = join(cwd, 'node_modules', framework, 'package.json');
+  const installed = readFileSync(installedManifest, 'utf8');
+  writeFileSync(installedManifest, JSON.stringify({ name: framework, version: '0.0.0' }));
+  expect((await resolveWebModel(cwd, signal)).staticCoverage).toBe('unknown');
+  await expect(testProjects({ cwd, runner: 'node:test' })).rejects.toThrow();
+  expect(existsSync(started)).toBe(false);
+  writeFileSync(installedManifest, installed);
+}
+
+async function assertTransferredEvidence(
+  cwd: string,
+  framework: string,
+  files: readonly string[],
+  signal: AbortSignal,
+) {
+  const transferred = mkdtempSync(join(tmpdir(), 'luqu-observed-transfer-'));
+  try {
+    setupFramework(transferred, framework);
+    writeFileSync(
+      join(transferred, 'luqu.config.ts'),
+      readFileSync(join(cwd, 'luqu.config.ts'), 'utf8').replaceAll(cwd, transferred),
+    );
+    cpSync(join(cwd, '.luqu'), join(transferred, '.luqu'), { recursive: true });
+    for (const file of files) {
+      expect(readFileSync(join(transferred, file), 'utf8')).not.toContain(cwd);
+    }
+    await assertConsumer(transferred, signal);
+    await assertSavedEvidence(
+      transferred,
+      files,
+      join(transferred, 'started'),
+      framework === 'react-router',
+    );
+  } finally {
+    rmSync(transferred, { force: true, recursive: true });
+  }
+}
+
+it.each(['next', 'react-router'])(
+  'preserves observed artifacts with %s configuration and refuses rejected live consent',
+  async (framework) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'luqu-observed-protection-'));
+    try {
+      const router = setupFramework(cwd, framework);
+      const entry = resolve('packages/luqu/src/index.ts');
+      const started = join(cwd, 'started');
+      writeFileSync(
+        join(cwd, 'luqu.config.ts'),
+        `import { luqu, service, external } from ${JSON.stringify(entry)}; export default luqu.bind('observedFixture', service({ command: ['node', '-e', ${JSON.stringify(`require('fs').writeFileSync(${JSON.stringify(started)}, 'yes')`)}], cwd: ${JSON.stringify(cwd)}, port: 43993, ready: { type: 'http', path: '/' } }), { source: { kind: 'web', driver: 'playwright' } }).bind('noop', external({ url: 'http://127.0.0.1:1' }));`,
+      );
+      const project = await context({ cwd });
+      const metadata = project.luqu.webBinding('observedFixture');
+      if (!metadata) throw new Error('Expected web binding');
+      const model = await resolveWebModel(
+        cwd,
+        project.signal,
+        observation([
+          {
+            kind: 'page',
+            subject: 'http://example.test/#page-0',
+            value: true,
+            provenance: { kind: 'observed', source: 'http://example.test/' },
+          },
+          {
+            kind: 'element',
+            subject: 'http://example.test/#page-0-element-button',
+            value: { role: 'button', name: 'Greet' },
+            provenance: { kind: 'observed', source: 'http://example.test/' },
+          },
+        ]),
+      );
+      expect(model.result.diagnostics.map(({ code }) => code)).toContain(
+        'UNANALYZED_CONFIGURATION',
+      );
+      const plan = await planAutomaticWeb({
+        cwd,
+        luqu: project.luqu,
+        signal: project.signal,
+        type: undefined,
+        project: undefined,
+        hasConfiguredWeb: true,
+        bindingName: 'observedFixture',
+        observe: async () => model,
+      });
+      if (!plan) throw new Error('Expected web plan');
+      await plan.write();
+      for (const staticCoverage of ['incomplete', 'unknown', undefined] as const) {
+        expect(
+          await checkObservedArtifacts(
+            cwd,
+            plan.files,
+            { ...model, staticCoverage },
+            async (path) => (existsSync(path) ? readFileSync(path, 'utf8') : undefined),
+          ),
+        ).toEqual({ unknown: true, missing: [], stale: plan.files });
+      }
+      expect(model.staticCoverage).toBe('complete');
+      expect(model.result.diagnostics.map(({ code }) => code)).toContain('WEB-LOCATOR-STATE-BOUND');
+      await assertIncompleteCoverage(cwd, framework, started, project.signal);
+      const before = plan.files.map((file) => readFileSync(join(cwd, file), 'utf8'));
+      await assertConsumer(cwd, project.signal);
+      await assertTransferredEvidence(cwd, framework, plan.files, project.signal);
+      await assertSavedEvidence(cwd, plan.files, started, router);
+      await expect(generateProjects({ cwd })).rejects.toThrow(
+        'cannot be replaced by static generation',
+      );
+      expect(plan.files.map((file) => readFileSync(join(cwd, file), 'utf8'))).toEqual(before);
+      await expect(
+        observeConfiguredWeb(
+          project.luqu,
+          { name: 'observedFixture', metadata },
+          project.signal,
+          () => false,
+        ),
+      ).rejects.toThrow('not authorized');
+      await expect(
+        testProjects({
+          cwd,
+          generate: true,
+          runner: 'node:test',
+          onWebConsent: async () => false,
+        }),
+      ).rejects.toThrow('not authorized');
+      expect(plan.files.map((file) => readFileSync(join(cwd, file), 'utf8'))).toEqual(before);
+      expect(existsSync(started)).toBe(false);
+    } finally {
+      rmSync(cwd, { force: true, recursive: true });
+    }
+  },
+  120_000,
+);

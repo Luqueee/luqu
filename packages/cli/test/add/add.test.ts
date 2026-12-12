@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { addProject } from '../../src';
+import { addProject } from '../../src/add';
 
 const roots: string[] = [];
 afterAll(() => Promise.all(roots.map((dir) => rm(dir, { recursive: true, force: true }))));

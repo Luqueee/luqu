@@ -1,3 +1,4 @@
+import type { PackageRecord } from './model';
 const profileNames = [
   'foundation',
   'contracts',
@@ -18,6 +19,44 @@ export function exactKeys(value: Record<string, unknown>, keys: string[]): boole
 }
 export function stringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+function validExportNames(value: unknown): boolean {
+  return (
+    value === undefined ||
+    (object(value) &&
+      Object.values(value).every((name) => typeof name === 'string' && /^\.\/[\w/-]+$/.test(name)))
+  );
+}
+function packageProperties(value: Record<string, unknown>): boolean {
+  const keys = [
+    'name',
+    'profile',
+    'path',
+    'dependencies',
+    'entryPoints',
+    'exportNames',
+    'modules',
+    'generatedRoots',
+    'nativeGoAnalyzer',
+  ];
+  return (
+    Object.keys(value).every((key) => keys.includes(key)) &&
+    typeof value.name === 'string' &&
+    typeof value.path === 'string' &&
+    stringArray(value.dependencies) &&
+    stringArray(value.entryPoints) &&
+    stringArray(value.modules)
+  );
+}
+export function validPackage(value: unknown): value is PackageRecord {
+  return (
+    object(value) &&
+    packageProperties(value) &&
+    (value.profile === undefined || typeof value.profile === 'string') &&
+    validExportNames(value.exportNames) &&
+    (value.generatedRoots === undefined || stringArray(value.generatedRoots)) &&
+    (value.nativeGoAnalyzer === undefined || value.nativeGoAnalyzer === true)
+  );
 }
 export function validProfiles(value: unknown): boolean {
   if (!object(value) || !exactKeys(value, profileNames)) return false;

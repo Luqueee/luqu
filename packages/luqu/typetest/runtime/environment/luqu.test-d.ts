@@ -1,0 +1,126 @@
+import type { StandardSchemaV1 } from '@standard-schema/spec';
+import { http } from '../../../src/clients/http';
+import type { HttpClient } from '../../../src/clients/http';
+import { external, ref, service } from '../../../src';
+import { expectTypeOf } from 'vitest';
+import { luqu } from '../../../src/runtime/environment';
+import { generated } from '../../../src';
+import type { ServiceSource } from '../../../src/runtime/environment/config';
+
+const idSchema: StandardSchemaV1<{ readonly id: string }, { readonly id: string }> = {
+  '~standard': {
+    version: 1,
+    vendor: 'test',
+    validate: (value) => ({ value: { id: String(value) } }),
+  },
+};
+const nameSchema: StandardSchemaV1<unknown, string> = {
+  '~standard': { version: 1, vendor: 'test', validate: (value) => ({ value: String(value) }) },
+};
+
+const lq = luqu
+  .bind('db', external({ url: 'postgres://db' }))
+  .bind('api', ({ db }) =>
+    service({ command: ['api'], env: { DB: ref(db, 'url') }, ready: { type: 'http', path: '/' } }),
+  )
+  .value('length', ({ db }) => db.url.length, { scope: 'test', needs: ['db'] })
+  .value('suiteValue', () => 'shared', { scope: 'suite' });
+
+const env = await lq.start(['api', 'length']);
+expectTypeOf(env.api).toEqualTypeOf<Readonly<{ url: string }>>();
+expectTypeOf(env.length).toEqualTypeOf<number>();
+expectTypeOf(env).not.toHaveProperty('db');
+
+// @ts-expect-error -- not a bound name
+void lq.start(['missing']);
+
+luqu.bind('db', external({ url: 'u' })).bind('api', ({ db }) => {
+  // @ts-expect-error -- the db resource has no such output
+  void ref(db, 'urll');
+  return service({ command: ['x'], ready: { type: 'http', path: '/' } });
+});
+
+luqu.bind('db', external({ url: 'u' })).value(
+  'x',
+  (given) => {
+    expectTypeOf(given).not.toHaveProperty('db');
+    return 1;
+  },
+  { scope: 'test', needs: [] },
+);
+
+luqu
+  .value('perTest', () => 1, { scope: 'test' })
+  // @ts-expect-error -- a suite value cannot need a test value: it lives longer
+  .value('perSuite', () => 2, { scope: 'suite', needs: ['perTest'] });
+
+const session = await lq.session(['api']);
+const test = await session.test(['api']);
+expectTypeOf(test.values.api).toEqualTypeOf<Readonly<{ url: string }>>();
+
+// @ts-expect-error -- a project opens a session directly; suites and tests are opened inside it
+void lq.suite(['api']);
+
+// @ts-expect-error -- a test scope has nothing inside it
+void test.test(['api']);
+
+// A contract adds a typed `client` to the outputs of the service.
+const users = http.define({
+  getUser: { method: 'GET', path: '/users/:id', params: idSchema, response: nameSchema },
+});
+const withContract = luqu.bind(
+  'api',
+  service({ command: ['api'], ready: { type: 'http', path: '/' } }),
+  {
+    contract: users,
+  },
+);
+const typed = await withContract.start(['api']);
+expectTypeOf(typed.api.url).toEqualTypeOf<string>();
+expectTypeOf(typed.api.client).toEqualTypeOf<HttpClient<typeof users>>();
+// @ts-expect-error -- 'nothing' is not an operation of the contract
+void typed.api.client.call('nothing');
+const plain = await lq.start(['api']);
+expectTypeOf(plain.api).not.toHaveProperty('client');
+
+interface GeneratedClient {
+  getUser(input: { path: { id: string } }): Promise<string>;
+}
+const generatedContract = generated<GeneratedClient>({ definitions: {}, operations: [] });
+const source: ServiceSource = {
+  kind: 'express',
+  root: '.',
+  entry: 'app.ts',
+  operation: { id: 'getUser', path: '/users/:id' },
+};
+const generatedProject = luqu.bind('api', external({ url: 'u' }), {
+  contract: generatedContract,
+  source,
+});
+const generatedEnv = await generatedProject.start(['api']);
+expectTypeOf(generatedEnv.api.client).toEqualTypeOf<GeneratedClient>();
+expectTypeOf<keyof typeof generatedEnv.api.client>().toEqualTypeOf<keyof GeneratedClient>();
+const sourceOnly = await luqu.bind('api', external({ url: 'u' }), { source }).start(['api']);
+expectTypeOf(sourceOnly.api).not.toHaveProperty('client');
+
+const scopedClient = luqu.bind('site', external({ url: 'u' }), {
+  clientScope: 'test',
+  client: async (_outputs, { signal }) => ({ signal, open: () => 'page' }),
+});
+const clientSession = await scopedClient.session(['site']);
+expectTypeOf(clientSession.values.site).not.toHaveProperty('client');
+const clientSuite = await clientSession.suite(['site']);
+expectTypeOf(clientSuite.values.site).not.toHaveProperty('client');
+const clientTest = await clientSuite.test(['site']);
+expectTypeOf(clientTest.values.site.client.open()).toEqualTypeOf<'page'>();
+scopedClient.value(
+  'suiteHelper',
+  ({ site }) => {
+    expectTypeOf(site).not.toHaveProperty('client');
+  },
+  { scope: 'suite', needs: ['site'] },
+);
+scopedClient.value('testHelper', ({ site }) => site.client.open(), {
+  scope: 'test',
+  needs: ['site'],
+});

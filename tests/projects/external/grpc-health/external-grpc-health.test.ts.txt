@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Effect } from 'effect';
-import { http } from '@luqu/http';
-import { service } from '@luqu/runtime';
+import { http } from 'luqu/http';
+import { service } from 'luqu';
 import { luqu } from 'luqu';
 import { createClient } from './.luqu/health/client';
 

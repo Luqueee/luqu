@@ -263,7 +263,7 @@ JSON Schema `additionalProperties` defaults according to the dialect; do not sil
 The existing Phase 0 surface below is real: `get` returns a raw `Response`; a manual GET validates path params and response with Standard Schema. It is not the proposed richer response API. Use a Standard Schema provider such as Zod only if installed by the consumer.
 
 ```ts
-import { http } from '@luqu/http';
+import { http } from 'luqu/http';
 import { z } from 'zod';
 
 const raw = http.client({ baseUrl: 'http://localhost:8080' });
@@ -286,7 +286,7 @@ The rest of this section uses **proposed illustrative APIs**, including package 
 
 ```ts
 import { defineProject } from 'luqu'; // proposed
-import { http, defineSemanticIdentity } from '@luqu/http'; // proposed additions
+import { http, defineSemanticIdentity } from 'luqu/http'; // proposed additions
 import { usersContract } from './users.manual';
 import { createUsersClient } from './generated/users/client';
 import { createBillingClient } from './generated/billing/client';

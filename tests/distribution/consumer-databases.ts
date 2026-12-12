@@ -1,11 +1,11 @@
-import type { dragonfly, mysql, MysqlOptions, RedisOptions, redis, valkey } from '@luqu/containers';
+import type { dragonfly, mysql, MysqlOptions, RedisOptions, redis, valkey } from 'luqu/resources';
 import type {
   mysqlDriver,
   mysqlIsolation,
   redisDriver,
   postgresDriver,
   postgresIsolation,
-} from '@luqu/databases';
+} from 'luqu/resources';
 import type { KeyValueClient as FacadeKeyValueClient } from 'luqu';
 import type {
   ConstraintViolation,
@@ -41,7 +41,7 @@ import type {
   SelectStatement,
   SetOptions,
   SqlQuery,
-} from '@luqu/runtime';
+} from 'luqu';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 

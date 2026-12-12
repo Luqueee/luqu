@@ -14,10 +14,7 @@
     }
   },
   "dependencies": {
-    "@luqu/containers": "workspace:*",
-    "@luqu/discovery": "workspace:*",
-    "@luqu/discovery-ts": "workspace:*",
-    "@luqu/runtime": "workspace:*",
-    "effect": "4.2.0"
+    "effect": "4.2.0",
+    "luqu": "workspace:*"
   }
 }

@@ -26,7 +26,7 @@ To reproduce on a Linux host from the repository root, install Bun 1.4.2 and Go 
 
 ```sh
 bun install --frozen-lockfile --ignore-scripts
-(cd packages/discovery/go/analyzer && env -u GOPATH -u GOMODCACHE GOTOOLCHAIN=local go mod download)
+(cd packages/luqu/analyzer && env -u GOPATH -u GOMODCACHE GOTOOLCHAIN=local go mod download)
 bun run build
 bun run test:external -- externalExpress
 bun run test:external -- externalFiber

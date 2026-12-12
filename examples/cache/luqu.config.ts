@@ -1,4 +1,4 @@
-import { docker, dragonfly, redis, valkey } from '@luqu/containers';
+import { docker, dragonfly, redis, valkey } from 'luqu/resources';
 import { luqu } from 'luqu';
 
 // One driver serves every server of the Redis protocol; `store: true` gives each a typed `client`.

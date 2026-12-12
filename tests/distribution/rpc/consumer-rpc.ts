@@ -2,14 +2,14 @@ import type {
   importDescriptorSet,
   DescriptorImportError,
   DescriptorImportOptions,
-} from '@luqu/compiler';
+} from 'luqu/sources';
 import type {
   ArtifactInputs,
   checkArtifacts,
   writeArtifacts,
   writeNewArtifacts,
   generateClients,
-} from '@luqu/codegen';
+} from 'luqu/artifacts';
 import type {
   PortableRpcFile,
   PortableRpcContract,
@@ -32,7 +32,7 @@ import type {
   UnaryOptions,
   UnaryResult,
   UnaryStatus,
-} from '@luqu/clients';
+} from 'luqu/rpc';
 import type { ClientFactory } from 'luqu';
 
 type Equal<TActual, TExpected> = 0 extends 1 & TActual

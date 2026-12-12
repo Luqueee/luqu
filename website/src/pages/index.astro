@@ -5,10 +5,10 @@ import CodeExample from '../components/CodeExample.astro';
 import { buttonVariants } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { links, openapi, openapiScript, raw, rawTest, repo } from '../data/snippets';
-import fraunces from '@fontsource-variable/fraunces/index.css?url';
-import spaceGrotesk from '@fontsource-variable/space-grotesk/index.css?url';
-import geistMono from '@fontsource-variable/geist-mono/index.css?url';
-import globalStyles from '../styles/global.css?url';
+import fraunces from '@fontsource-variable/fraunces/index.css?inline';
+import spaceGrotesk from '@fontsource-variable/space-grotesk/index.css?inline';
+import geistMono from '@fontsource-variable/geist-mono/index.css?inline';
+import globalStyles from '../styles/global.css?inline';
 const exampleSources = import.meta.glob<string>([
   '../../../examples/http/{luqu.config,users.test}.ts',
   '../../../examples/servers/users.ts',
@@ -77,11 +77,8 @@ const panels = [
 <!doctype html>
 <html lang="en" data-theme="dark">
   <head>
-    <link rel="stylesheet" href={fraunces} />
-    <link rel="stylesheet" href={spaceGrotesk} />
-    <link rel="stylesheet" href={geistMono} />
-    <link rel="stylesheet" href={globalStyles} />
     <meta charset="utf-8" />
+    <style is:inline set:html={[fraunces, spaceGrotesk, geistMono, globalStyles].join('\n')} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Luqu is an experimental TypeScript toolkit for testing real services, HTTP contracts and their infrastructure." />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />

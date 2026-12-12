@@ -6,5 +6,11 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   integrations: [mdx(), react()],
   markdown: { shikiConfig: { theme: 'github-dark' } },
-  vite: { plugins: [tailwindcss()] },
+  vite: {
+    plugins: [tailwindcss()],
+    optimizeDeps: {
+      // Astro islands can request these after Vite's initial dependency scan.
+      include: ['@radix-ui/react-tabs', 'lucide-react'],
+    },
+  },
 });

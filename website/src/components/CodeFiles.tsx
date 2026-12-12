@@ -56,7 +56,7 @@ export function CodeFiles({
           <CodeBlockHeader>
             <TabsList aria-label="Example files">
               {files.map(({ name }) => (
-                <TabsTrigger key={name} value={name}>
+                <TabsTrigger key={name} value={name} onClick={() => setSelected(name)}>
                   {name}
                 </TabsTrigger>
               ))}

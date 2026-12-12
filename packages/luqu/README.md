@@ -31,8 +31,8 @@ Run `luqu generate` to write `.luqu/api/contract.ts`; import its `contract` and
 pass it to `bind` alongside `source` to give tests a typed client. `luqu generate
 --check` reports missing or stale contracts and OpenAPI documents without writing.
 Commit generated contracts and OpenAPI documents, but not `.luqu/*/source-*.json`
-discovery caches. OpenAPI output requires a source and never overwrites a
-hand-written file.
+discovery caches. Generation refuses to replace handwritten files at its
+contract and OpenAPI output paths. OpenAPI output requires a source.
 
 For consent-based browser observation, declare a direct service binding with a
 fixed port and HTTP readiness check, then set `source: { kind: 'web', driver:

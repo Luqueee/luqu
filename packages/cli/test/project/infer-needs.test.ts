@@ -32,6 +32,22 @@ it('keeps explicit vitest registrations unchanged', () => {
   expect(inferNeeds(source, 'legacy.test.ts')).toEqual({ needs: ['db'], code: source });
 });
 
+it('selects explicit and inferred needs from direct registrations', () => {
+  const explicit =
+    "import { vitest as runner } from 'luqu/vitest';\n" +
+    "lq.test(runner)('explicit', { needs: ['db'] }, () => {});\n";
+  const implicit =
+    "lq.test(runner).only('implicit', ({ api }) => {});\n" +
+    "lq.test(runner).skip('later', ({ cache }) => {});";
+  expect(inferNeeds(explicit + implicit, 'direct.test.ts')).toEqual({
+    needs: ['db', 'api'],
+    code:
+      explicit +
+      'lq.test(runner).only(\'implicit\', { needs: ["api"] }, ({ api }) => {});\n' +
+      'lq.test(runner).skip(\'later\', { needs: ["cache"] }, ({ cache }) => {});',
+  });
+});
+
 it('preserves standalone use while inferring other registrations', () => {
   const source =
     prefix +

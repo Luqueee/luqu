@@ -3,7 +3,23 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { SessionOutputs } from 'luqu';
+import type { Vitest } from 'vitest/node';
 import { inferNeeds } from './infer-needs';
+
+export function withCleanup<T>(run: () => Promise<T>, cleanup: () => Promise<void>): Promise<T> {
+  return run().then(
+    async (result) => {
+      await cleanup();
+      return result;
+    },
+    async (error: unknown) => {
+      await cleanup().catch((cleanupError: unknown) => {
+        throw new AggregateError([error, cleanupError], 'Execution and cleanup failed');
+      });
+      throw error;
+    },
+  );
+}
 
 const nodePatterns = [
   '**/{test,test-*,*.test,*-test,*_test}.{js,cjs,mjs,ts,cts,mts}',
@@ -51,13 +67,14 @@ export async function planNodeTests(cwd: string, filters: readonly string[]) {
   const plan = join(dir, 'plan.json');
   const loader = join(dir, 'loader.mjs');
   const close = () => rm(dir, { recursive: true, force: true });
-  try {
-    await writeFile(plan, JSON.stringify(Object.fromEntries(changes)));
-    await writeFile(loader, nodeLoader);
-  } catch (error) {
-    await close();
-    throw error;
-  }
+  await writeFile(plan, JSON.stringify(Object.fromEntries(changes)))
+    .then(() => writeFile(loader, nodeLoader))
+    .catch(async (error: unknown) => {
+      await close().catch((cleanupError: unknown) => {
+        throw new AggregateError([error, cleanupError], 'Test planning and cleanup failed');
+      });
+      throw error;
+    });
   return { files, needs, preload: pathToFileURL(loader).href, close };
 }
 
@@ -78,22 +95,47 @@ registerHooks({
 `;
 
 export async function planVitest(cwd: string, filters: readonly string[]) {
-  const { createVitest, startVitest } = await import('vitest/node');
+  // Vitest is an optional peer, needed only when this runner is selected.
+  const { createVitest } = await import('vitest/node');
   const config = { root: cwd, run: true, config: false } as const;
   const runner = await createVitest('test', config);
-  const files = await runner.globTestSpecifications([...filters]).finally(() => runner.close());
+  const files = await withCleanup(
+    () => runner.globTestSpecifications([...filters]),
+    () => runner.close(),
+  );
   const { needs, changes } = await readPlan([...new Set(files.map((spec) => spec.moduleId))]);
   return {
     needs,
-    async run(outputs: SessionOutputs, outputRoot: string) {
-      await startVitest(
-        [...filters],
-        {
-          ...config,
-          provide: { luquOutputs: outputs },
-          env: { LUQU_OUTPUT_ROOT: outputRoot, LUQU_OUTPUT_PROJECT: cwd },
-        },
-        {
+    run: (outputs: SessionOutputs, outputRoot: string, signal: AbortSignal) =>
+      runVitest(cwd, filters, { outputs, outputRoot, signal, changes }),
+  };
+}
+
+export async function runVitest(
+  cwd: string,
+  filters: readonly string[],
+  options: {
+    readonly outputs: SessionOutputs;
+    readonly outputRoot: string;
+    readonly signal: AbortSignal;
+    readonly changes?: ReadonlyMap<string, string>;
+  },
+): Promise<void> {
+  const { outputs, outputRoot, signal, changes } = options;
+  // Vitest is an optional peer, needed only when this runner is selected.
+  const { createVitest } = await import('vitest/node');
+  signal.throwIfAborted();
+  const runner = await createVitest(
+    'test',
+    {
+      root: cwd,
+      run: true,
+      config: false,
+      provide: { luquOutputs: outputs },
+      env: { LUQU_OUTPUT_ROOT: outputRoot, LUQU_OUTPUT_PROJECT: cwd },
+    },
+    changes
+      ? {
           plugins: [
             {
               name: 'luqu:infer-needs',
@@ -101,8 +143,49 @@ export async function planVitest(cwd: string, filters: readonly string[]) {
               transform: (_source, id) => changes.get(id),
             },
           ],
-        },
-      );
-    },
+        }
+      : undefined,
+  );
+  await executeVitest(runner, filters, signal);
+}
+
+async function executeVitest(
+  runner: Vitest,
+  filters: readonly string[],
+  signal: AbortSignal,
+): Promise<void> {
+  let cancellation: Promise<void> | undefined;
+  const cancel = () => {
+    cancellation ??= runner.cancelCurrentRun('keyboard-input');
+    void cancellation.catch(() => {});
   };
+  signal.addEventListener('abort', cancel, { once: true });
+  let failure: unknown;
+  let failed = false;
+  try {
+    signal.throwIfAborted();
+    const result = await runner.start([...filters]);
+    if (signal.aborted) throw signal.reason;
+    if (
+      result.unhandledErrors.length ||
+      result.testModules.some((module) => module.state() === 'failed')
+    )
+      throw new Error('Vitest test run failed');
+  } catch (error) {
+    failure = error;
+    failed = true;
+  }
+  signal.removeEventListener('abort', cancel);
+  for (const cleanup of [() => cancellation, () => runner.close()]) {
+    try {
+      await cleanup();
+    } catch (error) {
+      failure = failed
+        ? new AggregateError([failure, error], 'Vitest execution and shutdown failed')
+        : error;
+      failed = true;
+    }
+  }
+  if (failed) throw failure;
+  signal.throwIfAborted();
 }

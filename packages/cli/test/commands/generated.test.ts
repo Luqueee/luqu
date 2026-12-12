@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
@@ -13,6 +13,23 @@ function singleResult<T>(results: readonly T[]): T {
 afterAll(async () => {
   if (cwd) await rm(cwd, { recursive: true, force: true });
 });
+
+async function expectProtectedContract(file: string) {
+  const generated = await readFile(file, 'utf8');
+  await writeFile(file, `${generated}stale`);
+  const checked = singleResult(await checkProjects({ cwd }));
+  expect(checked.stale).toEqual(['.luqu/api/contract.ts']);
+  await generateProjects({ cwd });
+  expect(await readFile(file, 'utf8')).toBe(generated);
+  const handwritten = 'export const handwritten = true;\n';
+  await writeFile(file, handwritten);
+  await expect(generateProjects({ cwd })).rejects.toThrow(`Refusing to overwrite ${file}`);
+  expect(await readFile(file, 'utf8')).toBe(handwritten);
+  await rm(file);
+  await symlink(join(cwd, 'luqu.config.ts'), file);
+  await expect(generateProjects({ cwd })).rejects.toThrow(`Refusing to overwrite ${file}`);
+  expect((await lstat(file)).isSymbolicLink()).toBe(true);
+}
 
 it('generates and checks source-backed bindings using configured adapters', async () => {
   cwd = await mkdtemp(join(tmpdir(), 'luqu-generated-'));
@@ -97,10 +114,7 @@ it('generates and checks source-backed bindings using configured adapters', asyn
   await expect(checkProjects({ cwd })).rejects.toThrow('Refusing to overwrite');
   expect(await readFile(document, 'utf8')).toBe('hand-written');
   await writeFile(document, original);
-  await writeFile(file, 'stale');
-  expect(await checkProjects({ cwd })).toEqual([
-    { project: 'api', stale: ['.luqu/api/contract.ts'] },
-  ]);
+  await expectProtectedContract(file);
   await expect(generateProjects({ cwd, project: 'unknown' })).rejects.toThrow(
     'Unknown source binding',
   );

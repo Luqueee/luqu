@@ -173,16 +173,19 @@ async function planHttpBinding(
     ...(document === undefined ? [] : [document.output]),
   ].toSorted();
   const staleOpenApi = await prepareOpenApi(cwd, document);
+  const header = content.slice(0, content.indexOf('\n') + 1);
   const staleContract = (await readOwned(file)) !== content ? [`${prefix}contract.ts`] : [];
   return {
     paths,
     stale: [...staleContract, ...staleOpenApi].toSorted(),
     write: async () => {
       signal.throwIfAborted();
+      await readOwned(file, header);
       await ownedDirectory(resolve(cwd, '.luqu'), name);
       await writeServiceCache(context, service);
       if (document !== undefined) await writeOpenApi(cwd, document);
       await ownedDirectory(resolve(directory, '..'), name);
+      await readOwned(file, header);
       await writeChanged(file, content);
       return paths;
     },

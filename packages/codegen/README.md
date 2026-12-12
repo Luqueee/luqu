@@ -43,4 +43,8 @@ primitive does not provide source compare-and-swap or protect unstable ancestors
 `writeArtifacts` continues to write into an existing directory, including an
 empty one. Its ownership checks and per-file replacement do not make an update
 or removal atomic across the set and do not protect against arbitrary concurrent
-writers. `checkArtifacts` remains non-mutating.
+writers. `checkArtifacts` remains non-mutating. If an interrupted update causes
+the next write to reject a file that no longer matches the manifest, move the
+entire affected generated directory aside and regenerate at its original path.
+Compare the saved copy before discarding it; do not delete the manifest alone or
+discard handwritten files that shared the directory.

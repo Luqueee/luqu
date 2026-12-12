@@ -1,9 +1,9 @@
 ---
-title: Resources and isolation
+title: Manage resources for a test
 description: Start services, containers and Compose stacks with predictable lifetimes.
 ---
 
-A project binds names to resources and values. Tests request the names they need; Luqu starts their dependencies in order and releases owned resources after use. Declaring a project does not start infrastructure.
+Bind the infrastructure your test needs, then request its names in the test. Luqu starts dependencies in order and releases owned resources after use; declaring a project does not start infrastructure. Choose a managed resource when Luqu should own its lifecycle, or borrow an existing endpoint when it should not.
 
 ## Containers and services
 
@@ -25,7 +25,7 @@ export default luqu
   );
 ```
 
-The server must listen on `PORT` and return a 2xx response from `/health`. `ref` establishes the dependency and resolves the output at startup; it is not the literal URL. A service can instead announce `LUQU_READY http://127.0.0.1:<port>` on stdout, or use a fixed `port`. For a worker without a listening port use `ready: { type: 'started' }`, which has no `url` output. Commands are argument arrays, not shell commands. `cwd` and `env` configure the process; Luqu stops its process group during cleanup.
+Provide `server.js` and make sure it listens on `PORT` and returns a 2xx response from `/health`. `ref` establishes the dependency and resolves the output at startup; it is not the literal URL. A service can instead announce `LUQU_READY http://127.0.0.1:<port>` on stdout, or use a fixed `port`. For a worker without a listening port use `ready: { type: 'started' }`, which has no `url` output. Commands are argument arrays, not shell commands. `cwd` and `env` configure the process; Luqu stops its process group during cleanup.
 
 ```ts
 import { expect } from 'vitest';
@@ -37,6 +37,8 @@ test('API is ready', { needs: ['api'] }, async ({ api }) => {
   expect((await fetch(`${api.url}/health`)).ok).toBe(true);
 });
 ```
+
+Run `luqu test` with Vitest configured for the project. The test fetches the service's health endpoint after readiness; a failed assertion means the endpoint did not return a successful HTTP response.
 
 For an image without a built-in resource, use `container`:
 
@@ -89,7 +91,7 @@ import { luqu, compose } from 'luqu';
 export default luqu.use(compose('./compose.yaml', { name: 'stack' }));
 ```
 
-Each Compose service becomes a binding with `host` and, for published ports, `port` and `port<container>` outputs. Luqu invokes real `docker compose up --wait` using an isolated project name and random host ports, then `down -v` on cleanup. Docker and the Compose plugin must be installed. `luqu generate` writes service types; with the explicit name above the output is `.luqu/stack/infra.ts`. `luqu compose <name> <files...> --check` checks the generated output without writing it. A Compose health check is useful when merely starting a container does not mean its application is ready. See the [complete Compose example](https://github.com/Luqueee/luqu/tree/main/examples/compose).
+Place `compose.yaml` beside the configuration, then request the service bindings your tests need. Each Compose service becomes a binding with `host` and, for published ports, `port` and `port<container>` outputs. Luqu invokes real `docker compose up --wait` using an isolated project name and random host ports, then `down -v` on cleanup. Docker and the Compose plugin must be installed. `luqu generate` writes service types; with the explicit name above the output is `.luqu/stack/infra.ts`. `luqu compose <name> <files...> --check` checks the generated output without writing it. A Compose health check is useful when merely starting a container does not mean its application is ready. See the [complete Compose example](https://github.com/Luqueee/luqu/tree/main/examples/compose).
 
 ## Isolation and cleanup
 

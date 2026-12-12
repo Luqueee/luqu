@@ -89,14 +89,15 @@ const panels = [
   </head>
   <body class="bg-site font-sans text-site-ink selection:bg-brand-mint/30">
     <a class="fixed top-3 left-3 z-50 -translate-y-24 bg-site-panel px-4 py-2 focus:translate-y-0" href="#main">Skip to content</a>
-    <header class="flex h-[70px] items-center justify-between gap-5 border-b border-site-line px-5 sm:px-10">
+    <header class="flex h-[70px] items-center justify-between gap-2 border-b border-site-line px-3 sm:px-10">
       <a class="inline-flex items-center gap-2 text-xl font-semibold tracking-[-.06em]" href="#main">
         <img src="/logo.webp" width="23" height="24" alt="" />
         luqu
       </a>
-      <nav class="flex items-center gap-5 text-sm sm:gap-8" aria-label="Main">
+      <nav class="flex items-center gap-3 text-sm sm:gap-8" aria-label="Main">
         <a class="hidden text-site-link sm:inline" href="#toolkit">Toolkit</a>
         <a class="text-site-link hover:text-site-ink" href="/docs/">Docs</a>
+        <a class="text-site-link hover:text-site-ink" href="/docs/examples/catalog/">Examples</a>
         <a class:list={[buttonVariants('outline'), 'px-3 py-1.5']} href={repo}>GitHub <ArrowUpRight className="size-3.5" aria-hidden="true" /></a>
       </nav>
     </header>

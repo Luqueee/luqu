@@ -14,9 +14,10 @@ const lines = api.declarations.trimEnd().split('\n').map((text) => {
 ---
 <p>{api.description}</p>
 <p>Import from <code>{api.title}</code>. Select a name to jump to its TypeScript declaration. Overloads appear together.</p>
-<h2>Exports</h2>
-<div class="flex flex-wrap gap-2">
+<h2 id="exports">Exports</h2>
+<div class="flex max-h-64 flex-wrap gap-2 overflow-auto" role="region" aria-label="Exported symbols" tabindex="0">
   {[...symbols].toSorted().map((name) => <a href={`#${name}`}><code>{name}</code></a>)}
 </div>
+<h2 id="declarations">Declarations</h2>
 <pre class="api-source"><code>{lines.map((line) => <span id={line.id} set:text={line.text} />)}</code></pre>
 {api.related && <details><summary class="cursor-pointer text-site-link">Referenced types (not exported)</summary><pre><code>{api.related.trim()}</code></pre></details>}

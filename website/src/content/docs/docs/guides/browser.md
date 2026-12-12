@@ -1,9 +1,9 @@
 ---
-title: Browser testing and discovery
+title: Test a site in a browser
 description: Test server-rendered applications with semantic browser clients and review discovered web evidence.
 ---
 
-Use `luqu` to exercise a running site through a generated web model. The built-in `playwright()` and `puppeteer()` drivers load their SDK and browser lazily. Puppeteer uses Chromium; `PUPPETEER_EXECUTABLE_PATH` can select its executable. On first Chromium use, Luqu reuses a compatible local or cached browser or downloads the driver's pinned revision. The download needs network access, and Luqu does not install missing operating-system libraries. Firefox and WebKit require explicit Playwright installations.
+Use `luqu` to exercise a site through a generated web model. Declare the service and its semantic page model once, then write ordinary assertions against the browser client. You need an application command, a web contract and a supported browser driver; you can also review discovery evidence before declaring a model. The built-in `playwright()` and `puppeteer()` drivers load their SDK and browser lazily. Puppeteer uses Chromium; `PUPPETEER_EXECUTABLE_PATH` can select its executable. On first Chromium use, Luqu reuses a compatible local or cached browser or downloads the driver's pinned revision. The download needs network access, and Luqu does not install missing operating-system libraries. Firefox and WebKit require explicit Playwright installations.
 
 ## Bind a browser client
 

@@ -49,6 +49,42 @@
 html {
   scroll-behavior: smooth;
 }
+
+@media (forced-colors: none) and (not (pointer: coarse)) {
+  :root {
+    --scroll-thumb: color-mix(in srgb, var(--color-site-muted) 50%, var(--color-site));
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+    ::-webkit-scrollbar-thumb {
+      min-height: 48px;
+      min-width: 48px;
+      border: 3px solid transparent;
+      border-radius: 999px;
+      background: var(--scroll-thumb) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--color-site-link);
+    }
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    html {
+      scrollbar-color: var(--scroll-thumb) transparent;
+    }
+    * {
+      scrollbar-width: thin;
+    }
+  }
+}
+
 body {
   margin: 0;
   -webkit-font-smoothing: antialiased;

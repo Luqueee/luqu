@@ -1,7 +1,9 @@
 ---
-title: Databases and storage
+title: Test databases, caches and object storage
 description: Introspect SQL schemas, isolate tests, and exercise caches and object storage.
 ---
+
+Choose the resource your test actually needs: a typed SQL client for database assertions, a fresh Redis-compatible server for cache tests, or an existing object-storage endpoint with its native client. Isolation and cleanup depend on who owns each resource.
 
 ## PostgreSQL and MySQL
 
@@ -25,7 +27,7 @@ export default luqu.use(docker()).bind(
 
 Run `luqu introspect db` to start the database, apply migrations and generate `.luqu/db/schema.ts`. Commit the generated schema and use `luqu introspect db --check` in CI to detect drift without rewriting it. On a first setup where the generated import does not yet exist, initially bind without `schema`, introspect, then add the import and binding option. Keep formatters from rewriting generated files.
 
-Bind Vitest to the project and request the database:
+With a `users` table matching the example, bind Vitest to the project and request the database. Run `luqu test`; the assertions check the inserted row through the isolated client:
 
 ```ts
 import { expect } from 'vitest';
@@ -51,7 +53,7 @@ If introspection fails, check Docker access, migration command and driver instal
 
 ## Redis-compatible caches
 
-Redis, Valkey and Dragonfly use the same Redis-protocol client:
+With Docker available, Redis, Valkey and Dragonfly use the same Redis-protocol client. Bind a disposable cache with `store: true` to make the client available:
 
 ```ts
 import { luqu, docker, redis } from 'luqu';
@@ -76,7 +78,7 @@ test('expires sessions', { needs: ['cache'] }, async ({ cache }) => {
 });
 ```
 
-The client also offers `exists`, `scan` and `ttl`. `get` returns `undefined` for a missing key; TTL is a positive whole number of seconds. `fresh: 'test'` starts a separate server for each test, including services that depend on it; `'suite'` scopes it to a test file. Without `fresh`, a session shares state. `redis({ password: '...' })` enables a password; avoid exposing credentials in logs. See the [cache example](https://github.com/Luqueee/luqu/tree/main/examples/cache).
+Run the test with `luqu test`; it checks the stored value, matching key count and deletion. The client also offers `exists`, `scan` and `ttl`. `get` returns `undefined` for a missing key; TTL is a positive whole number of seconds. `fresh: 'test'` starts a separate server for each test, including services that depend on it; `'suite'` scopes it to a test file. Without `fresh`, a session shares state. `redis({ password: '...' })` enables a password; avoid exposing credentials in logs. See the [cache example](https://github.com/Luqueee/luqu/tree/main/examples/cache).
 
 ## Object storage
 

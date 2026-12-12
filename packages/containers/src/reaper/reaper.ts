@@ -15,33 +15,43 @@ interface Settle {
   readonly reject: (cause: Error) => void;
 }
 
-function failWith(socket: Socket, settle: Settle) {
-  return (cause: unknown) => {
+function talk(socket: Socket, label: string, signal: AbortSignal, settle: Settle) {
+  let answer = '';
+  let registered = false;
+  let socketError = false;
+  const fail = (cause: unknown) => {
+    signal.removeEventListener('abort', abort);
     socket.destroy();
     settle.reject(cause instanceof Error ? cause : new Error(String(cause)));
   };
-}
-
-function onAnswer(socket: Socket, settle: Settle) {
-  const fail = failWith(socket, settle);
-  return (data: Buffer) => {
-    if (String(data).trim() !== 'ACK')
-      return fail(new Error(`The reaper answered ${JSON.stringify(String(data))}`));
-    socket.removeAllListeners('close');
-    socket.removeAllListeners('error');
+  const abort = () => fail(signal.reason);
+  socket.on('error', (cause) => {
+    if (!registered) return fail(new NotReady('The reaper is not reachable', { cause }));
+    socketError = true;
+    process.emitWarning(`The reaper connection failed: ${cause.message}`);
+  });
+  socket.once('close', () => {
+    if (!registered) return fail(new NotReady('The reaper closed the connection'));
+    if (!socketError) process.emitWarning('The reaper connection closed unexpectedly');
+  });
+  if (signal.aborted) return abort();
+  signal.addEventListener('abort', abort, { once: true });
+  socket.once('connect', () => socket.write(`label=${label}\r\n`));
+  socket.on('data', (data: Buffer) => {
+    if (answer.length + data.length > 1024)
+      return fail(new Error('The reaper answer exceeded 1024 bytes'));
+    answer += String(data);
+    const end = answer.indexOf('\n');
+    if (end < 0) return;
+    if (answer.slice(0, end).trim() !== 'ACK')
+      return fail(new Error(`The reaper answered ${JSON.stringify(answer)}`));
+    registered = true;
+    signal.removeEventListener('abort', abort);
+    socket.removeAllListeners('data');
     // Open for the whole life of the process, but never what keeps it from exiting.
     socket.unref();
     settle.resolve();
-  };
-}
-
-function talk(socket: Socket, label: string, signal: AbortSignal, settle: Settle) {
-  const fail = failWith(socket, settle);
-  signal.addEventListener('abort', () => fail(signal.reason), { once: true });
-  socket.once('error', (cause) => fail(new NotReady('The reaper is not reachable', { cause })));
-  socket.once('close', () => fail(new NotReady('The reaper closed the connection')));
-  socket.once('connect', () => socket.write(`label=${label}\r\n`));
-  socket.once('data', onAnswer(socket, settle));
+  });
 }
 
 function attempt(host: string, port: number, label: string, signal: AbortSignal) {

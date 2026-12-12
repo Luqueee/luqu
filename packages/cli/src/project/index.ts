@@ -1,6 +1,6 @@
 export { projects, safeProjectOutputs, validateOutputDirectory } from './load';
 export { prepareBinding, planBinding, planAutomaticWeb } from './prepare';
-export { planNodeTests, planVitest } from './test-plan';
+export { planNodeTests, planVitest, runVitest, withCleanup } from './test-plan';
 export {
   assertDistinctAutomaticWeb,
   discoverWeb,

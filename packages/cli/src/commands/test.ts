@@ -4,7 +4,7 @@ import { checkSources, generateSources } from './generate';
 import { context } from './options';
 import type { CommandOptions } from './options';
 import { log, reportProgress, waitForKept } from '../report';
-import { planNodeTests, planVitest } from '../project';
+import { planNodeTests, planVitest, runVitest, withCleanup } from '../project';
 
 /** Runs `node --test` in `cwd`; each file reads the outputs of the resources from `LUQU_OUTPUTS`. */
 export function runNodeTest(
@@ -34,11 +34,34 @@ export function runNodeTest(
         },
       },
     );
-    child.once('error', fail);
+    let error: Error | undefined;
+    child.once('error', (cause) => {
+      error = cause;
+    });
     child.once('close', (code) =>
-      code === 0 ? done() : fail(new Error(`node --test failed with exit code ${code}`)),
+      error
+        ? fail(error)
+        : code === 0
+          ? done()
+          : fail(new Error(`node --test failed with exit code ${code}`)),
     );
   });
+}
+
+async function acquireHost(
+  luqu: Luqu<Bindings>,
+  names: readonly string[] | undefined,
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted();
+  const controller = new AbortController();
+  const abort = () => controller.abort(signal.reason);
+  signal.addEventListener('abort', abort, { once: true });
+  try {
+    return await luqu.host(names, { signal: controller.signal, onProgress: reportProgress });
+  } finally {
+    signal.removeEventListener('abort', abort);
+  }
 }
 
 function reportReady(outputs: SessionOutputs) {
@@ -53,26 +76,34 @@ async function inferred(
   const { cwd, files, only, runner, signal, outputRoot } = options;
   const plan =
     runner === 'node:test' ? await planNodeTests(cwd, files) : await planVitest(cwd, files);
-  try {
-    log.start('Starting resources');
-    const host = await luqu.host(only ?? plan.needs, { signal, onProgress: reportProgress });
-    reportReady(host.outputs);
-    try {
-      if ('preload' in plan)
-        await runNodeTest(cwd, plan.files, {
-          outputs: host.outputs,
-          signal,
-          outputRoot,
-          preload: plan.preload,
-        });
-      else await plan.run(host.outputs, outputRoot);
-    } finally {
-      await waitForKept(host, signal);
-      await host.close();
-    }
-  } finally {
-    if ('preload' in plan) await plan.close();
-  }
+  await withCleanup(
+    async () => {
+      log.start('Starting resources');
+      const host = await acquireHost(luqu, only ?? plan.needs, signal);
+      await withCleanup(
+        async () => {
+          reportReady(host.outputs);
+          if ('preload' in plan)
+            await runNodeTest(cwd, plan.files, {
+              outputs: host.outputs,
+              signal,
+              outputRoot,
+              preload: plan.preload,
+            });
+          else await plan.run(host.outputs, outputRoot, signal);
+        },
+        async () => {
+          await withCleanup(
+            () => waitForKept(host, signal),
+            () => host.close(),
+          );
+        },
+      );
+    },
+    async () => {
+      if ('preload' in plan) await plan.close();
+    },
+  );
 }
 
 /**
@@ -92,31 +123,29 @@ export async function runLuqu(
 ): Promise<void> {
   if (luqu.testing().inferNeeds) return inferred(luqu, options);
   log.start('Starting resources');
-  const host = await luqu.host(options.only, {
-    signal: options.signal,
-    onProgress: reportProgress,
-  });
-  reportReady(host.outputs);
-  try {
-    if (options.runner === 'node:test')
-      return await runNodeTest(options.cwd, options.files, {
+  const host = await acquireHost(luqu, options.only, options.signal);
+  await withCleanup(
+    async () => {
+      reportReady(host.outputs);
+      if (options.runner === 'node:test')
+        return await runNodeTest(options.cwd, options.files, {
+          outputs: host.outputs,
+          signal: options.signal,
+          outputRoot: options.outputRoot,
+        });
+      await runVitest(options.cwd, options.files, {
         outputs: host.outputs,
-        signal: options.signal,
         outputRoot: options.outputRoot,
+        signal: options.signal,
       });
-    // vitest is an optional peer: only a project that runs it needs it installed.
-    const { startVitest } = await import('vitest/node');
-    await startVitest([...options.files], {
-      root: options.cwd,
-      run: true,
-      config: false,
-      provide: { luquOutputs: host.outputs },
-      env: { LUQU_OUTPUT_ROOT: options.outputRoot, LUQU_OUTPUT_PROJECT: options.cwd },
-    });
-  } finally {
-    await waitForKept(host, options.signal);
-    await host.close();
-  }
+    },
+    async () => {
+      await withCleanup(
+        () => waitForKept(host, options.signal),
+        () => host.close(),
+      );
+    },
+  );
 }
 
 /** Acquires the project's resources and runs its tests. */

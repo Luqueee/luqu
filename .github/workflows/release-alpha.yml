@@ -76,6 +76,12 @@ jobs:
           cp packages/luqu/CHANGELOG.md "$out/CHANGELOG.md"
           printf '%s\n' "$GITHUB_SHA" > "$out/SOURCE_COMMIT"
           (cd "$out" && sha256sum -- *.tgz > SHA256SUMS && sha256sum --check SHA256SUMS)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.21.0'
+      - run: npm install --global --ignore-scripts pnpm@10.17.1
+      - name: Run the README demo against the exact alpha tarballs
+        run: node tooling/distribution/test/consumer/demo-smoke.ts "$RUNNER_TEMP/alpha"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: luqu-0.1.0-alpha.0

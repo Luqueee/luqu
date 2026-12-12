@@ -103,8 +103,7 @@ function managedInitializer(init: ts.CallExpression, runners: Set<string>): bool
   return !!runner && ts.isIdentifier(runner) && runners.has(runner.text);
 }
 
-function managedTests(file: ts.SourceFile): Set<string> {
-  const runners = importedRunners(file);
+function managedTests(file: ts.SourceFile, runners: Set<string>): Set<string> {
   const tests = new Set<string>();
   for (const statement of file.statements) {
     if (
@@ -137,11 +136,21 @@ function checkShadow(file: ts.SourceFile, tests: Set<string>, node: ts.Node): vo
   checkBinding(file, tests, node.name);
 }
 
-function managedCall(file: ts.SourceFile, tests: Set<string>, node: ts.CallExpression): boolean {
-  const target = node.expression;
+function managedRegistration(target: ts.Expression, tests: Set<string>, runners: Set<string>) {
   if (ts.isIdentifier(target)) return tests.has(target.text);
-  if (!ts.isPropertyAccessExpression(target) && !ts.isElementAccessExpression(target)) return false;
-  if (!ts.isIdentifier(target.expression) || !tests.has(target.expression.text)) return false;
+  return ts.isCallExpression(target) && managedInitializer(target, runners);
+}
+
+function managedCall(
+  file: ts.SourceFile,
+  tests: Set<string>,
+  runners: Set<string>,
+  node: ts.CallExpression,
+): boolean {
+  const target = node.expression;
+  if (!ts.isPropertyAccessExpression(target) && !ts.isElementAccessExpression(target))
+    return managedRegistration(target, tests, runners);
+  if (!managedRegistration(target.expression, tests, runners)) return false;
   if (
     ts.isPropertyAccessExpression(target) &&
     (target.name.text === 'only' || target.name.text === 'skip')
@@ -197,12 +206,13 @@ export function inferNeeds(
   fileName: string,
 ): { needs: readonly string[]; code: string } {
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
-  const tests = managedTests(file);
+  const runners = importedRunners(file);
+  const tests = managedTests(file, runners);
   const needs = new Set<string>();
   const edits: Edit[] = [];
   function visit(node: ts.Node): void {
     checkShadow(file, tests, node);
-    if (ts.isCallExpression(node) && managedCall(file, tests, node))
+    if (ts.isCallExpression(node) && managedCall(file, tests, runners, node))
       collectCall(file, node, needs, edits);
     ts.forEachChild(node, visit);
   }

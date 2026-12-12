@@ -68,7 +68,7 @@ it('reuses unchanged Fiber analysis and repairs damaged artifacts', () => {
   expect(statSync(cache('orders')).mtimeMs).toBe(expressCacheTime);
   const intact = readFileSync(output('first'), 'utf8');
   writeFileSync(cache('first'), '{');
-  writeFileSync(output('first'), 'corrupt');
+  writeFileSync(output('first'), `${intact}\n// Corrupt generated body.\n`);
   generate();
   expect(roots.map(({ count }) => readFileSync(count, 'utf8'))).toEqual(['xxxxx', 'x']);
   expect(readFileSync(output('first'), 'utf8')).toBe(intact);

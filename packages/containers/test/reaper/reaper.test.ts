@@ -1,5 +1,5 @@
 import { createServer } from 'node:net';
-import type { Server } from 'node:net';
+import type { Server, Socket } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContainerRuntime, ContainerSpec } from '@luqu/runtime';
 import { dockerSocket, startReaper } from '../../src/reaper';
@@ -48,6 +48,53 @@ function runtimeFor(port: number, run: (spec: ContainerSpec) => void, removed: s
 }
 
 describe('startReaper', () => {
+  it('keeps the registration open when the startup signal aborts after a fragmented ACK', async () => {
+    const server = createServer();
+    servers.push(server);
+    const received = new Promise<Socket>((resolve) => {
+      server.once('connection', (socket) => {
+        socket.once('data', () => {
+          socket.write('A', () => resolve(socket));
+        });
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (typeof address !== 'object' || address === null) throw new Error('No address');
+    const controller = new AbortController();
+    const started = startReaper(
+      runtimeFor(address.port, () => {}, []),
+      { socket: '/s', process: 'p1', signal: controller.signal },
+    );
+    const peer = await received;
+    try {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      peer.write('CK\n');
+      await started;
+      controller.abort();
+      await new Promise<void>((resolve, reject) => {
+        peer.write('still open', (error) => (error ? reject(error) : resolve()));
+      });
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(peer.readableEnded).toBe(false);
+      expect(peer.destroyed).toBe(false);
+    } finally {
+      peer.destroy();
+    }
+  });
+
+  it('rejects an oversized acknowledgement', async () => {
+    const fake = await ryuk(' '.repeat(1025));
+    const removed: string[] = [];
+    await expect(
+      startReaper(
+        runtimeFor(fake.port, () => {}, removed),
+        { socket: '/s', process: 'p1', signal: AbortSignal.timeout(5000) },
+      ),
+    ).rejects.toThrow('exceeded 1024 bytes');
+    expect(removed).toEqual(['reaper']);
+  });
+
   it('mounts the socket, registers the label and resolves on ACK', async () => {
     const fake = await ryuk('ACK\n');
     const specs: ContainerSpec[] = [];

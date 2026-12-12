@@ -70,6 +70,9 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Prepare React Router example
         run: bun tooling/distribution/src/consumer/prepare-example.ts "$(command -v node)" "$(dirname "$(command -v node)")/../lib/node_modules/npm/bin/npm-cli.js"
+      - name: Build the documentation site
+        working-directory: website
+        run: bun install --frozen-lockfile && bun run build
       - run: bun run verify:checks
       - run: >-
           bun --bun vitest run

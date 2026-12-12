@@ -1,0 +1,80 @@
+---
+title: CLI reference
+description: Common Luqu commands for running tests and checking generated artifacts.
+---
+
+import { Table, TableCell, TableHead } from '../../../../components/ui/table';
+
+Run Luqu from a project with `luqu.config.ts`. Until the npm release, build from source with `bun run build` at the repository root, then use `node <checkout>/packages/cli/dist/commands/bin.js` in place of `luqu` below.
+
+## Commands
+
+<Table aria-label="Commands">
+  <thead>
+    <tr>
+      <TableHead>Command</TableHead>
+      <TableHead>Result</TableHead>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <TableCell>
+        <code>luqu test [file...]</code>
+      </TableCell>
+      <TableCell>Run tests with the resources they declare.</TableCell>
+    </tr>
+    <tr>
+      <TableCell>
+        <code>luqu generate [name]</code>
+      </TableCell>
+      <TableCell>Generate artifacts for configured sources.</TableCell>
+    </tr>
+    <tr>
+      <TableCell>
+        <code>luqu introspect &lt;name&gt;</code>
+      </TableCell>
+      <TableCell>Read a database binding's catalog and generate its typed schema.</TableCell>
+    </tr>
+    <tr>
+      <TableCell>
+        <code>luqu clean</code>
+      </TableCell>
+      <TableCell>Remove managed project artifacts.</TableCell>
+    </tr>
+  </tbody>
+</Table>
+
+## Options
+
+<Table aria-label="Options">
+  <thead>
+    <tr>
+      <TableHead>Option</TableHead>
+      <TableHead>Meaning</TableHead>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <TableCell>
+        <code>--check</code>
+      </TableCell>
+      <TableCell>
+        For generation and introspection, fail on drift without rewriting artifacts.
+      </TableCell>
+    </tr>
+    <tr>
+      <TableCell>
+        <code>--runner=vitest|node:test</code>
+      </TableCell>
+      <TableCell>
+        Select the test runner for <code>luqu test</code>.
+      </TableCell>
+    </tr>
+    <tr>
+      <TableCell>
+        <code>--verbose</code>
+      </TableCell>
+      <TableCell>Show additional diagnostic detail when a command fails.</TableCell>
+    </tr>
+  </tbody>
+</Table>

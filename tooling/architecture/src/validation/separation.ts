@@ -5,6 +5,7 @@ import type { Diagnostic, Registry } from './registry/model';
 
 const skipped = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.turbo']);
 const sourceExtensions = new Set(['.ts', '.tsx', '.mts', '.cts']);
+const astroDeclarations = ['website/.astro/types.d.ts', 'website/.astro/content.d.ts'];
 export const rootTestCategories = ['generation', 'projects', 'http', 'distribution'];
 function isTestFile(file: string): boolean {
   return (
@@ -151,8 +152,10 @@ function scan(directory: string, root: string, result: string[], links: string[]
       scan(absolute, root, result, links);
       continue;
     }
-    if (entry.isFile() && sourceExtensions.has(path.extname(entry.name)))
-      result.push(path.relative(root, absolute).split(path.sep).join('/'));
+    if (entry.isFile() && sourceExtensions.has(path.extname(entry.name))) {
+      const file = path.relative(root, absolute).split(path.sep).join('/');
+      if (!astroDeclarations.includes(file)) result.push(file);
+    }
   }
 }
 export function repositorySources(root: string): string[] {
@@ -161,6 +164,9 @@ export function repositorySources(root: string): string[] {
   return files
     .filter((file) => !ownedWebArtifacts(path.resolve(root), file))
     .map((file) => path.join(root, file));
+}
+function isAuthorizedSource(file: string, authorized: ReadonlySet<string>): boolean {
+  return file.startsWith('website/src/') || authorized.has(file);
 }
 export function separationDiagnostics(
   root: string,
@@ -201,7 +207,7 @@ export function separationDiagnostics(
         path: file,
         message: 'Test source must not be stored under a production src directory.',
       });
-    if (!test && !authorized.has(file))
+    if (!test && !isAuthorizedSource(file, authorized))
       diagnostics.push({
         ruleId: 'STRUCT-007',
         path: file,

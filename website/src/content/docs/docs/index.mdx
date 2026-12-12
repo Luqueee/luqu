@@ -1,0 +1,38 @@
+---
+title: Quickstart
+description: Run your first Luqu integration test from a source checkout.
+---
+
+import CodeExample from '../../../components/CodeExample.astro';
+import { ArrowRight } from 'lucide-react';
+
+Luqu is experimental and not published on npm yet. Start from the source checkout to run a real HTTP test. You need Node.js 24 and Bun 1.4.2; this example does not need Docker.
+
+## Run your first test
+
+<CodeExample
+  compact
+  files={[
+    {
+      name: 'Terminal',
+      lang: 'sh',
+      code: 'git clone https://github.com/Luqueee/luqu.git\ncd luqu\nbun install --frozen-lockfile\nbun run example:http',
+    },
+  ]}
+/>
+
+Luqu starts the example HTTP service, waits for it to be ready, gives Vitest a typed client, and stops the service at the end. Edit `examples/http/users.test.ts` and run the same command again.
+
+## Explore the docs
+
+<div className="grid divide-y divide-site-line border-y border-site-line" data-docs-links>
+  <a href="/docs/guides/http-contracts/">
+    HTTP contracts <ArrowRight className="size-4 self-center" aria-hidden="true" />
+  </a>
+  <a href="/docs/examples/isolated-postgres/">
+    Isolated Postgres <ArrowRight className="size-4 self-center" aria-hidden="true" />
+  </a>
+  <a href="/docs/reference/cli/">
+    CLI reference <ArrowRight className="size-4 self-center" aria-hidden="true" />
+  </a>
+</div>

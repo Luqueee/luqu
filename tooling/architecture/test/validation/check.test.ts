@@ -123,6 +123,27 @@ describe('validateArchitecture', () => {
     ).toEqual(['packages/unregistered/src/hidden.ts', 'rogue.ts']);
   });
 
+  it('authorizes the Astro site source but not other TypeScript in its tree', () => {
+    const root = fixture({
+      files: {
+        'website/src/content.config.ts': 'export const content = true;',
+        'website/.astro/types.d.ts': 'export declare const generated: true;',
+        'website/.astro/content.d.ts': 'export declare const generated: true;',
+        'website/.astro/extra.ts': 'export const extra = true;',
+        'website/src/.hidden/extra.ts': 'export const extra = true;',
+        'website/extra.ts': 'export const extra = true;',
+      },
+    });
+    const rejected = validateArchitecture(root)
+      .filter((item) => item.ruleId === 'STRUCT-007')
+      .map((item) => item.path);
+    expect([...new Set(rejected)]).toEqual([
+      'website/.astro/extra.ts',
+      'website/extra.ts',
+      'website/src/.hidden/extra.ts',
+    ]);
+  });
+
   it('reports malformed TypeScript rather than silently accepting it', () => {
     const diagnostics = validateArchitecture(
       fixture({ files: { 'packages/core/src/index.ts': 'export {' } }),

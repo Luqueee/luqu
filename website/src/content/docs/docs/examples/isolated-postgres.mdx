@@ -1,0 +1,30 @@
+---
+title: Isolated Postgres
+description: Run integration tests against real Postgres without sharing data between tests.
+---
+
+import CodeExample from '../../../../components/CodeExample.astro';
+import { links } from '../../../../data/snippets';
+import config from '../../../../../../examples/database/luqu.config.ts?raw';
+import tests from '../../../../../../examples/database/isolation.test.ts?raw';
+import migrate from '../../../../../../examples/database/migrate.ts?raw';
+
+## Setup
+
+With Docker running and dependencies installed, run `bun run example:database` from the repository root. The command introspects the database, checks the generated schema, and runs the tests.
+
+## The example
+
+The project binds Postgres with `isolate: 'test'`. Luqu runs the migration on a template database and copies it for each test.
+
+<CodeExample
+  files={[
+    { name: 'luqu.config.ts', code: config },
+    { name: 'isolation.test.ts', code: tests },
+    { name: 'migrate.ts', code: migrate },
+  ]}
+/>
+
+## What the tests prove
+
+One test inserts and reads a row. A separate test checks that the table is empty, so either test can run without depending on the other's data. <a href={links.databaseExample}>Read the complete example and schema workflow</a>.

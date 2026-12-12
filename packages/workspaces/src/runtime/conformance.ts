@@ -1,4 +1,5 @@
 import type { WorkspaceConnection, WorkspaceRuntime } from './model';
+import { endpointOrigin } from './readiness';
 
 /** One check of the workspace runtime contract; run it from any test framework. */
 export interface WorkspaceConformanceCheck {
@@ -37,17 +38,12 @@ function endpoints<Spec>(
 ): readonly WorkspaceConformanceCheck[] {
   return [
     {
-      name: 'serves a loopback endpoint and releases the workspace',
+      name: 'serves an endpoint Luqu accepts and releases the workspace',
       run: () =>
         withConnection(runtime, async (connection) => {
           const instance = await connection.acquire(spec, { signal: signal() });
           try {
-            const { host, port } = await instance.ready({ signal: signal() });
-            check(host === '127.0.0.1', 'The endpoint host must be 127.0.0.1');
-            check(
-              Number.isInteger(port) && port > 0 && port < 65536,
-              'The endpoint port is invalid',
-            );
+            endpointOrigin(await instance.ready({ signal: signal() }));
           } finally {
             await instance.release();
           }
@@ -66,7 +62,7 @@ function endpoints<Spec>(
               first.ready({ signal: signal() }),
               second.ready({ signal: signal() }),
             ]);
-            check(one.port !== two.port, 'Concurrent workspaces share an endpoint');
+            check(one.url !== two.url, 'Concurrent workspaces share an endpoint');
           } finally {
             await Promise.all([first.release(), second.release()]);
           }

@@ -39,7 +39,21 @@ export function nestlet(source: NestletClientOptions | string): WorkspaceRuntime
       try {
         // The optional client must not be loaded when importing the workspaces package.
         const { createNestletClient } = await import('@nestlet/client');
-        return createNestletClient(await resolveOptions(source));
+        const client = createNestletClient(await resolveOptions(source));
+        return {
+          close: () => client.close(),
+          async acquire(spec, options) {
+            const lease = await client.acquire(spec, options);
+            return {
+              failed: lease.failed,
+              release: () => lease.release(),
+              async ready(readiness) {
+                const { host, port } = await lease.ready(readiness);
+                return { url: `http://${host}:${port}` };
+              },
+            };
+          },
+        };
       } catch (error) {
         if (error instanceof Error && 'code' in error && error.code === 'ERR_MODULE_NOT_FOUND')
           throw new Error('Missing optional dependency "@nestlet/client"; install version 0.1.1', {

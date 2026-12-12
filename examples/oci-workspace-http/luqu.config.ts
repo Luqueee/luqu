@@ -1,8 +1,8 @@
 import { http } from 'luqu/http';
+import { nestlet, workspaces } from 'luqu/workspaces';
 import { luqu, service } from 'luqu';
 import { z } from 'zod';
-import { nestletConnector } from './host';
-import { workspaceServices } from './provider';
+import { nestletHost } from './host';
 
 const env = { EXTRA: JSON.stringify('hello from Luqu') };
 const port = 8080;
@@ -11,13 +11,10 @@ const command = process.env.LUQU_OCI_HTTP_WORKLOAD;
 
 function application() {
   if (input !== undefined) {
-    return workspaceServices(nestletConnector(input))({
-      imageId: 'http',
-      argv: ['/workload', 'serve-http'],
-      guestTcpPort: port,
-      env,
-      readyPath: '/health',
-    });
+    return workspaces(nestlet(nestletHost(input)))(
+      { imageId: 'http', argv: ['/workload', 'serve-http'], guestTcpPort: port, env },
+      { readyPath: '/health' },
+    );
   }
   if (!command) {
     throw new Error(

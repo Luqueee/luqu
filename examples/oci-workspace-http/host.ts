@@ -1,6 +1,5 @@
-import type { NestletClient } from '@nestlet/client';
-import { readFile } from 'node:fs/promises';
-import { Effect } from 'effect';
+import { readFileSync } from 'node:fs';
+import type { NestletClientOptions } from '@nestlet/client';
 import { z } from 'zod';
 
 const hostInput = z.strictObject({
@@ -11,34 +10,14 @@ const hostInput = z.strictObject({
     bootImage: z.string(),
     blankDisk: z.string(),
     cacheDir: z.string(),
-    qemu: z.string().optional(),
-    qemuImg: z.string().optional(),
-    mkfsExt4: z.string().optional(),
+    qemu: z.string().exactOptional(),
+    qemuImg: z.string().exactOptional(),
+    mkfsExt4: z.string().exactOptional(),
   }),
   images: z.record(z.string(), z.string()),
 });
 
-export function nestletConnector(inputPath: string): () => Promise<NestletClient> {
-  return () =>
-    Effect.runPromise(
-      Effect.tryPromise(async (signal) => {
-        const input = await readFile(inputPath, { encoding: 'utf8', signal });
-        const { executable, assets, images } = hostInput.parse(JSON.parse(input));
-        const { qemu, qemuImg, mkfsExt4, ...requiredAssets } = assets;
-        // The optional KVM package is not installed for the local-process run.
-        const { createNestletClient } = await import('@nestlet/client');
-        return createNestletClient({
-          host: {
-            executable,
-            images,
-            assets: {
-              ...requiredAssets,
-              ...(qemu === undefined ? {} : { qemu }),
-              ...(qemuImg === undefined ? {} : { qemuImg }),
-              ...(mkfsExt4 === undefined ? {} : { mkfsExt4 }),
-            },
-          },
-        });
-      }),
-    );
+/** Reads the Nestlet host description that the KVM setup in the README writes. */
+export function nestletHost(inputPath: string): NestletClientOptions {
+  return { host: hostInput.parse(JSON.parse(readFileSync(inputPath, 'utf8'))) };
 }

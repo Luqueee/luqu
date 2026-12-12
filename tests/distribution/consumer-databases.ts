@@ -1,3 +1,18 @@
+import type {
+  NestletWorkspace,
+  WorkspaceConfig,
+  WorkspaceConformanceCheck,
+  WorkspaceConformanceOptions,
+  WorkspaceConnection,
+  WorkspaceEndpoint,
+  WorkspaceFactory,
+  WorkspaceHttpOptions,
+  WorkspaceInstance,
+  WorkspaceRuntime,
+  nestlet,
+  runWorkspaceRuntimeConformance,
+  workspaces,
+} from 'luqu/workspaces';
 import type { dragonfly, mysql, MysqlOptions, RedisOptions, redis, valkey } from 'luqu/resources';
 import type {
   mysqlDriver,
@@ -94,3 +109,18 @@ export const insertShape: Same<
   Insert<Users>,
   { readonly name: string; readonly id?: number }
 > = true;
+
+export type WorkspaceExports = [
+  Same<ReturnType<typeof nestlet>, WorkspaceRuntime<NestletWorkspace>>,
+  Same<ReturnType<typeof workspaces<number>>, WorkspaceFactory<number>>,
+  Same<Awaited<ReturnType<WorkspaceRuntime<number>['connect']>>, WorkspaceConnection<number>>,
+  Same<Awaited<ReturnType<WorkspaceConnection<number>['acquire']>>, WorkspaceInstance>,
+  Same<Awaited<ReturnType<WorkspaceInstance['ready']>>, WorkspaceEndpoint>,
+  Same<Parameters<WorkspaceFactory<number>>[1], WorkspaceHttpOptions | undefined>,
+  Same<ReturnType<WorkspaceFactory<number>>['config'], WorkspaceConfig<number>>,
+  Same<
+    ReturnType<typeof runWorkspaceRuntimeConformance<number>>,
+    readonly WorkspaceConformanceCheck[]
+  >,
+  Same<WorkspaceConformanceOptions<number>['spec'], number>,
+];

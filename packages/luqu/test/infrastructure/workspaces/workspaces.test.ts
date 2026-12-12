@@ -1,22 +1,39 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { workspaceServices } from '../../../examples/oci-workspace-http/provider';
-import type { WorkspaceServiceOptions } from '../../../examples/oci-workspace-http/provider';
+import { workspaces as hostWorkspaces } from '../../../src/infrastructure/workspaces';
+import type { WorkspaceHttpOptions } from '../../../src/infrastructure/workspaces';
 
-const config = { imageId: 'image', argv: ['/server'], guestTcpPort: 8080 };
+const spec = { imageId: 'image', argv: ['/server'], guestTcpPort: 8080 };
 const endpoint = { host: '127.0.0.1' as const, port: 4321 };
 const signal = () => new AbortController().signal;
+const anySignal: unknown = expect.any(AbortSignal);
+
+function noop(_reason: unknown): void {}
+
+function only<T>(items: readonly T[]): T {
+  const [item] = items;
+  if (item === undefined) throw new Error('Missing item');
+  return item;
+}
+
+function deferred<T>() {
+  let reject: (reason: unknown) => void = noop;
+  const promise = new Promise<T>((_resolve, fail) => {
+    reject = fail;
+  });
+  return { promise, reject };
+}
 
 function workspace() {
   return {
     id: 'sdk-owned-id',
     status: { state: 'running' as const, endpoint },
-    failed: Promise.withResolvers<never>().promise,
+    failed: deferred<never>().promise,
     ready: vi.fn(async (_options?: { signal?: AbortSignal }) => endpoint),
     release: vi.fn(async () => {}),
   };
 }
 
-function fixture(options: WorkspaceServiceOptions = config) {
+function fixture(options: WorkspaceHttpOptions = {}) {
   const workspaces = [workspace(), workspace()];
   const client = {
     acquire: vi.fn(
@@ -37,10 +54,10 @@ function fixture(options: WorkspaceServiceOptions = config) {
     close: vi.fn(async () => {}),
   };
   const connect = vi.fn(async () => client);
-  const resource = workspaceServices(connect)(options);
+  const resource = hostWorkspaces({ kind: 'fake', connect })(spec, options);
   const acquire = (session = 'session', abortSignal = signal()) =>
     resource.provider.acquire(
-      options,
+      resource.config,
       {},
       { id: 'api', session, signal: abortSignal, capabilities: {}, report() {} },
     );
@@ -77,10 +94,7 @@ it('connects lazily and shares one client between concurrent bindings', async ()
   const [first, second] = await Promise.all([acquire(), acquire()]);
   expect(connect).toHaveBeenCalledTimes(1);
   expect(client.acquire).toHaveBeenCalledTimes(2);
-  expect(client.acquire).toHaveBeenCalledWith(
-    config,
-    expect.objectContaining({ signal: expect.any(AbortSignal) }),
-  );
+  expect(client.acquire).toHaveBeenCalledWith(spec, expect.objectContaining({ signal: anySignal }));
   await first.release({ signal: signal() });
   await first.release({ signal: signal() });
   expect(workspaces[0]?.release).toHaveBeenCalledTimes(1);
@@ -117,7 +131,7 @@ it('does not connect for an already cancelled acquisition', async () => {
 it('passes cancellation to the SDK during acquisition and closes the client', async () => {
   const { client, acquire } = fixture();
   client.acquire.mockImplementation((_workspace, options) => {
-    const { promise, reject } = Promise.withResolvers<never>();
+    const { promise, reject } = deferred<never>();
     options?.signal?.addEventListener('abort', () => reject(options.signal?.reason), {
       once: true,
     });
@@ -137,7 +151,7 @@ it('passes cancellation to the SDK during acquisition and closes the client', as
 
 it('does not publish redirects and publishes only after a successful HTTP probe', async () => {
   vi.useFakeTimers();
-  const { acquire, workspaces } = fixture({ ...config, readyPath: '/health' });
+  const { acquire, workspaces } = fixture({ readyPath: '/health' });
   const fetchMock = vi
     .fn()
     .mockResolvedValueOnce({ status: 302 })
@@ -147,9 +161,7 @@ it('does not publish redirects and publishes only after a successful HTTP probe'
   const readySignal = signal();
   const ready = lease.ready({ signal: readySignal });
   await vi.advanceTimersByTimeAsync(0);
-  expect(workspaces[0]?.ready).toHaveBeenCalledWith(
-    expect.objectContaining({ signal: expect.any(AbortSignal) }),
-  );
+  expect(workspaces[0]?.ready).toHaveBeenCalledWith(expect.objectContaining({ signal: anySignal }));
   expect(fetchMock).toHaveBeenCalledWith(
     'http://127.0.0.1:4321/health',
     expect.objectContaining({ redirect: 'manual' }),
@@ -164,8 +176,8 @@ it('does not publish redirects and publishes only after a successful HTTP probe'
 it('propagates the SDK workspace failure', async () => {
   const { acquire, workspaces } = fixture();
   const failure = new Error('workspace failed');
-  const failed = Promise.withResolvers<never>();
-  workspaces[0]!.failed = failed.promise;
+  const failed = deferred<never>();
+  only(workspaces).failed = failed.promise;
   const lease = await acquire();
   const observed = expect(lease.failed).rejects.toBe(failure);
   failed.reject(failure);
@@ -175,9 +187,9 @@ it('propagates the SDK workspace failure', async () => {
 
 it('stops readiness when the SDK reports a workspace failure', async () => {
   const { acquire, workspaces } = fixture();
-  const failed = Promise.withResolvers<never>();
-  workspaces[0]!.failed = failed.promise;
-  workspaces[0]!.ready.mockReturnValue(Promise.withResolvers<typeof endpoint>().promise);
+  const failed = deferred<never>();
+  only(workspaces).failed = failed.promise;
+  only(workspaces).ready.mockReturnValue(deferred<typeof endpoint>().promise);
   const lease = await acquire();
   const failure = new Error('workspace exited');
   const ready = expect(lease.ready({ signal: signal() })).rejects.toBe(failure);
@@ -203,7 +215,7 @@ it('surfaces both workspace release and client close failures', async () => {
   const lease = await acquire();
   const releaseFailure = new Error('release failed');
   const closeFailure = new Error('close failed');
-  workspaces[0]!.release.mockRejectedValue(releaseFailure);
+  only(workspaces).release.mockRejectedValue(releaseFailure);
   client.close.mockRejectedValue(closeFailure);
   const error: unknown = await lease.release({ signal: signal() }).catch((cause: unknown) => cause);
   expect(containsError(error, releaseFailure)).toBe(true);

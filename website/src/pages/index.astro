@@ -1,6 +1,7 @@
 ---
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import ContractStack from '../components/ContractStack.astro';
+import SiteHead from '../components/SiteHead.astro';
 import CodeExample from '../components/CodeExample.astro';
 import { buttonVariants } from '../components/ui/button';
 import { Card } from '../components/ui/card';
@@ -39,7 +40,7 @@ const panels = [
     label: 'Manual contracts',
     title: 'Make the contract part of the test.',
     description: 'Define operations with Standard Schema and bind Vitest with lq.test(vitest). A declared 404 remains data you can assert on.',
-    href: links.httpExample,
+    href: '/docs/guides/http-contracts/#declare-a-contract',
     action: 'See the contract and test',
     files: [
       exampleFile('http/luqu.config.ts', 'luqu.config.ts'),
@@ -64,8 +65,8 @@ const panels = [
     label: 'Real resources',
     title: 'Test with an isolated database.',
     description: 'Start Postgres in Docker, run your migrations, and give each test its own database. Verify real data without leaking state between tests.',
-    href: links.databaseExample,
-    action: 'See the database example',
+    href: '/docs/examples/isolated-postgres/',
+    action: 'Follow the PostgreSQL tutorial',
     files: [
       exampleFile('database/luqu.config.ts', 'luqu.config.ts'),
       exampleFile('database/isolation.test.ts', 'isolation.test.ts'),
@@ -79,10 +80,10 @@ const panels = [
   <head>
     <meta charset="utf-8" />
     <style is:inline set:html={[fraunces, spaceGrotesk, geistMono, globalStyles].join('\n')} />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Luqu is an experimental TypeScript toolkit for testing real services, HTTP contracts and their infrastructure." />
-    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
-    <title>Luqu — A new era for integration testing</title>
+    <SiteHead
+      title="Luqu — TypeScript integration testing for real services"
+      description="Write integration tests in TypeScript against real services. Luqu gives you HTTP clients, optional contracts and isolated databases with Vitest or node:test."
+    />
   </head>
   <body class="bg-site font-sans text-site-ink selection:bg-brand-mint/30">
     <a class="fixed top-3 left-3 z-50 -translate-y-24 bg-site-panel px-4 py-2 focus:translate-y-0" href="#main">Skip to content</a>
@@ -105,10 +106,10 @@ const panels = [
           <span class="size-1.5 rounded-full bg-brand-orange" aria-hidden="true"></span> Luqu / experimental
         </a>
         <h1 id="hero-title" class="mt-6 text-[clamp(2.5rem,5.3vw,4.75rem)] leading-[1.03] font-medium tracking-[-.067em]">
-          A new era <span class="block text-balance">for integration <span class="text-site-link">testing.</span></span>
+          Integration testing <span class="block text-balance">in <span class="text-site-link">TypeScript.</span></span>
         </h1>
         <p class="mx-auto mt-5 max-w-[34rem] text-base leading-relaxed text-site-muted sm:text-lg">
-          A TypeScript toolkit for testing real services with typed HTTP clients, optional contracts, and the resources your tests need.
+          Luqu lets you test a real service in any language. Start with one HTTP request. Add a typed contract or an isolated database when the test needs it.
         </p>
         <a class:list={[buttonVariants(), 'mt-6 px-3.5 py-2 text-sm']} href="#toolkit">Explore the toolkit <ArrowDown className="size-4" aria-hidden="true" /></a>
         <div class="mx-auto mt-5 max-w-[700px] sm:mt-8">
@@ -151,19 +152,39 @@ const panels = [
         </div>
       </section>
 
-      <section id="status" class="mx-auto max-w-[1440px] px-6 py-16 md:px-10 md:py-24">
+      <div class="mx-auto grid max-w-[1440px] gap-12 px-6 py-16 md:px-10 md:py-24 lg:grid-cols-2">
+      <section id="status">
         <p class="font-mono text-[11px] tracking-widest text-site-muted uppercase">02 / Project status</p>
         <h2 class="mt-5 text-[clamp(2.25rem,5vw,4rem)] leading-tight font-medium tracking-[-.055em]">Experimental, in the open.</h2>
         <p class="mt-4 max-w-lg leading-relaxed text-site-muted">Luqu is not published yet. Public APIs and runtime support may change. Explore the source or run the examples from a checkout.</p>
         <div class="mt-7 flex flex-wrap gap-3 text-sm">
-          <a class:list={[buttonVariants(), 'px-4 py-2.5']} href={links.examples}>Run an example <ArrowUpRight className="size-3.5" aria-hidden="true" /></a>
+          <a class:list={[buttonVariants(), 'px-4 py-2.5']} href="/docs/first-test/">Run your first test <ArrowUpRight className="size-3.5" aria-hidden="true" /></a>
           <a class:list={[buttonVariants('outline'), 'px-4 py-2.5']} href={links.spec}>Read the specification <ArrowUpRight className="size-3.5" aria-hidden="true" /></a>
         </div>
       </section>
+      <section aria-labelledby="questions-title">
+        <h2 id="questions-title" class="mb-5 text-xl font-medium tracking-tight">Before your first test</h2>
+        <div class="divide-y divide-site-line border-y border-site-line">
+          <details class="py-4">
+            <summary class="cursor-pointer font-medium">Does Luqu replace my test runner?</summary>
+            <p class="mt-2 leading-relaxed text-site-muted">No. <a class="text-site-link underline" href="/docs/guides/projects/">Vitest or node:test</a> runs your tests. Luqu provides the clients and resources you request. You choose the assertions.</p>
+          </details>
+          <details class="py-4">
+            <summary class="cursor-pointer font-medium">Do I need Docker?</summary>
+            <p class="mt-2 leading-relaxed text-site-muted">Not for an HTTP test against a running service. You can also <a class="text-site-link underline" href="/docs/guides/resources/">start a local process</a>. Use Docker when you want Luqu to provision containers, for example a fresh PostgreSQL instance.</p>
+          </details>
+          <details class="py-4">
+            <summary class="cursor-pointer font-medium">What if my API has no OpenAPI spec?</summary>
+            <p class="mt-2 leading-relaxed text-site-muted">Send <a class="text-site-link underline" href={links.rawHttp}>a raw request</a> and check the response yourself. For typed operations and runtime validation, describe just the endpoints you use in TypeScript.</p>
+          </details>
+        </div>
+      </section>
+      </div>
     </main>
 
     <footer class="flex flex-wrap items-center justify-between gap-4 border-t border-site-line px-6 py-6 text-sm text-site-muted md:px-10">
       <a class="font-semibold text-site-ink" href="#main">luqu</a>
+      {import.meta.env.PROD && <a class="ml-auto hover:text-site-ink" href="/llms.txt">Docs for AI</a>}
       <a class="inline-flex items-center gap-1 hover:text-site-ink" href={repo}>Source on GitHub <ArrowUpRight className="size-3.5" aria-hidden="true" /></a>
     </footer>
   </body>

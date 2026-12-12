@@ -1,6 +1,6 @@
 ---
 title: Diagnose a failed test run
-description: Separate project loading, startup, validation, drift and cleanup failures.
+description: Diagnose Luqu test failures involving configuration, service startup, HTTP validation, artifact drift, isolation and cleanup.
 ---
 
 Start from the project directory and narrow the failure to one test:

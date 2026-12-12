@@ -1,9 +1,9 @@
 ---
 title: Generate and check a contract
-description: Import contracts, generate typed artifacts and check them for drift.
+description: Generate typed contracts from service sources or imported formats, review artifacts and check them for drift with Luqu.
 ---
 
-Generate artifacts when you want a typed contract from a supported source rather than maintaining the same description by hand. A source tells Luqu where to discover the contract; generation writes files derived from it. You can instead use a manual contract or a raw client without generation.
+Generate artifacts when you want a typed contract from a supported source rather than maintaining the same description by hand. A source tells Luqu where to discover the contract; generation writes files derived from it. You can instead use a [manual contract or a raw HTTP client](/docs/guides/http-contracts/) without generation.
 
 Review and commit the generated contract and OpenAPI document, but not `.luqu/*/source-*.json` discovery caches. Luqu refuses to replace handwritten files at generated contract and OpenAPI paths.
 

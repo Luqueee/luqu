@@ -1,9 +1,9 @@
 ---
 title: Test databases, caches and object storage
-description: Introspect SQL schemas, isolate tests, and exercise caches and object storage.
+description: Test PostgreSQL and MySQL databases, Redis-compatible caches and object storage with Luqu resources and isolation options.
 ---
 
-Choose the resource your test actually needs: a typed SQL client for database assertions, a fresh Redis-compatible server for cache tests, or an existing object-storage endpoint with its native client. Isolation and cleanup depend on who owns each resource.
+Choose the resource your test actually needs: a typed SQL client for database assertions, a fresh Redis-compatible server for cache tests, or an existing object-storage endpoint with its native client. Isolation and cleanup depend on who owns each resource. See the [PostgreSQL example](/docs/examples/isolated-postgres/) for a test-isolated database in action.
 
 ## PostgreSQL and MySQL
 

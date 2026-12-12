@@ -1,5 +1,5 @@
-import { postgres, redis } from 'luqu/resources';
-import type { Binding, Manifest } from 'luqu/project';
+import { postgres, redis } from 'luqu';
+import type { Binding, Manifest } from 'luqu';
 import type { ProbeOptions, ProbeProblem } from './model';
 
 interface Run {

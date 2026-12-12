@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createFileRegistry, fromBinary } from '@bufbuild/protobuf';
 import { FileDescriptorSetSchema } from '@bufbuild/protobuf/wkt';
-import { grpcJs } from 'luqu/rpc';
+import { grpc } from 'luqu';
 
 const registry = createFileRegistry(
   fromBinary(FileDescriptorSetSchema, await readFile('./clients-tls/complete.pb')),
@@ -36,7 +36,7 @@ function echoUnary(stream) {
 async function checkUnixSocket() {
   if (process.platform === 'win32') {
     assert.throws(
-      () => grpcJs({ socketPath: '/private/rpc.sock', security: { kind: 'insecure' } }),
+      () => grpc.client({ socketPath: '/private/rpc.sock', security: { kind: 'insecure' } }),
       /not supported on Windows/,
     );
     return;
@@ -48,7 +48,7 @@ async function checkUnixSocket() {
   const listening = once(server, 'listening');
   server.listen(socketPath);
   await listening;
-  const client = grpcJs({ socketPath, security: { kind: 'insecure' } });
+  const client = grpc.client({ socketPath, security: { kind: 'insecure' } });
   try {
     const result = await client.bind(method).call({ value: 42n }, { timeoutMs: 2_000 });
     assert.equal(result.value, 42n);
@@ -65,11 +65,11 @@ await checkUnixSocket();
 
 /** @param {{ fixture: string, target: string, valid: boolean, cert: Buffer, getAuthority: () => string | undefined, mutual: boolean }} options */
 async function checkCase({ fixture, target, valid, cert, getAuthority, mutual }) {
-  const client = grpcJs({
+  const client = grpc.client({
     baseUrl: `https://${target}`,
     security: { kind: 'tls', ca: cert, ...(mutual ? { cert, key } : {}) },
   });
-  const untrusted = grpcJs({ baseUrl: `https://${target}`, security: { kind: 'tls' } });
+  const untrusted = grpc.client({ baseUrl: `https://${target}`, security: { kind: 'tls' } });
   try {
     const result = await client.bind(method).result({ value: 7n }, { timeoutMs: 2000 });
     assert.equal(result.status.code === 0, valid, `${fixture} ${target}: ${result.status.message}`);
@@ -83,7 +83,7 @@ async function checkCase({ fixture, target, valid, cert, getAuthority, mutual })
 }
 /** @param {string} target @param {Buffer} cert */
 async function checkNoClientCert(target, cert) {
-  const client = grpcJs({ baseUrl: `https://${target}`, security: { kind: 'tls', ca: cert } });
+  const client = grpc.client({ baseUrl: `https://${target}`, security: { kind: 'tls', ca: cert } });
   try {
     assert.notEqual((await client.bind(method).result({}, { timeoutMs: 2000 })).status.code, 0);
   } finally {

@@ -2,14 +2,12 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
-import type { StartPlan } from 'luqu/sources';
-import { nextAppRouter, reactRouterFramework } from 'luqu/sources';
+import { nextAppRouter, reactRouterFramework } from 'luqu';
+import type { StartPlan } from 'luqu';
 import { describe, expect, it } from 'vitest';
-import { inspect } from 'luqu/project';
-import { plan, secret } from 'luqu/project';
+import { inspect, projectPlan as plan, secret } from 'luqu';
 import { compareStartPlan, probe, serviceFromStartPlan } from '../../src/probe';
-import { validate } from 'luqu/project';
-import { write } from 'luqu/project';
+import { validate, write } from 'luqu';
 import { project } from './project';
 
 describe('frontend evidence', () => {

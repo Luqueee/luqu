@@ -11,10 +11,12 @@ import {
 import type { FileDescriptorProto, FileDescriptorSet } from '@bufbuild/protobuf/wkt';
 import { Effect } from 'effect';
 
-const plugin = join(
-  dirname(createRequire(import.meta.url).resolve('@bufbuild/protoc-gen-es/package.json')),
-  'bin/protoc-gen-es',
-);
+function pluginPath(): string {
+  return join(
+    dirname(createRequire(import.meta.url).resolve('@bufbuild/protoc-gen-es/package.json')),
+    'bin/protoc-gen-es',
+  );
+}
 
 function boundedErrors(stream: Readable): Buffer[] {
   const errors: Buffer[] = [];
@@ -83,7 +85,7 @@ export function generateDescriptors(set: FileDescriptorSet) {
   return Effect.tryPromise({
     try: (signal) =>
       new Promise<Readonly<Record<string, string>>>((resolve, reject) => {
-        const child = spawn(process.execPath, [plugin], {
+        const child = spawn(process.execPath, [pluginPath()], {
           signal,
           stdio: ['pipe', 'pipe', 'pipe'],
         });

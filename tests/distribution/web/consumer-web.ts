@@ -1,5 +1,5 @@
-import type { generateWebModel, planArtifacts, ArtifactInputs } from 'luqu/artifacts';
-import type { decodeWebContract, WebContract } from 'luqu/contracts';
+import type { generateWebModel, planArtifacts, ArtifactInputs } from 'luqu';
+import type { decodeWebContract, WebContract } from 'luqu';
 import type {
   resolveWebDiscovery,
   FrontendAdapter,
@@ -17,11 +17,11 @@ import type {
   WebEvidence,
   WebEvidenceConflict,
   WebEvidenceValue,
-} from 'luqu/sources';
+} from 'luqu';
 import type { GeneratorCapability, GeneratorContext, GeneratorPlan } from 'luqu';
 import type { ServiceSpec, WebClientSpec } from '@luqu/kit';
 import type { luqu, WebBindingMetadata } from 'luqu';
-import type { nextAppRouter, reactRouterFramework } from 'luqu/sources';
+import type { nextAppRouter, reactRouterFramework } from 'luqu';
 import type {
   observeWebAdapter,
   webClient,
@@ -35,9 +35,9 @@ import type {
   WebPage,
   WebPageFactLimits,
   WebPageFacts,
-} from 'luqu/web';
+} from 'luqu';
 
-declare module 'luqu/web' {
+declare module 'luqu' {
   interface WebModels {
     distributionFixture: { readonly home: { readonly elements: { readonly login: {} } } };
   }

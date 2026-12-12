@@ -75,7 +75,7 @@ import type {
   WebElement,
   WebEvent,
   WebPage,
-} from 'luqu/web';
+} from 'luqu';
 import type {
   Fork,
   Isolation,
@@ -102,7 +102,7 @@ import type {
   ComposeInput,
   ComposeSourceOptions,
   Services,
-} from 'luqu/project';
+} from 'luqu';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 

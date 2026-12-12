@@ -8,16 +8,8 @@
       "dependencies": [],
       "entryPoints": [
         "packages/luqu/src/index.ts",
-        "packages/luqu/src/protocols/contracts/index.ts",
         "packages/luqu/src/runtime/vitest.ts",
-        "packages/luqu/src/runtime/node-test.ts",
-        "packages/luqu/src/project/index.ts",
-        "packages/luqu/src/protocols/clients/http/index.ts",
-        "packages/luqu/src/protocols/clients/rpc/index.ts",
-        "packages/luqu/src/protocols/clients/web/index.ts",
-        "packages/luqu/src/infrastructure/index.ts",
-        "packages/luqu/src/sources/index.ts",
-        "packages/luqu/src/artifacts/index.ts"
+        "packages/luqu/src/runtime/node-test.ts"
       ],
       "modules": [
         "luqu/protocols",
@@ -130,15 +122,7 @@
         "luqu/artifacts"
       ],
       "nativeGoAnalyzer": true,
-      "exportNames": {
-        "protocols/contracts/index": "./contracts",
-        "runtime/vitest": "./vitest",
-        "runtime/node-test": "./node-test",
-        "protocols/clients/http/index": "./http",
-        "protocols/clients/rpc/index": "./rpc",
-        "protocols/clients/web/index": "./web",
-        "infrastructure/index": "./resources"
-      }
+      "exportNames": { "runtime/vitest": "./vitest", "runtime/node-test": "./node-test" }
     },
     {
       "name": "@luqu/cli",

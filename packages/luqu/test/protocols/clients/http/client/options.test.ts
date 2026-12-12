@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { GetOperation } from 'luqu/contracts';
-import { http, type HttpStatusError } from 'luqu/http';
+import { http, type HttpStatusError } from 'luqu';
+import type { GetOperation } from 'luqu';
 import { contract, paramsSchema, stringSchema, userSchema } from './fixtures';
 
 describe('HTTP client operation and request options', () => {

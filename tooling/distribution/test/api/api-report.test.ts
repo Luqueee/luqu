@@ -54,6 +54,22 @@ it('reports each public entry and detects declaration drift without changing bas
   ]);
 });
 
+it('distinguishes renamed declarations from unrelated properties with the same spelling', () => {
+  const root = fixture();
+  const dist = join(root, 'packages/example/dist');
+  writeFileSync(
+    join(dist, 'index.d.ts'),
+    "export type { Value as ProjectValue, Result } from './value.js';",
+  );
+  writeFileSync(
+    join(dist, 'value.d.ts'),
+    'export interface Value { value: string }\nexport type Result = { Value: Value };',
+  );
+  const content = apiReports(root)[0]?.content;
+  expect(content).toContain('export interface ProjectValue { value: string }');
+  expect(content).toContain('export type Result = { Value: ProjectValue };');
+});
+
 it('rejects missing declarations and obsolete reports', () => {
   const root = fixture();
   const reports = apiReports(root);

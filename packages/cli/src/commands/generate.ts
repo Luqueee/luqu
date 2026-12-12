@@ -1,5 +1,5 @@
-import { checkProjects, generateProjects as generate } from 'luqu/project';
-import type { GenerationOptions } from 'luqu/project';
+import { checkProjects, generateProjects as generate } from 'luqu';
+import type { GenerationOptions } from 'luqu';
 import { askWebConsent } from './options';
 
 export { checkProjects };

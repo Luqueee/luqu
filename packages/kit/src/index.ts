@@ -1,6 +1,6 @@
-export { KitError } from 'luqu/project';
-export { validate } from 'luqu/project';
-export { inspect } from 'luqu/project';
+export { KitError } from 'luqu';
+export { validate } from 'luqu';
+export { inspect } from 'luqu';
 export type {
   Facts,
   InspectOptions,
@@ -9,24 +9,24 @@ export type {
   ProjectLimits,
   Start,
   Untrusted,
-} from 'luqu/project';
-export { plan, ref, secret } from 'luqu/project';
+} from 'luqu';
+export { projectPlan as plan, projectRef as ref, secret } from 'luqu';
 export { compareStartPlan, probe, serviceFromStartPlan } from './probe';
 export type { ProbeOptions, ProbeProblem, ProbeResult, StartPlanComparison } from './probe';
 export type {
   Binding,
-  ContainerSpec,
+  ProjectContainerSpec as ContainerSpec,
   DatabaseSpec,
   ImageBuild,
   Manifest,
   ManifestBuilder,
   Problem,
-  Ready,
-  Ref,
+  ProjectReady as Ready,
+  ProjectRef as Ref,
   Secret,
   ServiceSpec,
   Value,
   WebClientSpec,
-} from 'luqu/project';
-export { workspace, write } from 'luqu/project';
-export type { WorkspaceProject, WriteOptions, WriteResult } from 'luqu/project';
+} from 'luqu';
+export { workspace, write } from 'luqu';
+export type { WorkspaceProject, WriteOptions, WriteResult } from 'luqu';

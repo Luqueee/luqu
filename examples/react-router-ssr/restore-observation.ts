@@ -2,8 +2,7 @@ import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, realpath } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkProjects } from 'luqu/project';
-import { writeNewArtifacts } from 'luqu/artifacts';
+import { checkProjects, writeNewArtifacts } from 'luqu';
 
 const cwd = await realpath(fileURLToPath(new URL('.', import.meta.url)));
 const rootPath = resolve(cwd, '.luqu');

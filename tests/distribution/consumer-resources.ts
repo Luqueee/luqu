@@ -13,7 +13,7 @@ import type {
   testcontainers,
   postgres,
   redis,
-} from 'luqu/resources';
+} from 'luqu';
 import type {
   ColumnSchema as FacadeColumnSchema,
   ColumnType as FacadeColumnType,

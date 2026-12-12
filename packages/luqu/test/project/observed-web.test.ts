@@ -14,9 +14,8 @@ import { tmpdir } from 'node:os';
 import { basename, delimiter, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, it } from 'vitest';
-import { webClient } from 'luqu/web';
-import type { WebDriver } from 'luqu/web';
-import { checkProjects, generateProjects, testProjects } from 'luqu/project';
+import { webClient, checkProjects, generateProjects, testProjects } from 'luqu';
+import type { WebDriver } from 'luqu';
 import { context } from '../../src/project/generation/context';
 import { planAutomaticWeb } from '../../src/project/generation/prepare';
 import {
@@ -24,9 +23,9 @@ import {
   observeConfiguredWeb,
   resolveWebModel,
 } from '../../src/project/observation';
-import type { WebDiscoveryAdapter, WebEvidence } from 'luqu/sources';
+import type { WebDiscoveryAdapter, WebEvidence } from 'luqu';
 
-declare module 'luqu/web' {
+declare module 'luqu' {
   interface WebModels {
     observedFixture: {
       readonly 'page-root': { readonly elements: { readonly 'element-button-greet': {} } };

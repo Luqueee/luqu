@@ -1,10 +1,5 @@
-import type { importOpenApi, OpenApiImportOptions } from 'luqu/sources';
-import type {
-  checkGenerated,
-  generateClient,
-  writeGenerated,
-  GeneratedArtifacts,
-} from 'luqu/artifacts';
+import type { importOpenApi, OpenApiImportOptions } from 'luqu';
+import type { checkGenerated, generateClient, writeGenerated, GeneratedArtifacts } from 'luqu';
 import type {
   checkGenerated as codegenCheck,
   generateClient as codegenGenerate,
@@ -17,7 +12,7 @@ import type {
   schemaKeys,
   generateOpenApi,
   generateServiceContract,
-} from 'luqu/artifacts';
+} from 'luqu';
 import type {
   ContractImporter,
   ImportDiagnostic,
@@ -26,31 +21,31 @@ import type {
   SourceAdapterDefinition,
   SourceContext,
   defineSourceAdapter,
-} from 'luqu/sources';
-import type { parseRoutePattern, RoutePattern, httpMethods, DiscoveryMethod } from 'luqu/sources';
-import type { OperationSelection, validateSelections, sha256, treeDigest } from 'luqu/sources';
+} from 'luqu';
+import type { parseRoutePattern, RoutePattern, httpMethods, DiscoveryMethod } from 'luqu';
+import type { OperationSelection, validateSelections, sha256, treeDigest } from 'luqu';
 import type {
   ExpressSourceOptions as CoreExpressOptions,
   FastifySourceOptions as CoreFastifyOptions,
   FiberSourceOptions as CoreFiberOptions,
   GinSourceOptions as CoreGinOptions,
   GoSourceOptions,
-} from 'luqu/sources';
-import type { assembleHttpContract, ContractAssemblyError } from 'luqu/contracts';
-import type { DiscoveredSchema, DiscoveredParameter, DiscoveredOperation } from 'luqu/contracts';
+} from 'luqu';
+import type { assembleHttpContract, ContractAssemblyError } from 'luqu';
+import type { DiscoveredSchema, DiscoveredParameter, DiscoveredOperation } from 'luqu';
 import type {
   validateHttpOperations,
   HttpOperationRules,
   SchemaBundle,
   jsonSchemaCodec,
-} from 'luqu/contracts';
+} from 'luqu';
 import type {
   fiberSourceImporter,
   fiberSourceAdapter,
   resolveGoAnalyzer,
   FiberSourceOptions,
   FiberSourceError,
-} from 'luqu/sources';
+} from 'luqu';
 import type {
   expressSourceImporter,
   expressSourceAdapter,
@@ -60,17 +55,17 @@ import type {
   fastifySourceAdapter,
   FastifySourceOptions,
   FastifySourceError,
-} from 'luqu/sources';
+} from 'luqu';
 import type { LuquSources } from 'luqu';
-import { createHttpClient, http } from 'luqu/http';
+import { createHttpClient, http } from 'luqu';
 import type {
   HttpClient,
   HttpClientOptions,
   HttpOperationResult,
   HttpRawResult,
   HttpRequestOptions,
-} from 'luqu/http';
-import { defineHttpContract as contractDefinition } from 'luqu/contracts';
+} from 'luqu';
+import { defineHttpContract as contractDefinition } from 'luqu';
 import type {
   GetOperation as ContractGetOperation,
   HttpContract as ContractHttpContract,
@@ -85,10 +80,10 @@ import type {
   PortableHttpResponse,
   PortableSchema,
   PortableSource,
-} from 'luqu/contracts';
+} from 'luqu';
 import { defineHttpContract } from 'luqu';
 import type { GetOperation, HttpContract } from 'luqu';
-import type { HttpResponseParseError, HttpStatusError, HttpValidationError } from 'luqu/http';
+import type { HttpResponseParseError, HttpStatusError, HttpValidationError } from 'luqu';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 
 type Equal<TActual, TExpected> = 0 extends 1 & TActual
@@ -140,7 +135,7 @@ export type ExpressOptions = Assert<
 export type FastifyOptions = Assert<
   Equal<Parameters<typeof fastifySourceImporter.load>[0], FastifySourceOptions>
 >;
-/** The parser packages re-export the shapes that live in `luqu/sources`. */
+/** The parser packages re-export the shapes that live in `luqu`. */
 export type SourceShapes = [
   Assert<Equal<CoreExpressOptions, ExpressSourceOptions>>,
   Assert<Equal<CoreFastifyOptions, FastifySourceOptions>>,

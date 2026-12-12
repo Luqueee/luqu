@@ -1,15 +1,11 @@
-import type {
-  importDescriptorSet,
-  DescriptorImportError,
-  DescriptorImportOptions,
-} from 'luqu/sources';
+import type { importDescriptorSet, DescriptorImportError, DescriptorImportOptions } from 'luqu';
 import type {
   ArtifactInputs,
   checkArtifacts,
   writeArtifacts,
   writeNewArtifacts,
   generateClients,
-} from 'luqu/artifacts';
+} from 'luqu';
 import type {
   PortableRpcFile,
   PortableRpcContract,
@@ -20,9 +16,9 @@ import type {
   PortableRpcEnum,
   PortableRpcEnumValue,
   RpcScalarType,
-} from 'luqu/contracts';
+} from 'luqu';
 import type {
-  grpcJs,
+  grpc,
   UnaryCallError,
   ClientSecurity,
   GrpcClient,
@@ -32,7 +28,7 @@ import type {
   UnaryOptions,
   UnaryResult,
   UnaryStatus,
-} from 'luqu/rpc';
+} from 'luqu';
 import type { ClientFactory } from 'luqu';
 
 type Equal<TActual, TExpected> = 0 extends 1 & TActual
@@ -66,8 +62,8 @@ export type RpcCompilerExports = [
   >,
 ];
 export type RpcClientExports = [
-  Assert<Equal<Parameters<typeof grpcJs>[0], GrpcClientOptions>>,
-  Assert<Equal<ReturnType<typeof grpcJs>, GrpcClient>>,
+  Assert<Equal<Parameters<typeof grpc.client>[0], GrpcClientOptions>>,
+  Assert<Equal<ReturnType<typeof grpc.client>, GrpcClient>>,
   Assert<Equal<Parameters<ClientFactory<GrpcClient>>[0], Readonly<Record<string, string>>>>,
   Assert<Equal<ReturnType<ClientFactory<GrpcClient>>, Promise<GrpcClient>>>,
   Assert<Equal<GrpcClientOptions['security'], ClientSecurity>>,

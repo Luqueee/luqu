@@ -43,7 +43,7 @@ export interface Luqu<B extends Bindings = NoBindings>
   /**
    * Registers a platform capability, such as where containers run.
    *
-   * @param plugin - A capability plugin, for example `docker()` from `luqu/resources`.
+   * @param plugin - A capability plugin, for example `docker()` from `luqu`.
    * @returns A new `Luqu` with the capability; this one is unchanged.
    * @throws If the capability is already registered here. A child made with `Luqu.with` can replace it.
    */
@@ -52,7 +52,7 @@ export interface Luqu<B extends Bindings = NoBindings>
    * Binds every resource an importer describes, each under its own name.
    *
    * @typeParam O - The outputs of each imported resource, by name.
-   * @param importer - What describes the resources, for example `compose('./compose.yaml')` from `luqu/project`.
+   * @param importer - What describes the resources, for example `compose('./compose.yaml')` from `luqu`.
    * @returns A new `Luqu` that knows every imported name and its outputs.
    * @throws If an imported name is already bound.
    * @example

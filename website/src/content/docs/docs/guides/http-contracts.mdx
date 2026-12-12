@@ -1,0 +1,49 @@
+---
+title: HTTP contracts
+description: Use raw HTTP, declare a contract in TypeScript, or import OpenAPI 3.1.
+---
+
+import CodeExample from '../../../../components/CodeExample.astro';
+import DocsQuote from '../../../../components/DocsQuote.astro';
+import { links, openapi, openapiScript, raw, rawTest } from '../../../../data/snippets';
+import config from '../../../../../../examples/http/luqu.config.ts?raw';
+import tests from '../../../../../../examples/http/users.test.ts?raw';
+
+## Raw HTTP
+
+Point `http.client` at a running HTTP service. This test assumes it serves `GET /health` on port 3000.
+
+<CodeExample
+  files={[
+    { name: 'health.ts', code: raw },
+    { name: 'health.test.ts', code: rawTest },
+  ]}
+/>
+
+## Declare a contract
+
+Define inputs and status-specific responses using Standard Schema validators, then bind the contract to the service. Luqu injects the typed client into each test that declares the binding in `needs`.
+
+<CodeExample
+  files={[
+    { name: 'luqu.config.ts', code: config },
+    { name: 'users.test.ts', code: tests },
+  ]}
+/>
+
+<DocsQuote text="Use client.call for validated success data, or client.result to assert a declared failure as data." />
+
+Run `bun run example:http` from the repository root, or <a href={links.httpExample}>read the complete example</a>.
+
+## Import OpenAPI
+
+For an existing OpenAPI 3.1 document in the supported subset, pass the file to `importOpenApi` and hand the portable contract to `generateClient`. Run `node generate.ts` from the project directory containing both files. This script lists generated artifact paths; it does not write them or start a service.
+
+<CodeExample
+  files={[
+    { name: 'generate.ts', code: openapiScript },
+    { name: 'openapi.yaml', lang: 'yaml', code: openapi },
+  ]}
+/>
+
+Next: [test with isolated Postgres](/docs/examples/isolated-postgres/).

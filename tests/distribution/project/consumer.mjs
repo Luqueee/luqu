@@ -8,14 +8,14 @@ import {
   generateProjects,
   inspect,
   introspectProject,
-  plan,
-  ref,
+  projectPlan as plan,
+  projectRef as ref,
   secret,
   testProjects,
   validate,
   workspace,
   write,
-} from 'luqu/project';
+} from 'luqu';
 import * as kit from '@luqu/kit';
 
 for (const value of [

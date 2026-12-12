@@ -1,8 +1,6 @@
 import { fileURLToPath } from 'node:url';
-import { docker, postgres } from 'luqu/resources';
-import { http } from 'luqu/http';
+import { docker, postgres, http, luqu, ref, service } from 'luqu';
 import type { Ref } from 'luqu';
-import { luqu, ref, service } from 'luqu';
 import { Pool } from 'pg';
 import { z } from 'zod';
 import { schema } from '#schema';

@@ -1,6 +1,5 @@
-import { testProjects as test } from 'luqu/project';
-import type { SessionOutputs } from 'luqu';
-import type { TestOptions } from 'luqu/project';
+import { testProjects as test } from 'luqu';
+import type { SessionOutputs, TestOptions } from 'luqu';
 import { log, reportProgress, waitForKept } from '../report';
 import { askWebConsent } from './options';
 

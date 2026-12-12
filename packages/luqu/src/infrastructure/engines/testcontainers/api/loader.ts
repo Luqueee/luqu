@@ -2,7 +2,7 @@ import type { ContainerRuntime } from '../../../../runtime/containers';
 import type { TestcontainersLibrary } from './model';
 import { createRuntime } from './runtime';
 
-/** Loads the SDK on first use, so importing `luqu/resources` does not load it. */
+/** Loads the SDK on first use, so importing `luqu` does not load it. */
 async function loadLibrary(): Promise<TestcontainersLibrary> {
   try {
     return await import('testcontainers');

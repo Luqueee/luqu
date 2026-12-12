@@ -26,8 +26,23 @@ function statementOf(node: ts.Node): ts.Statement {
   return current;
 }
 
-function text(statement: ts.Statement): string {
-  return statement.getFullText(statement.getSourceFile()).trim();
+function declarationText(statement: ts.Statement, context: Context): string {
+  const source = statement.getSourceFile();
+  let start = statement.getFullStart();
+  let result = '';
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node) && context.aliases.has(node.text)) {
+      const symbol = resolved(context.checker, context.checker.getSymbolAtLocation(node));
+      const name = symbol && context.names.get(symbol);
+      if (name && name !== node.text) {
+        result += source.text.slice(start, node.getStart(source)) + name;
+        start = node.end;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  if (context.names.size) visit(statement);
+  return (result + source.text.slice(start, statement.end)).trim();
 }
 
 function reexport(alias: ts.Symbol): string | undefined {
@@ -37,7 +52,8 @@ function reexport(alias: ts.Symbol): string | undefined {
   const from = declaration.moduleSpecifier;
   if (!from || !ts.isStringLiteral(from)) return undefined;
   const type = declaration.isTypeOnly || specifier.isTypeOnly ? 'type ' : '';
-  return `export ${type}{ ${specifier.name.text} } from '${from.text}';`;
+  const original = specifier.propertyName ? `${specifier.propertyName.text} as ` : '';
+  return `export ${type}{ ${original}${specifier.name.text} } from '${from.text}';`;
 }
 
 function resolved(checker: ts.TypeChecker, symbol: ts.Symbol | undefined): ts.Symbol | undefined {
@@ -47,13 +63,16 @@ function resolved(checker: ts.TypeChecker, symbol: ts.Symbol | undefined): ts.Sy
 interface Context {
   readonly checker: ts.TypeChecker;
   readonly local: (node: ts.Node) => boolean;
+  readonly names: ReadonlyMap<ts.Symbol, string>;
+  readonly aliases: ReadonlySet<string>;
 }
 
 function exportedStatements(
-  { checker, local }: Context,
+  context: Context,
   module: ts.Symbol,
   entry: string,
 ): { statements: Map<ts.Statement, string>; outside: string[] } {
+  const { checker, local } = context;
   const statements = new Map<ts.Statement, string>();
   const outside: string[] = [];
   const symbols = checker
@@ -68,16 +87,17 @@ function exportedStatements(
     }
     for (const declaration of declarations) {
       const statement = statementOf(declaration);
-      statements.set(statement, text(statement));
+      statements.set(statement, declarationText(statement, context));
     }
   }
   return { statements, outside };
 }
 
 function referencedStatements(
-  { checker, local }: Context,
+  context: Context,
   exported: ReadonlyMap<ts.Statement, string>,
 ): Map<ts.Statement, string> {
+  const { checker, local } = context;
   const referenced = new Map<ts.Statement, string>();
   const pending = [...exported.keys()];
   const reached = (own: ts.Statement, node: ts.Identifier): void => {
@@ -87,7 +107,7 @@ function referencedStatements(
       const statement = statementOf(declaration);
       const known = statement === own || exported.has(statement) || referenced.has(statement);
       if (known || ts.isImportDeclaration(statement)) continue;
-      referenced.set(statement, text(statement));
+      referenced.set(statement, declarationText(statement, context));
       pending.push(statement);
     }
   };
@@ -124,7 +144,16 @@ export function rollup(packageRoot: string, entry: string): Rollup {
     const name = node.getSourceFile().fileName;
     return name.startsWith(`${packageRoot}${sep}`) && !name.includes(`${sep}node_modules${sep}`);
   };
-  const context = { checker, local };
+  const names = new Map<ts.Symbol, string>();
+  const aliases = new Set<string>();
+  for (const symbol of checker.getExportsOfModule(module)) {
+    const target = resolved(checker, symbol);
+    if (target && target.name !== symbol.name) {
+      names.set(target, symbol.name);
+      aliases.add(target.name);
+    }
+  }
+  const context = { checker, local, names, aliases };
   const { statements, outside } = exportedStatements(context, module, entry);
   return {
     exported: [...outside, ...ordered(statements)],

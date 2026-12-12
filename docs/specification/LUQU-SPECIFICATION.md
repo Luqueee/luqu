@@ -611,6 +611,7 @@ luqu/
     distribution/            # installed consumers and dependency compatibility
   benchmarks/
   examples/
+  website/                   # independent Astro landing and documentation site
   docs/
     specification/
       LUQU-SPECIFICATION.md
@@ -1124,6 +1125,8 @@ API tiers: **stable** (documented SemVer commitment), **experimental/beta** (doc
 Release workflow must verify maintainer-approved changesets, build and test the exact tarballs to publish, verify package contents and dependency versions, then publish using protected least-privilege authentication (prefer supported trusted publishing). Record release tag, source commit, changelog and artifact digests. Publication is explicit; agents do not publish or alter release credentials without authorization. License, package scope and registry ownership must be confirmed before the first public release.
 
 ## 22. Documentation and contributor contract
+
+`website/` is the independent Astro site, not a Bun workspace package or a dependency of any product package. Its TypeScript lives under `website/src/` and uses `website/tsconfig.json` for Astro and JSX resolution while keeping the central lint rules. Only Astro's generated `website/.astro/types.d.ts` and `website/.astro/content.d.ts` are excluded from architecture source checks. Install and build the site from `website/` with `bun install --frozen-lockfile` and `bun run build`.
 
 Maintain `openspec/specs/` as the canonical source for implemented capability behavior, grounded in code and tests and updated when behavior changes. Keep this document as the normative engineering and contributor guide and the preserved product vision, proposed design, requirements and roadmap; its section anchors remain valid. Requirements not repeated in a capability spec retain their original scope, phase and approval status. Future or illustrative behavior is not a claim of implementation. Focused engineering guides may be extracted later (structure, naming, type system, Effect patterns, imports/exports, testing, CI/CD, publishing) but must not contradict approved policy. Update the source policy and relevant specs together when approved. ADRs in `docs/decisions/` record context, decision, alternatives, consequences and status; accepted ADRs that supersede requirements must explicitly identify them and update the relevant canonical documents. No accidental second source of truth.
 

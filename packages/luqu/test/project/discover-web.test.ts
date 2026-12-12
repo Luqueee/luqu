@@ -2,11 +2,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { generateWebModel } from 'luqu/artifacts';
-import { checkProjects, generateProjects, testProjects } from 'luqu/project';
+import { generateWebModel, checkProjects, generateProjects, testProjects } from 'luqu';
 import { checkSources } from '../../src/project/generation/generate';
 import { context } from '../../src/project/generation/context';
-import type { WebDiscoveryAdapter, WebEvidence } from 'luqu/sources';
+import type { WebDiscoveryAdapter, WebEvidence } from 'luqu';
 import { discoverWeb, resolveWebModel } from '../../src/project/observation';
 
 function observation(evidence: readonly WebEvidence[]): WebDiscoveryAdapter {

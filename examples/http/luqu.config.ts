@@ -1,6 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { http } from 'luqu/http';
-import { luqu, service } from 'luqu';
+import { http, luqu, service } from 'luqu';
 import { z } from 'zod';
 
 const user = z.object({ id: z.string(), name: z.string() });

@@ -8,8 +8,8 @@ function typecheck(consumer: string, root: string) {
   writeFileSync(
     join(consumer, 'check.ts'),
     `
-import { playwright, puppeteer, launch } from 'luqu/web';
-import type { WebDriver } from 'luqu/web';
+import { playwright, puppeteer, launch } from 'luqu';
+import type { WebDriver } from 'luqu';
 const a: WebDriver = playwright();
 const b: WebDriver = puppeteer();
 async function check() {
@@ -89,7 +89,7 @@ export async function resolve(specifier, context, nextResolve) {
       `
 import assert from 'node:assert/strict';
 // Importing the web entry point must not evaluate either SDK, even when both are missing.
-const {playwright, puppeteer} = await import('luqu/web');
+const {playwright, puppeteer} = await import('luqu');
 playwright();
 puppeteer();
 const signal = new AbortController().signal;

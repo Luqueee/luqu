@@ -1,0 +1,101 @@
+---
+import { getCollection, render } from 'astro:content';
+import { references } from '../../data/reference';
+import ApiReference from '../../components/ApiReference.astro';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { repo } from '../../data/snippets';
+import spaceGrotesk from '@fontsource-variable/space-grotesk/index.css?url';
+import geistMono from '@fontsource-variable/geist-mono/index.css?url';
+import globalStyles from '../../styles/global.css?url';
+import docsStyles from '../../styles/docs.css?url';
+
+export async function getStaticPaths() {
+  const pages = (await getCollection('docs')).map((entry) => ({
+    params: { slug: entry.id === 'index' ? undefined : entry.id },
+    props: { entry, api: undefined },
+  }));
+  return [...pages, ...references.map((api) => ({
+    params: { slug: api.slug }, props: { entry: undefined, api },
+  }))];
+}
+const { entry, api } = Astro.props;
+const data = entry?.data ?? api;
+const page = entry && await render(entry);
+const Content = page?.Content;
+const groups = [
+  { name: 'Start here', links: [['', 'Quickstart'], ['guides/projects', 'Projects & runners'], ['examples/catalog', 'Example projects']] },
+  { name: 'Clients', links: [['guides/http-contracts', 'HTTP contracts'], ['guides/rpc', 'RPC'], ['guides/browser', 'Browser & SSR']] },
+  { name: 'Infrastructure', links: [['guides/resources', 'Resources & Compose'], ['guides/storage', 'Databases & caches'], ['examples/isolated-postgres', 'Isolated Postgres'], ['guides/workspaces', 'Workspaces']] },
+  { name: 'Tooling', links: [['guides/generation', 'Sources & generation'], ['guides/kit', 'Project automation'], ['guides/troubleshooting', 'Troubleshooting'], ['reference/cli', 'CLI reference']] },
+  { name: 'API reference', links: references.map(({ slug, title }) => [slug, title]) },
+];
+const sections = groups.flatMap(({ name, links }) => links.map(([slug, title]) => ({
+  name, title, href: slug ? `/docs/${slug}/` : '/docs/',
+})));
+const current = sections.findIndex(({ href }) => href === `${Astro.url.pathname.replace(/\/$/, '')}/`);
+if (!data || current < 0) throw new Error(`Missing documentation page: ${Astro.url.pathname}`);
+const previous = sections[current - 1];
+const next = sections[current + 1];
+const outline = page?.headings.filter(({ depth }) => depth === 2 || depth === 3) ?? [];
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <link rel="stylesheet" href={spaceGrotesk} />
+    <link rel="stylesheet" href={geistMono} />
+    <link rel="stylesheet" href={globalStyles} />
+    <link rel="stylesheet" href={docsStyles} />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={data.description ?? 'Luqu documentation for testing real services.'} />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <title>{data.title} — Luqu Docs</title>
+  </head>
+  <body class="bg-site font-sans text-site-ink">
+    <a class="fixed top-3 left-3 z-50 -translate-y-24 bg-site-panel px-4 py-2 focus:translate-y-0" href="#content">Skip to content</a>
+    <header class="flex min-h-[70px] items-center gap-4 border-b border-site-line px-4 py-3 sm:gap-6 sm:px-10">
+      <a class="inline-flex items-center gap-2 text-xl font-semibold tracking-[-.06em]" href="/" aria-label="Luqu home"><img src="/logo.webp" width="23" height="24" alt="" />luqu</a>
+      <a class="hidden text-sm font-medium text-site-link sm:inline" href="/docs/">Documentation</a>
+      <span class="border border-brand-orange/30 bg-brand-orange/10 px-1.5 py-0.5 font-mono text-[11px] text-brand-orange">Experimental</span>
+      <a class="ml-auto inline-flex items-center gap-1 text-sm hover:text-site-link" href={repo}>GitHub <ArrowUpRight className="size-3.5" aria-hidden="true" /></a>
+    </header>
+    <div class="mx-auto min-h-[calc(100dvh-70px)] max-w-[1440px] md:grid md:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_13rem]">
+      <nav class="min-w-0 border-b border-site-line px-5 py-3 md:border-r md:border-b-0 md:p-6" aria-label="Documentation">
+        <label class="block cursor-pointer text-sm text-site-link md:hidden">
+          <input type="checkbox" class="mr-2 accent-site-link" /> Show all docs · {sections[current].title}
+        </label>
+        <div class="docs-links">
+            {groups.map(({name}) => (
+              <div class="border-b border-site-line py-3 last:border-0">
+                <p class="mb-1 font-mono text-[11px] tracking-wide text-site-muted uppercase">{name}</p>
+                {sections.filter((item) => item.name === name).map(({title, href}) => (
+                  <a class="block py-1.5 text-sm hover:text-site-link aria-[current=page]:font-semibold aria-[current=page]:text-site-link" href={href} aria-current={href === sections[current].href ? 'page' : undefined}>{title}</a>
+                ))}
+              </div>
+            ))}
+          </div>
+      </nav>
+      <main id="content" class="mx-auto w-full max-w-[51rem] px-5 py-8 md:px-10 md:py-10 xl:px-14">
+        <p class="font-mono text-[11px] tracking-wider text-site-link uppercase">{sections[current]?.name}</p>
+        <h1 class="mt-2 mb-3 break-words text-4xl leading-[1.08] font-semibold tracking-[-.05em] sm:text-5xl">{data.title}</h1>
+        <div class="docs-prose">{api ? <ApiReference api={api} /> : Content && <Content />}</div>
+        <nav class="mt-8 flex flex-wrap justify-between gap-4 border-t border-site-line pt-4 text-sm text-site-link" aria-label="Previous and next pages">
+          {previous && <a class="inline-flex items-center gap-1.5 hover:underline" href={previous.href}><ArrowLeft className="size-3.5" aria-hidden="true" />{previous.title}</a>}
+          {next && <a class="ml-auto inline-flex items-center gap-1.5 hover:underline" href={next.href}>{next.title}<ArrowRight className="size-3.5" aria-hidden="true" /></a>}
+        </nav>
+      </main>
+      {outline.length > 0 && (
+        <aside class="hidden border-l border-site-line xl:block" aria-label="On this page">
+          <div class="sticky top-0 max-h-dvh overflow-auto px-4 py-7">
+            <p class="mb-2 font-mono text-[11px] tracking-wide text-site-muted uppercase">On this page</p>
+            <ol>
+              {outline.map(({ slug, text, depth }) => (
+                <li class:list={[depth === 3 && 'pl-2']}><a class="block py-1.5 text-sm text-site-muted hover:text-site-link" href={`#${slug}`}>{text}</a></li>
+              ))}
+            </ol>
+          </div>
+        </aside>
+      )}
+    </div>
+  </body>
+</html>

@@ -8,7 +8,7 @@ import type { KeyValueSource, SchemaSource } from '../databases';
  * what to register; it is never replaced by a no-op.
  */
 export interface Capabilities {
-  /** Where containers run, for example the result of `docker()` from `luqu/resources`. */
+  /** Where containers run, for example the result of `docker()` from `luqu`. */
   readonly containers?: ContainerRuntime;
 }
 

@@ -1,7 +1,8 @@
 import { X509Certificate } from 'node:crypto';
 import { isIP } from 'node:net';
 import { isAbsolute } from 'node:path';
-import { Client, credentials } from '@grpc/grpc-js';
+import type { Client } from '@grpc/grpc-js';
+import { transport } from './transport';
 import type { DescMethodUnary, MessageInitShape, MessageShape } from '@bufbuild/protobuf';
 import { UnaryCallError } from './errors';
 import { execute } from './execute';
@@ -12,6 +13,7 @@ function buffer(value: string | Uint8Array | undefined): Buffer | undefined {
 }
 
 function channelSecurity(security: GrpcClientOptions['security'], hostname: string) {
+  const { credentials } = transport();
   if (security.kind === 'insecure') return credentials.createInsecure();
   if ((security.cert === undefined) !== (security.key === undefined))
     throw new TypeError('TLS client certificate and key must be supplied together');
@@ -49,6 +51,7 @@ function openTcpChannel(baseUrl: string, security: GrpcClientOptions['security']
     url.hash
   )
     throw new TypeError('Client URL must be an origin matching its explicit security mode');
+  const { Client } = transport();
   return new Client(
     `${url.hostname}:${url.port || (secure ? '443' : '80')}`,
     channelSecurity(security, url.hostname),
@@ -64,10 +67,13 @@ function openChannel(options: GrpcClientOptions): Client {
     throw new TypeError('Unix socket transport is not supported on Windows');
   if (!isAbsolute(options.socketPath) || options.socketPath.includes('\0'))
     throw new TypeError('Client socketPath must be an absolute Unix socket path');
+  const { Client, credentials } = transport();
   return new Client(`unix:${options.socketPath}`, credentials.createInsecure(), channelOptions);
 }
 
-export function grpcJs(options: GrpcClientOptions): GrpcClient {
+export const grpc = { client } as const;
+
+function client(options: GrpcClientOptions): GrpcClient {
   const channel = openChannel(options);
   let closed = false;
   return {

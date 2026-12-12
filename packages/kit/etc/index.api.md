@@ -5,67 +5,67 @@
 ## Exports
 
 ```text
-export type { Binding } from 'luqu/project';
+export type { Binding } from 'luqu';
 
-export type { ContainerSpec } from 'luqu/project';
+export type { ProjectContainerSpec as ContainerSpec } from 'luqu';
 
-export type { DatabaseSpec } from 'luqu/project';
+export type { DatabaseSpec } from 'luqu';
 
-export type { Facts } from 'luqu/project';
+export type { Facts } from 'luqu';
 
-export type { ImageBuild } from 'luqu/project';
+export type { ImageBuild } from 'luqu';
 
-export { inspect } from 'luqu/project';
+export { inspect } from 'luqu';
 
-export type { InspectOptions } from 'luqu/project';
+export type { InspectOptions } from 'luqu';
 
-export type { Kind } from 'luqu/project';
+export type { Kind } from 'luqu';
 
-export { KitError } from 'luqu/project';
+export { KitError } from 'luqu';
 
-export type { Manifest } from 'luqu/project';
+export type { Manifest } from 'luqu';
 
-export type { ManifestBuilder } from 'luqu/project';
+export type { ManifestBuilder } from 'luqu';
 
-export { plan } from 'luqu/project';
+export { projectPlan as plan } from 'luqu';
 
-export type { PortSetting } from 'luqu/project';
+export type { PortSetting } from 'luqu';
 
-export type { Problem } from 'luqu/project';
+export type { Problem } from 'luqu';
 
-export type { ProjectLimits } from 'luqu/project';
+export type { ProjectLimits } from 'luqu';
 
-export type { Ready } from 'luqu/project';
+export type { ProjectReady as Ready } from 'luqu';
 
-export { ref } from 'luqu/project';
+export { projectRef as ref } from 'luqu';
 
-export type { Ref } from 'luqu/project';
+export type { ProjectRef as Ref } from 'luqu';
 
-export { secret } from 'luqu/project';
+export { secret } from 'luqu';
 
-export type { Secret } from 'luqu/project';
+export type { Secret } from 'luqu';
 
-export type { ServiceSpec } from 'luqu/project';
+export type { ServiceSpec } from 'luqu';
 
-export type { Start } from 'luqu/project';
+export type { Start } from 'luqu';
 
-export type { Untrusted } from 'luqu/project';
+export type { Untrusted } from 'luqu';
 
-export { validate } from 'luqu/project';
+export { validate } from 'luqu';
 
-export type { Value } from 'luqu/project';
+export type { Value } from 'luqu';
 
-export type { WebClientSpec } from 'luqu/project';
+export type { WebClientSpec } from 'luqu';
 
-export { workspace } from 'luqu/project';
+export { workspace } from 'luqu';
 
-export type { WorkspaceProject } from 'luqu/project';
+export type { WorkspaceProject } from 'luqu';
 
-export { write } from 'luqu/project';
+export { write } from 'luqu';
 
-export type { WriteOptions } from 'luqu/project';
+export type { WriteOptions } from 'luqu';
 
-export type { WriteResult } from 'luqu/project';
+export type { WriteResult } from 'luqu';
 
 /** Result of comparing manifest data, not a loaded or executed configuration file. */
 export interface StartPlanComparison {

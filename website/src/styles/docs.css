@@ -1,0 +1,62 @@
+@reference './global.css';
+.docs-links {
+  @apply sticky top-0 max-h-dvh overflow-auto;
+}
+@media (width < 48rem) {
+  nav:not(:has(input:checked)) > .docs-links {
+    display: none;
+  }
+}
+.docs-prose pre:not([data-slot]) {
+  @apply my-4 overflow-auto border border-site-line bg-site-panel p-4 font-mono text-[13px] leading-6;
+}
+.docs-prose .api-source {
+  @apply whitespace-pre-wrap wrap-anywhere;
+}
+.api-source span:target {
+  @apply scroll-mt-24 bg-site-link/20 text-site-link;
+}
+.docs-prose a {
+  overflow-wrap: anywhere;
+}
+
+.docs-prose {
+  @apply leading-relaxed;
+
+  > :first-child {
+    @apply max-w-[58ch] text-lg leading-relaxed text-site-muted;
+  }
+  > * + * {
+    @apply mt-4;
+  }
+  :is(p, h2, h3) + [data-code-example] {
+    @apply mt-6;
+  }
+  h2 {
+    @apply mt-9 scroll-mt-4 border-t border-site-line pt-5 text-2xl font-semibold tracking-tight;
+  }
+  h3 {
+    @apply scroll-mt-4 font-semibold;
+  }
+  :is(ul, ol) {
+    @apply pl-5;
+  }
+  ul {
+    @apply list-disc;
+  }
+  ol {
+    @apply list-decimal;
+  }
+  li + li {
+    @apply mt-2;
+  }
+  a {
+    @apply text-site-link underline underline-offset-3;
+  }
+  [data-docs-links] > a {
+    @apply flex justify-between gap-4 py-2.5 font-medium no-underline hover:underline;
+  }
+  :not(pre) > code {
+    @apply bg-site-panel px-1 text-[.85em] text-site-ink wrap-anywhere;
+  }
+}

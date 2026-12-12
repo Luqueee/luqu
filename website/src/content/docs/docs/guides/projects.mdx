@@ -1,0 +1,51 @@
+---
+title: Projects and runners
+description: Configure a project, inject named dependencies and switch between Vitest and node:test.
+---
+
+import CodeExample from '../../../../components/CodeExample.astro';
+import config from '../../../../../../examples/object/luqu.config.ts?raw';
+import tests from '../../../../../../examples/object/users.test.ts?raw';
+import scope from '../../../../../../examples/object/session.test.ts?raw';
+import nodeConfig from '../../../../../../examples/node-test/luqu.config.ts?raw';
+import nodeTests from '../../../../../../examples/node-test/users.test.ts?raw';
+
+Start with a project when several tests need the same running service. The configuration describes what to start. A test chooses what it receives. The runner decides when the test and its cleanup hooks run.
+
+## Build the dependency graph
+
+Run `bun run example:object` at the checkout root. Despite the database URL, this example uses only a local echo service. It passes a string through the environment and checks the value over HTTP; it does not connect to Postgres.
+
+<CodeExample
+  files={[
+    { name: 'luqu.config.ts', code: config },
+    { name: 'users.test.ts', code: tests },
+    { name: 'session.test.ts', code: scope },
+  ]}
+/>
+
+1. Default-export the builder from `luqu.config.ts`. The CLI loads it before Vitest starts, so keep runner imports in the test file.
+2. Give each binding a distinct name. `ref(db, 'url')` connects a specific output to a consumer. It is not the eventual URL. Luqu resolves it when starting the consumer.
+3. Declare the names each callback uses in `needs`. A dependency needed to start a service is not automatically a property of the callback.
+4. Use a value for an in-process object and provide `dispose` when it owns a resource. Run the scope tests together: the second sees the same admin ID and a different scratch path. Do not rely on a session value being a singleton across worker processes.
+
+## Use Node's test runner
+
+Run `bun run example:node-test` from the root. The CLI starts the environment and passes outputs to the test processes. `nodeTest` binds the callbacks to Node. Match the adapter to the launcher: `luqu test --runner=node:test`. The example's `#project` alias comes from its own `package.json`; use your config's relative import in a project without that alias.
+
+<CodeExample
+  files={[
+    { name: 'luqu.config.ts', code: nodeConfig },
+    { name: 'users.test.ts', code: nodeTests },
+  ]}
+/>
+
+## Run a subset
+
+From `examples/object`, run `node ../../packages/cli/dist/commands/bin.js test users.test.ts` after building the checkout. A filename restricts the runner; `--only` restricts the environment. Keep every binding required by the selected tests available. Use a fresh project for a different dependency graph instead of changing shared outputs mid-test.
+
+## Without a test runner
+
+Use [withSession](/docs/reference/luqu/#withSession) for a script that needs to acquire a complete environment, run an asynchronous callback and clean up before returning. Await work that depends on the session inside the callback; don't return a client that expects the service to remain alive. The [Go checkout example](https://github.com/Luqueee/luqu/tree/main/examples/go-checkout) uses explicit sessions to test a lost reply and a retry.
+
+See the [Vitest adapter](/docs/reference/luqu/vitest/), [Node adapter](/docs/reference/luqu/node-test/) and [project operations](/docs/reference/luqu/) for their exact signatures.

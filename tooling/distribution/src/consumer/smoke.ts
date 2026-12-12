@@ -119,7 +119,7 @@ try {
       [
         '--input-type=module',
         '-e',
-        "import { resolveGoAnalyzer } from 'luqu/sources'; import { accessSync, constants } from 'node:fs'; accessSync(resolveGoAnalyzer(), constants.X_OK)",
+        "import { resolveGoAnalyzer } from 'luqu'; import { accessSync, constants } from 'node:fs'; accessSync(resolveGoAnalyzer(), constants.X_OK)",
       ],
       { cwd: temp, stdio: 'inherit' },
     );

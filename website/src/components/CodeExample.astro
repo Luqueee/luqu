@@ -1,0 +1,32 @@
+---
+import { codeToHtml } from 'shiki';
+import { CodeFiles } from './CodeFiles';
+
+type SourceFile = { readonly name: string; readonly code: string; readonly lang?: 'ts' | 'sql' | 'text' | 'yaml' };
+
+interface Props {
+  files: readonly [SourceFile, ...SourceFile[]];
+  compact?: boolean;
+}
+
+async function highlight({ name, code, lang = 'ts' }: SourceFile) {
+  const snippet = code.trimEnd();
+  const html = await codeToHtml(snippet, {
+    lang,
+    theme: 'github-dark-dimmed',
+    transformers: [{
+      pre(node) {
+        node.properties['data-slot'] = 'code-block-content';
+        node.properties.dir = 'ltr';
+      },
+    }],
+  });
+  return { name, code: snippet, html };
+}
+
+const { files: [first, ...rest], compact } = Astro.props;
+const files = await Promise.all([highlight(first), ...rest.map(highlight)] as const);
+---
+<div data-code-example class="h-full min-w-0">
+  <CodeFiles files={files} compact={compact} client:load />
+</div>

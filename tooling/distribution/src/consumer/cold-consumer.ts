@@ -114,7 +114,7 @@ export function verifyColdConsumers(
     checkDeclarations(isolated);
     execFileSync(
       'node',
-      ['--input-type=module', '-e', "import { plan } from 'luqu/project'; plan();"],
+      ['--input-type=module', '-e', "import { projectPlan } from 'luqu'; projectPlan();"],
       { cwd: isolated, stdio: 'inherit' },
     );
     verifyCompanions(isolated, packages, archives);

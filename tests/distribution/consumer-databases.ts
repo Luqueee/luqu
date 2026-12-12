@@ -16,14 +16,14 @@ import type {
   sshDocker,
   workspaces,
 } from '@luqu/workspaces';
-import type { dragonfly, mysql, MysqlOptions, RedisOptions, redis, valkey } from 'luqu/resources';
+import type { dragonfly, mysql, MysqlOptions, RedisOptions, redis, valkey } from 'luqu';
 import type {
   mysqlDriver,
   mysqlIsolation,
   redisDriver,
   postgresDriver,
   postgresIsolation,
-} from 'luqu/resources';
+} from 'luqu';
 import type { KeyValueClient as FacadeKeyValueClient } from 'luqu';
 import type {
   ConstraintViolation,

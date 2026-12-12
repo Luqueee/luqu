@@ -1,4 +1,4 @@
-import { http } from 'luqu/http';
+import { http } from 'luqu';
 import { nestlet, workspaces } from '@luqu/workspaces';
 import { luqu, service } from 'luqu';
 import { z } from 'zod';

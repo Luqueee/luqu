@@ -5,7 +5,7 @@ import type {
   MessageInitShape,
   MessageShape,
 } from '@bufbuild/protobuf';
-import { InterceptingCall, status } from '@grpc/grpc-js';
+import { transport } from './transport';
 import type {
   Client,
   Interceptor,
@@ -45,6 +45,7 @@ function finish<O extends DescMessage>(
 }
 
 function captureResponse(capture: (bytes: Buffer) => void): Interceptor {
+  const { InterceptingCall } = transport();
   return (callOptions, next) =>
     new InterceptingCall(next(callOptions), {
       start(metadata, _listener, forward) {
@@ -62,7 +63,7 @@ function cancelled(headers: Metadata, cause: unknown): UnaryResult<never> {
   return {
     headers,
     trailers: {},
-    status: { code: status.CANCELLED, message: 'Cancelled' },
+    status: { code: transport().status.CANCELLED, message: 'Cancelled' },
     error: new Error('Cancelled', { cause }),
   };
 }

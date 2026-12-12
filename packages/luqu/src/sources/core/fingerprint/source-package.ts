@@ -7,8 +7,8 @@ export async function sourcePackageIdentity(): Promise<{
   readonly entry: string;
   readonly code: string;
 }> {
-  const entry = fileURLToPath(import.meta.resolve('luqu/sources'));
-  const emitted = await treeDigest(dirname(dirname(entry)), { sourceFilter: /\.[cm]?js$/ });
+  const entry = fileURLToPath(import.meta.resolve('luqu'));
+  const emitted = await treeDigest(dirname(entry), { sourceFilter: /\.[cm]?js$/ });
   const current = fileURLToPath(import.meta.url);
   if (!current.endsWith('.ts')) return { entry, code: emitted };
   const source = await treeDigest(resolve(dirname(current), '../../..'), {

@@ -1,9 +1,9 @@
 import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
-import type { StartPlan } from 'luqu/sources';
+import type { StartPlan } from 'luqu';
 import { Effect, Result } from 'effect';
-import { KitError } from 'luqu/project';
-import type { ServiceSpec } from 'luqu/project';
+import { KitError } from 'luqu';
+import type { ServiceSpec } from 'luqu';
 
 const inside = (value: string) =>
   value === '' || (!isAbsolute(value) && value !== '..' && !value.startsWith(`..${sep}`));

@@ -1,6 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { docker, postgres } from 'luqu/resources';
-import { luqu, ref, service } from 'luqu';
+import { docker, postgres, luqu, ref, service } from 'luqu';
 
 const lq = luqu
   // How containers are run: `via: 'cli'` (default) uses the `docker` command, `'api'` uses dockerode.

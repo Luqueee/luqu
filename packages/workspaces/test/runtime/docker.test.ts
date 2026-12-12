@@ -1,4 +1,4 @@
-import { docker } from 'luqu/resources';
+import { docker } from 'luqu';
 import { expect, it, vi } from 'vitest';
 import type { WorkspaceRuntime } from '../../src';
 import { runWorkspaceRuntimeConformance } from '../../src';

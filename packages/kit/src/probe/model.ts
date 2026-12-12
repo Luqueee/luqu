@@ -1,5 +1,4 @@
-import type { Capabilities } from 'luqu';
-import type { Problem } from 'luqu/project';
+import type { Capabilities, Problem } from 'luqu';
 
 /** Options of {@link probe}. */
 export interface ProbeOptions {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveWebDiscovery } from 'luqu/sources';
+import { resolveWebDiscovery } from 'luqu';
 import { observeWebAdapter } from '../../../../../src/protocols/clients/web';
 import { memoryDriver } from '../driver/memory';
 

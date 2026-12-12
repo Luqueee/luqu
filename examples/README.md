@@ -2,20 +2,21 @@
 
 Most projects are a `luqu.config.ts` (the resources) plus a test file (which binds Vitest with `lq.test(vitest)`; the config cannot, because `luqu test` loads it outside a test runner). Some start the TypeScript services in [servers](servers); Next.js and React Router are standalone applications. The examples use public APIs.
 
-| Example                              | Shows                                                                                                         | Needs           |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------- |
-| [object](object)                     | `luqu.bind`, a borrowed resource, a service that reads it, a value built per test, `lq.test(vitest)`          | Node            |
-| [http](http)                         | A manual HTTP contract (Standard Schema) and a typed client bound as a per-test value                         | Node            |
-| [containers](containers)             | A real Postgres started by `docker()`, shared by the service and the tests, released at the end               | Docker          |
-| [compose](compose)                   | A Docker Compose file as the infrastructure: every service is a binding, started by the real `docker compose` | Docker          |
-| [node-test](node-test)               | The same project as `object`, run with `node:test` instead of Vitest (`--runner=node:test`)                   | Node            |
-| [kit](kit)                           | `@luqu/kit`: the script an assistant writes to inspect a project, write its configuration and probe it        | Node            |
-| [database](database)                 | `luqu introspect`: the schema of a real Postgres as a typed file, and the typed read client built on it       | Docker          |
-| [mysql](mysql)                       | The same typed schema and per-test isolation on MySQL 8, with its own `mysql()` resource                      | Docker          |
-| [cache](cache)                       | `store: true`: one key-value client for Redis, Valkey and Dragonfly, served by a single driver                | Docker          |
-| [go-checkout](go-checkout)           | Two Go services and PostgreSQL: lose a committed billing reply, retry, and verify one invoice and one order   | Go + Docker     |
-| [next-ssr](next-ssr)                 | Next.js App Router SSR with a reviewed generated web model and a real browser test                            | Node + Chromium |
-| [react-router-ssr](react-router-ssr) | React Router Framework SSR with static discovery, consented observation and a real browser test               | Node + Chromium |
+| Example                                  | Shows                                                                                                         | Needs               |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------- |
+| [object](object)                         | `luqu.bind`, a borrowed resource, a service that reads it, a value built per test, `lq.test(vitest)`          | Node                |
+| [http](http)                             | A manual HTTP contract (Standard Schema) and a typed client bound as a per-test value                         | Node                |
+| [oci-workspace-http](oci-workspace-http) | One typed HTTP test against the same executable locally or in a Nestlet workspace                             | Linux; KVM optional |
+| [containers](containers)                 | A real Postgres started by `docker()`, shared by the service and the tests, released at the end               | Docker              |
+| [compose](compose)                       | A Docker Compose file as the infrastructure: every service is a binding, started by the real `docker compose` | Docker              |
+| [node-test](node-test)                   | The same project as `object`, run with `node:test` instead of Vitest (`--runner=node:test`)                   | Node                |
+| [kit](kit)                               | `@luqu/kit`: the script an assistant writes to inspect a project, write its configuration and probe it        | Node                |
+| [database](database)                     | `luqu introspect`: the schema of a real Postgres as a typed file, and the typed read client built on it       | Docker              |
+| [mysql](mysql)                           | The same typed schema and per-test isolation on MySQL 8, with its own `mysql()` resource                      | Docker              |
+| [cache](cache)                           | `store: true`: one key-value client for Redis, Valkey and Dragonfly, served by a single driver                | Docker              |
+| [go-checkout](go-checkout)               | Two Go services and PostgreSQL: lose a committed billing reply, retry, and verify one invoice and one order   | Go + Docker         |
+| [next-ssr](next-ssr)                     | Next.js App Router SSR with a reviewed generated web model and a real browser test                            | Node + Chromium     |
+| [react-router-ssr](react-router-ssr)     | React Router Framework SSR with static discovery, consented observation and a real browser test               | Node + Chromium     |
 
 From the repository root:
 

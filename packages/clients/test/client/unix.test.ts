@@ -1,9 +1,11 @@
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http2';
+import type { ServerHttp2Stream } from 'node:http2';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createFileRegistry, fromBinary } from '@bufbuild/protobuf';
+import type { DescMethod, DescMethodUnary } from '@bufbuild/protobuf';
 import { FileDescriptorSetSchema } from '@bufbuild/protobuf/wkt';
 import { expect, it } from 'vitest';
 import { grpcJs } from '../../src';
@@ -11,10 +13,14 @@ import { grpcJs } from '../../src';
 const bytes = await readFile(
   new URL('../../../compiler/test/importers/descriptors/fixtures/complete.pb', import.meta.url),
 );
+function isGet(candidate: DescMethod): candidate is DescMethodUnary {
+  return candidate.name === 'Get' && candidate.methodKind === 'unary';
+}
+
 const method = createFileRegistry(fromBinary(FileDescriptorSetSchema, bytes))
   .getService('fixture.Tree')
-  ?.methods.find((item) => item.name === 'Get');
-if (!method || method.methodKind !== 'unary') throw new Error('Missing fixture method');
+  ?.methods.find(isGet);
+if (!method) throw new Error('Missing fixture method');
 
 it('rejects invalid Unix endpoint configurations at runtime', () => {
   for (const options of [
@@ -44,7 +50,7 @@ it('preserves local unary semantics or rejects Unix transport on Windows', async
   const instance = createServer();
   let mode: 'ok' | 'failure' | 'unavailable' | 'slow' = 'ok';
   let requests = 0;
-  instance.on('stream', (stream) => {
+  instance.on('stream', (stream: ServerHttp2Stream) => {
     requests++;
     stream.on('error', () => {});
     const chunks: Buffer[] = [];

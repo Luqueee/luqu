@@ -12,7 +12,7 @@ import type {
   nestlet,
   runWorkspaceRuntimeConformance,
   workspaces,
-} from 'luqu/workspaces';
+} from '@luqu/workspaces';
 import type { dragonfly, mysql, MysqlOptions, RedisOptions, redis, valkey } from 'luqu/resources';
 import type {
   mysqlDriver,

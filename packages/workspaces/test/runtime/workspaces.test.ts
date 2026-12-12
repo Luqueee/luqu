@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { workspaces as hostWorkspaces } from '../../../src/infrastructure/workspaces';
-import type { WorkspaceHttpOptions } from '../../../src/infrastructure/workspaces';
+import { workspaces as hostWorkspaces } from '../../src';
+import type { WorkspaceHttpOptions } from '../../src';
 
 const spec = { imageId: 'image', argv: ['/server'], guestTcpPort: 8080 };
 const endpoint = { host: '127.0.0.1' as const, port: 4321 };

@@ -2,9 +2,9 @@
 
 ## Scope and decisions
 
-Replace the example-owned Nestlet provider with a reusable `luqu/workspaces` subpath (maintainer-approved public entry). It implements Luqu's existing `Provider` / `Lease` port and does not pretend to be a `ContainerRuntime`: Nestlet's client has no image builds or bind mounts. Technologies are values: `workspaces(runtime)` knows no vendor, and `nestlet()` is one adapter exported beside it. Another runtime needs no change in Luqu.
+Replace the example-owned Nestlet provider with a reusable `@luqu/workspaces` package (maintainer-requested fifth workspace; the first design was a `luqu/workspaces` subpath). It implements Luqu's existing `Provider` / `Lease` port and does not pretend to be a `ContainerRuntime`: Nestlet's client has no image builds or bind mounts. Technologies are values: `workspaces(runtime)` knows no vendor, and `nestlet()` is one adapter exported beside it. Another runtime needs no change in Luqu.
 
-The module lives under `packages/luqu/src/infrastructure/workspaces/` because `src/` is at its limit of six child directories, and is exposed through its own entry (`./workspaces`).
+The package depends only on `luqu` (`Provider`, `Lease`, `Resource` types). It uses the `cli` profile, the only one whose policy allows a dependency on the facade, as `@luqu/kit` does. `luqu` itself neither depends on it nor on the Nestlet client.
 
 Connection sharing and cleanup are written by hand rather than with Effect scopes, a deliberate exception to the Effect guideline: `acquireRelease` finalizers cannot fail, and the contract needs the primary and cleanup failures reported together. Readiness polling uses Effect inside a registered execution boundary.
 
@@ -25,3 +25,9 @@ Connection sharing and cleanup are written by hand rather than with Effect scope
 **Evidence:** Linux x86-64, Node 24.21.0, Bun 1.4.2, Go 1.27.4, `@nestlet/client` 0.1.1. `nestlet()` passed the four conformance checks against a real QEMU/KVM host. The same typed HTTP test passed as a local process and in KVM through `workspaces(nestlet(...))`; two KVM sessions used distinct endpoints and the second stayed usable after the first was released. Without either input variable the project fails with an explicit message. 13 focused tests (10 migrated provider tests, 3 conformance-suite tests), `format:check`, `check:architecture`, `check:specs`, `check:api`, `tsc --noEmit`, `oxlint --type-aware --deny-warnings .` and `test:distribution` (cold Node and Bun consumers, typed consumer) passed.
 
 `verify:checks` stops at `generate:example:react-router` (saved-observation failure), reproduced on clean `origin/main` `daf9141`. `test:unit`: one failing suite, the Dragonfly conformance (`The server did not become ready`), unrelated to this change and not investigated. Not exercised: host crash recovery and a real uncertain release; only the adapter's error propagation is covered by tests. The Nestlet client is not exercised by the distribution smoke beyond loading `nestlet()` lazily.
+
+## Phase 4: Package and host file
+
+- [x] 4.1 Move the runtime from `luqu/workspaces` to the `@luqu/workspaces` package; `luqu` no longer carries it or the Nestlet peer. `nestlet(source)` also takes the path of a host JSON file, which removes the example's `host.ts`.
+
+**Evidence:** The example passed locally, on QEMU/KVM and in the two-session smoke with `nestlet(process.env.LUQU_NESTLET_INPUT)`; a missing file fails at acquisition, not at load. 17 package tests, `check:architecture`, `check:api`, `check:specs`, `tsc`, `oxlint` and `test:distribution` (cold consumers install the new archive) passed. `test:unit` had one failure in `tests/projects/methods/fastify.test.ts` caused by a missing Vitest cache file during the parallel run; the file passed when rerun alone.

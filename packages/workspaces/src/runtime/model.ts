@@ -1,4 +1,4 @@
-import type { Resource } from '../../../runtime/resources';
+import type { Resource } from 'luqu';
 
 /** Loopback address through which a running workspace serves HTTP to the host. */
 export interface WorkspaceEndpoint {

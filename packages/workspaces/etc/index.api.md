@@ -1,0 +1,123 @@
+# Public API: @luqu/workspaces
+
+<!-- Changes require maintainer review. -->
+
+## Exports
+
+````text
+/** What Nestlet needs to start one workspace: image, command, guest port and environment. */
+export type NestletWorkspace = WorkspaceOptions;
+
+/**
+ * Runs workspaces in Nestlet microVMs, through its TypeScript client.
+ *
+ * Install `@nestlet/client` 0.1.1 next to Luqu; it is loaded only when a workspace starts.
+ *
+ * @param source - A Nestlet host to launch or the socket of one that is already running, or
+ * the path of a JSON file holding the host's `executable`, `assets` and `images`; the file is
+ * read when the first workspace starts, not when the project loads.
+ * @returns A runtime for {@link workspaces}.
+ */
+export declare function nestlet(source: NestletClientOptions | string): WorkspaceRuntime<NestletWorkspace>;
+
+/** One check of the workspace runtime contract; run it from any test framework. */
+export interface WorkspaceConformanceCheck {
+    readonly name: string;
+    run(): Promise<void>;
+}
+
+/** What the runtime needs to start a workspace that stays up until released. */
+export interface WorkspaceConformanceOptions<Spec> {
+    readonly spec: Spec;
+}
+
+/**
+ * The checks every {@link WorkspaceRuntime} must pass; a runtime is accepted when it does.
+ *
+ * @param runtime - The runtime under test, connected to a real or faithful environment.
+ * @param options - A specification that starts a long-running workspace.
+ * @returns Checks to register with the test framework you use.
+ * @example
+ * ```ts
+ * for (const check of runWorkspaceRuntimeConformance(runtime, { spec }))
+ *   it(check.name, () => check.run());
+ * ```
+ */
+export declare function runWorkspaceRuntimeConformance<Spec>(runtime: WorkspaceRuntime<Spec>, options: WorkspaceConformanceOptions<Spec>): readonly WorkspaceConformanceCheck[];
+
+/** Loopback address through which a running workspace serves HTTP to the host. */
+export interface WorkspaceEndpoint {
+    readonly host: '127.0.0.1';
+    readonly port: number;
+}
+
+/** One running workspace, owned by the Luqu resource that acquired it. */
+export interface WorkspaceInstance {
+    /** Rejects if the workspace dies after it was acquired; it never resolves. */
+    readonly failed: Promise<never>;
+    /** Resolves with the forwarded endpoint. It does not wait for the application inside. */
+    ready(options: {
+        readonly signal: AbortSignal;
+    }): Promise<WorkspaceEndpoint>;
+    /** Stops and removes the workspace; rejects if removal could not be confirmed. */
+    release(): Promise<void>;
+}
+
+/** A live link to a runtime, shared by every workspace of one Luqu session. */
+export interface WorkspaceConnection<Spec> {
+    /** Starts one workspace; it must be released even if the signal aborts afterwards. */
+    acquire(spec: Spec, options: {
+        readonly signal: AbortSignal;
+    }): Promise<WorkspaceInstance>;
+    /** Closes the link once no workspace of the session needs it. */
+    close(): Promise<void>;
+}
+
+/**
+ * Where workspaces run: a microVM host, a sandbox service, a container platform.
+ *
+ * @typeParam Spec - What the runtime needs to start one workspace.
+ */
+export interface WorkspaceRuntime<Spec> {
+    /** Human-readable runtime name, such as `nestlet`. */
+    readonly kind: string;
+    /** Opens a connection; Luqu calls it once per session and shares the result. */
+    connect(): Promise<WorkspaceConnection<Spec>>;
+}
+
+/** Options common to every runtime. */
+export interface WorkspaceHttpOptions {
+    /** HTTP path that must answer 2xx before the `url` output is published; defaults to `/`. */
+    readonly readyPath?: string;
+    /** Maximum time in milliseconds to acquire and become ready; defaults to 30 000. */
+    readonly timeoutMs?: number;
+}
+
+/** The static configuration a workspace resource carries. */
+export interface WorkspaceConfig<Spec> {
+    readonly spec: Spec;
+    readonly readyPath: string;
+    readonly timeoutMs: number;
+}
+
+/** Declares workspaces for one runtime; each call is one HTTP service, exposed as its `url`. */
+export type WorkspaceFactory<Spec> = (spec: Spec, options?: WorkspaceHttpOptions) => Resource<{
+    url: string;
+}, WorkspaceConfig<Spec>>;
+
+/**
+ * Hosts HTTP services in the workspaces of one runtime.
+ *
+ * Luqu opens one connection per session, shares it between that session's workspaces and closes
+ * it after the last release. Each workspace publishes `url` once its `readyPath` answers 2xx.
+ *
+ * @param runtime - Where the workspaces run; bring your own to add another environment.
+ * @returns A factory whose results bind like any other resource.
+ * @example
+ * ```ts
+ * const sandbox = workspaces(nestlet({ host }));
+ * export default luqu.bind('api', sandbox({ imageId: 'http', argv: ['/app'], guestTcpPort: 8080 }, { readyPath: '/health' }));
+ * ```
+ */
+export declare function workspaces<Spec>(runtime: WorkspaceRuntime<Spec>): WorkspaceFactory<Spec>;
+````

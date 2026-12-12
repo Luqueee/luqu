@@ -639,12 +639,13 @@ The React Router SSR example's external npm lock is an approved exception solely
 
 An allowed edge does not mean that it is required. All undeclared edges are forbidden. External dependencies are separately reviewed.
 
-| From              | Allowed direct workspace dependencies |
-| ----------------- | ------------------------------------- |
-| `@luqu/contracts` | None                                  |
-| `luqu`            | `@luqu/contracts`                     |
-| `@luqu/cli`       | `luqu`                                |
-| `@luqu/kit`       | `luqu`                                |
+| From               | Allowed direct workspace dependencies |
+| ------------------ | ------------------------------------- |
+| `@luqu/contracts`  | None                                  |
+| `luqu`             | `@luqu/contracts`                     |
+| `@luqu/cli`        | `luqu`                                |
+| `@luqu/kit`        | `luqu`                                |
+| `@luqu/workspaces` | `luqu`                                |
 
 The registry enforces module edges inside Luqu as well. Project orchestration coordinates the lower capabilities; runtime does not import concrete engines, parsers or generators. Sources and artifacts remain independent: sources read evidence and produce contracts, while artifacts use contracts or plans without executing services. Infrastructure engines implement ports; resources and database drivers are not engine-specific. The four workspaces produce four JavaScript tarballs and two platform-filtered Go analyzer tarballs.
 

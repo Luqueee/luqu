@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { nestlet, runWorkspaceRuntimeConformance, workspaces } from 'luqu/workspaces';
+import { nestlet, runWorkspaceRuntimeConformance, workspaces } from '@luqu/workspaces';
 import { dragonfly, mysql, redis, valkey } from 'luqu/resources';
 import {
   mysqlDriver,

@@ -12,6 +12,7 @@
         "@luqu/cli": "workspace:*",
         "@luqu/contracts": "workspace:*",
         "@luqu/kit": "workspace:*",
+        "@luqu/workspaces": "workspace:*",
         "@nestlet/client": "0.1.1",
         "@react-router/dev": "7.14.2",
         "@react-router/node": "7.14.2",
@@ -117,21 +118,35 @@
       },
       "devDependencies": {
         "@grpc/grpc-js": "1.14.3",
-        "@nestlet/client": "0.1.1",
       },
       "peerDependencies": {
         "@grpc/grpc-js": "1.14.3",
         "@luqu/discovery-go-darwin-arm64": "0.0.0",
         "@luqu/discovery-go-linux-x64": "0.0.0",
-        "@nestlet/client": "0.1.1",
         "vitest": ">=5.0.0 <6.0.0",
       },
       "optionalPeers": [
         "@grpc/grpc-js",
         "@luqu/discovery-go-darwin-arm64",
         "@luqu/discovery-go-linux-x64",
-        "@nestlet/client",
         "vitest",
+      ],
+    },
+    "packages/workspaces": {
+      "name": "@luqu/workspaces",
+      "version": "0.0.0",
+      "dependencies": {
+        "effect": "4.2.0",
+        "luqu": "workspace:*",
+      },
+      "devDependencies": {
+        "@nestlet/client": "0.1.1",
+      },
+      "peerDependencies": {
+        "@nestlet/client": "0.1.1",
+      },
+      "optionalPeers": [
+        "@nestlet/client",
       ],
     },
   },
@@ -434,6 +449,8 @@
     "@luqu/contracts": ["@luqu/contracts@workspace:packages/contracts"],
 
     "@luqu/kit": ["@luqu/kit@workspace:packages/kit"],
+
+    "@luqu/workspaces": ["@luqu/workspaces@workspace:packages/workspaces"],
 
     "@manypkg/find-root": ["@manypkg/find-root@1.1.0", "", { "dependencies": { "@babel/runtime": "^7.5.5", "@types/node": "^12.7.1", "find-up": "^4.1.0", "fs-extra": "^8.1.0" } }, "sha512-mki5uBvhHzO8kYYix/WRy2WX8S3B5wdVSc9D6KcU5lQNglP2yt58/VfLuAK49glRXChosY8ap2oJ1qgma3GUVA=="],
 

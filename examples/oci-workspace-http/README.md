@@ -1,6 +1,6 @@
 # HTTP in a Nestlet OCI workspace
 
-Run one typed HTTP test against the same executable either as a local process or in a Nestlet workspace. The example binds the service to `workspaces(nestlet(...))` from `luqu/workspaces`: the Nestlet runtime owns the workspace and Luqu waits separately for `/health` before exposing the HTTP URL. Any other `WorkspaceRuntime` works the same way. Loading or planning the project starts no infrastructure. Nestlet mode never falls back to a local process.
+Run one typed HTTP test against the same executable either as a local process or in a Nestlet workspace. The example binds the service to `workspaces(nestlet(...))` from `@luqu/workspaces`: the Nestlet runtime owns the workspace and Luqu waits separately for `/health` before exposing the HTTP URL. Any other `WorkspaceRuntime` works the same way. Loading or planning the project starts no infrastructure. Nestlet mode never falls back to a local process.
 
 ## Prepare the inputs
 
@@ -8,7 +8,7 @@ Use [Nestlet `c6be347`](https://github.com/Luqueee/nestlet/tree/c6be3476f6090038
 
 Run `bash crates/nestlet-runtime/tests/fixtures/oci/build.sh "$fixture/oci"` from Nestlet, with `fixture` an existing absolute output directory and `oci` a new subdirectory. Verify `SHA256SUMS` from `oci/layout`. For the local run, extract `workload` from the first layer blob into `$fixture` (`tar -xf "$fixture/oci/layout/blobs/sha256/<layer-digest>" -C "$fixture" workload`; the manifest referenced by `index.json` lists that digest). Port 8080 must be free on Linux for this run.
 
-For KVM only, `@nestlet/client` 0.1.1 is an optional peer of `luqu`; this repository already installs it. In your own project run `npm install @nestlet/client@0.1.1`.
+For KVM only, `@nestlet/client` 0.1.1 is an optional peer of `@luqu/workspaces`; this repository already installs it. In your own project run `npm install @nestlet/client@0.1.1`.
 
 Create an input JSON file with absolute paths:
 

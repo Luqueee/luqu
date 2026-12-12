@@ -50,10 +50,6 @@
     "./artifacts": {
       "types": "./dist/artifacts/index.d.ts",
       "import": "./dist/artifacts/index.js"
-    },
-    "./workspaces": {
-      "types": "./dist/infrastructure/workspaces/index.d.ts",
-      "import": "./dist/infrastructure/workspaces/index.js"
     }
   },
   "dependencies": {
@@ -82,14 +78,12 @@
     "yaml": "2.8.2"
   },
   "devDependencies": {
-    "@grpc/grpc-js": "1.14.3",
-    "@nestlet/client": "0.1.1"
+    "@grpc/grpc-js": "1.14.3"
   },
   "peerDependencies": {
     "@grpc/grpc-js": "1.14.3",
     "@luqu/discovery-go-darwin-arm64": "0.0.0",
     "@luqu/discovery-go-linux-x64": "0.0.0",
-    "@nestlet/client": "0.1.1",
     "vitest": ">=5.0.0 <6.0.0"
   },
   "peerDependenciesMeta": {
@@ -100,9 +94,6 @@
       "optional": true
     },
     "@luqu/discovery-go-linux-x64": {
-      "optional": true
-    },
-    "@nestlet/client": {
       "optional": true
     },
     "vitest": {

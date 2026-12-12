@@ -203,7 +203,7 @@ export function engineShapeDiagnostics(root: string): Diagnostic[] {
     })),
   ];
   return [
-    ...browserEngineDiagnostics(root, 'packages/luqu/src/clients/web/engines'),
+    ...browserEngineDiagnostics(root, 'packages/luqu/src/protocols/clients/web-engines'),
     ...layouts.flatMap((layout) => [
       ...engineDiagnostics(root, layout),
       ...resourceDiagnostics(root, layout),

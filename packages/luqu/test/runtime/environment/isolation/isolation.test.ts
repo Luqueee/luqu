@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { LuquError, external, ref } from '../../../../src';
 import type { Isolation, Ref, Resource } from '../../../../src';
-import { http } from '../../../../src/clients/http';
+import { http } from '../../../../src/protocols/clients/http';
 import { describe, expect, it } from 'vitest';
 import { luqu } from '../../../../src/runtime/environment';
 

@@ -4,7 +4,7 @@ Status: maintainer approved the migration and candidate public API baselines. Ar
 
 ## Implemented boundaries
 
-- `@luqu/contracts` owns the minimal `PortableContract` envelope and separate HTTP and JSON Schema representations. The v1 HTTP wire representation remains unchanged.
+- `luqu/contracts` owns the minimal `PortableContract` envelope and separate HTTP and JSON Schema representations. The v1 HTTP wire representation remains unchanged.
 - `luqu/sources` separates document loading, importer and generator contracts, OpenAPI interpretation, JSON Schema processing, HTTP generation, compilation, and artifact management. JSON Schema keywords are maintained in one module.
 - Typed composition preserves concrete options, contract, failure, and Effect requirement types. A test-only importer and an in-memory document Layer exercise replacement without a global registry.
 - Artifact planning is separate from writing and drift checking. Filesystem operations are composed with Effect; invalid paths and manifests owned by a different generator are rejected, and modified owned files are not overwritten.

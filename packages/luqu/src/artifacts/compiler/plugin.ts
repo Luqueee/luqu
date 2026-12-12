@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '../../protocols/contracts/http';
 import { generateClient } from '../generation';
 
 import { HttpGenerationError } from './errors';

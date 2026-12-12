@@ -1,5 +1,5 @@
-export { defineHttpContract } from '@luqu/contracts';
-export type { GetOperation, HttpContract } from '@luqu/contracts';
+export { defineHttpContract } from './protocols/contracts/http';
+export type { GetOperation, HttpContract } from './protocols/contracts/http';
 export type { LuquSources } from './runtime';
 export { generated } from './runtime';
 export type { Generated } from './runtime';

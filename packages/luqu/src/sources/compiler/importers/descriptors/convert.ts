@@ -24,8 +24,8 @@ import type {
   PortableRpcMessage,
   PortableRpcMethod,
   PortableRpcService,
-  PortableSource,
-} from '@luqu/contracts';
+} from '../../../../protocols/contracts/rpc';
+import type { PortableSource } from '../../../../protocols/contracts/portable';
 import { validateMethods } from './validate';
 import { validateOptions } from './options';
 import { convertField, reference } from './field';

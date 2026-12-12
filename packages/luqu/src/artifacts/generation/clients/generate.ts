@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { PortableRpcContract } from '@luqu/contracts';
+import type { PortableRpcContract } from '../../../protocols/contracts/rpc';
 import { Effect } from 'effect';
 import type { ArtifactInputs } from '../../artifacts';
 import { bindings } from './bindings';

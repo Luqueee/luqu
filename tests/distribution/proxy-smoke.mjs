@@ -17,7 +17,6 @@ if (
 const version = manifest.version;
 const archives = {
   luqu: `file:${join(output, `luqu-${version}.tgz`)}`,
-  '@luqu/contracts': `file:${join(output, `luqu-contracts-${version}.tgz`)}`,
 };
 const temp = mkdtempSync(join(tmpdir(), 'luqu-proxy-consumer-'));
 try {
@@ -46,7 +45,7 @@ try {
       stdio: 'inherit',
     });
     copyFileSync(
-      join(root, 'packages/luqu/test/clients/rpc/client/clients-proxy.mjs'),
+      join(root, 'packages/luqu/test/protocols/clients/rpc/client/clients-proxy.mjs'),
       join(consumer, 'proxy-consumer.mjs'),
     );
     for (const runtime of ['node', 'bun']) {
@@ -55,8 +54,8 @@ try {
         [
           'proxy-consumer.mjs',
           join(root, 'packages/luqu/test/sources/compiler/fixtures/descriptors/complete.pb'),
-          join(root, 'packages/luqu/test/clients/rpc/client/fixtures/localhost-cert.pem'),
-          join(root, 'packages/luqu/test/clients/rpc/client/fixtures/localhost-key.pem'),
+          join(root, 'packages/luqu/test/protocols/clients/rpc/fixtures/localhost-cert.pem'),
+          join(root, 'packages/luqu/test/protocols/clients/rpc/fixtures/localhost-key.pem'),
         ],
         { cwd: consumer, stdio: 'inherit', timeout: 30000 },
       );

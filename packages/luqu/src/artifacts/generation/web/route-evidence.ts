@@ -1,4 +1,4 @@
-import type { WebContract } from '@luqu/contracts';
+import type { WebContract } from '../../../protocols/contracts/web';
 
 type Evidence = NonNullable<WebContract['routeEvidence']>[number];
 type Association = NonNullable<WebContract['routeAssociations']>[number];

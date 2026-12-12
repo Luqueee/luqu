@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { container } from '../../../../src';
 import type { ContainerPlugin } from '../../../../src';
-import { http } from '../../../../src/clients/http';
+import { http } from '../../../../src/protocols/clients/http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { luqu } from '../../../../src/runtime/environment';
 

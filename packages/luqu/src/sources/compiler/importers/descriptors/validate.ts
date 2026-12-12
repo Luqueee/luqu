@@ -3,7 +3,7 @@ import type {
   PortableRpcMessage,
   PortableRpcMethod,
   PortableRpcService,
-} from '@luqu/contracts';
+} from '../../../../protocols/contracts/rpc';
 
 type State = {
   messages: readonly PortableRpcMessage[];

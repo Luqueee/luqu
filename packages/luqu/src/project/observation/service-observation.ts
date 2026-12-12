@@ -1,5 +1,5 @@
-import { observeWebAdapter, playwright, puppeteer } from '../../clients/web';
-import type { WebDriver, WebObservationNotice } from '../../clients/web';
+import { observeWebAdapter, playwright, puppeteer } from '../../protocols/clients/web';
+import type { WebDriver, WebObservationNotice } from '../../protocols/clients/web';
 import type { Bindings, Luqu, WebBindingMetadata } from '../../runtime/environment';
 import { resolveWebModel } from './discover';
 import type { ResolvedWebModel } from './discover';

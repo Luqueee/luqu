@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { PortableHttpContract, PortableHttpOperation } from '@luqu/contracts';
+import type { PortableHttpContract, PortableHttpOperation } from 'luqu/contracts';
 import { generateServiceContract } from '../../../../../src/artifacts/generation/http/project-clients';
 import { decodeContract } from '../../../../../src/artifacts/generation/http/portable';
 

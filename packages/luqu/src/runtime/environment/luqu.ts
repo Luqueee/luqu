@@ -1,5 +1,5 @@
-import type { HttpClient } from '../../clients/http';
-import type { HttpContract } from '@luqu/contracts';
+import type { HttpClient } from '../../protocols/clients/http';
+import type { HttpContract } from '../../protocols/contracts/http';
 import { LuquError } from '../resources';
 import { reapOrphans } from '../containers';
 import type { KeyValueClient, RelationalClient, DatabaseSchema } from '../databases';

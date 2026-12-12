@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/@changesets/config@3.1.4/schema.json",
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [["@luqu/cli", "@luqu/contracts", "@luqu/kit", "@luqu/workspaces", "luqu"]],
+  "fixed": [["@luqu/cli", "@luqu/kit", "@luqu/workspaces", "luqu"]],
   "linked": [],
   "access": "public",
   "baseBranch": "main",

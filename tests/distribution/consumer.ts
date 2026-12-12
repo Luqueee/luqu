@@ -36,14 +36,14 @@ import type {
   GinSourceOptions as CoreGinOptions,
   GoSourceOptions,
 } from 'luqu/sources';
-import type { assembleHttpContract, ContractAssemblyError } from '@luqu/contracts';
-import type { DiscoveredSchema, DiscoveredParameter, DiscoveredOperation } from '@luqu/contracts';
+import type { assembleHttpContract, ContractAssemblyError } from 'luqu/contracts';
+import type { DiscoveredSchema, DiscoveredParameter, DiscoveredOperation } from 'luqu/contracts';
 import type {
   validateHttpOperations,
   HttpOperationRules,
   SchemaBundle,
   jsonSchemaCodec,
-} from '@luqu/contracts';
+} from 'luqu/contracts';
 import type {
   fiberSourceImporter,
   fiberSourceAdapter,
@@ -70,7 +70,7 @@ import type {
   HttpRawResult,
   HttpRequestOptions,
 } from 'luqu/http';
-import { defineHttpContract as contractDefinition } from '@luqu/contracts';
+import { defineHttpContract as contractDefinition } from 'luqu/contracts';
 import type {
   GetOperation as ContractGetOperation,
   HttpContract as ContractHttpContract,
@@ -85,7 +85,7 @@ import type {
   PortableHttpResponse,
   PortableSchema,
   PortableSource,
-} from '@luqu/contracts';
+} from 'luqu/contracts';
 import { defineHttpContract } from 'luqu';
 import type { GetOperation, HttpContract } from 'luqu';
 import type { HttpResponseParseError, HttpStatusError, HttpValidationError } from 'luqu/http';

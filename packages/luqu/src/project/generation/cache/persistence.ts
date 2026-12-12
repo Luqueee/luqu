@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { lstat, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { Schema } from 'effect';
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '../../../protocols/contracts/http';
 import { digest, missing } from './inputs';
 
 const parameter = Schema.Struct({

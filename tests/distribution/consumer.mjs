@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { execPath } from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -55,8 +56,8 @@ import {
   sha256,
   treeDigest,
 } from 'luqu/sources';
-import { defineHttpContract, assembleHttpContract, ContractAssemblyError } from '@luqu/contracts';
-import { validateHttpOperations, jsonSchemaCodec } from '@luqu/contracts';
+import { defineHttpContract, assembleHttpContract, ContractAssemblyError } from 'luqu/contracts';
+import { validateHttpOperations, jsonSchemaCodec } from 'luqu/contracts';
 import {
   createHttpClient,
   http,
@@ -104,6 +105,9 @@ validateHttpOperations([informational], { strict: false });
 if (typeof execPath !== 'string') throw new TypeError('Expected Node executable path');
 assert.equal(resolveGoAnalyzer(execPath), execPath);
 assert.equal(facadeContract, defineHttpContract);
+assert.throws(() => createRequire(import.meta.url).resolve('@luqu/contracts'), {
+  code: 'MODULE_NOT_FOUND',
+});
 assert.equal(typeof (await inspect('.')).classification.kind, 'string');
 assert.equal(typeof launch, 'function');
 assert.equal(playwright().name, 'playwright');

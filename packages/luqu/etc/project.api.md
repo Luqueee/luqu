@@ -468,6 +468,71 @@ type WebDiscoveryReport = Pick<WebDiscoveryResult, 'level' | 'diagnostics' | 'co
     readonly routeEvidence: NonNullable<WebContract['routeEvidence']>;
 };
 
+declare const webContract: Schema.Struct<{
+    readonly version: Schema.Literal<1>;
+    readonly protocol: Schema.Literal<"web">;
+    readonly pages: Schema.$Array<Schema.Struct<{
+        readonly id: Schema.NonEmptyString;
+        readonly path: Schema.NonEmptyString;
+        readonly route: Schema.optionalKey<Schema.Struct<{
+            readonly pattern: Schema.NonEmptyString;
+            readonly parameters: Schema.$Array<Schema.NonEmptyString>;
+        }>>;
+        readonly provenance: Schema.Struct<{
+            readonly kind: Schema.Literals<readonly ["declared", "static", "observed"]>;
+            readonly source: Schema.NonEmptyString;
+        }>;
+        readonly elements: Schema.$Array<Schema.Union<readonly [Schema.Struct<{
+            readonly id: Schema.NonEmptyString;
+            readonly provenance: Schema.Struct<{
+                readonly kind: Schema.Literals<readonly ["declared", "static", "observed"]>;
+                readonly source: Schema.NonEmptyString;
+            }>;
+            readonly locator: Schema.Union<readonly [Schema.Struct<{
+                readonly by: Schema.Literal<"role">;
+                readonly role: Schema.NonEmptyString;
+                readonly name: Schema.optionalKey<Schema.String>;
+                readonly exact: Schema.optionalKey<Schema.Boolean>;
+            }>, Schema.Struct<{
+                readonly by: Schema.Literal<"label">;
+                readonly label: Schema.NonEmptyString;
+            }>, Schema.Struct<{
+                readonly by: Schema.Literal<"testId">;
+                readonly id: Schema.NonEmptyString;
+            }>, Schema.Struct<{
+                readonly by: Schema.Literal<"text">;
+                readonly text: Schema.NonEmptyString;
+            }>]>;
+        }>, Schema.Struct<{
+            readonly id: Schema.NonEmptyString;
+            readonly provenance: Schema.Struct<{
+                readonly kind: Schema.Literals<readonly ["declared", "static", "observed"]>;
+                readonly source: Schema.NonEmptyString;
+            }>;
+            readonly opaque: Schema.NonEmptyString;
+        }>]>>;
+    }>>;
+    readonly routeEvidence: Schema.optionalKey<Schema.$Array<Schema.Struct<{
+        readonly subject: Schema.NonEmptyString;
+        readonly route: Schema.Struct<{
+            readonly pattern: Schema.NonEmptyString;
+            readonly parameters: Schema.$Array<Schema.NonEmptyString>;
+        }>;
+        readonly file: Schema.optionalKey<Schema.NonEmptyString>;
+        readonly provenance: Schema.Struct<{
+            readonly kind: Schema.Literals<readonly ["static", "observed"]>;
+            readonly source: Schema.NonEmptyString;
+        }>;
+    }>>>;
+    readonly routeAssociations: Schema.optionalKey<Schema.$Array<Schema.Struct<{
+        readonly pageId: Schema.NonEmptyString;
+        readonly subject: Schema.NonEmptyString;
+        readonly source: Schema.NonEmptyString;
+    }>>>;
+}>;
+
+export type WebContract = typeof webContract.Type;
+
 /** Where an image comes from when the project builds it instead of pulling it. */
 export interface BuildSpec {
     /** Directory sent to the builder; the Dockerfile and what it copies are inside it. */

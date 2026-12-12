@@ -1,6 +1,7 @@
 import { relative } from 'node:path';
-import { assembleHttpContract, ContractAssemblyError } from '@luqu/contracts';
-import type { DiscoveredSchema, PortableHttpContract } from '@luqu/contracts';
+import { assembleHttpContract, ContractAssemblyError } from '../../../protocols/contracts/assembly';
+import type { DiscoveredSchema } from '../../../protocols/contracts/assembly';
+import type { PortableHttpContract } from '../../../protocols/contracts/http';
 import { Effect } from 'effect';
 import { parseRoutePattern, sha256, validateSelections } from '../../core';
 import type { ContractImporter, ImportResult } from '../../core';

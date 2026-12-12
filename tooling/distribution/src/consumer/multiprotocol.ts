@@ -19,7 +19,6 @@ const output = resolve(process.argv[2] ?? '');
 const { version } = goAnalyzerDistribution(root);
 const packedFiles = {
   luqu: `file:${join(output, `luqu-${version}.tgz`)}`,
-  '@luqu/contracts': `file:${join(output, `luqu-contracts-${version}.tgz`)}`,
 };
 function localArchive(entry: unknown, path: string, consumer: string, local: Set<string>): string {
   if (typeof entry !== 'object' || entry === null || !('resolved' in entry))
@@ -118,7 +117,10 @@ function verifyBundledSdks(
 
 function runMultiprotocol(consumer: string): void {
   for (const name of ['multiprotocol-consumer.mjs', 'multiprotocol-server.mjs'])
-    copyFileSync(join(root, 'packages/luqu/test/clients/rpc/client', name), join(consumer, name));
+    copyFileSync(
+      join(root, 'packages/luqu/test/protocols/clients/rpc/client', name),
+      join(consumer, name),
+    );
   copyFileSync(
     join(root, 'packages/luqu/test/sources/compiler/fixtures/descriptors/complete.pb'),
     join(consumer, 'complete.pb'),

@@ -3,7 +3,8 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { Schema } from 'effect';
 import { parseDocument } from 'yaml';
-import type { JsonValue, PortableSource } from '@luqu/contracts';
+import type { JsonValue } from '../../../protocols/contracts/json-schema';
+import type { PortableSource } from '../../../protocols/contracts/portable';
 
 export type Document = { readonly id: string; readonly path: string; readonly value: JsonValue };
 const maxBytes = 1_048_576;

@@ -1,4 +1,8 @@
-import type { JsonValue, PortableHttpContract, PortableHttpOperation } from '@luqu/contracts';
+import type { JsonValue } from '../../../protocols/contracts/json-schema';
+import type {
+  PortableHttpContract,
+  PortableHttpOperation,
+} from '../../../protocols/contracts/http';
 import { createRequire } from 'node:module';
 import type { stringify as StringifyYaml } from 'yaml';
 import { listKeys, mapKeys, schemaKeys } from '../../schemas/json-schema';

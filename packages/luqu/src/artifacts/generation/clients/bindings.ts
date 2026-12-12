@@ -1,7 +1,7 @@
 import { createFileRegistry } from '@bufbuild/protobuf';
 import type { FileDescriptorSet } from '@bufbuild/protobuf/wkt';
 import type { DescService } from '@bufbuild/protobuf';
-import type { PortableRpcContract, PortableRpcService } from '@luqu/contracts';
+import type { PortableRpcContract, PortableRpcService } from '../../../protocols/contracts/rpc';
 
 function methodBindings(
   service: PortableRpcService,

@@ -1,4 +1,4 @@
-import type { HttpContract } from '@luqu/contracts';
+import type { HttpContract } from '../../../protocols/contracts/http';
 import type { DatabaseSchema } from '../../databases';
 import type { Resource } from '../../resources';
 import { isGenerated } from './manifest';

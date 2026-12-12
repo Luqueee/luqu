@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
-import { validateHttpOperations } from '@luqu/contracts';
-import type { PortableHttpContract } from '@luqu/contracts';
+import { validateHttpOperations } from '../../../protocols/contracts/assembly';
+import type { PortableHttpContract } from '../../../protocols/contracts/http';
 
 const source = Schema.Struct({ id: Schema.String, sha256: Schema.String });
 const schema = Schema.Struct({

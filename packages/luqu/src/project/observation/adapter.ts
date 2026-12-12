@@ -3,7 +3,7 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import { isAbsolute, resolve, relative, sep } from 'node:path';
 import { generateWebModel } from '../../artifacts';
 import type { SourceContext } from '../../sources/core';
-import type { WebContract } from '@luqu/contracts';
+import type { WebContract } from '../../protocols/contracts/web';
 import type {
   WebDiscoveryDiagnostic,
   WebDiscoveryLevel,

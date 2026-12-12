@@ -1,5 +1,8 @@
-import type { PortableHttpContract, PortableHttpOperation } from '@luqu/contracts';
-import { jsonSchemaCodec } from '@luqu/contracts';
+import type {
+  PortableHttpContract,
+  PortableHttpOperation,
+} from '../../../../protocols/contracts/http';
+import { jsonSchemaCodec } from '../../../../protocols/contracts/json-schema';
 import { Schemas } from '../../schemas/json-schema';
 import { Documents, type DocumentSession, record } from '../../documents';
 import { operation } from './operation';

@@ -6,7 +6,7 @@ import {
   FieldOptionsSchema,
 } from '@bufbuild/protobuf/wkt';
 import type { DescriptorProto, FieldDescriptorProto } from '@bufbuild/protobuf/wkt';
-import type { PortableRpcField, RpcScalarType } from '@luqu/contracts';
+import type { PortableRpcField, RpcScalarType } from '../../../../protocols/contracts/rpc';
 import { validateOptions } from './options';
 
 type Syntax = 'proto2' | 'proto3';

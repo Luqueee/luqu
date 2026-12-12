@@ -1,7 +1,7 @@
 import { lstat, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { loadConfigFromFile } from 'vite';
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '../../protocols/contracts/http';
 import type { SourceAdapter } from '../../sources/core';
 import type { ArtifactInputs } from '../../artifacts';
 import type { SourceContext } from '../../sources/core';

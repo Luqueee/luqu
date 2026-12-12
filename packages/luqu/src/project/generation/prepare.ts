@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { relative, resolve, sep } from 'node:path';
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '../../protocols/contracts/http';
 import { generateServiceContract } from '../../artifacts';
 import type { SourceAdapter, SourceContext } from '../../sources/core';
 import { sourceKey, readCached, readOwned, writeCached, writeChanged } from './cache';

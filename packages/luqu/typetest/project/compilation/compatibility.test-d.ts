@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { expectTypeOf } from 'vitest';
-import type { PortableContract, PortableHttpContract } from '@luqu/contracts';
+import type { PortableContract, PortableHttpContract } from 'luqu/contracts';
 import { compile } from '../../../src/project/generation/compiler';
 import type {
   CompilationResult,

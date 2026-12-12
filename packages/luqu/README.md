@@ -13,9 +13,20 @@ Install `luqu` as a development dependency. Use these import paths from the same
 
 `@luqu/cli` is executable-only. `@luqu/kit` adds structured setup and probe workflows;
 `@luqu/workspaces` runs HTTP services in the workspaces of a pluggable runtime;
-`@luqu/contracts` contains portable contracts. Luqu installs the SDKs for its built-in
+`luqu/contracts` contains portable contracts. Luqu installs the SDKs for its built-in
 browser, database and container adapters, but loads them only when used. It does not
 install Docker, browser binaries or operating-system libraries during package installation.
+
+`luqu/contracts` provides protocol contract types and declaration functions. HTTP
+contracts support GET, POST, PUT, PATCH and DELETE, including structured inputs
+for paths, queries, headers and bodies and status-specific responses. Portable HTTP
+operations reference schema IDs and preserve parameter locations and requiredness;
+query arrays use form style with explode true.
+
+`decodeWebContract` validates portable version 1 web contracts at an external-data
+boundary. Pages and elements carry stable IDs and provenance; elements have a
+semantic locator or an opaque diagnostic. Optional route evidence and associations
+remain evidence rather than declared expectations.
 
 On first use of Chromium, the built-in browser drivers reuse a compatible local
 browser or cached revision, or download the revision pinned for that driver. The

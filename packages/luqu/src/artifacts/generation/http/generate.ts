@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto';
 import { dirname, relative } from 'node:path';
-import type { JsonValue, PortableHttpContract, PortableHttpOperation } from '@luqu/contracts';
+import type { JsonValue } from '../../../protocols/contracts/json-schema';
+import type {
+  PortableHttpContract,
+  PortableHttpOperation,
+} from '../../../protocols/contracts/http';
 import { bundleSchemas } from '../../schemas/json-schema';
 import { decodeContract } from './portable';
 import { operationFile } from './operation-file';

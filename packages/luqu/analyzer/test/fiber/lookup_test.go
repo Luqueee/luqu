@@ -14,7 +14,7 @@ import (
 
 func TestLockedLookupInference(t *testing.T) {
 	root := t.TempDir()
-	fixture := "../../../../../../tests/projects/checkout/services/billing"
+	fixture := "../../../../../tests/projects/checkout/services/billing"
 	var source string
 	for _, name := range []string{"go.mod", "go.sum", "main.go"} {
 		data, err := os.ReadFile(filepath.Join(fixture, name))
@@ -24,7 +24,7 @@ func TestLockedLookupInference(t *testing.T) {
 		if name == "main.go" {
 			source = string(data)
 		}
-		if err := os.WriteFile(filepath.Join(root, name), data, 0600); err != nil {
+		if err := os.WriteFile(filepath.Join(root, name), data, 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -47,7 +47,7 @@ func TestLockedLookupInference(t *testing.T) {
 	if altered == source {
 		t.Fatal("fixture lookup guard not found")
 	}
-	if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(altered), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(altered), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := fiber.Analyze(context.Background(), root, selected); err == nil || !strings.Contains(err.Error(), "expected missing-result guard") {

@@ -141,12 +141,14 @@ function runConsumer(temp: string, manager: Manager, archives: Record<string, st
   };
   delete env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD;
   delete env.PUPPETEER_SKIP_DOWNLOAD;
+  const installArgs = {
+    npm: ['install', '--no-audit', '--no-fund'],
+    // This temporary consumer rewrites its manifest to exercise conflicting dependencies.
+    pnpm: ['install', '--no-frozen-lockfile'],
+    bun: ['install'],
+  }[manager];
   const install = () =>
-    execFileSync(
-      manager,
-      manager === 'npm' ? ['install', '--no-audit', '--no-fund'] : ['install'],
-      { cwd: consumer, env, stdio: 'inherit' },
-    );
+    execFileSync(manager, installArgs, { cwd: consumer, env, stdio: 'inherit' });
   install();
   const lockName = { npm: 'package-lock.json', pnpm: 'pnpm-lock.yaml', bun: 'bun.lock' }[manager];
   const lock = readFileSync(join(consumer, lockName), 'utf8');

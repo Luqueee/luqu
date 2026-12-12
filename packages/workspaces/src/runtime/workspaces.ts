@@ -104,7 +104,7 @@ async function start<Spec>(
     const connection = await held.shared.connection;
     signal.throwIfAborted();
     instance = await connection.acquire(spec, { signal });
-    void instance.failed.catch(() => {});
+    void instance.failed?.catch(() => {});
     signal.throwIfAborted();
     return { held, instance };
   } catch (error) {
@@ -121,12 +121,12 @@ function lease(
   const stop = new AbortController();
   let releasing: Promise<void> | undefined;
   let failure: { readonly error: unknown } | undefined;
-  void instance.failed.catch((error: unknown) => {
+  void instance.failed?.catch((error: unknown) => {
     failure = { error };
   });
   return {
     outputs,
-    failed: instance.failed,
+    ...(instance.failed && { failed: instance.failed }),
     async ready({ signal }) {
       const url = await waitFor(AbortSignal.any([signal, stop.signal]));
       if (failure) throw failure.error;

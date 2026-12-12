@@ -2,7 +2,11 @@ import { expect, it } from 'vitest';
 import { runWorkspaceRuntimeConformance } from '../../src';
 import type { WorkspaceRuntime } from '../../src';
 
-function runtime(options: { sharedPort?: boolean; ignoresCancellation?: boolean }) {
+function runtime(options: {
+  sharedPort?: boolean;
+  ignoresCancellation?: boolean;
+  remoteHttp?: boolean;
+}) {
   let next = 4000;
   const fake: WorkspaceRuntime<null> = {
     kind: 'fake',
@@ -13,7 +17,9 @@ function runtime(options: { sharedPort?: boolean; ignoresCancellation?: boolean 
           const port = options.sharedPort ? 4000 : next++;
           return {
             failed: new Promise<never>(() => {}),
-            ready: async () => ({ host: '127.0.0.1' as const, port }),
+            ready: async () => ({
+              url: `${options.remoteHttp ? 'http://sandbox.example.dev' : 'http://127.0.0.1'}:${port}`,
+            }),
             release: async () => {},
           };
         },
@@ -45,4 +51,10 @@ it('rejects a runtime that starts workspaces after cancellation', async () => {
   expect(await failures(runtime({ ignoresCancellation: true }))).toEqual([
     'refuses to acquire once cancelled',
   ]);
+});
+
+it('rejects an endpoint Luqu would refuse to probe', async () => {
+  expect(await failures(runtime({ remoteHttp: true }))).toContain(
+    'serves an endpoint Luqu accepts and releases the workspace',
+  );
 });

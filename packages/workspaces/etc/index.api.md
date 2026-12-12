@@ -45,16 +45,21 @@ export interface WorkspaceConformanceOptions<Spec> {
  */
 export declare function runWorkspaceRuntimeConformance<Spec>(runtime: WorkspaceRuntime<Spec>, options: WorkspaceConformanceOptions<Spec>): readonly WorkspaceConformanceCheck[];
 
-/** Loopback address through which a running workspace serves HTTP to the host. */
+/**
+ * Where a running workspace serves HTTP, as an origin without path, query or credentials.
+ * It is `https:` for any host, or `http:` only for a loopback address (`127.0.0.1`, `[::1]`).
+ */
 export interface WorkspaceEndpoint {
-    readonly host: '127.0.0.1';
-    readonly port: number;
+    readonly url: string;
 }
 
 /** One running workspace, owned by the Luqu resource that acquired it. */
 export interface WorkspaceInstance {
-    /** Rejects if the workspace dies after it was acquired; it never resolves. */
-    readonly failed: Promise<never>;
+    /**
+     * Rejects if the workspace dies after it was acquired; it never resolves. Leave it out when
+     * the runtime cannot tell: Luqu then learns of a death only through readiness or the tests.
+     */
+    readonly failed?: Promise<never>;
     /** Resolves with the forwarded endpoint. It does not wait for the application inside. */
     ready(options: {
         readonly signal: AbortSignal;

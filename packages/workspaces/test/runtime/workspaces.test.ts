@@ -3,7 +3,7 @@ import { workspaces as hostWorkspaces } from '../../src';
 import type { WorkspaceHttpOptions } from '../../src';
 
 const spec = { imageId: 'image', argv: ['/server'], guestTcpPort: 8080 };
-const endpoint = { host: '127.0.0.1' as const, port: 4321 };
+const endpoint = { url: 'http://127.0.0.1:4321' };
 const signal = () => new AbortController().signal;
 const anySignal: unknown = expect.any(AbortSignal);
 
@@ -26,7 +26,6 @@ function deferred<T>() {
 function workspace() {
   return {
     id: 'sdk-owned-id',
-    status: { state: 'running' as const, endpoint },
     failed: deferred<never>().promise,
     ready: vi.fn(async (_options?: { signal?: AbortSignal }) => endpoint),
     release: vi.fn(async () => {}),
@@ -235,5 +234,55 @@ it('does not publish readiness if cancelled while closing the response body', as
   await expect(lease.ready({ signal: abort.signal })).rejects.toBe(reason);
   expect(cancel).toHaveBeenCalled();
   expect(lease.outputs.url).toBe('');
+  await lease.release({ signal: signal() });
+});
+
+it('publishes the https endpoint of a remote workspace', async () => {
+  const { acquire, workspaces } = fixture({ readyPath: '/health' });
+  only(workspaces).ready.mockResolvedValue({ url: 'https://sandbox.example.dev' });
+  const fetchMock = vi.fn(async () => ({ status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
+  const lease = await acquire();
+  await lease.ready({ signal: signal() });
+  expect(fetchMock).toHaveBeenCalledWith(
+    'https://sandbox.example.dev/health',
+    expect.objectContaining({ redirect: 'manual' }),
+  );
+  expect(lease.outputs.url).toBe('https://sandbox.example.dev');
+  await lease.release({ signal: signal() });
+});
+
+it.each([
+  'http://sandbox.example.dev',
+  'https://user:secret@sandbox.example.dev',
+  'https://sandbox.example.dev/app',
+  'https://sandbox.example.dev/?token=secret',
+  'ftp://sandbox.example.dev',
+  'secret not a url',
+])('refuses the endpoint %s without probing or leaking it', async (url) => {
+  const { acquire, workspaces } = fixture();
+  only(workspaces).ready.mockResolvedValue({ url });
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  const lease = await acquire();
+  const error: unknown = await lease.ready({ signal: signal() }).catch((cause: unknown) => cause);
+  expect(error).toEqual(new Error('Workspace returned an invalid endpoint'));
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(lease.outputs.url).toBe('');
+  await lease.release({ signal: signal() });
+});
+
+it('works with a runtime that cannot report a later failure', async () => {
+  const { acquire, workspaces } = fixture();
+  const instance = only(workspaces);
+  Reflect.deleteProperty(instance, 'failed');
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ status: 200 })),
+  );
+  const lease = await acquire();
+  expect(lease.failed).toBeUndefined();
+  await lease.ready({ signal: signal() });
+  expect(lease.outputs.url).toBe('http://127.0.0.1:4321');
   await lease.release({ signal: signal() });
 });

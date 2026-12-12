@@ -99,3 +99,7 @@ Inside, `runtime` is a registered module with execution permission for Effect, u
 - **Loopback only.** A runtime that cannot forward a port to `127.0.0.1` cannot be used without widening `WorkspaceEndpoint`.
 - **Profile mismatch.** `@luqu/workspaces` is registered as `cli` only because of the dependency policy; any change to profiles or to where the port types live affects it.
 - **Hand-written cleanup.** The release and close ordering is covered by unit tests with injected failures, but host crashes and a real uncertain release were not exercised.
+
+## Amendment: endpoints and failure (ADR 0016)
+
+ADR 0016 replaces two parts of this record. `WorkspaceEndpoint` is `{ url }`, an HTTPS origin for any host or a loopback HTTP origin, instead of a loopback `{ host, port }`; the behavior rule and the "Loopback only" risk above no longer apply as written. `WorkspaceInstance.failed` is optional.

@@ -5,21 +5,42 @@ export const defaultTimeoutMs = 30_000;
 const probeTimeoutMs = 3_000;
 const intervalMs = 500;
 
-function origin({ host, port }: WorkspaceEndpoint): string {
-  if (host !== '127.0.0.1' || !Number.isInteger(port) || port < 1 || port > 65535)
-    throw new Error('Workspace returned an invalid loopback endpoint');
-  return `http://${host}:${port}`;
+const loopback = ['127.0.0.1', '[::1]'];
+
+/**
+ * The origin Luqu may probe: HTTPS for any host, plain HTTP only for loopback, and nothing that
+ * carries a path, query, fragment or credentials. The message omits the URL, which may be secret.
+ */
+export function endpointOrigin({ url }: WorkspaceEndpoint): string {
+  const invalid = new Error('Workspace returned an invalid endpoint');
+  if (!URL.canParse(url)) throw invalid;
+  const parsed = new URL(url);
+  const transport =
+    parsed.protocol === 'https:' ||
+    (parsed.protocol === 'http:' && loopback.includes(parsed.hostname));
+  const bare =
+    parsed.pathname === '/' &&
+    !parsed.search &&
+    !parsed.hash &&
+    !parsed.username &&
+    !parsed.password;
+  if (!transport || !bare) throw invalid;
+  return parsed.origin;
 }
 
 /** Waits for a 2xx answer at `path`, without following redirects, and returns the origin. */
 function answered(instance: WorkspaceInstance, path: string, timeoutMs: number) {
-  const failure = Effect.tryPromise({ try: () => instance.failed, catch: (error) => error });
+  const failed = instance.failed;
+  const failure: Effect.Effect<never, unknown> =
+    failed === undefined
+      ? Effect.never
+      : Effect.tryPromise({ try: () => failed, catch: (error) => error });
   const probe = Effect.gen(function* () {
     const endpoint = yield* Effect.tryPromise({
       try: (signal) => instance.ready({ signal }),
       catch: (error) => error,
     });
-    const url = yield* Effect.try({ try: () => origin(endpoint), catch: (error) => error });
+    const url = yield* Effect.try({ try: () => endpointOrigin(endpoint), catch: (error) => error });
     while (true) {
       const available = yield* Effect.tryPromise({
         try: async (signal) => {

@@ -30,10 +30,12 @@ it('prints an error as one message on standard error, as plain text without a te
 });
 
 it('adds the stack with --verbose, in any position', () => {
-  const result = run('introspect', 'db', '--verbose');
+  // The usage error is created by this CLI's own code, so its frames are always present. A
+  // bundler error from `introspect` can arrive with an empty stack under Bun.
+  const result = run('clean', 'extra', '--verbose');
   expect(result.status).toBe(1);
   expect(result.stderr).toMatch(/\n\s+at /);
-  expect(run('--verbose', 'introspect', 'db').stderr).toMatch(/\n\s+at /);
+  expect(run('--verbose', 'clean', 'extra').stderr).toMatch(/\n\s+at /);
 });
 
 it('still rejects a wrong command with the usage, which mentions --verbose', () => {

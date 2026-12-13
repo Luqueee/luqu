@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,19 +18,41 @@ function diagnostic(stderr: string): string {
     .slice(-1200);
 }
 
-/** Runs `action` up to `attempts` times with a growing pause between tries; rethrows the last error. */
-export function retry<T>(attempts: number, action: () => T, pause = 2_000): T {
+/** A failed attempt; `finished` is true only with proof that the command ended inside the container. */
+export class DockerError extends Error {
+  constructor(
+    message: string,
+    readonly finished: boolean,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Runs `action` up to `attempts` times with a growing pause between tries; rethrows the last error.
+ * An error for which `retryable` is false is rethrown immediately.
+ */
+export function retry<T>(
+  attempts: number,
+  action: () => T,
+  pause = 2_000,
+  retryable: (error: unknown) => boolean = () => true,
+): T {
   let failure: unknown;
-  for (let attempt = 1; attempt <= attempts; attempt++) {
-    if (attempt > 1)
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pause * (attempt - 1));
+  let attempt = 0;
+  do {
+    sleep(pause * attempt);
     try {
       return action();
     } catch (error) {
       failure = error;
     }
-  }
+  } while (++attempt < attempts && retryable(failure));
   throw failure;
+}
+
+function sleep(milliseconds: number): void {
+  if (milliseconds > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
 }
 
 export function docker(args: readonly string[], timeout = 120_000): string {
@@ -85,14 +108,43 @@ export function execute(
   );
 }
 
-/** Like `execute`, for commands that reach the network: up to three attempts. */
+/** True only if the status file holds a complete exit code; a failed read or an empty file (created before the write) is no proof. */
+function ended(id: string, marker: string): boolean {
+  try {
+    return /^\d{1,3}\n$/.test(docker(['exec', id, 'cat', marker], 15_000));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Like `execute`, for commands that reach the network: up to three attempts, each only after proof
+ * that the previous one ended. The command runs under a wrapper that records its exit status in a
+ * unique file; the client's own exit code or error cannot prove that (a timeout or a transport
+ * error can leave the process running), but a recorded status shows the command itself ended.
+ * Without it the error is propagated and the container cleanup kills whatever is left.
+ */
 export function executeRetrying(
   id: string,
   cwd: string,
   command: readonly string[],
   timeout?: number,
 ): string {
-  return retry(3, () => execute(id, cwd, command, timeout));
+  const wrapper = '"$@"; status=$?; echo $status > "$0"; exit $status';
+  return retry(
+    3,
+    () => {
+      const marker = `/tmp/.tinfra-exec-${randomUUID()}`;
+      try {
+        return execute(id, cwd, ['sh', '-c', wrapper, marker, ...command], timeout);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Docker command failed';
+        throw new DockerError(message, ended(id, marker));
+      }
+    },
+    undefined,
+    (error) => error instanceof DockerError && error.finished,
+  );
 }
 function stageBun(temporary: string): void {
   const source = docker([

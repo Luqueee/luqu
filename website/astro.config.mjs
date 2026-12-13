@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { discovery } from './src/discovery';
 
 export default defineConfig({
-  site: 'https://luqu.luqueee.dev',
+  site: 'https://tinfra.luqueee.dev',
   integrations: [mdx(), react(), discovery],
   markdown: { shikiConfig: { theme: 'github-dark' } },
   vite: {

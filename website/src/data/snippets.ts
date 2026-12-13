@@ -1,5 +1,5 @@
 // Examples based on the repository's examples and HTTP documentation.
-export const repo = 'https://github.com/Luqueee/luqu';
+export const repo = 'https://github.com/Luqueee/tinfra';
 
 export const links = {
   examples: `${repo}/tree/main/examples`,

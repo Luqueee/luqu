@@ -46,6 +46,6 @@ From `examples/object`, run `node ../../packages/cli/dist/commands/bin.js test u
 
 ## Without a test runner
 
-Use [withSession](/docs/reference/tinfra/#withSession) for a script that needs to acquire a complete environment, run an asynchronous callback and clean up before returning. Await work that depends on the session inside the callback; don't return a client that expects the service to remain alive. The [Go checkout example](https://github.com/Luqueee/luqu/tree/main/examples/go-checkout) uses explicit sessions to test a lost reply and a retry.
+Use [withSession](/docs/reference/tinfra/#withSession) for a script that needs to acquire a complete environment, run an asynchronous callback and clean up before returning. Await work that depends on the session inside the callback; don't return a client that expects the service to remain alive. The [Go checkout example](https://github.com/Luqueee/tinfra/tree/main/examples/go-checkout) uses explicit sessions to test a lost reply and a retry.
 
 See the [Vitest adapter](/docs/reference/tinfra/vitest/), [Node adapter](/docs/reference/tinfra/node-test/) and [project operations](/docs/reference/tinfra/) for their exact signatures.

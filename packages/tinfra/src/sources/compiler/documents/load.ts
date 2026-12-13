@@ -7,6 +7,7 @@ import type { JsonValue } from '../../../protocols/contracts/json-schema';
 import type { PortableSource } from '../../../protocols/contracts/portable';
 
 export type Document = { readonly id: string; readonly path: string; readonly value: JsonValue };
+export type Prepare = (value: JsonValue) => JsonValue;
 const maxBytes = 1_048_576;
 const maxDocuments = 32;
 
@@ -71,11 +72,18 @@ export function pointer(value: unknown, fragment: string): unknown {
 export class Documents {
   private readonly cache = new Map<string, Document>();
   private readonly hashes = new Map<string, string>();
-  private constructor(private readonly roots: readonly string[]) {}
+  private constructor(
+    private readonly roots: readonly string[],
+    private readonly prepare: Prepare,
+  ) {}
 
-  static async create(roots: readonly string[]): Promise<Documents> {
+  /** `prepare` rewrites every loaded document before it is cached, referenced documents included. */
+  static async create(
+    roots: readonly string[],
+    prepare: Prepare = (value) => value,
+  ): Promise<Documents> {
     if (roots.length === 0) throw new Error('At least one explicit source root is required');
-    return new Documents(await Promise.all(roots.map((root) => realpath(root))));
+    return new Documents(await Promise.all(roots.map((root) => realpath(root))), prepare);
   }
 
   async load(path: string): Promise<Document> {
@@ -92,7 +100,7 @@ export class Documents {
     const root = this.roots[rootIndex];
     if (root === undefined) throw new Error('Source root disappeared');
     const id = `root${rootIndex}/${relative(root, canonical).split(sep).join('/')}`;
-    const document = { id, path: canonical, value };
+    const document = { id, path: canonical, value: this.prepare(value) };
     this.cache.set(canonical, document);
     this.hashes.set(id, createHash('sha256').update(text).digest('hex'));
     return document;

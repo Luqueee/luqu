@@ -30,7 +30,12 @@ export interface ProcessConfig {
   readonly env?: Readonly<Record<string, string>>;
   /** Fixed loopback port (1–65535) for HTTP/TCP readiness; cannot be combined with `{port}`. */
   readonly port?: number;
+  /** File that receives every line the process prints; set by the provider from the session. */
+  readonly log?: string;
   /** Probe after the process prints `TINFRA_READY <url>`, is given `{port}`, or uses `port`; 30 seconds by default. */
   readonly ready: PortReady | StartedReady;
   readonly observe?: ServiceObserver;
 }
+
+/** How to run a command to completion. */
+export type JobConfig = Omit<ProcessConfig, 'ready' | 'port' | 'log'>;

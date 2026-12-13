@@ -1,5 +1,6 @@
 import { createServer } from 'node:net';
 import { Effect } from 'effect';
+import type { Lease, Provider, Resource } from '../../resources';
 
 const placeholder = '{port}';
 
@@ -42,3 +43,40 @@ export function checkPort(port: number) {
     });
   });
 }
+
+const provider: Provider<undefined, { port: string }> = {
+  kind: 'port',
+  ownership: 'owned',
+  outputs: ['port'],
+  async acquire() {
+    const lease: Lease<{ port: string }> = {
+      outputs: { port: String(await freePort()) },
+      async ready() {},
+      async release() {},
+    };
+    return lease;
+  },
+};
+
+/**
+ * A free loopback port, chosen before anything that needs it starts.
+ *
+ * Use it when a port must be known by something that starts earlier than the process that listens
+ * on it: put `ref(reserved, 'port')` in the `env` of both, and pass the same `ref` as the `port` of
+ * the service. Another process can still take the port before the service binds it; the service
+ * checks it is free right before it starts.
+ *
+ * @returns A resource with the output `port`.
+ * @example
+ * ```ts
+ * tinfra
+ *   .bind('gatewayPort', port())
+ *   .bind('gateway', ({ gatewayPort }) =>
+ *     service({ command: ['./gateway'], port: ref(gatewayPort, 'port'), ready: { type: 'tcp' } }));
+ * ```
+ */
+function reservedPort(): Resource<{ port: string }, undefined> {
+  return { kind: 'port', provider, config: undefined, inputs: {} };
+}
+
+export { reservedPort as port };

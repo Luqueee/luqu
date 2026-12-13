@@ -1,8 +1,8 @@
 import { container } from '../../runtime/providers';
-import { keyValueSource, relationalSchemaSource } from '../../runtime/databases';
+import { keyValueSource, relationalSchemaSource, runMigration } from '../../runtime/databases';
 import type { Address, ContainerOptions, ContainerOutputs, Ready } from '../../runtime/providers';
 import type { KeyValueDriver, RelationalDriver } from '../../runtime/databases';
-import type { Isolation, Ref, Resource } from '../../runtime/resources';
+import type { Input, Isolation, Resource } from '../../runtime/resources';
 
 /**
  * Options every container resource accepts next to its own; what the user passes wins over the
@@ -23,7 +23,7 @@ export interface ContainerOverrides {
    */
   readonly hostPort?: number;
   /** Extra environment, merged over the technology's; the user's value wins for a repeated key. */
-  readonly env?: Readonly<Record<string, string | Ref>>;
+  readonly env?: Readonly<Record<string, Input>>;
   /** Replaces the command of the image (and any command the technology sets). */
   readonly command?: readonly string[];
   /** Longer or shorter wait for the server to become ready. */
@@ -34,8 +34,10 @@ export interface ContainerOverrides {
 export interface ContainerBuild<Extra extends string> {
   readonly env?: Readonly<Record<string, string>>;
   readonly command?: readonly string[];
-  /** Command run on the host with DATABASE_URL before schema introspection. */
+  /** Command run on the host with DATABASE_URL (and its parts) before schema introspection. */
   readonly migrate?: readonly string[];
+  /** Also run `migrate` once the server is ready, for a service that uses it as it is. */
+  readonly migrateOnStart?: true;
   /** Mandatory: a resource is never handed to a test before it answers. */
   readonly ready: Ready;
   /** One function per extra output, from the published address. */
@@ -110,6 +112,15 @@ export function compose<Options, const Extra extends string>(
   };
 }
 
+/** Runs the migration command on the host against the server that just became ready. */
+function migrateOnReady(command: readonly string[]): NonNullable<ContainerOptions['afterReady']> {
+  return async (outputs, { signal }) => {
+    const url = outputs['url'];
+    if (url === undefined) throw new Error('migrateOnStart needs the url output');
+    await runMigration(command, url, signal);
+  };
+}
+
 /**
  * Turns the spec of a technology into a resource factory that also accepts {@link ContainerOverrides}.
  *
@@ -140,7 +151,10 @@ export function defineContainerResource<Options, const Extra extends string>(
 ): ContainerResourceFactory<Options, Extra> {
   const make = (options?: Options & ContainerOverrides) => {
     const own = spec.build(options);
-    const base = container(compose(spec, options ?? {}, own));
+    const base = container({
+      ...compose(spec, options ?? {}, own),
+      ...(own.migrate && own.migrateOnStart ? { afterReady: migrateOnReady(own.migrate) } : {}),
+    });
     const isolated = spec.isolation ? { ...base, isolation: spec.isolation(own.migrate) } : base;
     const resource = spec.keyValueDriver
       ? { ...isolated, store: keyValueSource(spec.keyValueDriver) }

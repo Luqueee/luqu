@@ -1,5 +1,5 @@
-import { refTarget } from '../../resources';
-import type { Environment } from '../../resources';
+import { dependencyTarget, refTarget, refsOf } from '../../resources';
+import type { Environment, Resource } from '../../resources';
 
 /**
  * The part of an environment needed by some resources: those, plus everything they reference.
@@ -14,18 +14,28 @@ export function select(environment: Environment, names: readonly string[]): Envi
     Object.entries(environment).map(([id, resource]) => [resource, id]),
   );
   const wanted = new Set<string>();
+  const targets = (resource: Resource): string[] =>
+    [
+      ...Object.values(resource.inputs)
+        .flatMap(refsOf)
+        .map((input) =>
+          'binding' in input
+            ? (refTarget(input, ids, environment) ?? input.binding)
+            : refTarget(input, ids, environment),
+        ),
+      ...(resource.dependsOn ?? []).map((dependency) =>
+        'binding' in dependency
+          ? (dependencyTarget(dependency, ids, environment) ?? dependency.binding)
+          : dependencyTarget(dependency, ids, environment),
+      ),
+    ].filter((target): target is string => target !== undefined);
   const visit = (id: string, from?: string): void => {
     const resource = environment[id];
     if (!resource || !Object.hasOwn(environment, id))
       throw new Error(from ? `${from} references unknown binding ${id}` : `Unknown binding ${id}`);
     if (wanted.has(id)) return;
     wanted.add(id);
-    for (const input of Object.values(resource.inputs)) {
-      if (typeof input === 'string') continue;
-      const target = refTarget(input, ids, environment);
-      if (target !== undefined) visit(target, id);
-      else if ('binding' in input) visit(input.binding, id);
-    }
+    for (const target of targets(resource)) visit(target, id);
   };
   for (const name of names) visit(name);
   return Object.fromEntries(Object.entries(environment).filter(([id]) => wanted.has(id)));

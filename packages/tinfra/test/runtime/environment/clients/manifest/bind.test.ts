@@ -59,3 +59,29 @@ it('binds path and query values and validates requests and declared statuses', a
     await once(server, 'close');
   }
 });
+
+it('sends the credentials of a bound service on every request', async () => {
+  const seen: (string | undefined)[] = [];
+  const server = createServer((request, response) => {
+    seen.push(request.headers.authorization);
+    response.statusCode = 204;
+    response.end();
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Missing server address');
+    const service: ManifestService = {
+      definitions: {},
+      operations: [{ id: 'ping', method: 'GET', path: '/ping', responses: [{ status: 204 }] }],
+    };
+    const url = `http://127.0.0.1:${address.port}`;
+    await (await bindService(url, service, { type: 'bearer', token: 's3cret' })).ping?.();
+    await (await bindService(url, service)).ping?.();
+    expect(seen).toEqual(['Bearer s3cret', undefined]);
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+});

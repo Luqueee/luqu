@@ -1,5 +1,11 @@
 import type { ContainerRuntime } from '../containers';
 import type { KeyValueSource, SchemaSource } from '../databases';
+import type { Handle, Input } from './input';
+
+export type { BindingRef, Handle, Input, Ref, ResourceRef, Template } from './input';
+
+/** What a resource can wait for without reading its outputs; see {@link Resource.dependsOn}. */
+export type Dependency = Handle | Resource;
 
 /**
  * Platform services a provider may ask the session for.
@@ -199,8 +205,14 @@ export interface Resource<
   readonly kind: string;
   readonly provider: Provider<Config, Outputs>;
   readonly config: Config;
-  /** Values handed to the provider; a {@link Ref} makes this resource depend on another one. */
-  readonly inputs: Readonly<Record<string, string | Ref>>;
+  /** Values handed to the provider; a {@link Ref} (alone or inside a {@link Template}) makes this resource depend on another one. */
+  readonly inputs: Readonly<Record<string, Input>>;
+  /**
+   * Resources that must be ready before this one starts, even though it reads none of their
+   * outputs. A {@link Handle} points at whatever is bound under a name; a resource points at that
+   * exact object.
+   */
+  readonly dependsOn?: readonly Dependency[];
   /** A local generator capability; planning it must not acquire this resource. */
   readonly generator?: GeneratorCapability;
   /** Maximum time in milliseconds for acquisition and readiness; unbounded when omitted. */
@@ -217,37 +229,6 @@ export interface Resource<
   readonly fresh?: IsolationScope;
   /** Set by `bind(..., { keep })`: keep the copy of a scope that failed instead of removing it. */
   readonly keep?: 'on-failure';
-}
-
-/** A reference to an output of a resource object (see {@link ref}). */
-export interface ResourceRef<K extends string = string> {
-  readonly resource: { readonly kind: string };
-  readonly output: K;
-  readonly type: 'tinfra.ref';
-}
-
-/**
- * A reference to an output of whatever is bound under a name in the environment that is finally
- * planned, so a scoped redefinition of that name re-points every dependent.
- */
-export interface BindingRef<K extends string = string> {
-  readonly binding: string;
-  readonly output: K;
-  readonly type: 'tinfra.ref';
-}
-
-/** A dependency on an output of another resource; created with {@link ref}. */
-export type Ref<K extends string = string> = ResourceRef<K> | BindingRef<K>;
-
-/**
- * Typed stand-in for the resource bound under `binding`, created with {@link handle}.
- *
- * @typeParam Outputs - The outputs of the bound resource; exists only for the type checker.
- */
-export interface Handle<Outputs extends Record<string, string> = Record<string, string>> {
-  readonly type: 'tinfra.handle';
-  readonly binding: string;
-  readonly outputs?: Outputs;
 }
 
 /**

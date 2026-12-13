@@ -92,7 +92,7 @@ function paths(
 }
 
 const runtime = `import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020.js';
-const ajv = new Ajv2020({ strict: true, allErrors: true });
+const ajv = new Ajv2020({ strict: true, allErrors: true, validateFormats: false });
 type Standard<T> = { readonly '~standard': { readonly version: 1; readonly vendor: string; readonly types?: { readonly input: T; readonly output: T }; readonly validate: (value: unknown) => { readonly value: T } | { readonly issues: readonly { readonly message: string }[] } } };
 function wrap<T>(check: ValidateFunction<T>): Standard<T> {
   return { '~standard': { version: 1, vendor: 'tinfra', validate(value) {

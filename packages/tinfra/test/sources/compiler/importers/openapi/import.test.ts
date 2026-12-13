@@ -189,3 +189,136 @@ it.each([
     await rm(root, { recursive: true, force: true });
   }
 });
+
+async function withDocument(document: unknown, run: (path: string, root: string) => Promise<void>) {
+  const root = await mkdtemp(join(tmpdir(), 'tinfra-openapi-'));
+  try {
+    await writeFile(join(root, 'api.json'), JSON.stringify(document));
+    await run(join(root, 'api.json'), root);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+const described = {
+  openapi: '3.1.0',
+  security: [{ bearerAuth: [] }],
+  'x-owner': 'team',
+  components: {
+    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } },
+    headers: { Source: { schema: { type: 'string' } } },
+  },
+  paths: {
+    '/things': {
+      get: {
+        operationId: 'listThings',
+        security: [{ bearerAuth: [] }],
+        'x-internal': true,
+        responses: {
+          200: {
+            description: 'ok',
+            headers: { 'x-source': { $ref: '#/components/headers/Source' } },
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  'x-go-type': 'Thing',
+                  properties: { 'x-request-id': { type: 'string', format: 'uuid' } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+it('rejects security, headers and extensions unless the caller ignores them', async () => {
+  await withDocument(described, async (path, root) => {
+    await expect(importOpenApi(path, { roots: [root] })).rejects.toThrow(/unsupported field/);
+    await expect(importOpenApi(path, { roots: [root], ignore: ['security'] })).rejects.toThrow(
+      /unsupported field/,
+    );
+    await expect(
+      importOpenApi(path, { roots: [root], ignore: ['security', 'headers'] }),
+    ).rejects.toThrow(/unsupported (field|schema keyword) x-/);
+  });
+});
+
+it('drops only what is ignored and keeps property names that look like extensions', async () => {
+  await withDocument(described, async (path, root) => {
+    const contract = await importOpenApi(path, {
+      roots: [root],
+      ignore: ['security', 'headers', 'extensions'],
+    });
+    const schema = contract.schemas.find((item) => item.pointer.endsWith('/schema'))?.schema;
+    expect(schema).toEqual({
+      type: 'object',
+      properties: { 'x-request-id': { type: 'string', format: 'uuid' } },
+    });
+    expect(contract.operations.map((item) => item.id)).toEqual(['listThings']);
+  });
+});
+
+it('keeps keywords next to a $ref as an allOf of the reference and the siblings', async () => {
+  await withDocument(
+    {
+      openapi: '3.1.0',
+      components: { schemas: { Id: { type: 'string', minLength: 1 } } },
+      paths: {
+        '/things': {
+          get: {
+            operationId: 'listThings',
+            responses: {
+              200: {
+                description: 'ok',
+                content: {
+                  'application/json': {
+                    schema: {
+                      $ref: '#/components/schemas/Id',
+                      description: 'the id',
+                      default: 'a',
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    async (path, root) => {
+      const contract = await importOpenApi(path, { roots: [root] });
+      const response = contract.schemas.find((item) => item.pointer.endsWith('/schema'));
+      expect(response?.schema).toEqual({
+        allOf: [
+          { $ref: 'root0/api.json#/components/schemas/Id' },
+          { description: 'the id', default: 'a' },
+        ],
+      });
+    },
+  );
+});
+
+const operation = (id: string) => ({
+  get: { operationId: id, responses: { 200: { description: 'ok' } } },
+});
+
+it('accepts a larger slice only when the caller raises the limits', async () => {
+  await withDocument(
+    {
+      openapi: '3.1.0',
+      paths: Object.fromEntries(
+        Array.from({ length: 21 }, (_, i) => [`/p${i}`, operation(`op${i}`)]),
+      ),
+    },
+    async (path, root) => {
+      await expect(importOpenApi(path, { roots: [root] })).rejects.toThrow(
+        'maximum 20 operations and 128 schemas',
+      );
+      const contract = await importOpenApi(path, { roots: [root], limits: { operations: 30 } });
+      expect(contract.operations).toHaveLength(21);
+    },
+  );
+});

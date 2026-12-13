@@ -32,7 +32,7 @@ export type {
 export type { IntrospectOptions, IntrospectResult } from './environment/introspect';
 
 // resources
-export { TinfraError, handle, ref } from './resources';
+export { TinfraError, handle, ref, template } from './resources';
 export type {
   AcquireContext,
   ProgressEvent,
@@ -51,9 +51,12 @@ export type {
   Lease,
   Plugin,
   Provider,
+  Dependency,
+  Input,
   Ref,
   Resource,
   ResourceRef,
+  Template,
 } from './resources';
 
 // graph
@@ -134,5 +137,12 @@ export type {
 export { container, external } from './providers';
 export type { Address, ContainerOptions, ContainerOutputs, Ready } from './providers';
 export { relationalIsolation } from './providers/isolation';
-export { service } from './providers/processes';
-export type { ServiceObserver, ServiceOptions, StartedReady } from './providers/processes';
+export { job, logs, port, service, serviceWith } from './providers/processes';
+export type {
+  JobOptions,
+  ServiceDefaults,
+  ServiceLogs,
+  ServiceObserver,
+  ServiceOptions,
+  StartedReady,
+} from './providers/processes';

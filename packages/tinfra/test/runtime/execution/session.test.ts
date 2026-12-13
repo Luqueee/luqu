@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ResourceError, withSession } from '../../../src/runtime/execution';
-import { TinfraError, ref } from '../../../src/runtime/resources';
-import type { Lease, Ref, Resource } from '../../../src/runtime/resources';
+import { TinfraError, ref, template } from '../../../src/runtime/resources';
+import type { Input, Lease, Resource } from '../../../src/runtime/resources';
 
 function uninitialized(): never {
   throw new Error('Deferred promise not initialized');
@@ -21,7 +21,7 @@ function resource(
   id: string,
   events: string[],
   options: {
-    inputs?: Record<string, string | Ref>;
+    inputs?: Record<string, Input>;
     ready?: () => Promise<void>;
     acquire?: () => Promise<void>;
     release?: (signal: AbortSignal) => Promise<void>;
@@ -72,6 +72,17 @@ describe('sessions', () => {
       'release:child',
       'release:base',
     ]);
+  });
+  it('resolves every reference embedded in a template and orders their targets first', async () => {
+    const events: string[] = [];
+    const a = resource('a', events);
+    const b = resource('b', events);
+    const child = resource('child', events, {
+      inputs: { url: template`x://${ref(a, 'url')}:${ref(b, 'url')}/${'tail'}` },
+    });
+    await withSession({ child, a, b }, async () => {});
+    expect(events.indexOf('acquire:child:x://a:b/tail')).toBeGreaterThan(events.indexOf('ready:b'));
+    expect(events).toContain('acquire:child:x://a:b/tail');
   });
   it('bounds parallel acquisitions', async () => {
     const events: string[] = [];

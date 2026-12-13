@@ -5,6 +5,7 @@ import type { HttpClient, HttpClientOptions, HttpRequestOptions } from './types'
 export type {
   HttpClient,
   HttpClientOptions,
+  HttpCredentials,
   HttpRequestOptions,
   HttpOperationResult,
   HttpRawResult,

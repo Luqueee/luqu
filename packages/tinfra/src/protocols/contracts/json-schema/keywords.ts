@@ -16,6 +16,7 @@ export const scalarKeys: Readonly<Record<string, true>> = Object.fromEntries(
     'minLength',
     'maxLength',
     'pattern',
+    'format',
     'minItems',
     'maxItems',
     'uniqueItems',

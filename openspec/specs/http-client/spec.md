@@ -117,6 +117,11 @@ The client SHALL support bearer credentials and header API keys, prevent credent
 - **WHEN** a bearer or header API-key credential would overwrite a request header
 - **THEN** the client rejects the request instead of replacing that header; query API-key credentials are unsupported
 
+#### Scenario: Authenticate a bound contract client
+
+- **WHEN** a binding with a `contract` (handwritten or generated) sets `credentials`
+- **THEN** its `client` sends them on every request; `credentials` without a `contract` is rejected
+
 #### Scenario: Keep operation URLs on the configured origin
 
 - **WHEN** a request URL resolves to a different origin or contains URL user information

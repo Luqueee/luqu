@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Data, Effect, Result } from 'effect';
 import { TinfraError } from '../../resources';
+import { migrationEnv } from '../../databases';
 import type { DatabaseSchema, SchemaSource } from '../../databases';
 import { renderSchema } from './render';
 
@@ -47,7 +48,7 @@ function migrate(command: readonly string[], url: string, cwd: string | undefine
             const child = spawn(program, args, {
               stdio: 'inherit',
               ...(cwd === undefined ? {} : { cwd }),
-              env: { ...globalThis.process.env, DATABASE_URL: url },
+              env: { ...globalThis.process.env, ...migrationEnv(url) },
             });
             const closed = new Promise<void>((resolve) => child.once('close', () => resolve()));
             const done = new Promise<void>((resolve, reject) => {

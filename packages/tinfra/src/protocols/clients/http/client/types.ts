@@ -8,15 +8,18 @@ export interface HttpClientOptions<TContract extends HttpContract = HttpContract
   readonly baseUrl: string;
   readonly contract?: TContract;
   readonly fetch?: typeof globalThis.fetch;
-  readonly credentials?:
-    | { readonly type: 'bearer'; readonly token: string }
-    | {
-        readonly type: 'api-key';
-        readonly name: string;
-        readonly value: string;
-        readonly in: 'header';
-      };
+  readonly credentials?: HttpCredentials;
 }
+
+/** What the client sends to authenticate every request. */
+export type HttpCredentials =
+  | { readonly type: 'bearer'; readonly token: string }
+  | {
+      readonly type: 'api-key';
+      readonly name: string;
+      readonly value: string;
+      readonly in: 'header';
+    };
 
 export interface HttpRequestOptions {
   readonly signal?: AbortSignal;

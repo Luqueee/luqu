@@ -1,6 +1,13 @@
 import { resolve } from 'node:path';
-import { handle, TinfraError } from '../../../resources';
-import type { Environment, GeneratorCapability, Handle, Ref, Resource } from '../../../resources';
+import { handle, mapRefs, repointDependencies, TinfraError } from '../../../resources';
+import type {
+  Environment,
+  GeneratorCapability,
+  Handle,
+  Input,
+  Ref,
+  Resource,
+} from '../../../resources';
 import type { SourceBinding, WebBindingMetadata } from '../../types';
 import type { State } from './entries';
 import { ownSettings } from './settings';
@@ -9,16 +16,15 @@ export function repoint(
   inputs: Resource['inputs'],
   replaced: ReadonlyMap<object, string>,
 ): Resource['inputs'] {
-  const result: Record<string, string | Ref> = {};
-  for (const [key, value] of Object.entries(inputs)) {
-    if (typeof value === 'string' || !('resource' in value)) {
-      result[key] = value;
-      continue;
-    }
-    const binding = replaced.get(value.resource);
-    result[key] =
-      binding === undefined ? value : { type: 'tinfra.ref', binding, output: value.output };
-  }
+  const result: Record<string, Input> = {};
+  for (const [key, value] of Object.entries(inputs))
+    result[key] = mapRefs(value, (reference): Ref => {
+      if (!('resource' in reference)) return reference;
+      const binding = replaced.get(reference.resource);
+      return binding === undefined
+        ? reference
+        : { type: 'tinfra.ref', binding, output: reference.output };
+    });
   return result;
 }
 
@@ -162,7 +168,13 @@ export function environment(state: State): Environment {
   }
   if (copied) {
     for (const [name, resource] of Object.entries(result)) {
-      result[name] = { ...resource, inputs: repoint(resource.inputs, replaced) };
+      result[name] = {
+        ...resource,
+        inputs: repoint(resource.inputs, replaced),
+        ...(resource.dependsOn
+          ? { dependsOn: repointDependencies(resource.dependsOn, replaced) }
+          : {}),
+      };
     }
   }
   return result;

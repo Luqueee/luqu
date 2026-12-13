@@ -94,6 +94,25 @@ Client factories also receive `outputRoot`: the effective generated-artifact dir
 the project root for a project setting or default, and absolute when supplied by `tinfra test`. In
 the latter case `outputProject` identifies the project directory that owns the output.
 
+Every service and job records its output in a file of the session and exposes it as the `log` output.
+In a test, `logs(binding).waitFor(/Listening on/)` resolves with the first matching line (already printed
+or still to come) and rejects with the end of the log on timeout; `logs(binding).text()` returns all of it.
+`observe.output` still receives each line.
+
+`dependsOn: [handle, ...]` on a service, job or container starts those resources first when the service reads none
+of their outputs. `serviceWith({ cwd, env, observe, dependsOn })` returns a `service` that applies those settings to
+every service it creates (the service's own `env` wins).
+
+`job({ command, env, dependsOn })` runs a command to completion: it is ready when the command exits 0, and fails the
+session with the exit status and the end of its output otherwise. Use it for migrations or seeds that other
+resources wait for. `postgres({ migrate, migrateOn: 'start' })` (and `mysql`) runs the migration command on the
+server itself once it is ready; the command gets `DATABASE_URL`, `DATABASE_HOST`/`_PORT`/`_USER`/`_PASSWORD`/`_NAME`
+and, for PostgreSQL, `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`.
+
+`port()` picks a free loopback port before anything that needs it starts, as its `port` output. Pass `ref(reserved,
+'port')` to the `env` of every resource that must know it and as the `port` of the service that listens on it, so
+a resource that starts earlier can be configured with a port the service has not bound yet.
+
 For a trusted local unary gRPC service on POSIX, import `grpc` from `tinfra`
 and pass an absolute Unix socket path:
 

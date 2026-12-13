@@ -18,6 +18,26 @@ The compiler SHALL import the documented OpenAPI 3.1 subset into portable HTTP c
 - **WHEN** a document uses cookie parameters, unsupported serialization styles, non-JSON bodies, security declarations or remote references
 - **THEN** import fails rather than silently omitting those features
 
+#### Scenario: Ignore descriptive parts on request
+
+- **WHEN** the caller passes `ignore` with any of `extensions`, `security` or `headers`
+- **THEN** only those parts (`x-*` fields; `security` and `components.securitySchemes`; response `headers` and `components.headers`) are dropped before import, property names, examples and enum values that look like extensions are kept, and every other unsupported feature still fails
+
+#### Scenario: Keep keywords next to a `$ref`
+
+- **WHEN** a schema has `$ref` together with other keywords
+- **THEN** the importer keeps both as an `allOf` of the reference and the sibling keywords
+
+#### Scenario: Raise the slice limits explicitly
+
+- **WHEN** a document exceeds 20 operations or 128 schemas
+- **THEN** import fails with the limits in the message unless the caller passes larger `limits`
+
+#### Scenario: Import `format` as an annotation
+
+- **WHEN** a schema uses `format`
+- **THEN** it is kept in the contract and clients do not assert it
+
 ### Requirement: Generate HTTP clients
 
 The generator SHALL produce HTTP clients from a portable contract without starting services or reading framework source. Generated clients SHALL use `@tinfra/http` and `ajv@8.17.1` as runtime dependencies.

@@ -1,4 +1,4 @@
-import type { Environment, Handle, Ref, Resource } from './model';
+import type { Dependency, Environment, Handle, Input, Ref, Resource, Template } from './model';
 
 /**
  * Creates a typed stand-in for the resource that is, or will be, bound under `binding`.
@@ -49,4 +49,72 @@ export function refTarget(
   if ('binding' in input)
     return Object.hasOwn(environment, input.binding) ? input.binding : undefined;
   return ids.get(input.resource);
+}
+
+/**
+ * Builds a string that embeds references, for values that are more than one output
+ * (`redis://:${password}@${host}`). Interpolate {@link ref}s or plain strings.
+ *
+ * @returns A {@link Template} to use as an `env` value; every referenced resource starts first.
+ * @example
+ * ```ts
+ * service({ command: ['./api'], env: { REDIS_URL: template`redis://${ref(cache, 'host')}:${ref(cache, 'port')}` }, ready: { type: 'started' } });
+ * ```
+ */
+export function template(
+  strings: TemplateStringsArray,
+  ...values: readonly (string | Ref)[]
+): Template {
+  const parts: (string | Ref)[] = [];
+  strings.forEach((text, index) => {
+    if (text !== '') parts.push(text);
+    const value = values[index];
+    if (value !== undefined) parts.push(value);
+  });
+  return { type: 'tinfra.template', parts };
+}
+
+/** The references an input depends on, in order; none for a literal. */
+export function refsOf(input: Input): readonly Ref[] {
+  if (typeof input === 'string') return [];
+  if (input.type === 'tinfra.template')
+    return input.parts.filter((part): part is Ref => typeof part !== 'string');
+  return [input];
+}
+
+/** Replaces every reference of an input; `resolveRef` maps each one to its value. */
+export function mapRefs(input: Input, resolveRef: (ref: Ref) => string): string;
+export function mapRefs(input: Input, resolveRef: (ref: Ref) => Ref): Input;
+export function mapRefs(input: Input, resolveRef: (ref: Ref) => string | Ref): Input {
+  if (typeof input === 'string') return input;
+  if (input.type === 'tinfra.template') {
+    const parts = input.parts.map((part) => (typeof part === 'string' ? part : resolveRef(part)));
+    return parts.every((part) => typeof part === 'string')
+      ? parts.join('')
+      : { type: 'tinfra.template', parts };
+  }
+  return resolveRef(input);
+}
+
+/** The environment key a `dependsOn` entry points at, if the environment contains it. */
+export function dependencyTarget(
+  dependency: Dependency,
+  ids: ReadonlyMap<object, string>,
+  environment: Environment,
+): string | undefined {
+  if ('type' in dependency && dependency.type === 'tinfra.handle')
+    return Object.hasOwn(environment, dependency.binding) ? dependency.binding : undefined;
+  return ids.get(dependency);
+}
+
+/** The `dependsOn` entries of a resource, with resource objects replaced by the binding they have in `replaced`. */
+export function repointDependencies(
+  dependencies: readonly Dependency[],
+  replaced: ReadonlyMap<object, string>,
+): readonly Dependency[] {
+  return dependencies.map((dependency) => {
+    if ('type' in dependency && dependency.type === 'tinfra.handle') return dependency;
+    const binding = replaced.get(dependency);
+    return binding === undefined ? dependency : handle(binding);
+  });
 }

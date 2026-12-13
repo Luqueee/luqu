@@ -1,2 +1,2 @@
 export { DescriptorImportError, importDescriptorSet, importOpenApi } from './importers';
-export type { DescriptorImportOptions, OpenApiImportOptions } from './importers';
+export type { DescriptorImportOptions, OpenApiIgnorable, OpenApiImportOptions } from './importers';

@@ -170,3 +170,17 @@ A session SHALL accept a progress callback, and a provider SHALL be able to repo
 
 - **WHEN** a session has no progress callback
 - **THEN** resources start as before and nothing is printed
+
+### Requirement: Migrate a database server on start
+
+A relational resource that declares `migrate` SHALL run it with `DATABASE_URL`, its parts (`DATABASE_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_NAME`) and, for PostgreSQL, the libpq variables. With `migrateOn: 'start'` it SHALL also run it on the server once it is ready, and fail the resource, removing the container, if it exits non-zero.
+
+#### Scenario: Migrate when ready
+
+- **WHEN** a resource has `migrate` and `migrateOn: 'start'`
+- **THEN** the command runs after the readiness probe and before any dependent starts
+
+#### Scenario: Start requires a command
+
+- **WHEN** `migrateOn: 'start'` is set without `migrate`
+- **THEN** the resource is rejected when it is declared

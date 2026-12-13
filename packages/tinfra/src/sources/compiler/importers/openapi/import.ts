@@ -8,10 +8,21 @@ import { Documents, type DocumentSession, record } from '../../documents';
 import { operation } from './operation';
 import { only } from './components';
 import type { ImportContext } from './components';
+import { ignoring } from './ignore';
+import type { OpenApiIgnorable } from './ignore';
 
 export interface OpenApiImportOptions {
   readonly roots: readonly string[];
+  /**
+   * Parts of the document to drop instead of rejecting (see {@link OpenApiIgnorable}). Anything not
+   * listed still fails with `unsupported field`.
+   */
+  readonly ignore?: readonly OpenApiIgnorable[];
+  /** Raises the size of the slice the importer accepts; defaults are 20 operations and 128 schemas. */
+  readonly limits?: { readonly operations?: number; readonly schemas?: number };
 }
+
+const defaultLimits = { operations: 20, schemas: 128 };
 function validatePath(path: string): void {
   if (
     !path.startsWith('/') ||
@@ -25,12 +36,17 @@ export async function importOpenApi(
   path: string,
   options: OpenApiImportOptions,
 ): Promise<PortableHttpContract> {
-  return importDocuments(path, await Documents.create(options.roots));
+  return importDocuments(
+    path,
+    await Documents.create(options.roots, options.ignore && ignoring(options.ignore)),
+    { ...defaultLimits, ...options.limits },
+  );
 }
 
 export async function importDocuments(
   path: string,
   documents: DocumentSession,
+  limits: { readonly operations: number; readonly schemas: number } = defaultLimits,
 ): Promise<PortableHttpContract> {
   const document = await documents.load(path);
   const root = record(document.value, document.id);
@@ -51,8 +67,10 @@ export async function importDocuments(
     schemas: schemas.all(),
     operations,
   };
-  if (operations.length > 20 || contract.schemas.length > 128)
-    throw new Error('Compiler slice limit exceeded: maximum 20 operations and 128 schemas');
+  if (operations.length > limits.operations || contract.schemas.length > limits.schemas)
+    throw new Error(
+      `Compiler slice limit exceeded: maximum ${limits.operations} operations and ${limits.schemas} schemas`,
+    );
   jsonSchemaCodec.bundleSchemas(contract.schemas);
   return contract;
 }

@@ -4,13 +4,18 @@ import type { Ready } from '../../runtime/providers';
 export interface RedisOptions {
   /** Requires this password (`--requirepass`); by default the server is open on 127.0.0.1 for one session. */
   readonly password?: string;
+  /**
+   * Extra server arguments appended after the generated ones (`['--databases', '32']`). Unlike the
+   * `command` override they keep the password; use them for server settings the application needs.
+   */
+  readonly args?: readonly string[];
 }
 
 /**
  * What the servers of the Redis protocol share: the password, the readiness probe with their own
  * command line client, and the `redis://` URL.
  */
-export function respBuild(server: string, cli: string, { password }: RedisOptions = {}) {
+export function respBuild(server: string, cli: string, { password, args = [] }: RedisOptions = {}) {
   const auth = password === undefined ? [] : ['-a', password, '--no-auth-warning'];
   const login = password === undefined ? '' : `:${encodeURIComponent(password)}@`;
   const ready: Ready = {
@@ -19,7 +24,15 @@ export function respBuild(server: string, cli: string, { password }: RedisOption
     timeoutMs: 30_000,
   };
   return {
-    ...(password === undefined ? {} : { command: [server, '--requirepass', password] }),
+    ...(password === undefined && args.length === 0
+      ? {}
+      : {
+          command: [
+            server,
+            ...(password === undefined ? [] : ['--requirepass', password]),
+            ...args,
+          ],
+        }),
     ready,
     expose: {
       url: ({ host, port }: { host: string; port: number }) => `redis://${login}${host}:${port}`,

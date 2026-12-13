@@ -5,4 +5,6 @@ Point the website, canonical URLs, sitemap and documentation links at `tinfra.lu
 ## Phase 1 — Update addresses
 
 - [x] Replace the old site host and repository slug in the website, README and package metadata.
-- [ ] Build the site and confirm canonical, sitemap and `llms.txt` use the new host.
+- [x] Build the site and confirm canonical, sitemap and `llms.txt` use the new host.
+
+The site built and was deployed on `tinfra.luqueee.dev`: the canonical, `sitemap.xml` and `llms.txt` use the new host.

@@ -1,7 +1,17 @@
 {
   "name": "@tinfra/cli",
   "version": "0.0.0",
+  "description": "Command implementation used on demand by the tinfra package.",
+  "homepage": "https://tinfra.luqueee.dev",
+  "bugs": {
+    "url": "https://github.com/Luqueee/tinfra/issues"
+  },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Luqueee/tinfra.git",
+    "directory": "packages/cli"
+  },
   "bin": {
     "tinfra-cli": "./dist/commands/bin.js"
   },

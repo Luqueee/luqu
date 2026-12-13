@@ -82,7 +82,14 @@ try {
         {
           name: `@tinfra/${name}`,
           version,
+          description: `Tinfra Go analyzer for ${os} ${cpu}.`,
           license: 'MIT',
+          homepage: 'https://tinfra.luqueee.dev',
+          repository: {
+            type: 'git',
+            url: 'git+https://github.com/Luqueee/tinfra.git',
+            directory: 'tooling/distribution',
+          },
           os: [os],
           cpu: [cpu],
           files: ['bin', 'licenses'],

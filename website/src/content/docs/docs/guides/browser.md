@@ -7,7 +7,7 @@ Use `tinfra` to exercise a site through a generated web model. Declare the servi
 
 ## Bind a browser client
 
-This configuration follows the [Next.js SSR example](https://github.com/Luqueee/luqu/tree/main/examples/next-ssr). Its checked-in `web-contract.json` declares the `home` page and its semantic elements.
+This configuration follows the [Next.js SSR example](https://github.com/Luqueee/tinfra/tree/main/examples/next-ssr). Its checked-in `web-contract.json` declares the `home` page and its semantic elements.
 
 ```ts
 import { tinfra, service, playwright, webClient } from 'tinfra';
@@ -43,7 +43,7 @@ lq.test(vitest)('greets after hydration', { needs: ['site'] }, async ({ site }) 
 });
 ```
 
-Run `tinfra test`. Prefer accessible roles and names, labels, test IDs, then text when declaring locators; raw CSS and positional selectors are not part of the portable locator API. Pages opened separately are isolated in the example. For SSR, also fetch `site.url` and inspect the HTML before browser interaction: a hydrated page alone does not prove what the server rendered. See the [complete Next.js example](https://github.com/Luqueee/luqu/tree/main/examples/next-ssr).
+Run `tinfra test`. Prefer accessible roles and names, labels, test IDs, then text when declaring locators; raw CSS and positional selectors are not part of the portable locator API. Pages opened separately are isolated in the example. For SSR, also fetch `site.url` and inspect the HTML before browser interaction: a hydrated page alone does not prove what the server rendered. See the [complete Next.js example](https://github.com/Luqueee/tinfra/tree/main/examples/next-ssr).
 
 ## Static routes and observed pages
 
@@ -51,7 +51,7 @@ Run `tinfra test`. Prefer accessible roles and names, labels, test IDs, then tex
 
 A reviewed JSON contract can declare pages and semantic locators. You may copy selected `routeEvidence` into it, then use `routeAssociations` to associate a declared `pageId` with the evidence `subject` and provenance `source`. Declare the page's `route` explicitly, for example `{ "pattern": "/users/:id", "parameters": ["id"] }`. Generation reports conflicting, ambiguous or unmatched evidence in `routeDiagnostics`; discovery does not rewrite declared routes. Opaque facts remain diagnostics rather than executable locators.
 
-For runtime observation instead of a JSON input, configure a direct `service` with an explicit command, `cwd`, fixed port and HTTP readiness check, and use `source: { kind: 'web', driver: 'playwright' }` (or `'puppeteer'`). See the [React Router SSR example](https://github.com/Luqueee/luqu/tree/main/examples/react-router-ssr) and [observed SSR example](https://github.com/Luqueee/luqu/tree/main/examples/observed-ssr). `tinfra generate` or `tinfra test --generate` requests interactive consent before starting only the selected service and a dedicated browser; noninteractive runs and declined consent fail closed. Browser JavaScript and traffic can have effects or disclose data. Browser observation does not capture requests made on the server during SSR, and observed facts are evidence, not authoritative declarations.
+For runtime observation instead of a JSON input, configure a direct `service` with an explicit command, `cwd`, fixed port and HTTP readiness check, and use `source: { kind: 'web', driver: 'playwright' }` (or `'puppeteer'`). See the [React Router SSR example](https://github.com/Luqueee/tinfra/tree/main/examples/react-router-ssr) and [observed SSR example](https://github.com/Luqueee/tinfra/tree/main/examples/observed-ssr). `tinfra generate` or `tinfra test --generate` requests interactive consent before starting only the selected service and a dedicated browser; noninteractive runs and declined consent fail closed. Browser JavaScript and traffic can have effects or disclose data. Browser observation does not capture requests made on the server during SSR, and observed facts are evidence, not authoritative declarations.
 
 Ordinary `tinfra test` can reuse consistent saved observations after checking their manifest, hashes and verifiable static evidence. It warns that live state and all application/configuration changes have not been verified. Missing, edited or locally stale artifacts fail before resources start. `tinfra generate --check` remains offline and reports live-only evidence as unknown, not stale. If generation refuses to overwrite an edited or handwritten artifact, review ownership instead of deleting the file blindly; regenerate after resolving the conflict.
 

@@ -58,7 +58,7 @@ export default tinfra.use(docker()).bind(
 
 Alternatively specify `build: { context: '.', dockerfile: 'Dockerfile', target: 'runtime', args: {} }` instead of `image`. Outputs include `host`, `port`, `address`, and any `expose` outputs. Published ports are random by default; a fixed `hostPort` can collide between sessions. Common built-in resource overrides include `image`, `pull`, `port`, `hostPort`, `env`, `command`, and `ready.timeoutMs`.
 
-`docker()` uses the Docker CLI by default. `docker({ via: 'api', connection: { socketPath: '/var/run/docker.sock' } })` uses the Engine API; without a connection it honors `DOCKER_HOST` or the default socket. `testcontainers()` is another container engine, loaded when first used and requiring the Testcontainers package. Docker's default reaper removes its containers if the process dies; `docker({ reaper: false })` disables crash cleanup when the socket cannot be mounted. Clean exits still release containers. See the [container example](https://github.com/Luqueee/luqu/tree/main/examples/containers).
+`docker()` uses the Docker CLI by default. `docker({ via: 'api', connection: { socketPath: '/var/run/docker.sock' } })` uses the Engine API; without a connection it honors `DOCKER_HOST` or the default socket. `testcontainers()` is another container engine, loaded when first used and requiring the Testcontainers package. Docker's default reaper removes its containers if the process dies; `docker({ reaper: false })` disables crash cleanup when the socket cannot be mounted. Clean exits still release containers. See the [container example](https://github.com/Luqueee/tinfra/tree/main/examples/containers).
 
 ## Existing infrastructure and values
 
@@ -79,7 +79,7 @@ export default tinfra
   .value('settings', () => ({ mode: 'test' }), { scope: 'session' });
 ```
 
-A test-scoped value is created and disposed per test; a session-scoped value is shared within the worker session. Values can declare dependencies through `needs`. See [values and borrowed resources](https://github.com/Luqueee/luqu/tree/main/examples/object).
+A test-scoped value is created and disposed per test; a session-scoped value is shared within the worker session. Values can declare dependencies through `needs`. See [values and borrowed resources](https://github.com/Luqueee/tinfra/tree/main/examples/object).
 
 ## Docker Compose
 
@@ -91,7 +91,7 @@ import { tinfra, compose } from 'tinfra';
 export default tinfra.use(compose('./compose.yaml', { name: 'stack' }));
 ```
 
-Place `compose.yaml` beside the configuration, then request the service bindings your tests need. Each Compose service becomes a binding with `host` and, for published ports, `port` and `port<container>` outputs. Tinfra invokes real `docker compose up --wait` using an isolated project name and random host ports, then `down -v` on cleanup. Docker and the Compose plugin must be installed. `tinfra generate` writes service types; with the explicit name above the output is `.tinfra/stack/infra.ts`. `tinfra compose <name> <files...> --check` checks the generated output without writing it. A Compose health check is useful when merely starting a container does not mean its application is ready. See the [complete Compose example](https://github.com/Luqueee/luqu/tree/main/examples/compose).
+Place `compose.yaml` beside the configuration, then request the service bindings your tests need. Each Compose service becomes a binding with `host` and, for published ports, `port` and `port<container>` outputs. Tinfra invokes real `docker compose up --wait` using an isolated project name and random host ports, then `down -v` on cleanup. Docker and the Compose plugin must be installed. `tinfra generate` writes service types; with the explicit name above the output is `.tinfra/stack/infra.ts`. `tinfra compose <name> <files...> --check` checks the generated output without writing it. A Compose health check is useful when merely starting a container does not mean its application is ready. See the [complete Compose example](https://github.com/Luqueee/tinfra/tree/main/examples/compose).
 
 ## Isolation and cleanup
 

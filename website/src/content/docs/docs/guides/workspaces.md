@@ -7,7 +7,7 @@ Use `@tinfra/workspaces` when a test needs an HTTP service running in a Nestlet 
 
 ## Nestlet
 
-Install the optional peer `@nestlet/client@0.1.1`. Prepare a compatible Nestlet host, kernel, initramfs, boot image, blank disk, writable cache directory and OCI image layout. The [complete Nestlet example](https://github.com/Luqueee/luqu/tree/main/examples/oci-workspace-http) describes the matching fixture build and KVM prerequisites. KVM mode requires Linux x86-64, usable `/dev/kvm`, QEMU, `qemu-img` and `mkfs.ext4`.
+Install the optional peer `@nestlet/client@0.1.1`. Prepare a compatible Nestlet host, kernel, initramfs, boot image, blank disk, writable cache directory and OCI image layout. The [complete Nestlet example](https://github.com/Luqueee/tinfra/tree/main/examples/oci-workspace-http) describes the matching fixture build and KVM prerequisites. KVM mode requires Linux x86-64, usable `/dev/kvm`, QEMU, `qemu-img` and `mkfs.ext4`.
 
 Create a trusted JSON input with absolute paths:
 

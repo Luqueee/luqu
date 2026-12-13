@@ -3,10 +3,27 @@ import { isIP } from 'node:net';
 import { isAbsolute } from 'node:path';
 import type { Client } from '@grpc/grpc-js';
 import { transport } from './transport';
-import type { DescMethodUnary, MessageInitShape, MessageShape } from '@bufbuild/protobuf';
+import type {
+  DescMethod,
+  DescMethodBiDiStreaming,
+  DescMethodClientStreaming,
+  DescMethodServerStreaming,
+  DescMethodUnary,
+  MessageInitShape,
+  MessageShape,
+} from '@bufbuild/protobuf';
 import { UnaryCallError } from './errors';
 import { execute } from './execute';
-import type { GrpcClient, GrpcClientOptions, UnaryMethod } from './model';
+import { describe, openBidiStream, openClientStream, openServerStream } from './stream';
+import type {
+  BidiStreamMethod,
+  ClientStreamMethod,
+  GrpcClient,
+  GrpcClientOptions,
+  ServerStreamMethod,
+  StreamOptions,
+  UnaryMethod,
+} from './model';
 
 function buffer(value: string | Uint8Array | undefined): Buffer | undefined {
   return value === undefined ? undefined : Buffer.from(value);
@@ -73,33 +90,89 @@ function openChannel(options: GrpcClientOptions): Client {
 
 export const grpc = { client } as const;
 
-function client(options: GrpcClientOptions): GrpcClient {
-  const channel = openChannel(options);
-  let closed = false;
+const isUnary = (method: DescMethod): method is DescMethodUnary => method.methodKind === 'unary';
+const isServerStreaming = (method: DescMethod): method is DescMethodServerStreaming =>
+  method.methodKind === 'server_streaming';
+const isClientStreaming = (method: DescMethod): method is DescMethodClientStreaming =>
+  method.methodKind === 'client_streaming';
+const isBidiStreaming = (method: DescMethod): method is DescMethodBiDiStreaming =>
+  method.methodKind === 'bidi_streaming';
+
+/** The channel of a client and whether it was disposed; shared by everything bound to it. */
+interface Binding {
+  readonly channel: Client;
+  closed: boolean;
+}
+
+function openOrThrow({ channel, closed }: Binding): Client {
+  if (closed) throw new Error('Client has been disposed');
+  return channel;
+}
+
+function bindUnary<M extends DescMethodUnary>(
+  binding: Binding,
+  method: M,
+): UnaryMethod<MessageInitShape<M['input']>, MessageShape<M['output']>> {
+  const result: UnaryMethod<MessageInitShape<M['input']>, MessageShape<M['output']>>['result'] = (
+    input,
+    callOptions,
+  ) => {
+    if (binding.closed) return Promise.reject(new Error('Client has been disposed'));
+    return execute<M['input'], M['output']>(binding.channel, method, input, callOptions);
+  };
   return {
-    bind<M extends DescMethodUnary>(
-      method: M,
-    ): UnaryMethod<MessageInitShape<M['input']>, MessageShape<M['output']>> {
-      const result: UnaryMethod<
-        MessageInitShape<M['input']>,
-        MessageShape<M['output']>
-      >['result'] = (input, callOptions) => {
-        if (closed) return Promise.reject(new Error('Client has been disposed'));
-        return execute<M['input'], M['output']>(channel, method, input, callOptions);
-      };
-      return {
-        result,
-        async call(input, callOptions) {
-          const response = await result(input, callOptions);
-          if ('error' in response) throw new UnaryCallError(response);
-          return response.data;
-        },
-      };
+    result,
+    async call(input, callOptions) {
+      const response = await result(input, callOptions);
+      if ('error' in response) throw new UnaryCallError(response);
+      return response.data;
     },
+  };
+}
+
+function bindMethod(binding: Binding, method: DescMethod) {
+  if (isUnary(method)) return bindUnary(binding, method);
+  if (isServerStreaming(method))
+    return {
+      open: (input: MessageInitShape<typeof method.input>, call?: StreamOptions) =>
+        openServerStream(openOrThrow(binding), describe(method), input, call ?? {}),
+    };
+  if (isClientStreaming(method))
+    return {
+      open: (call?: StreamOptions) =>
+        openClientStream(openOrThrow(binding), describe(method), call ?? {}),
+    };
+  if (isBidiStreaming(method))
+    return {
+      open: (call?: StreamOptions) =>
+        openBidiStream(openOrThrow(binding), describe(method), call ?? {}),
+    };
+  throw new TypeError('Unsupported method kind');
+}
+
+function client(options: GrpcClientOptions): GrpcClient {
+  const binding: Binding = { channel: openChannel(options), closed: false };
+  function bind<M extends DescMethodUnary>(
+    method: M,
+  ): UnaryMethod<MessageInitShape<M['input']>, MessageShape<M['output']>>;
+  function bind<M extends DescMethodServerStreaming>(
+    method: M,
+  ): ServerStreamMethod<MessageInitShape<M['input']>, MessageShape<M['output']>>;
+  function bind<M extends DescMethodClientStreaming>(
+    method: M,
+  ): ClientStreamMethod<MessageInitShape<M['input']>, MessageShape<M['output']>>;
+  function bind<M extends DescMethodBiDiStreaming>(
+    method: M,
+  ): BidiStreamMethod<MessageInitShape<M['input']>, MessageShape<M['output']>>;
+  function bind(method: DescMethod) {
+    return bindMethod(binding, method);
+  }
+  return {
+    bind,
     async [Symbol.asyncDispose]() {
-      if (!closed) {
-        closed = true;
-        channel.close();
+      if (!binding.closed) {
+        binding.closed = true;
+        binding.channel.close();
       }
     },
   };

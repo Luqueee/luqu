@@ -6,3 +6,15 @@ export class UnaryCallError extends Error {
     this.name = 'UnaryCallError';
   }
 }
+
+/** A stream call ended with a status other than OK (or could not be completed). */
+export class StreamCallError extends Error {
+  constructor(
+    readonly status: { readonly code: number; readonly message: string },
+    readonly trailers: Readonly<Record<string, readonly (string | Uint8Array)[]>> = {},
+    cause?: unknown,
+  ) {
+    super(status.message, { cause });
+    this.name = 'StreamCallError';
+  }
+}

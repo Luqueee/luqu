@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { cases, parseCase } from './case';
-import { artifact, createContainer, docker, execute } from './docker';
+import { artifact, createContainer, docker, execute, executeRetrying, retry } from './docker';
 import type { ExternalCase } from './case';
 import { dirty, revision, stage } from './stage';
 import { stageGo, testGrpcHealth } from './go';
@@ -22,17 +22,18 @@ const git = [
   'core.hooksPath=/dev/null',
 ];
 
+// The registry and the remote repository are reached over the network, which fails now and then.
+const install = ['bun', 'install', '--frozen-lockfile', '--ignore-scripts'];
+const fetchArgs = (commit: string) => [...git, 'fetch', '--depth=1', 'origin', commit];
+
 // A busy Docker daemon can take longer than a few seconds to remove a finished container.
 function removeContainer(container: string): boolean {
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      docker(['rm', '-f', container], 60_000);
-      return true;
-    } catch {
-      // Retry.
-    }
+  try {
+    retry(3, () => docker(['rm', '-f', container], 60_000));
+    return true;
+  } catch {
+    return false;
   }
-  return false;
 }
 
 function cleanup(container: string, temporary: string): boolean {
@@ -53,16 +54,11 @@ interface Context {
 function prepareSource(context: Context, spec: ExternalCase): void {
   const { container, phase, result } = context;
   phase('dependencies');
-  execute(container, '/work', ['bun', 'install', '--frozen-lockfile', '--ignore-scripts'], 300_000);
+  executeRetrying(container, '/work', install, 300_000);
   phase('clone');
   execute(container, '/work/case', [...git, 'init', '--template=/dev/null', 'repo']);
   execute(container, '/work/case/repo', [...git, 'remote', 'add', 'origin', spec.repository]);
-  execute(
-    container,
-    '/work/case/repo',
-    [...git, 'fetch', '--depth=1', 'origin', spec.commit],
-    300_000,
-  );
+  executeRetrying(container, '/work/case/repo', fetchArgs(spec.commit), 300_000);
   execute(container, '/work/case/repo', [...git, 'checkout', '--detach', 'FETCH_HEAD']);
   const resolved = execute(container, '/work/case/repo', [...git, 'rev-parse', 'HEAD']).trim();
   if (resolved !== spec.commit) throw new Error('Fetched commit mismatch');

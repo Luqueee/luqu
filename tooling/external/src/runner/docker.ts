@@ -17,6 +17,21 @@ function diagnostic(stderr: string): string {
     .slice(-1200);
 }
 
+/** Runs `action` up to `attempts` times with a growing pause between tries; rethrows the last error. */
+export function retry<T>(attempts: number, action: () => T, pause = 2_000): T {
+  let failure: unknown;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    if (attempt > 1)
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pause * (attempt - 1));
+    try {
+      return action();
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
+}
+
 export function docker(args: readonly string[], timeout = 120_000): string {
   const result = spawnSync('docker', ['--host', socket, ...args], {
     encoding: 'utf8',
@@ -68,6 +83,16 @@ export function execute(
     ],
     timeout,
   );
+}
+
+/** Like `execute`, for commands that reach the network: up to three attempts. */
+export function executeRetrying(
+  id: string,
+  cwd: string,
+  command: readonly string[],
+  timeout?: number,
+): string {
+  return retry(3, () => execute(id, cwd, command, timeout));
 }
 function stageBun(temporary: string): void {
   const source = docker([

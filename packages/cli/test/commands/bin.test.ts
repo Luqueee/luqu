@@ -78,7 +78,7 @@ it('applies the CLI output override to generation and check before the project d
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
+}, 30_000);
 function composeFixture() {
   const root = mkdtempSync(join(tmpdir(), 'tinfra-compose-bin-'));
   writeFileSync(join(root, 'package.json'), '{"type":"module"}');

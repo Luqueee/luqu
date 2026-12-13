@@ -1,4 +1,4 @@
-export { defineHttpContract } from './protocols/contracts/http';
+export { defineHttpContract, mergeContracts } from './protocols/contracts/http';
 export type { GetOperation, HttpContract } from './protocols/contracts/http';
 export type { TinfraSources } from './runtime';
 export { generated } from './runtime';
@@ -230,6 +230,7 @@ export { ginSourceAdapter, ginSourceImporter, GinSourceError } from './sources';
 export { resolveGoAnalyzer } from './sources';
 export { importOpenApi, importDescriptorSet, DescriptorImportError } from './sources';
 export type { OpenApiIgnorable, OpenApiImportOptions, DescriptorImportOptions } from './sources';
+export type { OpenApiSourceOptions } from './sources';
 export { checkGenerated, generateClient, generateOpenApi } from './artifacts';
 export { generateServiceContract, writeGenerated } from './artifacts';
 export type { GeneratedArtifacts } from './artifacts';

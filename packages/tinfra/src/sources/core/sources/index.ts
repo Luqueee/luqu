@@ -4,4 +4,5 @@ export type {
   FiberSourceOptions,
   GinSourceOptions,
   GoSourceOptions,
+  OpenApiSourceOptions,
 } from './model';

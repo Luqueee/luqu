@@ -65,8 +65,8 @@ it('generates header aliases and preserves required and optional inputs', async 
     `"requiredHeader": (input: { body?: TinfraService0Operation2.GeneratedTypes['body']; headers: TinfraService0Operation2.GeneratedTypes['headers'] }`,
   );
   expect(generated).toContain('"withoutInput": (input?: undefined');
-  expect(generated).toMatch(/"X-Token": \w+\s*\n/);
-  expect(generated).toMatch(/"X-Optional"\?: \w+\s*\n/);
+  expect(generated).toContain('"X-Token": TinfraService0Schemas.Schemas["schema0"]');
+  expect(generated).toContain('"X-Optional"?: TinfraService0Schemas.Schemas["schema0"]');
 });
 
 it('generates path and query manifest entries and input types', async () => {
@@ -180,4 +180,49 @@ it('names the binding when a contract is unsupported', async () => {
   await expect(generateServiceContract('broken-api', contract([invalid]))).rejects.toThrow(
     'broken-api',
   );
+});
+
+it('emits the schemas of a service once, whatever the number of operations that use them', async () => {
+  const operations = Array.from({ length: 6 }, (_, index) =>
+    operation(`op${index}`, [header('X-Token', true)], true),
+  );
+  const generated = await generateServiceContract('api', contract(operations));
+  expect(generated.match(/export interface Schemas /g)).toHaveLength(1);
+  expect(generated.match(/declare namespace TinfraService0Schemas/g)).toHaveLength(1);
+  for (let index = 0; index < operations.length; index++) {
+    const scope = generated.split(`declare namespace TinfraService0Operation${index} {`)[1] ?? '';
+    expect(scope.split('declare namespace')[0]).toContain(
+      'body: TinfraService0Schemas.Schemas["schema0"]',
+    );
+  }
+});
+
+it('keeps validation keywords in the manifest and drops the ones that only describe', async () => {
+  const documented: PortableHttpContract = {
+    ...contract([operation('run', [], true)]),
+    schemas: [
+      {
+        id: schema,
+        source,
+        pointer: '/string',
+        schema: {
+          type: 'object',
+          title: 'Named',
+          description: 'long text',
+          properties: {
+            description: { type: 'string', description: 'a field named like a keyword' },
+          },
+          required: ['description'],
+        },
+      },
+    ],
+  };
+  const generated = await generateServiceContract('api', documented);
+  const manifest = generated.split('generated<Client>(')[1] ?? '';
+  expect(manifest).not.toContain('long text');
+  expect(manifest).not.toContain('"title"');
+  expect(manifest).toContain('"properties":{"description":{"type":"string"}}');
+  expect(manifest).toContain('"required":["description"]');
+  // The types keep the documentation for the editor.
+  expect(generated).toContain('long text');
 });

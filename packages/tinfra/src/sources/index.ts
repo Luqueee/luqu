@@ -4,6 +4,7 @@ export {
   httpMethods,
   validateSelections,
   sha256,
+  sourcePackageIdentity,
   treeDigest,
   resolveWebDiscovery,
 } from './core';
@@ -21,6 +22,7 @@ export type {
   FastifySourceOptions,
   FiberSourceOptions,
   GinSourceOptions,
+  OpenApiSourceOptions,
   GoSourceOptions,
   FrontendAdapter,
   FrontendDiagnostic,

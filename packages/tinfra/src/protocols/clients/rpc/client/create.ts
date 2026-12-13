@@ -88,8 +88,6 @@ function openChannel(options: GrpcClientOptions): Client {
   return new Client(`unix:${options.socketPath}`, credentials.createInsecure(), channelOptions);
 }
 
-export const grpc = { client } as const;
-
 const isUnary = (method: DescMethod): method is DescMethodUnary => method.methodKind === 'unary';
 const isServerStreaming = (method: DescMethod): method is DescMethodServerStreaming =>
   method.methodKind === 'server_streaming';
@@ -150,7 +148,7 @@ function bindMethod(binding: Binding, method: DescMethod) {
   throw new TypeError('Unsupported method kind');
 }
 
-function client(options: GrpcClientOptions): GrpcClient {
+export function client(options: GrpcClientOptions): GrpcClient {
   const binding: Binding = { channel: openChannel(options), closed: false };
   function bind<M extends DescMethodUnary>(
     method: M,

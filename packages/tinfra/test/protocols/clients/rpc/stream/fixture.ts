@@ -4,6 +4,7 @@ import type {
   DescMethodBiDiStreaming,
   DescMethodClientStreaming,
   DescMethodServerStreaming,
+  DescMethodUnary,
 } from '@bufbuild/protobuf';
 import {
   FieldDescriptorProto_Label,
@@ -42,6 +43,11 @@ const file = create(FileDescriptorProtoSchema, {
     {
       name: 'Counter',
       method: [
+        {
+          name: 'Double',
+          inputType: '.fixture.stream.Number',
+          outputType: '.fixture.stream.Number',
+        },
         {
           name: 'Count',
           inputType: '.fixture.stream.Number',
@@ -87,6 +93,12 @@ function bidiStreaming(method: DescMethod): DescMethodBiDiStreaming {
   return method;
 }
 
+function unary(method: DescMethod): DescMethodUnary {
+  if (method.methodKind !== 'unary') throw new Error('not unary');
+  return method;
+}
+
+export const double = unary(find('Double'));
 export const count = serverStreaming(find('Count'));
 export const sum = clientStreaming(find('Sum'));
 export const echo = bidiStreaming(find('Echo'));

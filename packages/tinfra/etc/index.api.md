@@ -918,10 +918,6 @@ export declare class HttpValidationError extends Error {
     constructor(phase: 'request' | 'response', issues: readonly StandardSchemaV1.Issue[]);
 }
 
-export declare const grpc: {
-    readonly client: typeof client;
-};
-
 export declare class UnaryCallError extends Error {
     readonly result: UnaryResult<unknown>;
     constructor(result: UnaryResult<unknown>);
@@ -985,6 +981,67 @@ export interface GrpcClient extends AsyncDisposable {
     bind<M extends DescMethodServerStreaming>(method: M): ServerStreamMethod<MessageInitShape<M['input']>, MessageShape<M['output']>>;
     bind<M extends DescMethodClientStreaming>(method: M): ClientStreamMethod<MessageInitShape<M['input']>, MessageShape<M['output']>>;
     bind<M extends DescMethodBiDiStreaming>(method: M): BidiStreamMethod<MessageInitShape<M['input']>, MessageShape<M['output']>>;
+}
+
+/** Talks to gRPC services (`client`) and plays one inside a test (`serve`, `handle`). */
+export declare const grpc: {
+    readonly client: typeof client;
+    readonly serve: typeof serve;
+    readonly handle: typeof handle;
+};
+
+/** What a handler knows about the call it answers. */
+export interface CallContext {
+    /** The request metadata the client sent. */
+    readonly metadata: Metadata;
+    /** Aborts when the client cancels the call or the server closes. */
+    readonly signal: AbortSignal;
+}
+
+/** Sends messages of a streaming response. */
+export interface ServerWriter<TOutput> {
+    /** Sends one message; resolves once it is written. */
+    send(message: TOutput): Promise<void>;
+}
+
+/** A method with the function that answers it; build one with `grpc.handle`. */
+export interface Handler {
+    readonly method: DescMethod;
+    readonly run: HandlerFunction;
+}
+
+/** One call the server received. `status` is set when the call ends. */
+export interface RecordedCall {
+    /** `package.Service/Method`. */
+    readonly method: string;
+    readonly metadata: Metadata;
+    /** False when no handler was given and the server answered `UNIMPLEMENTED`. */
+    readonly handled: boolean;
+    status: UnaryStatus | undefined;
+}
+
+export interface GrpcServer extends AsyncDisposable {
+    /** Origin to pass as `baseUrl` of `grpc.client` with an insecure security mode. */
+    readonly address: string;
+    /** Every call received so far, in arrival order. */
+    readonly calls: readonly RecordedCall[];
+    /** Resolves with the first call that satisfies `predicate` and has ended; rejects after `timeoutMs` (default 5000). */
+    waitFor(predicate: (call: RecordedCall) => boolean, options?: {
+        readonly timeoutMs?: number;
+    }): Promise<RecordedCall>;
+    /** Stops accepting calls, cancels the open ones and releases the port. */
+    close(): Promise<void>;
+}
+
+export interface GrpcServeOptions {
+    /** Port on 127.0.0.1; defaults to a free one. */
+    readonly port?: number;
+}
+
+/** Fails a call with a gRPC status; throw it from a handler. */
+export declare class GrpcStatusError extends Error {
+    readonly code: number;
+    constructor(code: number, message: string);
 }
 
 /**
@@ -4232,7 +4289,7 @@ type StatusResult<TStatus, TSchema> = StatusNumber<TStatus> extends infer N exte
     readonly data: SchemaOutput<TSchema>;
 } & HttpResponseEvidence : never;
 
-declare function client(options: GrpcClientOptions): GrpcClient;
+export declare function client(options: GrpcClientOptions): GrpcClient;
 
 /** What a stream call accepts: call metadata, a signal that cancels it, and a deadline for the whole stream. */
 export type StreamOptions = UnaryOptions;
@@ -4281,6 +4338,47 @@ export interface ClientStreamMethod<I, O> {
 export interface BidiStreamMethod<I, O> {
     open(options?: StreamOptions): BidiStream<I, O>;
 }
+
+/**
+ * Pairs a method with the function that answers it. Pass the handlers to `grpc.serve`.
+ *
+ * @param method - A unary or streaming method descriptor.
+ * @param run - Answers the call; throw `GrpcStatusError` to fail it with a status.
+ * @returns The handler for `grpc.serve`.
+ */
+export declare function handle<M extends DescMethodUnary>(method: M, run: UnaryHandler<M>): Handler;
+
+export declare function handle<M extends DescMethodServerStreaming>(method: M, run: ServerStreamHandler<M>): Handler;
+
+export declare function handle<M extends DescMethodClientStreaming>(method: M, run: ClientStreamHandler<M>): Handler;
+
+export declare function handle<M extends DescMethodBiDiStreaming>(method: M, run: BidiStreamHandler<M>): Handler;
+
+export type UnaryHandler<M extends DescMethodUnary> = (request: MessageShape<M['input']>, call: CallContext) => MessageInitShape<M['output']> | Promise<MessageInitShape<M['output']>>;
+
+export type ServerStreamHandler<M extends DescMethodServerStreaming> = (request: MessageShape<M['input']>, stream: ServerWriter<MessageInitShape<M['output']>>, call: CallContext) => void | Promise<void>;
+
+export type ClientStreamHandler<M extends DescMethodClientStreaming> = (requests: AsyncIterable<MessageShape<M['input']>>, call: CallContext) => MessageInitShape<M['output']> | Promise<MessageInitShape<M['output']>>;
+
+export type BidiStreamHandler<M extends DescMethodBiDiStreaming> = (requests: AsyncIterable<MessageShape<M['input']>>, stream: ServerWriter<MessageInitShape<M['output']>>, call: CallContext) => void | Promise<void>;
+
+/** A handler of any kind, as the server calls it. */
+export type HandlerFunction = (...args: never[]) => unknown;
+
+/**
+ * Starts a gRPC server on 127.0.0.1 inside the test process, answering the given methods.
+ * Methods of the same services without a handler answer `UNIMPLEMENTED` and are recorded.
+ *
+ * @param handlers - Handlers from `grpc.handle`; at least one.
+ * @param options - Optional fixed port.
+ * @returns The running server; `await using` closes it.
+ * @example
+ * ```ts
+ * await using peer = await grpc.serve([grpc.handle(register, () => ({ accepted: true }))]);
+ * const client = await grpc.client(service, { baseUrl: peer.address, security: { kind: 'insecure' } });
+ * ```
+ */
+export declare function serve(handlers: readonly Handler[], options?: GrpcServeOptions): Promise<GrpcServer>;
 
 interface Stamp {
     /** Position in the order the log recorded events, starting at 1. */

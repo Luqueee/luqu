@@ -153,12 +153,7 @@ let endpointBundle: Promise<string> | undefined;
 function bundleEndpointFixture(): Promise<string> {
   return (endpointBundle ??= promisify(execFile)(
     'bun',
-    [
-      'build',
-      './src/protocols/clients/rpc/client/create.ts',
-      '--target=node',
-      '--packages=external',
-    ],
+    ['build', './src/protocols/clients/rpc/grpc.ts', '--target=node', '--packages=external'],
     { cwd: rpcWorkspace },
   ).then(({ stdout }) => stdout));
 }

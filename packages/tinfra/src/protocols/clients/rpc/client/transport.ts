@@ -28,3 +28,18 @@ export function transport(): Transport {
   }
   return loaded;
 }
+
+type ServerTransport = Pick<typeof Grpc, 'Server' | 'ServerCredentials'>;
+
+function isServerTransport(value: unknown): value is ServerTransport {
+  return (
+    typeof value === 'object' && value !== null && 'Server' in value && 'ServerCredentials' in value
+  );
+}
+
+/** The server half of the transport, only needed by `grpc.serve`. */
+export function serverTransport(): ServerTransport {
+  const sdk: unknown = transport();
+  if (!isServerTransport(sdk)) throw new TypeError('Unsupported @grpc/grpc-js module');
+  return sdk;
+}

@@ -147,6 +147,19 @@ await channel.send({ requestId, ok: true });
 for await (const request of channel) await channel.send(answer(request));
 ```
 
+`grpc.serve` plays the other side inside a test: a server on `127.0.0.1` (no TLS, free port unless `port` is given) that
+answers the methods you hand it with `grpc.handle`. It records every call with its metadata and final status, answers
+`UNIMPLEMENTED` to the other methods of the same services, and `await using` closes it.
+
+```ts
+await using peer = await grpc.serve([grpc.handle(register, () => ({ accepted: true }))]);
+await using client = grpc.client({ baseUrl: peer.address, security: { kind: 'insecure' } });
+await client.bind(register).call({ name: 'bot' });
+const call = await peer.waitFor((item) => item.method.endsWith('/Register')); // call.metadata, call.status
+```
+
+Throw `GrpcStatusError(code, message)` from a handler to fail the call with that status.
+
 The command reports with levels (`Starting resources`, `Ready: db, api`, `Wrote ...`), as plain text without a terminal or with `NO_COLOR`; an error prints its message only, and `tinfra --verbose <command>` adds the stack and causes.
 Services start once per session. The server prints `TINFRA_READY http://127.0.0.1:<port>` on
 stdout, or the command or `env` holds `{port}` and Tinfra hands over a free port, in any language

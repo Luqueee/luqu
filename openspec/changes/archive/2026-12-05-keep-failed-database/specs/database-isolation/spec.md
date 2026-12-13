@@ -4,7 +4,7 @@
 
 ### Requirement: Keep the database of a failed test
 
-A binding isolated per `'test'` or `'suite'` SHALL accept `keep: 'on-failure'`. When a test that used it fails, Luqu SHALL NOT drop its private database and SHALL report on standard error the test name and how to connect to it; databases of tests that passed are dropped as before. This describes a proposed change, not implemented behavior.
+A binding isolated per `'test'` or `'suite'` SHALL accept `keep: 'on-failure'`. When a test that used it fails, Tinfra SHALL NOT drop its private database and SHALL report on standard error the test name and how to connect to it; databases of tests that passed are dropped as before. This describes a proposed change, not implemented behavior.
 
 #### Scenario: A test fails
 
@@ -28,11 +28,11 @@ A binding isolated per `'test'` or `'suite'` SHALL accept `keep: 'on-failure'`. 
 
 ### Requirement: Wait before removing what was kept
 
-When the tests of `luqu test` have finished and some databases were kept, Luqu SHALL list them and, when standard input and output are an interactive terminal, SHALL wait for Enter before releasing the session. When the terminal is not interactive it SHALL list them and release at once. The exit status SHALL be the one the test run would have had.
+When the tests of `tinfra test` have finished and some databases were kept, Tinfra SHALL list them and, when standard input and output are an interactive terminal, SHALL wait for Enter before releasing the session. When the terminal is not interactive it SHALL list them and release at once. The exit status SHALL be the one the test run would have had.
 
 #### Scenario: Interactive run with a failure
 
-- **WHEN** `luqu test` finishes with a kept database in an interactive terminal
+- **WHEN** `tinfra test` finishes with a kept database in an interactive terminal
 - **THEN** it lists the database and waits for Enter, then removes the session
 
 #### Scenario: Continuous integration
@@ -56,7 +56,7 @@ Planning SHALL reject `keep` without `isolate` with an `invalid_binding` error, 
 
 ### Requirement: Close a scope as failed
 
-A scope SHALL accept `close({ failed: true })`, which keeps the data of its `keep` bindings; `close()` keeps its current meaning. Luqu's own test wrapper SHALL close a test scope as failed when the test body throws.
+A scope SHALL accept `close({ failed: true })`, which keeps the data of its `keep` bindings; `close()` keeps its current meaning. Tinfra's own test wrapper SHALL close a test scope as failed when the test body throws.
 
 #### Scenario: Manual scopes
 

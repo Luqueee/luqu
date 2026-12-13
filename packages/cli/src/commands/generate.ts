@@ -1,5 +1,5 @@
-import { checkProjects, generateProjects as generate } from 'luqu';
-import type { GenerationOptions } from 'luqu';
+import { checkProjects, generateProjects as generate } from 'tinfra';
+import type { GenerationOptions } from 'tinfra';
 import { askWebConsent } from './options';
 
 export { checkProjects };

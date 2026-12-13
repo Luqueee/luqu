@@ -5,7 +5,7 @@ import { app } from './app.mjs';
 
 const billing = process.env.BILLING_URL;
 async function probe(response) {
-  if (process.env.LUQU_FIXTURE_FAIL === 'yes' || !billing) {
+  if (process.env.TINFRA_FIXTURE_FAIL === 'yes' || !billing) {
     response.writeHead(503).end();
     return;
   }
@@ -22,11 +22,11 @@ const server = createServer((request, response) => {
     void probe(response);
     return;
   }
-  response.setHeader('x-project', process.env.LUQU_FIXTURE_PROJECT);
+  response.setHeader('x-project', process.env.TINFRA_FIXTURE_PROJECT);
   response.setHeader('x-billing', billing);
   app(request, response);
 });
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
-writeFileSync(process.env.LUQU_FIXTURE_PID, String(process.pid));
-console.log(`LUQU_READY http://127.0.0.1:${server.address().port}`);
+writeFileSync(process.env.TINFRA_FIXTURE_PID, String(process.pid));
+console.log(`TINFRA_READY http://127.0.0.1:${server.address().port}`);

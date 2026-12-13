@@ -41,7 +41,7 @@ export function goAnalyzerDistribution(root: string): {
   )
     throw new Error('Invalid CLI package version');
   const dependencies = object(manifest.optionalDependencies);
-  const library = read(root, 'packages/luqu/package.json');
+  const library = read(root, 'packages/tinfra/package.json');
   const peers = object(library.peerDependencies);
   const meta = object(library.peerDependenciesMeta);
   const targets = [
@@ -49,7 +49,7 @@ export function goAnalyzerDistribution(root: string): {
     { os: 'darwin', cpu: 'arm64', goarch: 'arm64' },
   ];
   for (const { os, cpu } of targets) {
-    const name = `@luqu/discovery-go-${os}-${cpu}`;
+    const name = `@tinfra/discovery-go-${os}-${cpu}`;
     if (
       dependencies[name] !== version ||
       peers[name] !== version ||
@@ -117,8 +117,8 @@ function distributionPackage(
     .filter(
       ([name, version]) =>
         names.includes(name) ||
-        name.startsWith('@luqu/') ||
-        name === 'luqu' ||
+        name.startsWith('@tinfra/') ||
+        name === 'tinfra' ||
         (typeof version === 'string' && version.startsWith('workspace:')),
     )
     .map(([name]) => name);

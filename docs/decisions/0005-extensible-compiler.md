@@ -4,7 +4,7 @@ Status: accepted by the maintainer; implementation limitations are documented be
 
 ## Decision
 
-The optional compiler separates typed importer and generator interfaces, generic orchestration, JSON Schema processing, and artifact management. OpenAPI interpretation produces the portable HTTP representation in `@luqu/contracts`; HTTP generation consumes that representation rather than an OpenAPI document. Portable JSON Schema types belong to the separate `json-schema` contracts module, not HTTP. Generated client code may depend on the HTTP adapter; the compiler itself may not. Manual HTTP remains independent of the compiler.
+The optional compiler separates typed importer and generator interfaces, generic orchestration, JSON Schema processing, and artifact management. OpenAPI interpretation produces the portable HTTP representation in `@tinfra/contracts`; HTTP generation consumes that representation rather than an OpenAPI document. Portable JSON Schema types belong to the separate `json-schema` contracts module, not HTTP. Generated client code may depend on the HTTP adapter; the compiler itself may not. Manual HTTP remains independent of the compiler.
 
 Importers and generators carry independent input, output, error and Effect environment types. Static composition preserves these relationships; no heterogeneous runtime registry is claimed to do so. The initial portable envelope retains the existing version, protocol and sources. Contract identity and capability metadata need an explicit versioned model before they can be required; they must not be invented from filesystem paths. Ordinary APIs remain Promise-based, and new public declarations require review.
 

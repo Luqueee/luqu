@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Invoke unary gRPC services through Luqu without requiring a Luqu SDK in the service. ADR 0005 and the protocol-fidelity requirements of LUQU-SPECIFICATION §6 apply.
+Invoke unary gRPC services through Tinfra without requiring a Tinfra SDK in the service. ADR 0005 and the protocol-fidelity requirements of TINFRA-SPECIFICATION §6 apply.
 
 ## Requirements
 
@@ -41,7 +41,7 @@ The client SHALL provide a success-oriented call and a documented result or raw 
 
 ### Requirement: Secure channel configuration and lifetime
 
-The client SHALL support TLS and explicitly configured credentials, keep secrets out of diagnostics, and require explicit configuration for insecure transport. A client bound to a Luqu scope SHALL close its channel on scope completion, failure or cancellation, before its dependent service is released.
+The client SHALL support TLS and explicitly configured credentials, keep secrets out of diagnostics, and require explicit configuration for insecure transport. A client bound to a Tinfra scope SHALL close its channel on scope completion, failure or cancellation, before its dependent service is released.
 
 #### Scenario: Dispose a scoped client
 
@@ -55,7 +55,7 @@ The client SHALL support TLS and explicitly configured credentials, keep secrets
 
 ### Requirement: Explicit local Unix socket transport
 
-A Luqu unary gRPC client SHALL accept an explicitly selected local Unix socket with an absolute path. It SHALL preserve the existing typed unary calls, deadlines, cancellation, status and channel disposal behavior. It SHALL NOT treat a socket as a TCP origin, fall back to TCP or weaken validation for HTTP(S) origins.
+A Tinfra unary gRPC client SHALL accept an explicitly selected local Unix socket with an absolute path. It SHALL preserve the existing typed unary calls, deadlines, cancellation, status and channel disposal behavior. It SHALL NOT treat a socket as a TCP origin, fall back to TCP or weaken validation for HTTP(S) origins.
 
 #### Scenario: Call a local service by socket
 

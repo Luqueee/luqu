@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { nodeTest } from 'luqu/node-test';
+import { nodeTest } from 'tinfra/node-test';
 import lq from '#project';
 
 // Bind node:test to the project; the callbacks get what `needs` asks for.

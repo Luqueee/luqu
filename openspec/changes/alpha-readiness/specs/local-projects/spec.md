@@ -9,12 +9,12 @@ This proposed change SHALL stop the Vitest runner on programmatic cancellation, 
 #### Scenario: The caller cancels an active test
 
 - **WHEN** the caller aborts while a Vitest test is running against hosted resources
-- **THEN** Luqu shuts down the runner, releases the host, and fails the command with the cancellation reason rather than reporting success
+- **THEN** Tinfra shuts down the runner, releases the host, and fails the command with the cancellation reason rather than reporting success
 
 #### Scenario: Cleanup fails after execution fails
 
 - **WHEN** the test execution and host cleanup both fail
-- **THEN** Luqu reports both failures
+- **THEN** Tinfra reports both failures
 
 ### Requirement: Include directly registered tests in resource inference
 
@@ -23,4 +23,4 @@ This proposed change SHALL apply the existing inference rules to direct `lq.test
 #### Scenario: A direct registration needs a binding
 
 - **WHEN** a selected direct registration declares or infers a binding while inference is enabled
-- **THEN** Luqu hosts the binding and passes it to the test as for a registration through a local variable
+- **THEN** Tinfra hosts the binding and passes it to the test as for a registration through a local variable

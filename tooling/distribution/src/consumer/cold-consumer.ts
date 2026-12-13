@@ -11,7 +11,7 @@ function checkImportGraph(graph: string): void {
   const modules = new Set(readFileSync(graph, 'utf8').trim().split('\n'));
   for (const url of modules) {
     if (
-      /\/node_modules\/(?:@apidevtools\/swagger-parser|@balena\/dockerignore|@bufbuild\/protoc-gen-es|@grpc\/grpc-js|@luqu\/(?:cli|kit|workspaces|discovery-go-[^/]+)|@openclaw\/fs-safe|@puppeteer\/browsers|dockerode|testcontainers|playwright-core|puppeteer-core|json-schema-to-typescript|typescript|vite|vitest|yaml|ioredis|mysql2|pg)(?:\/|$)/.test(
+      /\/node_modules\/(?:@apidevtools\/swagger-parser|@balena\/dockerignore|@bufbuild\/protoc-gen-es|@grpc\/grpc-js|@tinfra\/(?:cli|kit|workspaces|discovery-go-[^/]+)|@openclaw\/fs-safe|@puppeteer\/browsers|dockerode|testcontainers|playwright-core|puppeteer-core|json-schema-to-typescript|typescript|vite|vitest|yaml|ioredis|mysql2|pg)(?:\/|$)/.test(
         url,
       )
     ) {
@@ -22,13 +22,13 @@ function checkImportGraph(graph: string): void {
 }
 
 function checkDeclarations(isolated: string): void {
-  const dist = join(isolated, 'node_modules', 'luqu', 'dist');
+  const dist = join(isolated, 'node_modules', 'tinfra', 'dist');
   const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((file) =>
     file.endsWith('.d.ts'),
   );
   for (const file of files)
-    if (/@luqu\/discovery-/.test(readFileSync(join(dist, file), 'utf8')))
-      throw new Error(`luqu/dist/${file} references a discovery package`);
+    if (/@tinfra\/discovery-/.test(readFileSync(join(dist, file), 'utf8')))
+      throw new Error(`tinfra/dist/${file} references a discovery package`);
   console.log(`Declarations: ${files.length} files free of parser packages`);
 }
 
@@ -58,20 +58,20 @@ function verifyCompanions(
   packages: DistributionPackage[],
   archives: readonly Archive[],
 ): void {
-  installClosure(isolated, packages, archives, '@luqu/kit');
+  installClosure(isolated, packages, archives, '@tinfra/kit');
   execFileSync(
     'node',
-    ['--input-type=module', '-e', "import { inspect } from '@luqu/kit'; await inspect('.');"],
+    ['--input-type=module', '-e', "import { inspect } from '@tinfra/kit'; await inspect('.');"],
     { cwd: isolated, stdio: 'inherit' },
   );
   // The Nestlet client is an optional peer: absent here, and only a started workspace needs it.
-  installClosure(isolated, packages, archives, '@luqu/workspaces');
+  installClosure(isolated, packages, archives, '@tinfra/workspaces');
   execFileSync(
     'node',
     [
       '--input-type=module',
       '-e',
-      "import { nestlet } from '@luqu/workspaces'; const connect = nestlet({ socketPath: '/run/nestlet.sock' }).connect(); await connect.then(() => { throw new Error('connected without the client'); }, (error) => { if (!String(error?.message).includes('Missing optional dependency \"@nestlet/client\"')) throw error; });",
+      "import { nestlet } from '@tinfra/workspaces'; const connect = nestlet({ socketPath: '/run/nestlet.sock' }).connect(); await connect.then(() => { throw new Error('connected without the client'); }, (error) => { if (!String(error?.message).includes('Missing optional dependency \"@nestlet/client\"')) throw error; });",
     ],
     { cwd: isolated, stdio: 'inherit' },
   );
@@ -82,13 +82,13 @@ export function verifyColdConsumers(
   packages: DistributionPackage[],
   archives: readonly Archive[],
 ): void {
-  const isolated = mkdtempSync(join(tmpdir(), 'luqu-facade-'));
+  const isolated = mkdtempSync(join(tmpdir(), 'tinfra-facade-'));
   try {
     writeFileSync(
       join(isolated, 'package.json'),
       JSON.stringify({ private: true, type: 'module' }),
     );
-    installClosure(isolated, packages, archives, 'luqu');
+    installClosure(isolated, packages, archives, 'tinfra');
     for (const name of ['cold-import', 'import-graph']) {
       execFileSync(
         'bun',
@@ -107,14 +107,14 @@ export function verifyColdConsumers(
     const graph = join(isolated, 'import-graph.txt');
     execFileSync('node', ['--experimental-loader', './import-graph.mjs', 'cold-import.mjs'], {
       cwd: isolated,
-      env: { ...process.env, LUQU_IMPORT_GRAPH: graph },
+      env: { ...process.env, TINFRA_IMPORT_GRAPH: graph },
       stdio: 'inherit',
     });
     checkImportGraph(graph);
     checkDeclarations(isolated);
     execFileSync(
       'node',
-      ['--input-type=module', '-e', "import { projectPlan } from 'luqu'; projectPlan();"],
+      ['--input-type=module', '-e', "import { projectPlan } from 'tinfra'; projectPlan();"],
       { cwd: isolated, stdio: 'inherit' },
     );
     verifyCompanions(isolated, packages, archives);

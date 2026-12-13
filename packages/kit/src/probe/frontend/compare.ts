@@ -1,5 +1,5 @@
-import { KitError } from 'luqu';
-import type { StartPlan, ServiceSpec } from 'luqu';
+import { KitError } from 'tinfra';
+import type { StartPlan, ServiceSpec } from 'tinfra';
 import { checkedCwd } from './setup';
 
 /** Result of comparing manifest data, not a loaded or executed configuration file. */
@@ -33,7 +33,7 @@ function compareFields(start: StartPlan, spec: ServiceSpec, differences: string[
 }
 
 /**
- * Compares a plan with supplied service data without loading or executing `luqu.config.ts`.
+ * Compares a plan with supplied service data without loading or executing `tinfra.config.ts`.
  * References, secrets and unavailable working directories are reported as unverifiable.
  * Pass `signal` to cancel.
  */
@@ -44,7 +44,7 @@ export async function compareStartPlan(
   options: { readonly signal?: AbortSignal } = {},
 ): Promise<StartPlanComparison> {
   const differences: string[] = [];
-  const unverifiable = ['luqu.config.ts'];
+  const unverifiable = ['tinfra.config.ts'];
   try {
     const expected = await checkedCwd(start.cwd, projectRoot, options.signal);
     const actual = await checkedCwd(spec.cwd ?? '.', projectRoot, options.signal);

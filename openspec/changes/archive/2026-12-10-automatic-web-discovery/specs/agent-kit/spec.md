@@ -27,38 +27,38 @@ Authorized sessions SHALL start configured frontends on fixed ports and stop onl
 #### Scenario: A fixed port is occupied
 
 - **WHEN** an authorized start targets a port occupied at the pre-start check
-- **THEN** Luqu reports the conflict and does not start or reuse the existing server
+- **THEN** Tinfra reports the conflict and does not start or reuse the existing server
 
 #### Scenario: A fixed port is available
 
 - **WHEN** the fixed port is available and execution is authorized
-- **THEN** Luqu starts the selected application and stops its owned process afterwards
+- **THEN** Tinfra starts the selected application and stops its owned process afterwards
 
 #### Scenario: No execution consent
 
 - **WHEN** a frontend start plan lacks authorization under the existing probe policy
-- **THEN** no process starts and Luqu reports the exact planned command
+- **THEN** no process starts and Tinfra reports the exact planned command
 
 #### Scenario: Live discovery owns only its configured application
 
-- **WHEN** the user authorizes observation and Luqu starts the configured service
-- **THEN** Luqu stops only its process when observation ends, fails or is cancelled
+- **WHEN** the user authorizes observation and Tinfra starts the configured service
+- **THEN** Tinfra stops only its process when observation ends, fails or is cancelled
 
 ## ADDED Requirements
 
 ### Requirement: Prepare web configuration from evidence
 
-Kit SHALL inspect local project and configuration facts without running project code. It may prepare only `luqu.config.ts` with a web client and service when one supported target, exact command and fixed port are established. Kit SHALL not guess, start the app or browser, probe runtime readiness, generate artifacts, or run tests; generation and tests remain CLI responsibilities.
+Kit SHALL inspect local project and configuration facts without running project code. It may prepare only `tinfra.config.ts` with a web client and service when one supported target, exact command and fixed port are established. Kit SHALL not guess, start the app or browser, probe runtime readiness, generate artifacts, or run tests; generation and tests remain CLI responsibilities.
 
 #### Scenario: Preparation does not generate or test
 
 - **WHEN** Kit prepares web configuration
-- **THEN** it changes only `luqu.config.ts` and does not create generated artifacts, start generation, or run tests
+- **THEN** it changes only `tinfra.config.ts` and does not create generated artifacts, start generation, or run tests
 
 #### Scenario: Web start evidence is unambiguous
 
 - **WHEN** inspection establishes one supported web target, start command and fixed port
-- **THEN** Kit reports those facts and may render the service and web client in `luqu.config.ts`
+- **THEN** Kit reports those facts and may render the service and web client in `tinfra.config.ts`
 
 #### Scenario: Start or port evidence is ambiguous
 

@@ -1,4 +1,4 @@
-import type { Capabilities, Problem } from 'luqu';
+import type { Capabilities, Problem } from 'tinfra';
 
 /** Options of {@link probe}. */
 export interface ProbeOptions {

@@ -35,7 +35,7 @@ const registry: Registry = {
   toolingRoots: ['tooling/check/src'],
 };
 function fixture(files: Record<string, string>): string {
-  const root = mkdtempSync(path.join(os.tmpdir(), 'luqu-test-policy-'));
+  const root = mkdtempSync(path.join(os.tmpdir(), 'tinfra-test-policy-'));
   roots.push(root);
   for (const [file, contents] of Object.entries(files)) {
     const target = path.join(root, file);

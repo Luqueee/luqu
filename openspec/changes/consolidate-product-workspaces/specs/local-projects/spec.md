@@ -4,7 +4,7 @@
 
 ### Requirement: Share project operations across terminal and programmatic callers
 
-The proposed `luqu/project` entry SHALL expose reusable Promise-based operations for selection, loading, setup, discovery, generation, checking, observation, introspection, cleanup and test execution. Callers SHALL receive structured results, failures and events without installing the CLI, parsing terminal text or changing global exit state. Existing trust, consent, cancellation and ownership rules SHALL still apply.
+The proposed `tinfra/project` entry SHALL expose reusable Promise-based operations for selection, loading, setup, discovery, generation, checking, observation, introspection, cleanup and test execution. Callers SHALL receive structured results, failures and events without installing the CLI, parsing terminal text or changing global exit state. Existing trust, consent, cancellation and ownership rules SHALL still apply.
 
 #### Scenario: Check generated outputs from either surface
 
@@ -30,7 +30,7 @@ The proposed `luqu/project` entry SHALL expose reusable Promise-based operations
 
 ### Requirement: Execute a project
 
-`luqu test` SHALL host the project's resources once rather than once per worker, pass their outputs to the runner and release the host after execution. Programmatic execution SHALL use `luqu/project` without needing `@luqu/cli`.
+`tinfra test` SHALL host the project's resources once rather than once per worker, pass their outputs to the runner and release the host after execution. Programmatic execution SHALL use `tinfra/project` without needing `@tinfra/cli`.
 
 #### Scenario: Use a generated client in a project test
 
@@ -39,7 +39,7 @@ The proposed `luqu/project` entry SHALL expose reusable Promise-based operations
 
 #### Scenario: Invoke project commands programmatically
 
-- **WHEN** a caller uses `luqu/project`
+- **WHEN** a caller uses `tinfra/project`
 - **THEN** `generateProjects` and `checkProjects` accept the documented source-binding selection, working directory and cancellation options, and `testProjects` accepts working directory, runner and cancellation options
 
 #### Scenario: Report programmatic generation and drift
@@ -49,12 +49,12 @@ The proposed `luqu/project` entry SHALL expose reusable Promise-based operations
 
 #### Scenario: Report CLI drift
 
-- **WHEN** `luqu generate --check` finds missing or changed artifacts
+- **WHEN** `tinfra generate --check` finds missing or changed artifacts
 - **THEN** the CLI fails with the affected paths and an instruction to run generation; when none are stale it reports the project as up to date
 
 #### Scenario: Run an object-based project
 
-- **WHEN** `luqu test` loads a `luqu` object
+- **WHEN** `tinfra test` loads a `tinfra` object
 - **THEN** it hosts the resources once, passes their outputs to the selected runner, defaults to Vitest, supports `--runner=node:test`, and closes the host after execution
 
 #### Scenario: Cancel programmatic execution

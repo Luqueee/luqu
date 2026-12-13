@@ -6,10 +6,10 @@ export const links = {
   httpExample: `${repo}/tree/main/examples/http`,
   databaseExample: `${repo}/tree/main/examples/database`,
   rawHttp: '/docs/guides/http-contracts/#raw-http',
-  spec: `${repo}/blob/main/docs/specification/LUQU-SPECIFICATION.md`,
+  spec: `${repo}/blob/main/docs/specification/TINFRA-SPECIFICATION.md`,
 };
 
-export const raw = `import { http } from 'luqu';
+export const raw = `import { http } from 'tinfra';
 
 export const client = http.client({ baseUrl: 'http://127.0.0.1:3000' });`;
 
@@ -55,8 +55,8 @@ paths:
                 properties:
                   message: { type: string }`;
 
-export const openapiScript = `import { generateClient } from 'luqu';
-import { importOpenApi } from 'luqu';
+export const openapiScript = `import { generateClient } from 'tinfra';
+import { importOpenApi } from 'tinfra';
 
 const contract = await importOpenApi('./openapi.yaml', { roots: [process.cwd()] });
 const { files } = await generateClient(contract);

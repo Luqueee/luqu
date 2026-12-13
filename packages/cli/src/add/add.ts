@@ -1,6 +1,6 @@
 import { realpath } from 'node:fs/promises';
 import { basename, join, relative, resolve } from 'node:path';
-import { inspect, write } from 'luqu';
+import { inspect, write } from 'tinfra';
 import { log } from '../report';
 import { manifestOf } from './binding';
 import { choose } from './choose';
@@ -43,12 +43,12 @@ async function declare(name: string, directory: string, decision: Decision, file
 function refusal(decision: Decision, yes: boolean | undefined): string | undefined {
   if (decision.chosen === 'none') return `${decision.why}; no file changed`;
   if (yes === true && decision.confidence === 'low')
-    return 'Low confidence: not written by --yes. Run luqu add without --yes to decide.';
+    return 'Low confidence: not written by --yes. Run tinfra add without --yes to decide.';
   return undefined;
 }
 
 async function declareAndReport(name: string, directory: string, decision: Decision, file: string) {
-  const { result, name: bound } = await working('Writing luqu.config.ts…', () =>
+  const { result, name: bound } = await working('Writing tinfra.config.ts…', () =>
     declare(name, directory, decision, file),
   );
   if (bound !== name) log.warn(`"${name}" is already a binding: this one is "${bound}"`);
@@ -57,7 +57,7 @@ async function declareAndReport(name: string, directory: string, decision: Decis
       `${file} is not a shape that can be extended. Add this by hand:\n${result.text ?? ''}`,
     );
   else if (rich()) showOutcome(bound, file);
-  else log.success(`Declared "${bound}" in ${file}. Try: luqu test --only=${bound}`);
+  else log.success(`Declared "${bound}" in ${file}. Try: tinfra test --only=${bound}`);
   return { bound, wrote: result.status !== 'printed' };
 }
 
@@ -116,20 +116,20 @@ async function apply(
     paths.name,
     relative(paths.cwd, paths.directory) || '.',
     decision,
-    join(paths.cwd, 'luqu.config.ts'),
+    join(paths.cwd, 'tinfra.config.ts'),
   );
   if (done.wrote && template) {
     await writeTemplate(template);
     log.success(
-      `${template.before === undefined ? 'Created' : 'Extended'} .env.example (template only; Luqu does not load it)`,
+      `${template.before === undefined ? 'Created' : 'Extended'} .env.example (template only; Tinfra does not load it)`,
     );
   }
   return done;
 }
 
 /**
- * Reads one project, says what it recognizes and why, and declares it in `luqu.config.ts` after
- * the developer confirms (`luqu add <path>`). It never runs project code. A library, a module or
+ * Reads one project, says what it recognizes and why, and declares it in `tinfra.config.ts` after
+ * the developer confirms (`tinfra add <path>`). It never runs project code. A library, a module or
  * a project it does not recognize is reported and changes nothing. An existing configuration is
  * extended with the new binding; a shape that cannot be extended is left alone and the binding to
  * add is printed.

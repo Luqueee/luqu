@@ -8,19 +8,19 @@ interface Props {
 }
 
 const { title, description, article } = Astro.props;
-if (!Astro.site) throw new Error('Expected the public Luqu site URL');
+if (!Astro.site) throw new Error('Expected the public Tinfra site URL');
 const home = Astro.site.href;
 const canonical = new URL(Astro.url.pathname.replace(/\/?$/, '/'), home).href;
-const image = new URL('/luqu-social.png', home).href;
-const imageAlt = 'Luqu — Integration testing for TypeScript. Test real services, contracts, and infrastructure.';
-const website = { '@type': 'WebSite', '@id': `${home}#website`, url: home, name: 'Luqu', inLanguage: 'en' };
+const image = new URL('/tinfra-social.png', home).href;
+const imageAlt = 'Tinfra — Integration testing for TypeScript. Test real services, contracts, and infrastructure.';
+const website = { '@type': 'WebSite', '@id': `${home}#website`, url: home, name: 'Tinfra', inLanguage: 'en' };
 const software = {
-  '@type': 'SoftwareSourceCode', '@id': `${home}#luqu`, name: 'Luqu', url: home,
+  '@type': 'SoftwareSourceCode', '@id': `${home}#tinfra`, name: 'Tinfra', url: home,
   programmingLanguage: 'TypeScript', codeRepository: repo, license: `${repo}/blob/main/LICENSE`,
 };
 const docs = new URL('/docs/', home).href;
 const crumbs = [
-  { name: 'Luqu', item: home },
+  { name: 'Tinfra', item: home },
   { name: 'Documentation', item: docs },
   ...(article && canonical !== docs ? [{ name: article, item: canonical }] : []),
 ];
@@ -48,7 +48,7 @@ const schema = { '@context': 'https://schema.org', '@graph': [website, software,
 <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 <link rel="describedby" type="text/plain" href="/llms.txt" />
 {article && <link rel="alternate" type="text/markdown" href={`${canonical}index.md`} />}
-<meta property="og:site_name" content="Luqu" />
+<meta property="og:site_name" content="Tinfra" />
 <meta property="og:type" content={article ? 'article' : 'website'} />
 <meta property="og:locale" content="en_US" />
 <meta property="og:title" content={title} />

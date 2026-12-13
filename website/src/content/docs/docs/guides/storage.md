@@ -1,21 +1,21 @@
 ---
 title: Test databases, caches and object storage
-description: Test PostgreSQL and MySQL databases, Redis-compatible caches and object storage with Luqu resources and isolation options.
+description: Test PostgreSQL and MySQL databases, Redis-compatible caches and object storage with Tinfra resources and isolation options.
 ---
 
 Choose the resource your test actually needs: a typed SQL client for database assertions, a fresh Redis-compatible server for cache tests, or an existing object-storage endpoint with its native client. Isolation and cleanup depend on who owns each resource. See the [PostgreSQL example](/docs/examples/isolated-postgres/) for a test-isolated database in action.
 
 ## PostgreSQL and MySQL
 
-Install Docker and your migration tool's database driver (`pg` for the PostgreSQL example, `mysql2` for MySQL). Declare a migration command that reads `DATABASE_URL`; Luqu runs it against a fresh database during introspection and against the template used for isolation.
+Install Docker and your migration tool's database driver (`pg` for the PostgreSQL example, `mysql2` for MySQL). Declare a migration command that reads `DATABASE_URL`; Tinfra runs it against a fresh database during introspection and against the template used for isolation.
 
 ```ts
-// luqu.config.ts
+// tinfra.config.ts
 import { fileURLToPath } from 'node:url';
-import { luqu, docker, postgres } from 'luqu';
-import { schema } from './.luqu/db/schema';
+import { tinfra, docker, postgres } from 'tinfra';
+import { schema } from './.tinfra/db/schema';
 
-export default luqu.use(docker()).bind(
+export default tinfra.use(docker()).bind(
   'db',
   postgres({
     database: 'app',
@@ -25,14 +25,14 @@ export default luqu.use(docker()).bind(
 );
 ```
 
-Run `luqu introspect db` to start the database, apply migrations and generate `.luqu/db/schema.ts`. Commit the generated schema and use `luqu introspect db --check` in CI to detect drift without rewriting it. On a first setup where the generated import does not yet exist, initially bind without `schema`, introspect, then add the import and binding option. Keep formatters from rewriting generated files.
+Run `tinfra introspect db` to start the database, apply migrations and generate `.tinfra/db/schema.ts`. Commit the generated schema and use `tinfra introspect db --check` in CI to detect drift without rewriting it. On a first setup where the generated import does not yet exist, initially bind without `schema`, introspect, then add the import and binding option. Keep formatters from rewriting generated files.
 
-With a `users` table matching the example, bind Vitest to the project and request the database. Run `luqu test`; the assertions check the inserted row through the isolated client:
+With a `users` table matching the example, bind Vitest to the project and request the database. Run `tinfra test`; the assertions check the inserted row through the isolated client:
 
 ```ts
 import { expect } from 'vitest';
-import { vitest } from 'luqu/vitest';
-import lq from './luqu.config';
+import { vitest } from 'tinfra/vitest';
+import lq from './tinfra.config';
 
 const test = lq.test(vitest);
 test('persists a user', { needs: ['db'] }, async ({ db }) => {
@@ -45,9 +45,9 @@ test('persists a user', { needs: ['db'] }, async ({ db }) => {
 
 The typed client offers `get`, `find`, `count`, and `insert`; `find` and `count` use equality filters. Composite keys use an object, for example `get('memberships', { user_id: 1, team: 'core' })`. Inserts may omit generated/defaulted columns; there is no update or delete API. A schema mismatch requires re-introspection. SQL constraint errors expose `ConstraintViolation` and a kind such as `foreignKey`.
 
-`isolate: 'test'` creates a private database per test; `'suite'` uses one per test file. Luqu migrates a template once and copies it. `keep: 'on-failure'` retains a failed copy and the test runner reports it and waits for Enter so you can inspect it. Without isolation, migrations do **not** run automatically when the database starts: run them in your setup. PostgreSQL isolation needs PostgreSQL 13+ and a role allowed to create databases. See the [PostgreSQL example](https://github.com/Luqueee/luqu/tree/main/examples/database).
+`isolate: 'test'` creates a private database per test; `'suite'` uses one per test file. Tinfra migrates a template once and copies it. `keep: 'on-failure'` retains a failed copy and the test runner reports it and waits for Enter so you can inspect it. Without isolation, migrations do **not** run automatically when the database starts: run them in your setup. PostgreSQL isolation needs PostgreSQL 13+ and a role allowed to create databases. See the [PostgreSQL example](https://github.com/Luqueee/luqu/tree/main/examples/database).
 
-For MySQL, replace `postgres` with `mysql` from `luqu`; the binding and client are the same. MySQL 8 isolation uses a root account and recreates tables, keys, foreign keys and defaults, then copies rows; views, routines and triggers are not copied. MySQL inserts require a primary key because the row is read back after insertion. `tinyint(1)` is a number (0 or 1), and `bigint` and `decimal` values arrive as strings. MySQL 8 clients connecting without TLS on loopback may require `allowPublicKeyRetrieval: true`; configure your migration tool accordingly. See the [MySQL example](https://github.com/Luqueee/luqu/tree/main/examples/mysql).
+For MySQL, replace `postgres` with `mysql` from `tinfra`; the binding and client are the same. MySQL 8 isolation uses a root account and recreates tables, keys, foreign keys and defaults, then copies rows; views, routines and triggers are not copied. MySQL inserts require a primary key because the row is read back after insertion. `tinyint(1)` is a number (0 or 1), and `bigint` and `decimal` values arrive as strings. MySQL 8 clients connecting without TLS on loopback may require `allowPublicKeyRetrieval: true`; configure your migration tool accordingly. See the [MySQL example](https://github.com/Luqueee/luqu/tree/main/examples/mysql).
 
 If introspection fails, check Docker access, migration command and driver installation, then inspect the migration's error. If `--check` fails, regenerate and review the schema. Isolation failures can indicate missing database-creation privileges.
 
@@ -56,9 +56,9 @@ If introspection fails, check Docker access, migration command and driver instal
 With Docker available, Redis, Valkey and Dragonfly use the same Redis-protocol client. Bind a disposable cache with `store: true` to make the client available:
 
 ```ts
-import { luqu, docker, redis } from 'luqu';
+import { tinfra, docker, redis } from 'tinfra';
 
-export default luqu.use(docker()).bind('cache', redis(), {
+export default tinfra.use(docker()).bind('cache', redis(), {
   store: true,
   fresh: 'test',
 });
@@ -66,8 +66,8 @@ export default luqu.use(docker()).bind('cache', redis(), {
 
 ```ts
 import { expect } from 'vitest';
-import { vitest } from 'luqu/vitest';
-import lq from './luqu.config';
+import { vitest } from 'tinfra/vitest';
+import lq from './tinfra.config';
 
 const test = lq.test(vitest);
 test('expires sessions', { needs: ['cache'] }, async ({ cache }) => {
@@ -78,17 +78,17 @@ test('expires sessions', { needs: ['cache'] }, async ({ cache }) => {
 });
 ```
 
-Run the test with `luqu test`; it checks the stored value, matching key count and deletion. The client also offers `exists`, `scan` and `ttl`. `get` returns `undefined` for a missing key; TTL is a positive whole number of seconds. `fresh: 'test'` starts a separate server for each test, including services that depend on it; `'suite'` scopes it to a test file. Without `fresh`, a session shares state. `redis({ password: '...' })` enables a password; avoid exposing credentials in logs. See the [cache example](https://github.com/Luqueee/luqu/tree/main/examples/cache).
+Run the test with `tinfra test`; it checks the stored value, matching key count and deletion. The client also offers `exists`, `scan` and `ttl`. `get` returns `undefined` for a missing key; TTL is a positive whole number of seconds. `fresh: 'test'` starts a separate server for each test, including services that depend on it; `'suite'` scopes it to a test file. Without `fresh`, a session shares state. `redis({ password: '...' })` enables a password; avoid exposing credentials in logs. See the [cache example](https://github.com/Luqueee/luqu/tree/main/examples/cache).
 
 ## Object storage
 
-Luqu does not currently provide a built-in S3/object-storage resource or typed bucket client. Run an S3-compatible service through your own Compose file or borrow an existing test endpoint with `external`:
+Tinfra does not currently provide a built-in S3/object-storage resource or typed bucket client. Run an S3-compatible service through your own Compose file or borrow an existing test endpoint with `external`:
 
 ```ts
-// luqu.config.ts
-import { external, luqu } from 'luqu';
+// tinfra.config.ts
+import { external, tinfra } from 'tinfra';
 
-export default luqu.bind('objects', external({ url: process.env.S3_ENDPOINT ?? '' }));
+export default tinfra.bind('objects', external({ url: process.env.S3_ENDPOINT ?? '' }));
 ```
 
 For example, install `@aws-sdk/client-s3` in your project and use test-only credentials in the environment. This test creates and removes its own bucket:
@@ -104,8 +104,8 @@ import {
   DeleteBucketCommand,
 } from '@aws-sdk/client-s3';
 import { expect } from 'vitest';
-import { vitest } from 'luqu/vitest';
-import lq from './luqu.config';
+import { vitest } from 'tinfra/vitest';
+import lq from './tinfra.config';
 
 const test = lq.test(vitest);
 test('stores an object', { needs: ['objects'] }, async ({ objects }) => {
@@ -114,7 +114,7 @@ test('stores an object', { needs: ['objects'] }, async ({ objects }) => {
     region: 'us-east-1',
     forcePathStyle: true,
   });
-  const Bucket = `luqu-${randomUUID()}`;
+  const Bucket = `tinfra-${randomUUID()}`;
   const Key = 'hello.txt';
   await client.send(new CreateBucketCommand({ Bucket }));
   try {
@@ -134,4 +134,4 @@ test('stores an object', { needs: ['objects'] }, async ({ objects }) => {
 
 Use credentials accepted by your test service, for example the AWS SDK's environment credential provider, and set `S3_ENDPOINT` to its reachable URL. Bucket-creation rules and path-style support vary by provider. If creation or cleanup fails, inspect the endpoint, credentials and provider logs and remove any test bucket that remains.
 
-With borrowed storage, Luqu will not create, isolate or delete anything for you: never point destructive cleanup at production. A Compose-owned service is removed with its stack, including Compose volumes on `down -v`. Configure credentials via your test environment rather than committing real secrets. See the [Compose example](https://github.com/Luqueee/luqu/tree/main/examples/compose) for stack setup and [borrowed resources](https://github.com/Luqueee/luqu/tree/main/examples/object) for `external`.
+With borrowed storage, Tinfra will not create, isolate or delete anything for you: never point destructive cleanup at production. A Compose-owned service is removed with its stack, including Compose volumes on `down -v`. Configure credentials via your test environment rather than committing real secrets. See the [Compose example](https://github.com/Luqueee/luqu/tree/main/examples/compose) for stack setup and [borrowed resources](https://github.com/Luqueee/luqu/tree/main/examples/object) for `external`.

@@ -28,7 +28,7 @@ Generation SHALL deterministically produce typed artifacts from a portable model
 #### Scenario: Unsupported discovery engine cannot complete a model
 
 - **WHEN** the selected browser engine lacks a bounded-discovery implementation validated by shared conformance
-- **THEN** Luqu reports the engine and unsupported capability before claiming model completion, and does not replace missing evidence with guessed locators, an unbounded snapshot or results from another engine
+- **THEN** Tinfra reports the engine and unsupported capability before claiming model completion, and does not replace missing evidence with guessed locators, an unbounded snapshot or results from another engine
 
 #### Scenario: A model element is removed
 
@@ -47,12 +47,12 @@ Generation SHALL deterministically produce typed artifacts from a portable model
 
 #### Scenario: Output root is selected safely
 
-- **WHEN** `luqu generate --output <path>` selects an artifact output root
-- **THEN** Luqu resolves it within the project root, rejects traversal or symlink escape, and uses that same effective root for web artifacts, ownership metadata and `generate --check`
+- **WHEN** `tinfra generate --output <path>` selects an artifact output root
+- **THEN** Tinfra resolves it within the project root, rejects traversal or symlink escape, and uses that same effective root for web artifacts, ownership metadata and `generate --check`
 
 #### Scenario: CLI output overrides the project default
 
-- **WHEN** a project-configured output root and `luqu generate --output <path>` are both supplied
+- **WHEN** a project-configured output root and `tinfra generate --output <path>` are both supplied
 - **THEN** the CLI path takes precedence for every generator type, while `--check` resolves the same effective root and generator inputs
 
 #### Scenario: An output is not owned
@@ -62,7 +62,7 @@ Generation SHALL deterministically produce typed artifacts from a portable model
 
 ### Requirement: Check web model drift without mutation
 
-`luqu generate --check` SHALL compare local web inputs and owned artifacts at the effective output root without mutation, service/browser startup, page observation, discovery-generated network requests, or claims of live drift status. It SHALL report missing or stale local inputs and missing/unknown live evidence, never substitute stale live observations for current evidence. Configuration loading may create or remove transient files but remains trusted code.
+`tinfra generate --check` SHALL compare local web inputs and owned artifacts at the effective output root without mutation, service/browser startup, page observation, discovery-generated network requests, or claims of live drift status. It SHALL report missing or stale local inputs and missing/unknown live evidence, never substitute stale live observations for current evidence. Configuration loading may create or remove transient files but remains trusted code.
 
 #### Scenario: Model has changed
 
@@ -86,7 +86,7 @@ The typed client SHALL derive page and element identifiers from generated models
 #### Scenario: Tests validate existing generated artifacts first
 
 - **WHEN** tests run without the approved generation-before-test option and a required web artifact is missing or stale
-- **THEN** Luqu reports it before resource acquisition without generating, observing pages or making discovery-generated network requests
+- **THEN** Tinfra reports it before resource acquisition without generating, observing pages or making discovery-generated network requests
 
 #### Scenario: Tests reuse intact saved observation
 
@@ -101,7 +101,7 @@ The typed client SHALL derive page and element identifiers from generated models
 #### Scenario: Generation-before-test requests live observation
 
 - **WHEN** generation is requested as part of test execution and web generation requires live observation
-- **THEN** Luqu may request consent after presenting the exact configured command, fixed port, bounds and risks, but does not start an application or browser until consent is obtained; no separate live option is required
+- **THEN** Tinfra may request consent after presenting the exact configured command, fixed port, bounds and risks, but does not start an application or browser until consent is obtained; no separate live option is required
 
 #### Scenario: A page or element is removed
 

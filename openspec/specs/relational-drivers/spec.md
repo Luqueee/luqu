@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Define how a relational database technology plugs into Luqu: one contract that every driver implements (a pure dialect plus Promise operations; Effect runs inside the core), the guarantees the core gives every driver, the errors every driver reports, and the strict shape every driver package folder has. It builds on the port of `database-driver`. Applicable: [ADR 0013](../../../../docs/decisions/0013-infrastructure-importers-and-database-types.md), "Generalize, do not specialize" and "Effect" in `AGENTS.md`.
+Define how a relational database technology plugs into Tinfra: one contract that every driver implements (a pure dialect plus Promise operations; Effect runs inside the core), the guarantees the core gives every driver, the errors every driver reports, and the strict shape every driver package folder has. It builds on the port of `database-driver`. Applicable: [ADR 0013](../../../../docs/decisions/0013-infrastructure-importers-and-database-types.md), "Generalize, do not specialize" and "Effect" in `AGENTS.md`.
 
 ## Requirements
 
 ### Requirement: Implement a driver as a specification
 
-A relational technology SHALL be supplied as a specification made of a pure dialect (identifier quoting and parameter placeholders) and Promise operations: `connect`, `close`, `query`, `catalog` and the technology-specific isolation operations. Luqu SHALL build the `select`, `count` and `insert` statements from the dialect and check them against the schema.
+A relational technology SHALL be supplied as a specification made of a pure dialect (identifier quoting and parameter placeholders) and Promise operations: `connect`, `close`, `query`, `catalog` and the technology-specific isolation operations. Tinfra SHALL build the `select`, `count` and `insert` statements from the dialect and check them against the schema.
 
 #### Scenario: Add a technology with a different dialect
 
@@ -17,7 +17,7 @@ A relational technology SHALL be supplied as a specification made of a pure dial
 
 ### Requirement: Run lifecycle in the core
 
-Luqu SHALL close each connection once and run everything that needs lifecycle (scopes, interruption, timeouts, cleanup) with Effect inside the core, so a specification never writes `try/finally` or cancellation plumbing and no Effect type appears in any exported signature. `AbortSignal` SHALL only be given to `connect`; cancelling an operation in flight is done by closing the connection.
+Tinfra SHALL close each connection once and run everything that needs lifecycle (scopes, interruption, timeouts, cleanup) with Effect inside the core, so a specification never writes `try/finally` or cancellation plumbing and no Effect type appears in any exported signature. `AbortSignal` SHALL only be given to `connect`; cancelling an operation in flight is done by closing the connection.
 
 #### Scenario: Close once
 
@@ -35,7 +35,7 @@ The core SHALL open one scope for each resource that has a client and SHALL acqu
 
 ### Requirement: Report broken integrity rules portably
 
-A specification MAY recognize native errors that report a broken integrity rule. Luqu SHALL then fail the operation with a `ConstraintViolation` whose `kind` is `unique`, `foreignKey`, `notNull` or `check`, which names the table and, only when the database says which, the column, keeps the native error as `cause` and never includes a value, a connection URL or a credential in its message. Every other failure SHALL keep the message of the technology.
+A specification MAY recognize native errors that report a broken integrity rule. Tinfra SHALL then fail the operation with a `ConstraintViolation` whose `kind` is `unique`, `foreignKey`, `notNull` or `check`, which names the table and, only when the database says which, the column, keeps the native error as `cause` and never includes a value, a connection URL or a credential in its message. Every other failure SHALL keep the message of the technology.
 
 #### Scenario: Violate a foreign key
 
@@ -67,16 +67,16 @@ Each driver folder of the package SHALL contain exactly `index.ts`, `driver.ts`,
 
 ### Requirement: Keep technologies out of the core and the container package
 
-The core and `@luqu/containers` SHALL NOT import a client library of a database. Containerized resources SHALL receive their driver as a value from `@luqu/databases`, and importing `@luqu/databases` SHALL load no client library until a driver connects.
+The core and `@tinfra/containers` SHALL NOT import a client library of a database. Containerized resources SHALL receive their driver as a value from `@tinfra/databases`, and importing `@tinfra/databases` SHALL load no client library until a driver connects.
 
 #### Scenario: Import without the client library
 
-- **WHEN** a project that does not install `pg` imports `@luqu/databases` and `@luqu/containers`
+- **WHEN** a project that does not install `pg` imports `@tinfra/databases` and `@tinfra/containers`
 - **THEN** the import succeeds and a missing library is reported only when a PostgreSQL driver connects, naming the library to install
 
 ### Requirement: Support technologies whose insert cannot return the row
 
-A specification MAY provide `insert`, which stores one row and returns it as stored, for a technology whose `INSERT` has no `RETURNING`. Luqu SHALL use it instead of the statement it builds from the dialect, SHALL map a broken integrity rule in it to a `ConstraintViolation` exactly as for any other statement, and SHALL keep checking the row it returns against the generated schema.
+A specification MAY provide `insert`, which stores one row and returns it as stored, for a technology whose `INSERT` has no `RETURNING`. Tinfra SHALL use it instead of the statement it builds from the dialect, SHALL map a broken integrity rule in it to a `ConstraintViolation` exactly as for any other statement, and SHALL keep checking the row it returns against the generated schema.
 
 #### Scenario: Insert into a table without RETURNING
 
@@ -97,7 +97,7 @@ A technology without a way to create a database from a template SHALL implement 
 - **WHEN** a migrated template holds tables linked by a foreign key and a test forks it
 - **THEN** the copy holds the same tables and rows, still enforces the foreign key, and the other forks and the template are unaffected
 
-#### Scenario: Release removes only what Luqu created
+#### Scenario: Release removes only what Tinfra created
 
 - **WHEN** the session is released
 - **THEN** every database with the session prefix is dropped and databases without it are untouched

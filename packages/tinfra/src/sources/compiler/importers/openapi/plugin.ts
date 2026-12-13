@@ -1,0 +1,21 @@
+import { Effect } from 'effect';
+import { DocumentService } from '../../documents';
+import { importDocuments, type OpenApiImportOptions } from './import';
+import { OpenApiImportError } from './errors';
+
+export const openApiImporter = {
+  id: 'tinfra.openapi',
+  version: '1',
+  sourceFormat: 'openapi-3.1',
+  requiredCapabilities: ['filesystem.read'],
+  load: (options: OpenApiImportOptions & { readonly path: string }) =>
+    Effect.gen(function* () {
+      const service = yield* DocumentService;
+      const documents = yield* service.open(options.roots);
+      const contract = yield* Effect.tryPromise({
+        try: () => importDocuments(options.path, documents),
+        catch: (cause) => new OpenApiImportError(cause),
+      });
+      return { contract, diagnostics: [] };
+    }),
+};

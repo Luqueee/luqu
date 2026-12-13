@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
-import { vitest } from 'luqu/vitest';
-import lq from './luqu.config';
+import { vitest } from 'tinfra/vitest';
+import lq from './tinfra.config';
 
 const test = lq.test(vitest);
 test('calls real Fastify GET, PUT and DELETE routes with path and query parameters', { needs: ['api'] }, async ({ api }) => {

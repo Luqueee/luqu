@@ -4,7 +4,7 @@
 
 ### Requirement: Keep the reaper registered after startup
 
-This proposed change SHALL limit the reaper startup deadline to registration. Once acknowledged, the registration connection SHALL remain open for the owning process lifetime unless the connection itself fails. Losing that connection SHALL NOT cause an unhandled socket exception in Luqu.
+This proposed change SHALL limit the reaper startup deadline to registration. Once acknowledged, the registration connection SHALL remain open for the owning process lifetime unless the connection itself fails. Losing that connection SHALL NOT cause an unhandled socket exception in Tinfra.
 
 #### Scenario: An active session outlasts startup
 

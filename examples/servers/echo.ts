@@ -8,5 +8,5 @@ const server = createServer((req, res) => {
 server.listen(0, '127.0.0.1', () => {
   const address = server.address();
   if (address !== null && typeof address === 'object')
-    console.log(`LUQU_READY http://127.0.0.1:${address.port}`);
+    console.log(`TINFRA_READY http://127.0.0.1:${address.port}`);
 });

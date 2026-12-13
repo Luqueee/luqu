@@ -1,8 +1,8 @@
-import type { Facts, PortSetting, Start } from 'luqu';
+import type { Facts, PortSetting, Start } from 'tinfra';
 import { confirm, select } from './prompt';
 import type { AddOptions } from './args';
 
-/** How Luqu's port reaches the program, or why it does not. */
+/** How Tinfra's port reaches the program, or why it does not. */
 export type Port =
   | { readonly kind: 'env'; readonly name: string }
   | { readonly kind: 'container'; readonly port: number }
@@ -48,12 +48,12 @@ async function pickStart(starts: readonly Start[], options: Chooser): Promise<St
   const list = wanted.map((start, index) => `  [${index + 1}] ${start.file}`).join('\n');
   if (options.yes === true)
     throw new Error(
-      `Several Dockerfiles, and none is chosen by its name:\n${list}\nRun luqu add without --yes to pick one`,
+      `Several Dockerfiles, and none is chosen by its name:\n${list}\nRun tinfra add without --yes to pick one`,
     );
   const choices = wanted.map((start, index) => ({ value: String(index + 1), label: start.file }));
   const answer = await select(
     options.ask,
-    'Which Dockerfile should Luqu build?',
+    'Which Dockerfile should Tinfra build?',
     choices,
     'Do not add this project',
   );

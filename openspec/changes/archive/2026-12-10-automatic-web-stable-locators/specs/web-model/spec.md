@@ -47,7 +47,7 @@ Ordinary tests MAY reuse a complete saved generated web artifact set in another 
 
 #### Scenario: Live evidence is checked offline
 
-- **WHEN** `luqu generate --check` examines a reused observation
+- **WHEN** `tinfra generate --check` examines a reused observation
 - **THEN** it reports live evidence as unknown without launching an application or browser, making discovery requests, or modifying artifacts
 
 #### Scenario: Live regeneration in unattended CI

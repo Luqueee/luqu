@@ -4,4 +4,4 @@ import { app } from './app.mjs';
 app.get('/health', (_req, res) => res.status(200).end());
 const server = app.listen(0, '127.0.0.1');
 await once(server, 'listening');
-console.log(`LUQU_READY http://127.0.0.1:${server.address().port}`);
+console.log(`TINFRA_READY http://127.0.0.1:${server.address().port}`);

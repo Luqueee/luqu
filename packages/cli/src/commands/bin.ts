@@ -5,7 +5,7 @@ import { main } from './main';
 
 const controller = new AbortController();
 function interrupt(): void {
-  controller.abort(new Error('Luqu interrupted'));
+  controller.abort(new Error('Tinfra interrupted'));
 }
 process.once('SIGINT', interrupt);
 process.once('SIGTERM', interrupt);
@@ -17,7 +17,7 @@ try {
     controller.signal,
   );
 } catch (error) {
-  // The stack and causes only help whoever develops Luqu or a plugin: they come with --verbose.
+  // The stack and causes only help whoever develops Tinfra or a plugin: they come with --verbose.
   log.error(verbose || !(error instanceof Error) ? error : error.message);
   process.exitCode = controller.signal.aborted ? 130 : 1;
 } finally {

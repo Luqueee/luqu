@@ -2,7 +2,7 @@
 
 ### Requirement: Explicit local Unix socket transport
 
-A Luqu unary gRPC client SHALL accept an explicitly selected local Unix socket with an absolute path. It SHALL preserve the existing typed unary calls, deadlines, cancellation, status and channel disposal behavior. It SHALL NOT treat a socket as a TCP origin, fall back to TCP or weaken validation for HTTP(S) origins.
+A Tinfra unary gRPC client SHALL accept an explicitly selected local Unix socket with an absolute path. It SHALL preserve the existing typed unary calls, deadlines, cancellation, status and channel disposal behavior. It SHALL NOT treat a socket as a TCP origin, fall back to TCP or weaken validation for HTTP(S) origins.
 
 This requirement is proposed. The existing TCP and TLS contract remains in scope and unchanged.
 

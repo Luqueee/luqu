@@ -44,7 +44,7 @@ function configuration(root: string, packages: readonly DistributionPackage[]): 
 
 /** Keeps TypeScript's own incremental state, and tracks which packages need a fresh JS bundle. */
 export function buildState(root: string, packages: readonly DistributionPackage[], clean: boolean) {
-  const stamp = join(root, '.luqu-build.tsbuildinfo');
+  const stamp = join(root, '.tinfra-build.tsbuildinfo');
   const previous = existsSync(stamp) ? readFileSync(stamp, 'utf8').split('\n') : [];
   const tree = packages.map(({ path }) => files(join(root, path, 'src')));
   const config = configuration(root, packages);

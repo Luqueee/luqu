@@ -1,9 +1,9 @@
 ---
 title: Run a service in a workspace
-description: Run HTTP services for Luqu tests in Nestlet workspaces or on a remote Docker host over SSH, with readiness checks and cleanup.
+description: Run HTTP services for Tinfra tests in Nestlet workspaces or on a remote Docker host over SSH, with readiness checks and cleanup.
 ---
 
-Use `@luqu/workspaces` when a test needs an HTTP service running in a Nestlet workspace or on a remote Docker host. Install it alongside `luqu` and prepare the runtime before running the test. Project loading and planning start nothing; a session opens one runtime connection, shares it among that session's workspaces, and releases workspaces and the connection at the end. Luqu waits for an HTTP 2xx response before publishing the resource's `url`; your test can then make its own assertions against the service.
+Use `@tinfra/workspaces` when a test needs an HTTP service running in a Nestlet workspace or on a remote Docker host. Install it alongside `tinfra` and prepare the runtime before running the test. Project loading and planning start nothing; a session opens one runtime connection, shares it among that session's workspaces, and releases workspaces and the connection at the end. Tinfra waits for an HTTP 2xx response before publishing the resource's `url`; your test can then make its own assertions against the service.
 
 ## Nestlet
 
@@ -26,12 +26,12 @@ Create a trusted JSON input with absolute paths:
 ```
 
 ```ts
-// luqu.config.ts
-import { luqu } from 'luqu';
-import { nestlet, workspaces } from '@luqu/workspaces';
+// tinfra.config.ts
+import { tinfra } from 'tinfra';
+import { nestlet, workspaces } from '@tinfra/workspaces';
 
 const sandbox = workspaces(nestlet('/fixtures/input.json'));
-export default luqu.bind(
+export default tinfra.bind(
   'api',
   sandbox(
     { imageId: 'http', argv: ['/workload', 'serve-http'], guestTcpPort: 8080 },
@@ -47,11 +47,11 @@ export default luqu.bind(
 Use key-based SSH access that works without prompts and ensure the remote user can run Docker and pull the image. SSH aliases, users and jump hosts in your SSH configuration work normally.
 
 ```ts
-import { luqu } from 'luqu';
-import { sshDocker, workspaces } from '@luqu/workspaces';
+import { tinfra } from 'tinfra';
+import { sshDocker, workspaces } from '@tinfra/workspaces';
 
-const remote = workspaces(sshDocker('luqu@lab'));
-export default luqu.bind(
+const remote = workspaces(sshDocker('tinfra@lab'));
+export default tinfra.bind(
   'api',
   remote(
     { image: 'ghcr.io/acme/api:1', port: 8080, env: { MODE: 'test' } },
@@ -66,8 +66,8 @@ The workspace spec accepts `image`, `port`, optional `command` and `env`; `sshDo
 
 ```ts
 import { expect } from 'vitest';
-import { vitest } from 'luqu/vitest';
-import lq from './luqu.config';
+import { vitest } from 'tinfra/vitest';
+import lq from './tinfra.config';
 
 const test = lq.test(vitest);
 test('workspace is healthy', { needs: ['api'] }, async ({ api }) => {
@@ -75,10 +75,10 @@ test('workspace is healthy', { needs: ['api'] }, async ({ api }) => {
 });
 ```
 
-Run the test with `luqu test`. If it times out before receiving a URL, check the host prerequisites, image and command, guest/container port, and whether the health path returns 2xx; use `luqu --verbose test` for startup and cleanup errors.
+Run the test with `tinfra test`. If it times out before receiving a URL, check the host prerequisites, image and command, guest/container port, and whether the health path returns 2xx; use `tinfra --verbose test` for startup and cleanup errors.
 
-For Nestlet, use a short local `TMPDIR` if Unix socket paths exceed platform limits. If release cannot be confirmed, the client reports the workspace ID and control socket and retains the private host; inspect the workspaces before removing its directory or stopping the host. For SSH, verify noninteractive SSH and remote Docker access. After a crash, inspect remote leftovers with `docker ps -a --filter label=luqu.workspace=ssh-docker` before removing any container.
+For Nestlet, use a short local `TMPDIR` if Unix socket paths exceed platform limits. If release cannot be confirmed, the client reports the workspace ID and control socket and retains the private host; inspect the workspaces before removing its directory or stopping the host. For SSH, verify noninteractive SSH and remote Docker access. After a crash, inspect remote leftovers with `docker ps -a --filter label=tinfra.workspace=ssh-docker` before removing any container.
 
-A workspace receives no inputs from other Luqu resources: a remote workspace cannot automatically reach a database started locally. Nestlet mode does not silently fall back to a local process. The example does not recover from a host crash or make untrusted workloads safe.
+A workspace receives no inputs from other Tinfra resources: a remote workspace cannot automatically reach a database started locally. Nestlet mode does not silently fall back to a local process. The example does not recover from a host crash or make untrusted workloads safe.
 
 For another platform, implement `WorkspaceRuntime`: `connect()` returns a session connection, `acquire()` returns a workspace with `ready()` and `release()`, and `close()` closes the connection. `ready()` returns an origin without path, query or credentials: HTTPS for any host, or HTTP only for `127.0.0.1` or `[::1]`. An optional `failed` promise can report a later workspace failure. Check an implementation using `runWorkspaceRuntimeConformance(runtime, { spec })` and register its returned checks with your test framework.

@@ -76,7 +76,7 @@ it('requires registered module dependencies even through package barrels', () =>
 });
 
 it('permits a declared optional peer only through its registered public subpath', () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'luqu-package-edge-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'tinfra-package-edge-'));
   const source = {
     name: 'source',
     path: 'src-package',

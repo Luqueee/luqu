@@ -1,8 +1,8 @@
 import { createConsola, LogLevels } from 'consola';
-import type { StartOptions } from 'luqu';
+import type { StartOptions } from 'tinfra';
 
 /**
- * How the `luqu` command reports what it does: levels with icons and color on a terminal, plain
+ * How the `tinfra` command reports what it does: levels with icons and color on a terminal, plain
  * lines without one (or with `NO_COLOR`), success and info on standard output, warn and error on
  * standard error.
  *

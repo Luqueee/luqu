@@ -1,4 +1,4 @@
-import type { AcquireContext, Lease, Provider } from 'luqu';
+import type { AcquireContext, Lease, Provider } from 'tinfra';
 import type {
   WorkspaceConfig,
   WorkspaceConnection,
@@ -147,7 +147,7 @@ function checkPath(path: string): void {
 /**
  * Hosts HTTP services in the workspaces of one runtime.
  *
- * Luqu opens one connection per session, shares it between that session's workspaces and closes
+ * Tinfra opens one connection per session, shares it between that session's workspaces and closes
  * it after the last release. Each workspace publishes `url` once its `readyPath` answers 2xx.
  *
  * @param runtime - Where the workspaces run; bring your own to add another environment.
@@ -155,7 +155,7 @@ function checkPath(path: string): void {
  * @example
  * ```ts
  * const sandbox = workspaces(nestlet({ host }));
- * export default luqu.bind('api', sandbox({ imageId: 'http', argv: ['/app'], guestTcpPort: 8080 }, { readyPath: '/health' }));
+ * export default tinfra.bind('api', sandbox({ imageId: 'http', argv: ['/app'], guestTcpPort: 8080 }, { readyPath: '/health' }));
  * ```
  */
 export function workspaces<Spec>(runtime: WorkspaceRuntime<Spec>): WorkspaceFactory<Spec> {

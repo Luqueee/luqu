@@ -2,9 +2,9 @@
 
 ## Scope and decisions
 
-Replace the example-owned Nestlet provider with a reusable `@luqu/workspaces` package (maintainer-requested fifth workspace; the first design was a `luqu/workspaces` subpath). It implements Luqu's existing `Provider` / `Lease` port and does not pretend to be a `ContainerRuntime`: Nestlet's client has no image builds or bind mounts. Technologies are values: `workspaces(runtime)` knows no vendor, and `nestlet()` is one adapter exported beside it. Another runtime needs no change in Luqu.
+Replace the example-owned Nestlet provider with a reusable `@tinfra/workspaces` package (maintainer-requested fifth workspace; the first design was a `tinfra/workspaces` subpath). It implements Tinfra's existing `Provider` / `Lease` port and does not pretend to be a `ContainerRuntime`: Nestlet's client has no image builds or bind mounts. Technologies are values: `workspaces(runtime)` knows no vendor, and `nestlet()` is one adapter exported beside it. Another runtime needs no change in Tinfra.
 
-The package depends only on `luqu` (`Provider`, `Lease`, `Resource` types). It uses the `cli` profile, the only one whose policy allows a dependency on the facade, as `@luqu/kit` does. `luqu` itself neither depends on it nor on the Nestlet client.
+The package depends only on `tinfra` (`Provider`, `Lease`, `Resource` types). It uses the `cli` profile, the only one whose policy allows a dependency on the facade, as `@tinfra/kit` does. `tinfra` itself neither depends on it nor on the Nestlet client.
 
 Connection sharing and cleanup are written by hand rather than with Effect scopes, a deliberate exception to the Effect guideline: `acquireRelease` finalizers cannot fail, and the contract needs the primary and cleanup failures reported together. Readiness polling uses Effect inside a registered execution boundary.
 
@@ -28,6 +28,6 @@ Connection sharing and cleanup are written by hand rather than with Effect scope
 
 ## Phase 4: Package and host file
 
-- [x] 4.1 Move the runtime from `luqu/workspaces` to the `@luqu/workspaces` package; `luqu` no longer carries it or the Nestlet peer. `nestlet(source)` also takes the path of a host JSON file, which removes the example's `host.ts`.
+- [x] 4.1 Move the runtime from `tinfra/workspaces` to the `@tinfra/workspaces` package; `tinfra` no longer carries it or the Nestlet peer. `nestlet(source)` also takes the path of a host JSON file, which removes the example's `host.ts`.
 
-**Evidence:** The example passed locally, on QEMU/KVM and in the two-session smoke with `nestlet(process.env.LUQU_NESTLET_INPUT)`; a missing file fails at acquisition, not at load. 17 package tests, `check:architecture`, `check:api`, `check:specs`, `tsc`, `oxlint` and `test:distribution` (cold consumers install the new archive) passed. `test:unit` had one failure in `tests/projects/methods/fastify.test.ts` caused by a missing Vitest cache file during the parallel run; the file passed when rerun alone.
+**Evidence:** The example passed locally, on QEMU/KVM and in the two-session smoke with `nestlet(process.env.TINFRA_NESTLET_INPUT)`; a missing file fails at acquisition, not at load. 17 package tests, `check:architecture`, `check:api`, `check:specs`, `tsc`, `oxlint` and `test:distribution` (cold consumers install the new archive) passed. `test:unit` had one failure in `tests/projects/methods/fastify.test.ts` caused by a missing Vitest cache file during the parallel run; the file passed when rerun alone.

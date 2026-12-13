@@ -1,5 +1,5 @@
 {
-  "name": "@luqu/kit",
+  "name": "@tinfra/kit",
   "version": "0.0.0",
   "license": "MIT",
   "files": [
@@ -15,6 +15,6 @@
   },
   "dependencies": {
     "effect": "4.2.0",
-    "luqu": "workspace:*"
+    "tinfra": "workspace:*"
   }
 }

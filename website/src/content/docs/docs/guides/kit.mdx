@@ -1,12 +1,12 @@
 ---
 title: Automate project setup
-description: Use @luqu/kit to inspect an existing project, review startup evidence and prepare a runnable Luqu configuration.
+description: Use @tinfra/kit to inspect an existing project, review startup evidence and prepare a runnable Tinfra configuration.
 ---
 
 import CodeExample from '../../../../components/CodeExample.astro';
 import setup from '../../../../../../examples/kit/setup.ts?raw';
 
-Use `@luqu/kit` to prepare a Luqu configuration for an existing project without guessing how it starts. Inspection collects evidence; you choose what to run and remain responsible for reviewing it. Inspection does not trust project scripts or grant permission to execute them.
+Use `@tinfra/kit` to prepare a Tinfra configuration for an existing project without guessing how it starts. Inspection collects evidence; you choose what to run and remain responsible for reviewing it. Inspection does not trust project scripts or grant permission to execute them.
 
 ## Try the greeter
 
@@ -21,7 +21,7 @@ bun examples/kit/setup.ts "$sample"
 
 <CodeExample files={[{ name: 'setup.ts', code: setup }]} />
 
-The script prints the classification and candidate starts, writes `luqu.config.ts` in the copy, then probes the greeter. A validation problem stops it before writing; a failed probe prints a hint and any available log tail instead of reporting readiness.
+The script prints the classification and candidate starts, writes `tinfra.config.ts` in the copy, then probes the greeter. A validation problem stops it before writing; a failed probe prints a hint and any available log tail instead of reporting readiness.
 
 ## Review before writing
 
@@ -34,4 +34,4 @@ The script prints the classification and candidate starts, writes `luqu.config.t
 
 For a supported fixed-port plan, use `serviceFromStartPlan(start, projectRoot)` to construct a service spec. Review `compareStartPlan(start, spec, projectRoot)` for differences and fields it cannot verify. It does not evaluate existing configuration or prove the service will start. A manager conflict, an ambiguous port or an escaping working directory requires an explicit decision before probing.
 
-See [Kit signatures](/docs/reference/luqu/kit/) and [web discovery](/docs/guides/browser/).
+See [Kit signatures](/docs/reference/tinfra/kit/) and [web discovery](/docs/guides/browser/).

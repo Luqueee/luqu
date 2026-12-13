@@ -18,7 +18,7 @@ if (!output) throw new Error('Usage: bun run pack:go-analyzers <output-directory
 const directory = resolve(output);
 mkdirSync(directory, { recursive: true });
 const { version, targets } = goAnalyzerDistribution(root);
-const analyzer = join(root, 'packages/luqu/analyzer');
+const analyzer = join(root, 'packages/tinfra/analyzer');
 const goEnv = { ...process.env, GOTOOLCHAIN: 'local', GOFLAGS: '', GOWORK: 'off' };
 const goRoot = execFileSync('go', ['env', 'GOROOT'], { env: goEnv, encoding: 'utf8' }).trim();
 
@@ -52,16 +52,16 @@ function copyBinaryNotices(binary: string, notices: string): void {
   }
 }
 
-const temporary = mkdtempSync(join(tmpdir(), 'luqu-go-pack-'));
+const temporary = mkdtempSync(join(tmpdir(), 'tinfra-go-pack-'));
 try {
   for (const { os, cpu, goarch } of targets) {
     const name = `discovery-go-${os}-${cpu}`;
     const packageDir = join(temporary, name);
     mkdirSync(join(packageDir, 'bin'), { recursive: true });
-    const binary = join(packageDir, 'bin/luqu-go-discovery');
+    const binary = join(packageDir, 'bin/tinfra-go-discovery');
     execFileSync(
       'go',
-      ['build', '-mod=readonly', '-trimpath', '-o', binary, './cmd/luqu-go-discovery'],
+      ['build', '-mod=readonly', '-trimpath', '-o', binary, './cmd/tinfra-go-discovery'],
       {
         cwd: analyzer,
         env: {
@@ -80,13 +80,13 @@ try {
       join(packageDir, 'package.json'),
       JSON.stringify(
         {
-          name: `@luqu/${name}`,
+          name: `@tinfra/${name}`,
           version,
           license: 'MIT',
           os: [os],
           cpu: [cpu],
           files: ['bin', 'licenses'],
-          exports: { './bin/luqu-go-discovery': './bin/luqu-go-discovery' },
+          exports: { './bin/tinfra-go-discovery': './bin/tinfra-go-discovery' },
         },
         null,
         2,

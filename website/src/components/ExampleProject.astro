@@ -12,7 +12,7 @@ interface Props {
 }
 
 const { title, project, test, description, standalone } = Astro.props;
-const sources = import.meta.glob<string>('../../../examples/*/{luqu.config,*.test}.ts', {
+const sources = import.meta.glob<string>('../../../examples/*/{tinfra.config,*.test}.ts', {
   query: '?raw', import: 'default', eager: true,
 });
 function file(name: string) {
@@ -33,5 +33,5 @@ function file(name: string) {
     {!standalone && <code>bun run example:{project}</code>}
     <a class="text-sm" href={`${links.examples}/${project}`}>View {title} on GitHub</a>
   </div>
-  <CodeExample files={[file(test), file('luqu.config.ts')]} />
+  <CodeExample files={[file(test), file('tinfra.config.ts')]} />
 </details>

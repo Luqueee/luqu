@@ -4,7 +4,7 @@
 
 ### Requirement: Inject a typed web client into tests
 
-The proposed web integration SHALL provide a test-scoped, typed client through the Luqu test context, without requiring test authors to import generated files. The client SHALL use the existing browser driver port, work with both Playwright and Puppeteer, and preserve per-test page isolation and disposal on success, failure and cancellation. The application service SHALL retain its configured lifecycle and fixed-port behavior.
+The proposed web integration SHALL provide a test-scoped, typed client through the Tinfra test context, without requiring test authors to import generated files. The client SHALL use the existing browser driver port, work with both Playwright and Puppeteer, and preserve per-test page isolation and disposal on success, failure and cancellation. The application service SHALL retain its configured lifecycle and fixed-port behavior.
 
 #### Scenario: Exercise a declared page
 

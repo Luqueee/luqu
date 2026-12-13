@@ -2,6 +2,6 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#project": "./luqu.config.ts"
+    "#project": "./tinfra.config.ts"
   }
 }

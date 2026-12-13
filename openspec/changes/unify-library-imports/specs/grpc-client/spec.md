@@ -2,7 +2,7 @@
 
 ### Requirement: Protocol-level client factory
 
-The library SHALL provide `grpc.client` from `luqu` instead of `grpcJs`, preserve explicit security selection and load the optional transport only when it is needed.
+The library SHALL provide `grpc.client` from `tinfra` instead of `grpcJs`, preserve explicit security selection and load the optional transport only when it is needed.
 
 #### Scenario: An HTTP-only application
 

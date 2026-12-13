@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const packages = ['luqu', 'cli', 'kit', 'workspaces'];
+const packages = ['tinfra', 'cli', 'kit', 'workspaces'];
 
 export function copyCaseFiles(casePath: string, target: string): void {
   const destinations = new Set<string>();
@@ -41,7 +41,7 @@ export function stage(root: string, destination: string, casePath: string): void
       moduleResolution: 'Bundler',
       types: ['node'],
     },
-    include: ['./*.ts', './.luqu/**/*.ts'],
+    include: ['./*.ts', './.tinfra/**/*.ts'],
     exclude: ['./repo'],
   };
   writeFileSync(join(target, 'tsconfig.json'), JSON.stringify(config));

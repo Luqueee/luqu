@@ -1,4 +1,4 @@
-# Public API: @luqu/compiler
+# Public API: @tinfra/compiler
 
 <!-- Changes require maintainer review. -->
 
@@ -32,7 +32,7 @@ export declare const DocumentLive: Layer.Layer<DocumentService, never, never>;
 ## dist/documents/load.d.ts
 
 ```text
-import type { JsonValue, PortableSource } from '@luqu/contracts';
+import type { JsonValue, PortableSource } from '@tinfra/contracts';
 export type Document = {
     readonly id: string;
     readonly path: string;
@@ -59,7 +59,7 @@ export declare class Documents {
 ## dist/documents/model.d.ts
 
 ```text
-import type { PortableSource } from '@luqu/contracts';
+import type { PortableSource } from '@tinfra/contracts';
 import type { Document } from './load.js';
 export interface DocumentSession {
     readonly load: (path: string) => Promise<Document>;
@@ -79,7 +79,7 @@ import { Context } from 'effect';
 import type { Effect } from 'effect';
 import type { DocumentError } from './errors.js';
 import type { DocumentSession } from './model.js';
-declare const DocumentService_base: Context.ServiceClass<DocumentService, "@luqu/compiler/DocumentService", {
+declare const DocumentService_base: Context.ServiceClass<DocumentService, "@tinfra/compiler/DocumentService", {
     readonly open: (roots: readonly string[]) => Effect.Effect<DocumentSession, DocumentError>;
 }>;
 export declare class DocumentService extends DocumentService_base {
@@ -90,7 +90,7 @@ export {};
 ## dist/generation/http/artifacts.d.ts
 
 ```text
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '@tinfra/contracts';
 export declare function checkGenerated(contract: PortableHttpContract, directory: string): Promise<readonly string[]>;
 export declare function writeGenerated(contract: PortableHttpContract, directory: string): Promise<void>;
 ```
@@ -106,7 +106,7 @@ export declare class HttpGenerationError extends Error {
 ## dist/generation/http/generate.d.ts
 
 ```text
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '@tinfra/contracts';
 export interface GeneratedArtifacts {
     readonly files: Readonly<Record<string, string>>;
 }
@@ -127,7 +127,7 @@ export { checkGenerated, writeGenerated } from './artifacts.js';
 
 ```text
 import { Effect } from 'effect';
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '@tinfra/contracts';
 import { HttpGenerationError } from './errors.js';
 export declare const httpGenerator: {
     id: string;
@@ -147,7 +147,7 @@ export declare class OpenApiImportError extends Error {
 ## dist/importers/openapi/import.d.ts
 
 ```text
-import type { PortableHttpContract } from '@luqu/contracts';
+import type { PortableHttpContract } from '@tinfra/contracts';
 import { type DocumentSession } from '../../documents/index.js';
 export interface OpenApiImportOptions {
     readonly roots: readonly string[];
@@ -180,7 +180,7 @@ export declare const openApiImporter: {
     load: (options: OpenApiImportOptions & {
         readonly path: string;
     }) => Effect.Effect<{
-        contract: import("@luqu/contracts").PortableHttpContract;
+        contract: import("@tinfra/contracts").PortableHttpContract;
         diagnostics: never[];
     }, import("../../documents/index.js").DocumentError | OpenApiImportError, DocumentService>;
 };

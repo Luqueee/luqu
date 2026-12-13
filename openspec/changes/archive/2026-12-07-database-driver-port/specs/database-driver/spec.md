@@ -1,12 +1,12 @@
 ## Purpose
 
-Define the port that lets one database technology be a value passed to Luqu: how a driver connects, reads its catalog and runs the statements the schema-aware client needs, and what every driver must guarantee. The shared contract that builds drivers from a specification is in `relational-drivers`. Applicable decisions: [ADR 0013](../../../../docs/decisions/0013-infrastructure-importers-and-database-types.md) and the "Generalize, do not specialize" and "Effect" rules of `AGENTS.md`.
+Define the port that lets one database technology be a value passed to Tinfra: how a driver connects, reads its catalog and runs the statements the schema-aware client needs, and what every driver must guarantee. The shared contract that builds drivers from a specification is in `relational-drivers`. Applicable decisions: [ADR 0013](../../../../docs/decisions/0013-infrastructure-importers-and-database-types.md) and the "Generalize, do not specialize" and "Effect" rules of `AGENTS.md`.
 
 ## ADDED Requirements
 
 ### Requirement: Drive a database through a driver port
 
-A database technology SHALL be supplied to Luqu as a driver value that connects to a running resource from its outputs, reads its catalog as a `DatabaseSchema`, and runs data statements (select, count, insert) expressed as data rather than SQL. The core, the schema-aware client and introspection SHALL NOT import a database technology; a driver written outside this repository SHALL work without changes to them.
+A database technology SHALL be supplied to Tinfra as a driver value that connects to a running resource from its outputs, reads its catalog as a `DatabaseSchema`, and runs data statements (select, count, insert) expressed as data rather than SQL. The core, the schema-aware client and introspection SHALL NOT import a database technology; a driver written outside this repository SHALL work without changes to them.
 
 #### Scenario: Use a driver that is not PostgreSQL
 
@@ -25,7 +25,7 @@ Validation that does not depend on the database SHALL run once, in the schema-aw
 #### Scenario: Report a stale schema in the same way for every driver
 
 - **WHEN** a driver returns a row that lacks a column the schema declares
-- **THEN** the client fails with the message that tells the user to run `luqu introspect` again, and the message contains no row values
+- **THEN** the client fails with the message that tells the user to run `tinfra introspect` again, and the message contains no row values
 
 ### Requirement: Release connections on success, failure and cancellation
 
@@ -50,7 +50,7 @@ The runtime SHALL provide a conformance suite that every driver passes, covering
 - **WHEN** the suite runs against the PostgreSQL driver and the in-memory driver
 - **THEN** both pass without driver-specific branches in the suite
 
-### Requirement: Offer writes only on resources Luqu starts
+### Requirement: Offer writes only on resources Tinfra starts
 
 A schema-aware client SHALL be built only from a driver that the resource description of an owned resource supplies. Resources that are borrowed, such as `external()`, SHALL offer no client, so no statement of any kind can reach them through it.
 

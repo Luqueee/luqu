@@ -56,7 +56,7 @@ function packageFiles(
   name: string,
   request: ScaffoldRequest,
 ): Record<string, string> {
-  const packageName = `@luqu/${name}`;
+  const packageName = `@tinfra/${name}`;
   const configPath = base.startsWith('packages/adapters/')
     ? '../../../tsconfig.base.json'
     : '../../tsconfig.base.json';
@@ -112,20 +112,20 @@ function planPackage(root: string, request: ScaffoldRequest, registry: Registry)
   const base =
     request.kind === 'adapter' ? `packages/adapters/${request.name}` : `packages/${request.name}`;
   if (existsSync(join(root, base))) throw new Error(`Target already exists: ${base}`);
-  if (registry.packages.some((item) => item.name === `@luqu/${request.name}`))
-    throw new Error(`Package is already registered: @luqu/${request.name}`);
+  if (registry.packages.some((item) => item.name === `@tinfra/${request.name}`))
+    throw new Error(`Package is already registered: @tinfra/${request.name}`);
   return {
     boundary: {
       kind: request.kind,
-      name: `@luqu/${request.name}`,
+      name: `@tinfra/${request.name}`,
       path: base,
       profile: request.profile,
       dependencies: [],
       entryPoints: [`${base}/src/index.ts`],
       modules: [
         {
-          id: `@luqu/${request.name}/${request.moduleName}`,
-          package: `@luqu/${request.name}`,
+          id: `@tinfra/${request.name}/${request.moduleName}`,
+          package: `@tinfra/${request.name}`,
           path: `${base}/src/${request.moduleName}`,
           entryPoints: [`${base}/src/${request.moduleName}/index.ts`],
           allowedModules: [],

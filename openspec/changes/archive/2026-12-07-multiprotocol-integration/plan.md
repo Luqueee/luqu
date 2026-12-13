@@ -6,7 +6,7 @@ Exercise the existing pinned grpc-go health fixture together with a Node HTTP se
 
 ## Phase 1: Integration
 
-- [x] Drive both real services with Luqu clients and assert their responses.
+- [x] Drive both real services with Tinfra clients and assert their responses.
 - [x] Check process termination and gRPC client disposal after success and failure.
 - [x] Verify `bun run test:external -- externalGrpcHealth` and `bun run check:specs`.
 

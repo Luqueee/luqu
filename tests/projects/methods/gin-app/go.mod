@@ -1,4 +1,4 @@
-module luqu.test/gin-methods
+module tinfra.test/gin-methods
 
 go 1.25.0
 

@@ -8,7 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"luqu.test/gin-methods/handlers"
+	"tinfra.test/gin-methods/handlers"
 )
 
 type userInput struct {
@@ -73,6 +73,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("LUQU_READY http://%s\n", listener.Addr())
+	fmt.Printf("TINFRA_READY http://%s\n", listener.Addr())
 	log.Fatal(router.RunListener(listener))
 }

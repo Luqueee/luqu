@@ -4,11 +4,11 @@
 
 ### Requirement: Keep browsers out of the minimal path
 
-The proposed library SHALL ship the JavaScript browser SDKs as dependencies but load only the SDK for the selected driver at launch. Installing or importing Luqu, importing `luqu/web`, creating a driver value or running an unrelated capability SHALL NOT download a browser or start a process.
+The proposed library SHALL ship the JavaScript browser SDKs as dependencies but load only the SDK for the selected driver at launch. Installing or importing Tinfra, importing `tinfra/web`, creating a driver value or running an unrelated capability SHALL NOT download a browser or start a process.
 
 #### Scenario: Cold import
 
-- **WHEN** a consumer imports `luqu` or `luqu/web` and defines a browser driver without launching it
+- **WHEN** a consumer imports `tinfra` or `tinfra/web` and defines a browser driver without launching it
 - **THEN** no browser SDK is executed, no browser files are downloaded and no browser process is started
 
 ### Requirement: Provide a Playwright driver value
@@ -28,7 +28,7 @@ The proposed library SHALL provide a Playwright driver implementing the existing
 #### Scenario: Peer is absent
 
 - **WHEN** the packaged Playwright SDK cannot be loaded despite being an installed dependency
-- **THEN** launch reports the broken Luqu installation rather than asking the caller to manage a separate peer
+- **THEN** launch reports the broken Tinfra installation rather than asking the caller to manage a separate peer
 
 #### Scenario: A requested non-Chromium browser is absent
 
@@ -57,7 +57,7 @@ The proposed library SHALL provide a Puppeteer driver implementing the same `Web
 #### Scenario: Puppeteer prerequisites are absent
 
 - **WHEN** the default Chromium browser is absent or the packaged Puppeteer SDK cannot be resolved
-- **THEN** it provisions Chromium if the installation is intact, or reports an actionable Luqu installation error if the SDK is missing
+- **THEN** it provisions Chromium if the installation is intact, or reports an actionable Tinfra installation error if the SDK is missing
 
 ## ADDED Requirements
 
@@ -68,7 +68,7 @@ The proposed Chromium drivers SHALL prefer an explicit executable, then a compat
 #### Scenario: First launch on a clean supported machine
 
 - **WHEN** a caller launches default Chromium and no compatible executable or cached revision exists
-- **THEN** Luqu obtains the pinned revision without an extra install command and launches it
+- **THEN** Tinfra obtains the pinned revision without an extra install command and launches it
 
 #### Scenario: Warm launch or explicit executable without network
 

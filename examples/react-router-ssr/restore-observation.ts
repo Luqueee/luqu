@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, realpath } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkProjects, writeNewArtifacts } from 'luqu';
+import { checkProjects, writeNewArtifacts } from 'tinfra';
 
 const cwd = await realpath(fileURLToPath(new URL('.', import.meta.url)));
-const rootPath = resolve(cwd, '.luqu');
+const rootPath = resolve(cwd, '.tinfra');
 const samePath = (a: string, b: string) =>
   a === b || (process.platform === 'win32' && a.toLowerCase() === b.toLowerCase());
 const names = ['discovery.json', 'registry.d.ts', 'web.json', 'web.ts'];
@@ -16,7 +16,7 @@ if (
   typeof bundle !== 'object' ||
   bundle === null ||
   !names.every((name) => typeof Reflect.get(bundle, name) === 'string') ||
-  typeof Reflect.get(bundle, 'luqu-manifest.json') !== 'string'
+  typeof Reflect.get(bundle, 'tinfra-manifest.json') !== 'string'
 )
   throw new Error('Invalid saved observation bundle');
 const observation = bundle;
@@ -25,7 +25,7 @@ function content(name: string): string {
   if (typeof value !== 'string') throw new Error('Invalid saved observation bundle');
   return value;
 }
-const manifest: unknown = JSON.parse(content('luqu-manifest.json'));
+const manifest: unknown = JSON.parse(content('tinfra-manifest.json'));
 if (
   typeof manifest !== 'object' ||
   manifest === null ||
@@ -43,7 +43,7 @@ if (
   typeof source !== 'object' ||
   source === null ||
   !('id' in source) ||
-  source.id !== 'luqu:automatic-web-discovery' ||
+  source.id !== 'tinfra:automatic-web-discovery' ||
   !('sha256' in source) ||
   typeof source.sha256 !== 'string' ||
   !names.every(
@@ -72,7 +72,7 @@ if (!exists) {
   await writeNewArtifacts(
     {
       files,
-      generator: 'luqu-web-model-2',
+      generator: 'tinfra-web-model-2',
       dependencies: {},
       sources: [{ id: source.id, sha256: source.sha256 }],
     },

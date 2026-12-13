@@ -11,4 +11,4 @@ const server = createServer((request, response) => {
 });
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
-console.log(`LUQU_READY http://127.0.0.1:${server.address().port}`);
+console.log(`TINFRA_READY http://127.0.0.1:${server.address().port}`);

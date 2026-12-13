@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { execPath } from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { importOpenApi } from 'luqu';
-import { checkGenerated, generateClient, writeGenerated } from 'luqu';
+import { importOpenApi } from 'tinfra';
+import { checkGenerated, generateClient, writeGenerated } from 'tinfra';
 import {
   checkGenerated as codegenCheck,
   generateClient as codegenGenerate,
@@ -17,8 +17,8 @@ import {
   schemaKeys,
   generateOpenApi,
   generateServiceContract,
-} from 'luqu';
-import { defineHttpContract as facadeContract } from 'luqu';
+} from 'tinfra';
+import { defineHttpContract as facadeContract } from 'tinfra';
 import {
   inspect,
   KitError,
@@ -29,8 +29,8 @@ import {
   validate,
   workspace,
   write,
-} from '@luqu/kit';
-import { launch, playwright, puppeteer, runWebDriverConformance } from 'luqu';
+} from '@tinfra/kit';
+import { launch, playwright, puppeteer, runWebDriverConformance } from 'tinfra';
 import {
   fiberSourceImporter,
   fiberSourceAdapter,
@@ -39,7 +39,7 @@ import {
   ginSourceAdapter,
   GinSourceError,
   resolveGoAnalyzer,
-} from 'luqu';
+} from 'tinfra';
 import {
   expressSourceImporter,
   expressSourceAdapter,
@@ -47,7 +47,7 @@ import {
   fastifySourceImporter,
   fastifySourceAdapter,
   FastifySourceError,
-} from 'luqu';
+} from 'tinfra';
 import {
   defineSourceAdapter,
   parseRoutePattern,
@@ -55,16 +55,16 @@ import {
   validateSelections,
   sha256,
   treeDigest,
-} from 'luqu';
-import { defineHttpContract, assembleHttpContract, ContractAssemblyError } from 'luqu';
-import { validateHttpOperations, jsonSchemaCodec } from 'luqu';
+} from 'tinfra';
+import { defineHttpContract, assembleHttpContract, ContractAssemblyError } from 'tinfra';
+import { validateHttpOperations, jsonSchemaCodec } from 'tinfra';
 import {
   createHttpClient,
   http,
   HttpResponseParseError,
   HttpStatusError,
   HttpValidationError,
-} from 'luqu';
+} from 'tinfra';
 
 assert.equal(typeof defineSourceAdapter, 'function');
 assert.equal(fiberSourceAdapter.kind, 'fiber');
@@ -105,7 +105,7 @@ validateHttpOperations([informational], { strict: false });
 if (typeof execPath !== 'string') throw new TypeError('Expected Node executable path');
 assert.equal(resolveGoAnalyzer(execPath), execPath);
 assert.equal(facadeContract, defineHttpContract);
-assert.throws(() => createRequire(import.meta.url).resolve('@luqu/contracts'), {
+assert.throws(() => createRequire(import.meta.url).resolve('@tinfra/contracts'), {
   code: 'MODULE_NOT_FOUND',
 });
 assert.equal(typeof (await inspect('.')).classification.kind, 'string');
@@ -214,7 +214,7 @@ try {
   const missing = await checkGenerated(imported, directory);
   assert.deepEqual(
     new Set(missing),
-    new Set([...Object.keys(generated.files), 'luqu-manifest.json']),
+    new Set([...Object.keys(generated.files), 'tinfra-manifest.json']),
   );
   await writeGenerated(imported, directory);
   await codegenWrite(imported, directory);

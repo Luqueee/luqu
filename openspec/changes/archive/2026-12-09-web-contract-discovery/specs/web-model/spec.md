@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Describe the portable web model and reproducible, reviewed generated bindings. ADR 0014 is a draft; LUQU-SPECIFICATION §§6.3–6.4 and 8.4 remain authoritative.
+Describe the portable web model and reproducible, reviewed generated bindings. ADR 0014 is a draft; TINFRA-SPECIFICATION §§6.3–6.4 and 8.4 remain authoritative.
 
 ## ADDED Requirements
 
@@ -36,7 +36,7 @@ Generation SHALL produce deterministic typed web artifacts from the approved por
 
 ### Requirement: Check web model drift without mutation
 
-`luqu generate --check` SHALL report missing, changed or stale owned web artifacts without modifying or deleting generated artifacts, manifests or developer-owned project files, accepting observations or starting a service. The existing configuration loader MAY create and remove transient files to load configuration. A live observation SHALL require an explicit operation and an explicitly supplied running target or separately authorized session; a static check SHALL NOT silently perform it.
+`tinfra generate --check` SHALL report missing, changed or stale owned web artifacts without modifying or deleting generated artifacts, manifests or developer-owned project files, accepting observations or starting a service. The existing configuration loader MAY create and remove transient files to load configuration. A live observation SHALL require an explicit operation and an explicitly supplied running target or separately authorized session; a static check SHALL NOT silently perform it.
 
 #### Scenario: Model has changed
 

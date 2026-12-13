@@ -88,8 +88,8 @@ export function driverShapeDiagnostics(
 ): Diagnostic[] {
   const layouts = [
     {
-      source: 'packages/luqu/src/infrastructure/drivers',
-      tests: 'packages/luqu/test/infrastructure/drivers',
+      source: 'packages/tinfra/src/infrastructure/drivers',
+      tests: 'packages/tinfra/test/infrastructure/drivers',
     },
     ...registry.packages
       .filter((pkg) => pkg.profile === 'driver')

@@ -1,10 +1,10 @@
 {
-  "name": "luqu-example-go-checkout",
+  "name": "tinfra-example-go-checkout",
   "private": true,
   "type": "module",
   "imports": {
     "#persisted": "./persisted.ts",
-    "#project": "./luqu.config.ts",
+    "#project": "./tinfra.config.ts",
     "#schema": "./schema.ts"
   }
 }

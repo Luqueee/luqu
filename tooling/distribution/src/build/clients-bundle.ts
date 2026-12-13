@@ -78,8 +78,8 @@ export function finishClientsBundle(
     const assetPath = JSON.stringify(relative(dirname(path), assets).replaceAll('\\', '/'));
     writeFileSync(
       path,
-      `import { fileURLToPath as __luquFileURLToPath } from 'node:url';\n` +
-        parts.join(`__luquFileURLToPath(new URL(${assetPath}, import.meta.url))`),
+      `import { fileURLToPath as __tinfraFileURLToPath } from 'node:url';\n` +
+        parts.join(`__tinfraFileURLToPath(new URL(${assetPath}, import.meta.url))`),
     );
   }
   if (replaced !== 2) throw new Error('Unexpected grpc-js bundled asset paths');

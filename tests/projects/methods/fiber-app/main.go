@@ -41,7 +41,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("LUQU_READY http://%s\n", listener.Addr())
+	fmt.Printf("TINFRA_READY http://%s\n", listener.Addr())
 	if err := app.Listener(listener, fiber.ListenConfig{DisableStartupMessage: true}); err != nil {
 		log.Fatal(err)
 	}

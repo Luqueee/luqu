@@ -1,7 +1,7 @@
 // The script an assistant writes once to set a project up: read the facts, decide, write the
 // configuration, check that it starts. Run it with `bun examples/kit/setup.ts <project>`.
 import { join, resolve } from 'node:path';
-import { inspect, plan, probe, validate, write } from '@luqu/kit';
+import { inspect, plan, probe, validate, write } from '@tinfra/kit';
 
 const dir = resolve(process.argv[2] ?? 'examples/kit/sample');
 
@@ -26,7 +26,7 @@ if (problems.length > 0) {
     console.error(`${problem.code}: ${problem.message} (${problem.hint})`);
   process.exit(1);
 }
-const written = await write(manifest, join(dir, 'luqu.config.ts'));
+const written = await write(manifest, join(dir, 'tinfra.config.ts'));
 console.log(`${written.status}: ${written.file}`);
 
 // 4. Probe: start it for real. It runs project code, so the commands are allowed by name.

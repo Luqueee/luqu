@@ -56,7 +56,7 @@ function webManifest(value: unknown): value is {
     !object(value) ||
     Object.keys(value).toSorted().join(',') !== 'dependencies,files,generator,sources,version' ||
     value.version !== 1 ||
-    value.generator !== 'luqu-web-model-2' ||
+    value.generator !== 'tinfra-web-model-2' ||
     !object(value.dependencies) ||
     Object.keys(value.dependencies).length !== 0
   )
@@ -102,7 +102,7 @@ function validSource(
 ): boolean {
   const source = manifest.sources[0];
   if (!sourceRecord(source)) return false;
-  if (source.id === 'luqu:automatic-web-discovery')
+  if (source.id === 'tinfra:automatic-web-discovery')
     return (
       'discovery.json' in manifest.files && validAutomaticSource(root, directory, source.sha256)
     );
@@ -121,13 +121,13 @@ function webArtifactPath(parts: string[], marker: number): boolean {
 // Manifest ownership and hashes detect drift, not forgery by a local author.
 function ownedWebArtifacts(root: string, file: string): boolean {
   const parts = file.split('/');
-  const marker = parts.indexOf('.luqu');
+  const marker = parts.indexOf('.tinfra');
   if (!webArtifactPath(parts, marker)) return false;
   const project = parts.slice(0, marker).join('/');
   const directory = parts.slice(0, marker + 2).join('/');
   try {
     const manifest: unknown = JSON.parse(
-      regularBytes(root, `${directory}/luqu-manifest.json`).toString('utf8'),
+      regularBytes(root, `${directory}/tinfra-manifest.json`).toString('utf8'),
     );
     if (!webManifest(manifest) || !validSource(root, project, directory, manifest)) return false;
     return Object.entries(manifest.files).every(

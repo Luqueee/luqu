@@ -20,12 +20,12 @@ export interface Context {
 }
 
 export function setup(): Context {
-  const root = scratch('.luqu-project-');
+  const root = scratch('.tinfra-project-');
   const analyzer = join(root, 'analyzer');
   const billing = join(root, 'billing');
   const goBin = join(execFileSync('go', ['env', 'GOROOT'], { encoding: 'utf8' }).trim(), 'bin');
   for (const [cwd, binary, target] of [
-    [join(workspace, 'packages/luqu/analyzer'), analyzer, './cmd/luqu-go-discovery'],
+    [join(workspace, 'packages/tinfra/analyzer'), analyzer, './cmd/tinfra-go-discovery'],
     [fiberRoot, billing, '.'],
   ]) {
     if (!cwd || !binary || !target) throw new Error('Invalid Go fixture');
@@ -77,7 +77,7 @@ function fiberBinding(
   const process = {
     cwd: context.root,
     command: [context.billing],
-    env: { LUQU_FIXTURE_PID: `${scenario.name}-${fiber.name}.pid` },
+    env: { TINFRA_FIXTURE_PID: `${scenario.name}-${fiber.name}.pid` },
     ready: { type: 'http', path: '/health', timeoutMs: 5000 },
   };
   const openapi = scenario.billingOpenapi
@@ -92,7 +92,7 @@ export function configure(context: Context, scenario: Scenario): void {
   const fibers = scenario.fiber ?? [{ name: 'billing', root: fiberRoot, analyzer }];
   const imports = contracts
     ? ['orders', 'billing']
-        .map((id) => `import { contract as ${id}Contract } from './.luqu/${id}/contract';`)
+        .map((id) => `import { contract as ${id}Contract } from './.tinfra/${id}/contract';`)
         .join('\n')
     : '';
   const bindings = fibers.map((fiber) => fiberBinding(context, scenario, fiber)).join('');
@@ -106,9 +106,9 @@ export function configure(context: Context, scenario: Scenario): void {
     cwd: root,
     command: [globalThis.process.execPath, 'server.mjs'],
     env: {
-      LUQU_FIXTURE_PID: `${name}-orders.pid`,
-      LUQU_FIXTURE_PROJECT: name,
-      LUQU_FIXTURE_FAIL: fail ? 'yes' : 'no',
+      TINFRA_FIXTURE_PID: `${name}-orders.pid`,
+      TINFRA_FIXTURE_PROJECT: name,
+      TINFRA_FIXTURE_FAIL: fail ? 'yes' : 'no',
     },
     ready: { type: 'http', path: '/health', timeoutMs: fail ? 800 : 5000 },
   };
@@ -120,8 +120,8 @@ export function configure(context: Context, scenario: Scenario): void {
     ? `service(${JSON.stringify(process)})`
     : `({ billing }) => service({ ...${JSON.stringify(process)}, env: { ...${JSON.stringify(process.env)}${dependent} } })`;
   writeFileSync(
-    join(root, 'luqu.config.ts'),
-    `import { luqu, service, ref } from 'luqu';\n${imports}\nexport default luqu${bindings}.bind('orders', ${orderService}, { source: ${JSON.stringify(source)}${contracts ? ', contract: ordersContract' : ''}${openapi} });\n`,
+    join(root, 'tinfra.config.ts'),
+    `import { tinfra, service, ref } from 'tinfra';\n${imports}\nexport default tinfra${bindings}.bind('orders', ${orderService}, { source: ${JSON.stringify(source)}${contracts ? ', contract: ordersContract' : ''}${openapi} });\n`,
   );
 }
 
@@ -160,7 +160,7 @@ export function checkTypes(context: Context): void {
       'esnext',
       '--types',
       'node',
-      ...['orders', 'billing'].map((name) => join(context.root, `.luqu/${name}/contract.ts`)),
+      ...['orders', 'billing'].map((name) => join(context.root, `.tinfra/${name}/contract.ts`)),
       join(context.root, 'active.test.ts'),
     ],
     { cwd: context.root, stdio: 'inherit', timeout: 20_000 },

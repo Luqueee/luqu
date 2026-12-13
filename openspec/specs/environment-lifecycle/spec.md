@@ -1,12 +1,12 @@
 ## Purpose
 
-Describe composition, selection and lifecycle of declared resources and scoped values. Evidence: `packages/luqu/test/environment/luqu.test.ts`, `packages/luqu/test/environment/scopes.test.ts`, `packages/runtime/test/execution/session.test.ts` and `examples/README.md`.
+Describe composition, selection and lifecycle of declared resources and scoped values. Evidence: `packages/tinfra/test/environment/tinfra.test.ts`, `packages/tinfra/test/environment/scopes.test.ts`, `packages/runtime/test/execution/session.test.ts` and `examples/README.md`.
 
 ## Requirements
 
 ### Requirement: Compose and select bindings
 
-A Luqu environment SHALL support named bindings, symbolic output references and selection of requested bindings together with their dependencies.
+A Tinfra environment SHALL support named bindings, symbolic output references and selection of requested bindings together with their dependencies.
 
 #### Scenario: Start a dependent binding
 
@@ -58,11 +58,11 @@ The environment SHALL build values in their declared scope and dispose them at t
 
 ### Requirement: Integrate test runners
 
-The environment SHALL support runner integrations for Vitest and node:test, with session outputs passed from `luqu test` to test processes.
+The environment SHALL support runner integrations for Vitest and node:test, with session outputs passed from `tinfra test` to test processes.
 
 #### Scenario: Run an example directly with Vitest
 
-- **WHEN** an example intended for `luqu test` is run with plain Vitest
+- **WHEN** an example intended for `tinfra test` is run with plain Vitest
 - **THEN** it fails because the managed session outputs are unavailable
 
 ### Requirement: Respect ownership and cancellation during release
@@ -93,21 +93,21 @@ The runtime SHALL plan dependencies before acquisition and acquire independent r
 - **WHEN** the configured concurrency is not a positive integer
 - **THEN** the runtime rejects it before acquiring resources
 
-Evidence: [ADR 0010](../../../docs/decisions/0010-resource-runtime.md) (proposed), [ADR 0012](../../../docs/decisions/0012-luqu-object.md), [session implementation](../../../packages/runtime/src/execution/session.ts), [session tests](../../../packages/runtime/test/execution/session.test.ts). Provider causes are preserved verbatim: providers must avoid putting secrets in them. In-process cleanup does not establish recovery after process or host failure.
+Evidence: [ADR 0010](../../../docs/decisions/0010-resource-runtime.md) (proposed), [ADR 0012](../../../docs/decisions/0012-tinfra-object.md), [session implementation](../../../packages/runtime/src/execution/session.ts), [session tests](../../../packages/runtime/test/execution/session.test.ts). Provider causes are preserved verbatim: providers must avoid putting secrets in them. In-process cleanup does not establish recovery after process or host failure.
 
 ### Requirement: Report failures with stable codes
 
-Failures raised by the environment SHALL be `LuquError` values with a stable snake_case `code`, a human-readable message and, when there is one, the original error as `cause`. Codes include `resource_failed`, `dependency_cycle`, `timeout`, `unknown_binding`, `name_taken`, `scope_violation`, `invalid_binding`, `capability_registered`, `missing_resource`, `missing_schema`, `migration_failed` and `missing_output`. This describes implemented behavior (ADR 0010).
+Failures raised by the environment SHALL be `TinfraError` values with a stable snake_case `code`, a human-readable message and, when there is one, the original error as `cause`. Codes include `resource_failed`, `dependency_cycle`, `timeout`, `unknown_binding`, `name_taken`, `scope_violation`, `invalid_binding`, `capability_registered`, `missing_resource`, `missing_schema`, `migration_failed` and `missing_output`. This describes implemented behavior (ADR 0010).
 
 #### Scenario: Branch on the failure kind
 
 - **WHEN** a caller starts a binding that does not exist, or two bindings reference each other
-- **THEN** the rejection is a `LuquError` whose `code` is `unknown_binding` or `dependency_cycle` respectively
+- **THEN** the rejection is a `TinfraError` whose `code` is `unknown_binding` or `dependency_cycle` respectively
 
 #### Scenario: Keep the original cause
 
 - **WHEN** a resource fails while it is acquired
-- **THEN** the `LuquError` has code `resource_failed` and carries the original error as `cause`
+- **THEN** the `TinfraError` has code `resource_failed` and carries the original error as `cause`
 
 ### Requirement: Bound readiness per binding
 
@@ -125,7 +125,7 @@ A binding MAY declare `timeoutMs` to replace the readiness deadline of its resou
 
 ### Requirement: Open nested scopes for a test run
 
-`Luqu.session(names)` SHALL open the longest-lived scope of a run and acquire the resources of the requested bindings once. `SessionScope.suite(names)` SHALL open the scope of one test file and `suite.test(names)` or `SessionScope.test(names)` that of one test. Closing a scope SHALL release only what that scope opened, innermost first, and SHALL be idempotent. This describes implemented behavior.
+`Tinfra.session(names)` SHALL open the longest-lived scope of a run and acquire the resources of the requested bindings once. `SessionScope.suite(names)` SHALL open the scope of one test file and `suite.test(names)` or `SessionScope.test(names)` that of one test. Closing a scope SHALL release only what that scope opened, innermost first, and SHALL be idempotent. This describes implemented behavior.
 
 #### Scenario: Share resources across files and tests
 
@@ -153,17 +153,17 @@ Provider and container ports SHALL receive their cancellation signal as `{ signa
 
 ### Requirement: Register platform capabilities with plugins
 
-`Luqu.use(plugin)` SHALL register a platform capability, such as where containers run, under the name the plugin declares in its `capability` field, and SHALL return a new `Luqu` while leaving the receiver unchanged. Registering a capability that is already registered in the same scope SHALL fail with a `LuquError` whose code is `capability_registered`. `Luqu.with(overrides, { plugins })` SHALL let the child it returns replace a capability. This describes implemented behavior (ADR 0012).
+`Tinfra.use(plugin)` SHALL register a platform capability, such as where containers run, under the name the plugin declares in its `capability` field, and SHALL return a new `Tinfra` while leaving the receiver unchanged. Registering a capability that is already registered in the same scope SHALL fail with a `TinfraError` whose code is `capability_registered`. `Tinfra.with(overrides, { plugins })` SHALL let the child it returns replace a capability. This describes implemented behavior (ADR 0012).
 
 #### Scenario: Register a container platform
 
-- **WHEN** a project calls `luqu.use(docker())`
-- **THEN** the returned environment runs its container resources on that platform and the original `luqu` object has no such capability
+- **WHEN** a project calls `tinfra.use(docker())`
+- **THEN** the returned environment runs its container resources on that platform and the original `tinfra` object has no such capability
 
 #### Scenario: Register the same capability twice
 
 - **WHEN** a second plugin with the same `capability` is registered in the same scope
-- **THEN** `use` throws a `LuquError` with code `capability_registered`
+- **THEN** `use` throws a `TinfraError` with code `capability_registered`
 
 #### Scenario: Replace the platform in a child
 
@@ -172,11 +172,11 @@ Provider and container ports SHALL receive their cancellation signal as `{ signa
 
 ### Requirement: Request test bindings once
 
-A Luqu test run SHALL accept an inferred binding pattern when the project opts into inference. Explicit `needs` SHALL remain supported. Only the bindings requested directly SHALL be passed to the test; dependencies declared by resources or values SHALL be acquired transitively.
+A Tinfra test run SHALL accept an inferred binding pattern when the project opts into inference. Explicit `needs` SHALL remain supported. Only the bindings requested directly SHALL be passed to the test; dependencies declared by resources or values SHALL be acquired transitively.
 
 #### Scenario: An inferred test uses an alias
 
-- **WHEN** a managed Luqu test requests `{ sql: db }`
+- **WHEN** a managed Tinfra test requests `{ sql: db }`
 - **THEN** the callback receives the typed `sql` binding under the local name `db`
 
 ### Requirement: Request bindings on demand outside the managed runner
@@ -195,7 +195,7 @@ A standalone test SHALL be able to request a typed binding with `use(name)` or a
 
 ### Requirement: Start a resource afresh per test or suite
 
-A binding of a resource that Luqu starts SHALL accept `bind(..., { fresh })` with `'test'` or `'suite'`. Luqu SHALL then start a new instance of the resource, with its own outputs, in every scope of that kind, and release it when the scope closes, even if a test failed. A resource that depends on a fresh binding SHALL start afresh in the same scope, as it does for an isolated binding. The shared session SHALL NOT start the resource unless a session-level binding needs it.
+A binding of a resource that Tinfra starts SHALL accept `bind(..., { fresh })` with `'test'` or `'suite'`. Tinfra SHALL then start a new instance of the resource, with its own outputs, in every scope of that kind, and release it when the scope closes, even if a test failed. A resource that depends on a fresh binding SHALL start afresh in the same scope, as it does for an isolated binding. The shared session SHALL NOT start the resource unless a session-level binding needs it.
 
 #### Scenario: Two tests, two servers
 
@@ -237,7 +237,7 @@ A fresh binding that offers a client SHALL hand each scope a client of that scop
 
 ### Requirement: Opt in to an OCI workspace HTTP resource
 
-The Luqu OCI workspace HTTP example SHALL declare an opt-in owned resource backed by Nestlet's TypeScript client. It SHALL run explicit argv in a configured OCI layout selected by ID and expose a typed HTTP URL. The example SHALL delegate host ownership, protocol and lease lifecycle to the library, without invoking the CLI or falling back to Docker or a local process. ADR 0012 session scopes and ADR 0013 Compose execution are unchanged.
+The Tinfra OCI workspace HTTP example SHALL declare an opt-in owned resource backed by Nestlet's TypeScript client. It SHALL run explicit argv in a configured OCI layout selected by ID and expose a typed HTTP URL. The example SHALL delegate host ownership, protocol and lease lifecycle to the library, without invoking the CLI or falling back to Docker or a local process. ADR 0012 session scopes and ADR 0013 Compose execution are unchanged.
 
 #### Scenario: Reuse the same HTTP test with another provider
 
@@ -246,7 +246,7 @@ The Luqu OCI workspace HTTP example SHALL declare an opt-in owned resource backe
 
 #### Scenario: Do not start infrastructure during planning
 
-- **WHEN** Luqu loads or plans a project but does not acquire the resource
+- **WHEN** Tinfra loads or plans a project but does not acquire the resource
 - **THEN** no Nestlet process, socket or workspace is created
 
 ### Requirement: Wait for application readiness separately from the workspace
@@ -269,8 +269,8 @@ The example's provider SHALL propagate cancellation into the Nestlet client, whi
 
 #### Scenario: Start acknowledgment is lost
 
-- **WHEN** Start times out or is cancelled before Luqu learns whether Nestlet accepted it
-- **THEN** the client releases the original ID without a duplicate acquisition and Luqu preserves any unconfirmed cleanup separately
+- **WHEN** Start times out or is cancelled before Tinfra learns whether Nestlet accepted it
+- **THEN** the client releases the original ID without a duplicate acquisition and Tinfra preserves any unconfirmed cleanup separately
 
 #### Scenario: Parallel sessions are independent
 

@@ -3,12 +3,12 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { decodeWebContract } from 'luqu';
-import { generateWebModel, planArtifacts, writeArtifacts } from 'luqu';
-import { resolveWebDiscovery } from 'luqu';
-import { nextAppRouter, reactRouterFramework } from 'luqu';
-import { compareStartPlan, serviceFromStartPlan } from '@luqu/kit';
-import { observeWebAdapter, webClient } from 'luqu';
+import { decodeWebContract } from 'tinfra';
+import { generateWebModel, planArtifacts, writeArtifacts } from 'tinfra';
+import { resolveWebDiscovery } from 'tinfra';
+import { nextAppRouter, reactRouterFramework } from 'tinfra';
+import { compareStartPlan, serviceFromStartPlan } from '@tinfra/kit';
+import { observeWebAdapter, webClient } from 'tinfra';
 
 /** @param {string} left @param {string} right */
 function compareSources(left, right) {
@@ -46,9 +46,9 @@ const webModel = generateWebModel({
 assert.match(webModel.files['web.ts'], /"login":\s*\{\s*"by": "role"/);
 assert.doesNotMatch(webModel.files['web.ts'].split('export const facts')[0], /dynamic/);
 assert.match(webModel.files['web.ts'], /No stable locator/);
-assert.equal(webModel.generator, 'luqu-web-model-2');
+assert.equal(webModel.generator, 'tinfra-web-model-2');
 
-/** @type {{ value?: import('luqu').WebObservationNotice }} */
+/** @type {{ value?: import('tinfra').WebObservationNotice }} */
 const notice = {};
 const observation = observeWebAdapter(
   {
@@ -80,16 +80,16 @@ assert.equal(notice.value.limits.pages, 2);
 assert.match(notice.value.risks, /requests/i);
 assert.match(notice.value.coverage, /origin/i);
 
-const root = mkdtempSync(join(tmpdir(), 'luqu-web-consumer-'));
+const root = mkdtempSync(join(tmpdir(), 'tinfra-web-consumer-'));
 try {
   const planned = join(root, 'planned');
   assert.deepEqual(
     await planArtifacts(webModel, planned),
-    [...Object.keys(webModel.files), 'luqu-manifest.json'].toSorted(),
+    [...Object.keys(webModel.files), 'tinfra-manifest.json'].toSorted(),
   );
   assert.equal(existsSync(planned), false);
   const bytes = new TextEncoder().encode(JSON.stringify(webContract));
-  const directory = join(root, '.luqu', 'site');
+  const directory = join(root, '.tinfra', 'site');
   mkdirSync(directory, { recursive: true });
   writeFileSync(join(root, 'web.json'), bytes);
   await writeArtifacts(generateWebModel({ id: 'web.json', model: 'site', bytes }), directory);

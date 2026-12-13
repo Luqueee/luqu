@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { expect } from 'vitest';
-import { vitest } from 'luqu/vitest';
-import lq from './luqu.config';
+import { vitest } from 'tinfra/vitest';
+import lq from './tinfra.config';
 
 // Bind Vitest to the project; the callbacks get what `needs` asks for.
 const test = lq.test(vitest);

@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import { checkConsumerCoverage } from '../../src/consumer/consumer-coverage';
 
 it('rejects a public export or entry missing from installed consumer coverage', () => {
-  const root = mkdtempSync(join(tmpdir(), 'luqu-coverage-'));
+  const root = mkdtempSync(join(tmpdir(), 'tinfra-coverage-'));
   try {
     mkdirSync(join(root, 'packages/example/dist'), { recursive: true });
     writeFileSync(

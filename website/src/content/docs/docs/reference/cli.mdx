@@ -1,31 +1,31 @@
 ---
-title: Luqu CLI reference
-description: Use Luqu CLI commands to create projects, run tests, discover routes, generate and check artifacts, and clean up containers.
+title: Tinfra CLI reference
+description: Use Tinfra CLI commands to create projects, run tests, discover routes, generate and check artifacts, and clean up containers.
 ---
 
-The `luqu` package provides the `luqu` launcher. The companion `@luqu/cli` exposes `luqu-cli`. To follow these commands from a checkout, build once at the repository root and use the following shell function in the same terminal:
+The `tinfra` package provides the `tinfra` launcher. The companion `@tinfra/cli` exposes `tinfra-cli`. To follow these commands from a checkout, build once at the repository root and use the following shell function in the same terminal:
 
 ```sh
 bun install --frozen-lockfile
 bun run build
 checkout="$PWD"
-luqu() { node "$checkout/packages/cli/dist/commands/bin.js" "$@"; }
+tinfra() { node "$checkout/packages/cli/dist/commands/bin.js" "$@"; }
 cd examples/http
-luqu test users.test.ts
+tinfra test users.test.ts
 ```
 
-Run project commands from the directory containing `luqu.config.ts`. Only use trusted projects: loading configuration executes code. Use `luqu --verbose test` for extra error detail. In the syntax below, brackets indicate optional arguments, not literal characters.
+Run project commands from the directory containing `tinfra.config.ts`. Only use trusted projects: loading configuration executes code. Use `tinfra --verbose test` for extra error detail. In the syntax below, brackets indicate optional arguments, not literal characters.
 
 ## Start a project
 
-- `luqu create demo` creates `luqu-demo` and runs its greeting test with Node. Run it from the intended parent directory. Use a fresh directory name and expect dependency installation.
-- `luqu add <path> [--yes] [--run=local|container]` adds a project from a path. Choose whether to run locally or in a container. Review the proposed setup before using `--yes` for unattended confirmation.
-- `luqu discover-web` prints web discovery information as JSON for the current directory. Review diagnostics before selecting routes for [browser tests](/docs/guides/browser/).
+- `tinfra create demo` creates `tinfra-demo` and runs its greeting test with Node. Run it from the intended parent directory. Use a fresh directory name and expect dependency installation.
+- `tinfra add <path> [--yes] [--run=local|container]` adds a project from a path. Choose whether to run locally or in a container. Review the proposed setup before using `--yes` for unattended confirmation.
+- `tinfra discover-web` prints web discovery information as JSON for the current directory. Review diagnostics before selecting routes for [browser tests](/docs/guides/browser/).
 
 ## Test
 
 ```text
-luqu test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [file...]
+tinfra test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [file...]
 ```
 
 The default runner is Vitest. Use `--runner=node:test` with the Node adapter. File arguments select tests; `--only=api,db` selects resource bindings. `--generate` requests generation before running. Use `--type web` and `--output` with a web generation workflow, not to choose a test report format. Live observation can execute application code: read the consent notice first.
@@ -33,9 +33,9 @@ The default runner is Vitest. Use `--runner=node:test` with the Node adapter. Fi
 ## Generate and check
 
 ```text
-luqu generate [name] [--type web] [--output <path>] [--check]
-luqu introspect <name> [--check]
-luqu compose <name> <file>... [--output <path>] [--check]
+tinfra generate [name] [--type web] [--output <path>] [--check]
+tinfra introspect <name> [--check]
+tinfra compose <name> <file>... [--output <path>] [--check]
 ```
 
 - `generate` processes configured sources or one named source. Specify the web type for web models. `--output` selects an output path.
@@ -46,13 +46,13 @@ luqu compose <name> <file>... [--output <path>] [--check]
 
 ```sh
 cd "$checkout/examples/compose"
-luqu compose stack compose.yaml
-luqu compose stack compose.yaml --check
-luqu test
+tinfra compose stack compose.yaml
+tinfra compose stack compose.yaml --check
+tinfra test
 ```
 
 ## Clean up
 
-`luqu clean` removes managed containers left behind by interrupted runs. Inspect its removal count. This is not a command for deleting generated files, arbitrary containers, remote SSH workspaces or borrowed infrastructure.
+`tinfra clean` removes managed containers left behind by interrupted runs. Inspect its removal count. This is not a command for deleting generated files, arbitrary containers, remote SSH workspaces or borrowed infrastructure.
 
-See [project operations](/docs/reference/luqu/) to integrate the underlying operations into a script.
+See [project operations](/docs/reference/tinfra/) to integrate the underlying operations into a script.

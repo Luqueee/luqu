@@ -1,7 +1,7 @@
-import type { DatabaseSchema } from 'luqu';
+import type { DatabaseSchema } from 'tinfra';
 
 // Written by hand so a clean checkout type-checks without Docker. `schema.test.ts` fails if it
-// stops matching what `luqu introspect` reads after the Go migration runs.
+// stops matching what `tinfra introspect` reads after the Go migration runs.
 export const schema = {
   invoices: {
     columns: {

@@ -53,7 +53,7 @@ export function folder(
 }
 
 type Mirrored = { readonly source: string; readonly tests: string };
-const infrastructure = 'packages/luqu/src/infrastructure';
+const infrastructure = 'packages/tinfra/src/infrastructure';
 function transportDiagnostics(root: string, layout: Mirrored, engine: string, transport: string) {
   const dir = `${layout.source}/engines/${engine}/${transport}`;
   const tests = `${layout.tests}/engines/${engine}/${transport}`;
@@ -196,14 +196,14 @@ function resourceDiagnostics(root: string, layout: Mirrored): Diagnostic[] {
 /** Validate container and browser ports where their implementations live. */
 export function engineShapeDiagnostics(root: string): Diagnostic[] {
   const layouts = [
-    { source: infrastructure, tests: 'packages/luqu/test/infrastructure' },
+    { source: infrastructure, tests: 'packages/tinfra/test/infrastructure' },
     ...children(root, 'packages').map((name) => ({
       source: `packages/${name}/src`,
       tests: `packages/${name}/test`,
     })),
   ];
   return [
-    ...browserEngineDiagnostics(root, 'packages/luqu/src/protocols/clients/web-engines'),
+    ...browserEngineDiagnostics(root, 'packages/tinfra/src/protocols/clients/web-engines'),
     ...layouts.flatMap((layout) => [
       ...engineDiagnostics(root, layout),
       ...resourceDiagnostics(root, layout),

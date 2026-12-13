@@ -68,6 +68,6 @@ server.on('error', (error) => {
 server.listen(0, '127.0.0.1', () => {
   const address = server.address();
   if (address && typeof address !== 'string') {
-    console.log(`LUQU_READY http://127.0.0.1:${address.port}`);
+    console.log(`TINFRA_READY http://127.0.0.1:${address.port}`);
   }
 });

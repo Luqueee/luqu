@@ -1,4 +1,4 @@
-# Make Luqu discoverable from search and coding assistants
+# Make Tinfra discoverable from search and coding assistants
 
 Document the same project for people and machines. Use the published page, including its examples and API declarations, as the source for Markdown. Do not change the library, add tracking or claim a release.
 

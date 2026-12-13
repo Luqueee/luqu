@@ -19,7 +19,7 @@ export interface SshDockerOptions {
 }
 
 /** Marks the containers this runtime starts, to find any a crash left behind. */
-const label = 'luqu.workspace=ssh-docker';
+const label = 'tinfra.workspace=ssh-docker';
 const removalMs = 30_000;
 
 function containerArguments({ image, command = [], port, env = {} }: SshDockerWorkspace): string[] {

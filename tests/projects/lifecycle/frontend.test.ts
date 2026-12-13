@@ -2,11 +2,11 @@ import { createServer } from 'node:net';
 import { existsSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
-import { nextAppRouter } from 'luqu';
-import { inspect, plan, probe, serviceFromStartPlan } from '@luqu/kit';
+import { nextAppRouter } from 'tinfra';
+import { inspect, plan, probe, serviceFromStartPlan } from '@tinfra/kit';
 import { scratch } from '../scratch';
 
-const root = scratch('.luqu-frontend-');
+const root = scratch('.tinfra-frontend-');
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 it('starts the script on its existing port and refuses an occupied port', async () => {

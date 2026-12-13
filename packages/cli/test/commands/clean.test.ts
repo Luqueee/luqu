@@ -2,16 +2,16 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { cleanProjects } from 'luqu';
+import { cleanProjects } from 'tinfra';
 
 const dirs: string[] = [];
-const entry = JSON.stringify(resolve('packages/luqu/src/index.ts'));
+const entry = JSON.stringify(resolve('packages/tinfra/src/index.ts'));
 
 async function project(config: (dir: string) => string): Promise<string> {
-  const cwd = await mkdtemp(join(tmpdir(), 'luqu-clean-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'tinfra-clean-'));
   dirs.push(cwd);
   await writeFile(join(cwd, 'package.json'), '{"type":"module"}');
-  await writeFile(join(cwd, 'luqu.config.ts'), config(cwd));
+  await writeFile(join(cwd, 'tinfra.config.ts'), config(cwd));
   return cwd;
 }
 
@@ -23,9 +23,9 @@ afterAll(async () => {
 it('removes the containers of a dead run through the project platform and says which', async () => {
   const cwd = await project(
     (dir) => `import { writeFileSync } from 'node:fs';
-import { luqu } from ${entry};
+import { tinfra } from ${entry};
 const dead = ${JSON.stringify(`${hostname()}:4194304:1`)};
-export default luqu.use({
+export default tinfra.use({
   capability: 'containers',
   run: async () => { throw new Error('unused'); },
   listByLabel: async () => [],
@@ -39,6 +39,6 @@ export default luqu.use({
 });
 
 it('explains that a project without a container platform has nothing to clean', async () => {
-  const cwd = await project(() => `import { luqu } from ${entry};\nexport default luqu;\n`);
+  const cwd = await project(() => `import { tinfra } from ${entry};\nexport default tinfra;\n`);
   await expect(cleanProjects({ cwd })).rejects.toThrow('No container platform');
 });

@@ -2,7 +2,7 @@
 
 ### Requirement: Support technologies whose insert cannot return the row
 
-A specification MAY provide `insert`, which stores one row and returns it as stored, for a technology whose `INSERT` has no `RETURNING`. Luqu SHALL use it instead of the statement it builds from the dialect, SHALL map a broken integrity rule in it to a `ConstraintViolation` exactly as for any other statement, and SHALL keep checking the row it returns against the generated schema.
+A specification MAY provide `insert`, which stores one row and returns it as stored, for a technology whose `INSERT` has no `RETURNING`. Tinfra SHALL use it instead of the statement it builds from the dialect, SHALL map a broken integrity rule in it to a `ConstraintViolation` exactly as for any other statement, and SHALL keep checking the row it returns against the generated schema.
 
 #### Scenario: Insert into a table without RETURNING
 
@@ -23,7 +23,7 @@ A technology without a way to create a database from a template SHALL implement 
 - **WHEN** a migrated template holds tables linked by a foreign key and a test forks it
 - **THEN** the copy holds the same tables and rows, still enforces the foreign key, and the other forks and the template are unaffected
 
-#### Scenario: Release removes only what Luqu created
+#### Scenario: Release removes only what Tinfra created
 
 - **WHEN** the session is released
 - **THEN** every database with the session prefix is dropped and databases without it are untouched

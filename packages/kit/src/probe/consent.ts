@@ -1,5 +1,5 @@
-import { postgres, redis } from 'luqu';
-import type { Binding, Manifest } from 'luqu';
+import { postgres, redis } from 'tinfra';
+import type { Binding, Manifest } from 'tinfra';
 import type { ProbeOptions, ProbeProblem } from './model';
 
 interface Run {

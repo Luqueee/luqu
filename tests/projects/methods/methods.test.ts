@@ -11,7 +11,7 @@ const fixture = fileURLToPath(new URL('./services/', import.meta.url));
 let root = '';
 
 beforeAll(() => {
-  root = scratch('.luqu-methods-');
+  root = scratch('.tinfra-methods-');
   for (const file of ['app.mjs', 'server.mjs', 'resource.test.ts'])
     copyFileSync(join(fixture, `${file}.txt`), join(root, file));
 });
@@ -53,7 +53,7 @@ it('generates typed clients for GET, PUT and DELETE routes and calls them', () =
   const configure = (contracts: boolean) => {
     const imports = contracts
       ? Object.keys(services)
-          .map((name) => `import { contract as ${name} } from './.luqu/${name}/contract';`)
+          .map((name) => `import { contract as ${name} } from './.tinfra/${name}/contract';`)
           .join('\n')
       : '';
     const bindings = Object.entries(services)
@@ -63,17 +63,17 @@ it('generates typed clients for GET, PUT and DELETE routes and calls them', () =
       )
       .join('');
     writeFileSync(
-      join(root, 'luqu.config.ts'),
-      `import { luqu, service } from 'luqu';\n${imports}\nexport default luqu${bindings};\n`,
+      join(root, 'tinfra.config.ts'),
+      `import { tinfra, service } from 'tinfra';\n${imports}\nexport default tinfra${bindings};\n`,
     );
   };
   configure(false);
 
   const generation = run('generate');
   expect(generation.status, generation.stdout + generation.stderr).toBe(0);
-  const manifest = readFileSync(join(root, '.luqu/reader/contract.ts'), 'utf8');
+  const manifest = readFileSync(join(root, '.tinfra/reader/contract.ts'), 'utf8');
   expect(manifest).toContain('getUser');
-  expect(readFileSync(join(root, '.luqu/remover/contract.ts'), 'utf8')).toContain('deleteUser');
+  expect(readFileSync(join(root, '.tinfra/remover/contract.ts'), 'utf8')).toContain('deleteUser');
   configure(true);
   execFileSync(
     'node',
@@ -91,7 +91,7 @@ it('generates typed clients for GET, PUT and DELETE routes and calls them', () =
       'esnext',
       '--types',
       'node',
-      ...Object.keys(services).map((name) => join(root, `.luqu/${name}/contract.ts`)),
+      ...Object.keys(services).map((name) => join(root, `.tinfra/${name}/contract.ts`)),
       join(root, 'resource.test.ts'),
     ],
     { cwd: root, stdio: 'inherit', timeout: 20_000 },

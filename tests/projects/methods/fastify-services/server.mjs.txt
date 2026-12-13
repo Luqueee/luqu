@@ -1,4 +1,4 @@
 import { app } from './app.mjs';
 
 const address = await app.listen({ host: '127.0.0.1', port: 0 });
-console.log(`LUQU_READY ${address}`);
+console.log(`TINFRA_READY ${address}`);

@@ -4,7 +4,7 @@
 
 ### Requirement: Register generated web models with the installed client entry
 
-This proposed change SHALL have generated web registrations augment `luqu/web`, the same public module used by the typed web client. Generated registrations SHALL NOT require `@luqu/web` or its former declarations to be installed. Existing ownership, saved-observation verification and live-consent guarantees remain unchanged.
+This proposed change SHALL have generated web registrations augment `tinfra/web`, the same public module used by the typed web client. Generated registrations SHALL NOT require `@tinfra/web` or its former declarations to be installed. Existing ownership, saved-observation verification and live-consent guarantees remain unchanged.
 
 #### Scenario: Consume a generated web registry outside the workspace
 

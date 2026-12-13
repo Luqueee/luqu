@@ -2,7 +2,7 @@
 
 ### Requirement: Opt in to an OCI workspace HTTP resource
 
-Proposed: Luqu SHALL expose an opt-in owned resource backed by Nestlet's TypeScript client. It SHALL run explicit argv in a configured OCI layout selected by ID and expose a typed HTTP URL. Luqu SHALL delegate host ownership, protocol and lease lifecycle to the library, without invoking the CLI or falling back to Docker or a local process. ADR 0012 session scopes and ADR 0013 Compose execution are unchanged.
+Proposed: Tinfra SHALL expose an opt-in owned resource backed by Nestlet's TypeScript client. It SHALL run explicit argv in a configured OCI layout selected by ID and expose a typed HTTP URL. Tinfra SHALL delegate host ownership, protocol and lease lifecycle to the library, without invoking the CLI or falling back to Docker or a local process. ADR 0012 session scopes and ADR 0013 Compose execution are unchanged.
 
 #### Scenario: Reuse the same HTTP test with another provider
 
@@ -11,7 +11,7 @@ Proposed: Luqu SHALL expose an opt-in owned resource backed by Nestlet's TypeScr
 
 #### Scenario: Do not start infrastructure during planning
 
-- **WHEN** Luqu loads or plans a project but does not acquire the resource
+- **WHEN** Tinfra loads or plans a project but does not acquire the resource
 - **THEN** no Nestlet process, socket or workspace is created
 
 ### Requirement: Wait for application readiness separately from the workspace
@@ -34,8 +34,8 @@ Proposed: The provider SHALL propagate cancellation into the Nestlet client, whi
 
 #### Scenario: Start acknowledgment is lost
 
-- **WHEN** Start times out or is cancelled before Luqu learns whether Nestlet accepted it
-- **THEN** the client releases the original ID without a duplicate acquisition and Luqu preserves any unconfirmed cleanup separately
+- **WHEN** Start times out or is cancelled before Tinfra learns whether Nestlet accepted it
+- **THEN** the client releases the original ID without a duplicate acquisition and Tinfra preserves any unconfirmed cleanup separately
 
 #### Scenario: Parallel sessions are independent
 

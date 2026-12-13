@@ -6,7 +6,7 @@ Accepted when the maintainer approves the first implementing PR.
 
 ## Decision
 
-Phase 2 (spec §7) is built in `@luqu/runtime` as small modules with one-way dependencies. Everything is reachable from code first; the CLI and `luqu test` only call it.
+Phase 2 (spec §7) is built in `@tinfra/runtime` as small modules with one-way dependencies. Everything is reachable from code first; the CLI and `tinfra test` only call it.
 
 ```
 resources  (pure) model, symbolic references, provider port
@@ -92,7 +92,7 @@ interface SessionOptions {
 2. **Cleanup first.** A lease is registered for release the moment `acquire` resolves. On any failure or abort the engine stops starting resources, waits for in-flight ones to settle, then releases everything acquired.
 3. **Errors.** The first failure is the one rethrown (`ResourceError` with `id`, `phase: 'acquire' | 'ready' | 'release'` and `cause`). Release failures are collected in `cleanup` on that error and never replace it. If only release fails, that is the error.
 4. **Deadlines and cancellation.** Every provider call receives the session signal; `ready` enforces its own timeout. Cancellation produces the same cleanup path.
-5. **Ownership.** Owned resources carry a label with the session id (containers: `luqu.session=<id>`) and cleanup checks the label, never a name. Borrowed resources are never released, reset or migrated.
+5. **Ownership.** Owned resources carry a label with the session id (containers: `tinfra.session=<id>`) and cleanup checks the label, never a name. Borrowed resources are never released, reset or migrated.
 6. **Secrets.** Outputs may hold secrets; `plan` and errors never contain resolved values.
 7. **References.** A `Ref` may only appear in a resource's `inputs` (one level: name to literal or Ref), never in `config`; cycles and references to resources not in the environment or to outputs their provider does not declare fail in `plan` before anything starts (the error names the referrer, the input, the output and the referenced resource kind; a reference is by object identity, so an absent resource has no id to name). Derived values (a URL from host and port) are produced by the provider as an output, not by user expressions.
 
@@ -126,7 +126,7 @@ interface RunningContainer {
 
 ## Scope of the first slice
 
-- Scope is one session per `luqu test` project run, as today; `test`/`suite` scopes and per-test isolation (schema or database per test) come with the PostgreSQL resource, not before.
+- Scope is one session per `tinfra test` project run, as today; `test`/`suite` scopes and per-test isolation (schema or database per test) come with the PostgreSQL resource, not before.
 - `withEnvironment` was rewritten over `withSession` and a process provider, and later retired with the legacy project model (ADR 0012); no second runner stays behind.
 - PostgreSQL, declared queries and the `use: ['api', 'db']` fixtures are the next slice and depend on this one.
 
@@ -136,7 +136,7 @@ Docker Compose, remote execution, resource locks and concurrency budgets per res
 
 ## Amendment (2026-12-05) — references by binding
 
-ADR 0012 introduces the `luqu` object, where a resource is declared under a name (`bind('db', ...)`) and dependents refer to it as `ref(db, 'url')` inside the callback of another `bind`. That reference must survive a scoped redefinition of `db` (`luqu.with({ db: ... })`), so:
+ADR 0012 introduces the `tinfra` object, where a resource is declared under a name (`bind('db', ...)`) and dependents refer to it as `ref(db, 'url')` inside the callback of another `bind`. That reference must survive a scoped redefinition of `db` (`tinfra.with({ db: ... })`), so:
 
 - `Ref` has two forms: **by resource** (`ref(resource, output)`, as implemented; the low-level `withSession` and `plan` keep working with it) and **by binding** (the parameter of a `bind` callback is a typed handle carrying the binding name; `ref(handle, output)` records the name and the output).
 - `plan` resolves a by-binding `Ref` against the keys of the environment it is given. The same validation applies: unknown binding, undeclared output and cycles fail before anything starts, and the error names the referrer, the input, the output and the binding.

@@ -1,6 +1,6 @@
 # Infer test dependencies
 
-Add opt-in static inference to the CLI without bringing a source parser into `luqu`. Keep explicit `needs` and `--only` available. Provide on-demand bindings for tests running without the managed CLI. This changes runner declarations, not the explicit `ref` and `needs` dependencies of resources and value factories (ADR 0012).
+Add opt-in static inference to the CLI without bringing a source parser into `tinfra`. Keep explicit `needs` and `--only` available. Provide on-demand bindings for tests running without the managed CLI. This changes runner declarations, not the explicit `ref` and `needs` dependencies of resources and value factories (ADR 0012).
 
 ## Implementation
 

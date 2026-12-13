@@ -1,10 +1,10 @@
-schema: luqu
+schema: tinfra
 
 context: |
-  Luqu uses Bun workspaces, TypeScript and Effect; follow AGENTS.md and the
+  Tinfra uses Bun workspaces, TypeScript and Effect; follow AGENTS.md and the
   applicable package instructions. Read the relevant canonical specs under
   openspec/specs, the applicable requirements in docs/specification/
-  LUQU-SPECIFICATION.md, accepted ADRs under docs/decisions, and approved
+  TINFRA-SPECIFICATION.md, accepted ADRs under docs/decisions, and approved
   policies before changing behavior. Requirements omitted from a capability
   spec retain their original scope, phase and approval status. Resolve apparent
   conflicts rather than silently weakening an approved requirement. Distinguish

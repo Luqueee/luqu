@@ -22,7 +22,7 @@ A binding of a resource that holds data SHALL accept `isolate: 'test' | 'suite'`
 
 ### Requirement: Prepare the schema once per session
 
-When the isolated resource declares a migration command, Luqu SHALL run it once per session against a private template database that no test uses and nobody else is connected to, and SHALL create every private database as a copy of that template. When no migration command is declared, private databases SHALL start empty. The template SHALL be removed when the session ends.
+When the isolated resource declares a migration command, Tinfra SHALL run it once per session against a private template database that no test uses and nobody else is connected to, and SHALL create every private database as a copy of that template. When no migration command is declared, private databases SHALL start empty. The template SHALL be removed when the session ends.
 
 #### Scenario: Copies carry the migrated schema
 
@@ -36,7 +36,7 @@ When the isolated resource declares a migration command, Luqu SHALL run it once 
 
 ### Requirement: Remove every private database
 
-Luqu SHALL name private databases uniquely with a prefix that identifies the session, SHALL close its own connections and drop each one when its scope closes even if the test failed, and SHALL drop every remaining database with the session prefix when the session is released. It SHALL never drop a database it did not create, and SHALL never put connection URLs or passwords in messages.
+Tinfra SHALL name private databases uniquely with a prefix that identifies the session, SHALL close its own connections and drop each one when its scope closes even if the test failed, and SHALL drop every remaining database with the session prefix when the session is released. It SHALL never drop a database it did not create, and SHALL never put connection URLs or passwords in messages.
 
 #### Scenario: A test fails
 
@@ -55,7 +55,7 @@ Luqu SHALL name private databases uniquely with a prefix that identifies the ses
 
 ### Requirement: Refuse isolation that would mislead or harm
 
-Planning SHALL reject an isolated binding that another resource depends on, with an `isolation_unsupported` error naming that resource, because a running service would keep using the shared database while the test uses its private copy. Planning SHALL also reject isolating a borrowed resource, which Luqu must not modify. A value of a longer-lived scope that needs an isolated binding SHALL be rejected with a message that says the binding changes per test or file.
+Planning SHALL reject an isolated binding that another resource depends on, with an `isolation_unsupported` error naming that resource, because a running service would keep using the shared database while the test uses its private copy. Planning SHALL also reject isolating a borrowed resource, which Tinfra must not modify. A value of a longer-lived scope that needs an isolated binding SHALL be rejected with a message that says the binding changes per test or file.
 
 #### Scenario: A service depends on the isolated database
 
@@ -74,7 +74,7 @@ Planning SHALL reject an isolated binding that another resource depends on, with
 
 ### Requirement: Fail early and clearly when isolation cannot work
 
-Luqu SHALL check at start, before any test runs, that the optional `pg` driver is installed, that the server is PostgreSQL 13 or later, and that the connecting role may create databases, and SHALL report the missing driver, version or privilege in the error. Creation and drop SHALL respect the cancellation signal and the binding's `timeoutMs`.
+Tinfra SHALL check at start, before any test runs, that the optional `pg` driver is installed, that the server is PostgreSQL 13 or later, and that the connecting role may create databases, and SHALL report the missing driver, version or privilege in the error. Creation and drop SHALL respect the cancellation signal and the binding's `timeoutMs`.
 
 #### Scenario: The driver is missing
 
@@ -93,9 +93,9 @@ Luqu SHALL check at start, before any test runs, that the optional `pg` driver i
 
 ### Requirement: Work without a host process
 
-When an environment is started directly with `Luqu.start` or `Luqu.session`, without `luqu test` hosting resources, Luqu SHALL prepare the template in the same process and remove it when that environment closes.
+When an environment is started directly with `Tinfra.start` or `Tinfra.session`, without `tinfra test` hosting resources, Tinfra SHALL prepare the template in the same process and remove it when that environment closes.
 
 #### Scenario: Library mode
 
-- **WHEN** a program starts an environment with an isolated binding without `luqu test`
+- **WHEN** a program starts an environment with an isolated binding without `tinfra test`
 - **THEN** the template is created in that process and removed when the environment is disposed

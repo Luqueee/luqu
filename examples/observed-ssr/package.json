@@ -1,5 +1,5 @@
 {
-  "name": "luqu-test-observed-ssr",
+  "name": "tinfra-test-observed-ssr",
   "private": true,
   "type": "module",
   "scripts": {

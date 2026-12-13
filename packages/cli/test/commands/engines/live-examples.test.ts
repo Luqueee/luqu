@@ -96,7 +96,7 @@ function createConsumer(fixture: Example, port: number): string {
   const cwd = mkdtempSync(resolve('examples', '.live-consumer-'));
   const skip = new Set([
     'node_modules',
-    '.luqu',
+    '.tinfra',
     '.next',
     '.react-router',
     'build',
@@ -129,7 +129,7 @@ function createConsumer(fixture: Example, port: number): string {
     const isbot = require.resolve('isbot', { paths: [dirname(router)] });
     symlinkSync(dirname(isbot), join(cwd, 'node_modules', 'isbot'), 'dir');
   }
-  const config = join(cwd, 'luqu.config.ts');
+  const config = join(cwd, 'tinfra.config.ts');
   const contents = readFileSync(config, 'utf8')
     .replace(
       `port: ${fixture.port},`,
@@ -189,14 +189,14 @@ async function generateAndInspect(cwd: string, port: number): Promise<string> {
 function writeConsumer(cwd: string, binding: string): void {
   writeFileSync(
     join(cwd, 'consumer.ts'),
-    `import { vitest } from 'luqu/vitest';\nimport lq from './luqu.config';\nlq.test(vitest)('consumer', { needs: ['${binding}'] }, async ({ ${binding} }) => {\n  const page = await ${binding}.client.open('page-root');\n  await page.click('element-button-greet');\n});\n`,
+    `import { vitest } from 'tinfra/vitest';\nimport lq from './tinfra.config';\nlq.test(vitest)('consumer', { needs: ['${binding}'] }, async ({ ${binding} }) => {\n  const page = await ${binding}.client.open('page-root');\n  await page.click('element-button-greet');\n});\n`,
   );
   writeFileSync(
     join(cwd, 'tsconfig.json'),
     JSON.stringify({
       extends: resolve('tsconfig.base.json'),
       compilerOptions: { noEmit: true, types: ['node'] },
-      files: ['luqu.config.ts', 'consumer.ts', `.luqu/${binding}/registry.d.ts`],
+      files: ['tinfra.config.ts', 'consumer.ts', `.tinfra/${binding}/registry.d.ts`],
     }),
   );
 }
@@ -231,7 +231,7 @@ function checkOffline(cwd: string, binding: string): void {
   const current = check();
   expect(current.status).toBe(1);
   expect(current.stderr).toContain('Live web evidence was not checked offline');
-  const artifact = join(cwd, '.luqu', binding, 'web.ts');
+  const artifact = join(cwd, '.tinfra', binding, 'web.ts');
   const original = readFileSync(artifact, 'utf8');
   try {
     unlinkSync(artifact);
@@ -269,8 +269,8 @@ function writeSsrTest(cwd: string) {
   writeFileSync(
     join(cwd, 'home.test.ts'),
     `import { expect } from 'vitest';
-import { vitest } from 'luqu/vitest';
-import lq from './luqu.config';
+import { vitest } from 'tinfra/vitest';
+import lq from './tinfra.config';
 lq.test(vitest)('saved SSR model hydrates', { needs: ['routerSite'] }, async ({ routerSite }) => {
   const first = await (await fetch(routerSite.url)).text();
   const second = await (await fetch(routerSite.url)).text();
@@ -289,15 +289,15 @@ lq.test(vitest)('saved SSR model hydrates', { needs: ['routerSite'] }, async ({ 
 function assertTransferredSsr(cwd: string, fixture: Example, port: number) {
   const transferred = createConsumer(fixture, port);
   try {
-    cpSync(join(cwd, '.luqu'), join(transferred, '.luqu'), { recursive: true });
+    cpSync(join(cwd, '.tinfra'), join(transferred, '.tinfra'), { recursive: true });
     for (const name of [
       'discovery.json',
       'registry.d.ts',
       'web.json',
       'web.ts',
-      'luqu-manifest.json',
+      'tinfra-manifest.json',
     ]) {
-      const content = readFileSync(join(transferred, '.luqu', fixture.binding, name), 'utf8');
+      const content = readFileSync(join(transferred, '.tinfra', fixture.binding, name), 'utf8');
       expect(content).not.toContain(cwd);
     }
     writeConsumer(transferred, fixture.binding);
@@ -322,12 +322,12 @@ function assertTransferredSsr(cwd: string, fixture: Example, port: number) {
 
 async function assertChangedTestId(cwd: string, fixture: Example) {
   const source = join(cwd, fixture.button);
-  const generated = join(cwd, '.luqu', fixture.binding, 'web.ts');
+  const generated = join(cwd, '.tinfra', fixture.binding, 'web.ts');
   const original = readFileSync(source, 'utf8');
   const id = testId('render-id');
   writeFileSync(
     join(cwd, 'consumer.ts'),
-    `import { vitest } from 'luqu/vitest'; import lq from './luqu.config'; lq.test(vitest)('id', { needs: ['routerSite'] }, async ({ routerSite }) => { const page = await routerSite.client.open('page-root'); await page.text('${id}'); });`,
+    `import { vitest } from 'tinfra/vitest'; import lq from './tinfra.config'; lq.test(vitest)('id', { needs: ['routerSite'] }, async ({ routerSite }) => { const page = await routerSite.client.open('page-root'); await page.text('${id}'); });`,
   );
   expect(checkTypes(cwd).status).toBe(0);
   writeFileSync(
@@ -335,7 +335,7 @@ async function assertChangedTestId(cwd: string, fixture: Example) {
     original.replace('<main>', '<main><p data-testid="render-id">duplicate</p>'),
   );
   await withTTY(() => generateProjects({ cwd, generate: true }));
-  expect(readFileSync(join(cwd, '.luqu', fixture.binding, 'discovery.json'), 'utf8')).toContain(
+  expect(readFileSync(join(cwd, '.tinfra', fixture.binding, 'discovery.json'), 'utf8')).toContain(
     'WEB-LOCATOR-AMBIGUOUS',
   );
   expect(readFileSync(generated, 'utf8')).not.toContain(id);
@@ -363,13 +363,13 @@ it.each(examples)(
       expect(consent.questions).toHaveLength(1);
       expect(consent.questions[0]).toContain(`http://127.0.0.1:${port}/`);
       expect(consent.questions[0]).toContain('may download its pinned Chromium browser');
-      const generated = join(cwd, '.luqu', fixture.binding, 'web.ts');
+      const generated = join(cwd, '.tinfra', fixture.binding, 'web.ts');
       const first = readFileSync(generated, 'utf8');
       expect(first).toContain(fixture.heading);
       expect(first).toContain('element-button-greet');
-      expect(readFileSync(join(cwd, '.luqu', fixture.binding, 'discovery.json'), 'utf8')).toContain(
-        '"observed": true',
-      );
+      expect(
+        readFileSync(join(cwd, '.tinfra', fixture.binding, 'discovery.json'), 'utf8'),
+      ).toContain('"observed": true');
       writeConsumer(cwd, fixture.binding);
       const valid = checkTypes(cwd);
       expect(valid.stderr + valid.stdout).toBe('');

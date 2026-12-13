@@ -36,14 +36,14 @@ it('runs the checkout pilot cold and warm against persisted invoices', () => {
       'invoice.mjs',
       'server.mjs',
       'checkout.test.ts',
-      'luqu.config.ts',
+      'tinfra.config.ts',
     ])
       copyFileSync(join(fixture, `${name}.txt`), join(root, name));
-    const analyzer = process.env.LUQU_PILOT_ANALYZER ?? join(root, 'analyzer');
+    const analyzer = process.env.TINFRA_PILOT_ANALYZER ?? join(root, 'analyzer');
     const billing = join(root, 'billing-server');
     build(join(root, 'billing'), billing, '.');
-    if (!process.env.LUQU_PILOT_ANALYZER)
-      build(join(workspace, 'packages/luqu/analyzer'), analyzer, './cmd/luqu-go-discovery');
+    if (!process.env.TINFRA_PILOT_ANALYZER)
+      build(join(workspace, 'packages/tinfra/analyzer'), analyzer, './cmd/tinfra-go-discovery');
     const wrapper = join(root, 'analyzer-wrapper');
     const count = join(root, 'analyzer-count');
     writeFileSync(wrapper, `#!/bin/sh\nprintf x >> '${count}'\nexec '${analyzer}' "$@"\n`);
@@ -57,13 +57,13 @@ it('runs the checkout pilot cold and warm against persisted invoices', () => {
         env: {
           ...process.env,
           PATH: `${goBin}:${process.env.PATH ?? ''}`,
-          LUQU_ANALYZER: wrapper,
+          TINFRA_ANALYZER: wrapper,
           BILLING_BINARY: billing,
           CI: 'true',
           NO_COLOR: '1',
         },
       });
-    const configPath = join(root, 'luqu.config.ts');
+    const configPath = join(root, 'tinfra.config.ts');
     const config = readFileSync(configPath, 'utf8');
     writeFileSync(
       configPath,
@@ -91,14 +91,14 @@ it('runs the checkout pilot cold and warm against persisted invoices', () => {
         'esnext',
         '--types',
         'node',
-        ...['orders', 'billing'].map((name) => join(root, '.luqu', name, 'contract.ts')),
+        ...['orders', 'billing'].map((name) => join(root, '.tinfra', name, 'contract.ts')),
         join(root, 'checkout.test.ts'),
       ],
       { cwd: root, stdio: 'inherit', timeout: 10_000 },
     );
     const outputs = ['orders', 'billing'].flatMap((name) => [
-      join(root, '.luqu', name, 'contract.ts'),
-      join(root, '.luqu', name, `source-${createHash('sha256').update(name).digest('hex')}.json`),
+      join(root, '.tinfra', name, 'contract.ts'),
+      join(root, '.tinfra', name, `source-${createHash('sha256').update(name).digest('hex')}.json`),
     ]);
     const timestamps = outputs.map((path) => statSync(path).mtimeMs);
     const regenerated = run('generate');

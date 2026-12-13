@@ -4,17 +4,17 @@
 
 ### Requirement: Report failures with stable codes
 
-Failures raised by the environment SHALL be `LuquError` values with a stable snake_case `code`, a human-readable message and, when there is one, the original error as `cause`. Codes include `resource_failed`, `dependency_cycle`, `timeout`, `unknown_binding`, `name_taken`, `scope_violation`, `invalid_binding`, `capability_registered`, `missing_resource`, `missing_schema`, `migration_failed` and `missing_output`. This describes implemented behavior (ADR 0010).
+Failures raised by the environment SHALL be `TinfraError` values with a stable snake_case `code`, a human-readable message and, when there is one, the original error as `cause`. Codes include `resource_failed`, `dependency_cycle`, `timeout`, `unknown_binding`, `name_taken`, `scope_violation`, `invalid_binding`, `capability_registered`, `missing_resource`, `missing_schema`, `migration_failed` and `missing_output`. This describes implemented behavior (ADR 0010).
 
 #### Scenario: Branch on the failure kind
 
 - **WHEN** a caller starts a binding that does not exist, or two bindings reference each other
-- **THEN** the rejection is a `LuquError` whose `code` is `unknown_binding` or `dependency_cycle` respectively
+- **THEN** the rejection is a `TinfraError` whose `code` is `unknown_binding` or `dependency_cycle` respectively
 
 #### Scenario: Keep the original cause
 
 - **WHEN** a resource fails while it is acquired
-- **THEN** the `LuquError` has code `resource_failed` and carries the original error as `cause`
+- **THEN** the `TinfraError` has code `resource_failed` and carries the original error as `cause`
 
 ### Requirement: Bound readiness per binding
 
@@ -32,7 +32,7 @@ A binding MAY declare `timeoutMs` to replace the readiness deadline of its resou
 
 ### Requirement: Open nested scopes for a test run
 
-`Luqu.session(names)` SHALL open the longest-lived scope of a run and acquire the resources of the requested bindings once. `SessionScope.suite(names)` SHALL open the scope of one test file and `suite.test(names)` or `SessionScope.test(names)` that of one test. Closing a scope SHALL release only what that scope opened, innermost first, and SHALL be idempotent. This describes implemented behavior.
+`Tinfra.session(names)` SHALL open the longest-lived scope of a run and acquire the resources of the requested bindings once. `SessionScope.suite(names)` SHALL open the scope of one test file and `suite.test(names)` or `SessionScope.test(names)` that of one test. Closing a scope SHALL release only what that scope opened, innermost first, and SHALL be idempotent. This describes implemented behavior.
 
 #### Scenario: Share resources across files and tests
 

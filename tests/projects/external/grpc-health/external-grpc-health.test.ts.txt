@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { Effect } from 'effect';
-import { http } from 'luqu';
-import { service } from 'luqu';
-import { luqu } from 'luqu';
-import { createClient } from './.luqu/health/client';
+import { http } from 'tinfra';
+import { service } from 'tinfra';
+import { tinfra } from 'tinfra';
+import { createClient } from './.tinfra/health/client';
 
 const nodeService = `
   const http = require('node:http');
@@ -22,7 +22,7 @@ async function run(fail: boolean): Promise<void> {
       if (match?.[1]) pids.push(Number(match[1]));
     },
   };
-  const project = luqu
+  const project = tinfra
     .bind('grpc', service({
       command: ['/work/bin/external-service', '{port}'],
       ready: { type: 'tcp', timeoutMs: 5000 },

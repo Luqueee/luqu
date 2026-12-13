@@ -2,12 +2,12 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
-import { nextAppRouter, reactRouterFramework } from 'luqu';
-import type { StartPlan } from 'luqu';
+import { nextAppRouter, reactRouterFramework } from 'tinfra';
+import type { StartPlan } from 'tinfra';
 import { describe, expect, it } from 'vitest';
-import { inspect, projectPlan as plan, secret } from 'luqu';
+import { inspect, projectPlan as plan, secret } from 'tinfra';
 import { compareStartPlan, probe, serviceFromStartPlan } from '../../src/probe';
-import { validate, write } from 'luqu';
+import { validate, write } from 'tinfra';
 import { project } from './project';
 
 describe('frontend evidence', () => {
@@ -150,13 +150,13 @@ it('detects an installed supported frontend and prepares only its selected confi
     const service = await serviceFromStartPlan(startPlan.plan, dir);
     await write(
       plan().service('site', { ...service, webClient: { driver: 'playwright' } }),
-      join(dir, 'luqu.config.ts'),
+      join(dir, 'tinfra.config.ts'),
     );
-    const text = await readFile(join(dir, 'luqu.config.ts'), 'utf8');
+    const text = await readFile(join(dir, 'tinfra.config.ts'), 'utf8');
     expect(text).toContain("['npm', 'run', 'dev']");
     expect(text).toContain('port: 3100');
     expect(text).toContain('driver: playwright()');
-    expect((await readdir(dir)).toSorted()).toEqual([...before, 'luqu.config.ts'].toSorted());
+    expect((await readdir(dir)).toSorted()).toEqual([...before, 'tinfra.config.ts'].toSorted());
   }
 });
 
@@ -189,7 +189,7 @@ it('reports ambiguous and unavailable installed targets without guessing', async
   expect(incomplete.webDiscovery?.diagnostics.map(({ code }) => code)).toContain(
     'UNVERIFIED_VERSION',
   );
-  expect(existsSync(join(partial, 'luqu.config.ts'))).toBe(false);
+  expect(existsSync(join(partial, 'tinfra.config.ts'))).toBe(false);
   const unavailable = await project({
     'package.json': JSON.stringify({ dependencies: { next: '15.5.9' } }),
     'app/page.tsx': 'export default function Page() { return null; }',
@@ -220,8 +220,8 @@ it('reports ambiguous and unavailable installed targets without guessing', async
     'UNSUPPORTED_VERSION',
   );
   expect(JSON.stringify(privateFacts)).not.toContain(privateVersion);
-  expect(existsSync(join(unavailable, 'luqu.config.ts'))).toBe(false);
-  expect(existsSync(join(dir, 'luqu.config.ts'))).toBe(false);
+  expect(existsSync(join(unavailable, 'tinfra.config.ts'))).toBe(false);
+  expect(existsSync(join(dir, 'tinfra.config.ts'))).toBe(false);
 });
 
 const start = (cwd: string): StartPlan => ({
@@ -237,7 +237,7 @@ describe('fixed start plans', () => {
   it('converts and renders fixed-port data, reports drift without executing configuration', async () => {
     const dir = await project({});
     await mkdir(join(dir, 'app'));
-    const file = join(dir, 'luqu.config.ts');
+    const file = join(dir, 'tinfra.config.ts');
     const config = `throw new Error('must not execute');`;
     await writeFile(file, config);
     const data = start(join(dir, 'app'));
@@ -251,7 +251,7 @@ describe('fixed start plans', () => {
     });
     expect(await compareStartPlan(data, spec, dir)).toEqual({
       differences: [],
-      unverifiable: ['luqu.config.ts'],
+      unverifiable: ['tinfra.config.ts'],
     });
     expect(
       await compareStartPlan(
@@ -261,7 +261,7 @@ describe('fixed start plans', () => {
       ),
     ).toEqual({
       differences: ['command', 'port', 'env.MODE', 'env.EXTRA'],
-      unverifiable: ['luqu.config.ts', 'env.PORT'],
+      unverifiable: ['tinfra.config.ts', 'env.PORT'],
     });
     expect(await readFile(file, 'utf8')).toBe(config);
     const manifest = plan().service('web', spec);

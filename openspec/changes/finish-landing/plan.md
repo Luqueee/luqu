@@ -1,6 +1,6 @@
-# Finish the Luqu landing
+# Finish the Tinfra landing
 
-Restore the existing Astro design and document behavior already implemented in Luqu. Do not change Luqu APIs, add workspace packages, or publish the site.
+Restore the existing Astro design and document behavior already implemented in Tinfra. Do not change Tinfra APIs, add workspace packages, or publish the site.
 
 ## Phase 1 — Recover and verify the site
 

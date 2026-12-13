@@ -1,4 +1,4 @@
-import type { Binding, Value } from 'luqu';
+import type { Binding, Value } from 'tinfra';
 
 const keep = 200;
 const secretName = /TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|API_?KEY|PRIVATE/i;

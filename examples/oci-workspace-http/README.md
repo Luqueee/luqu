@@ -1,6 +1,6 @@
 # HTTP in a Nestlet OCI workspace
 
-Run one typed HTTP test against the same executable either as a local process or in a Nestlet workspace. The example binds the service to `workspaces(nestlet(...))` from `@luqu/workspaces`: the Nestlet runtime owns the workspace and Luqu waits separately for `/health` before exposing the HTTP URL. Any other `WorkspaceRuntime` works the same way. Loading or planning the project starts no infrastructure. Nestlet mode never falls back to a local process.
+Run one typed HTTP test against the same executable either as a local process or in a Nestlet workspace. The example binds the service to `workspaces(nestlet(...))` from `@tinfra/workspaces`: the Nestlet runtime owns the workspace and Tinfra waits separately for `/health` before exposing the HTTP URL. Any other `WorkspaceRuntime` works the same way. Loading or planning the project starts no infrastructure. Nestlet mode never falls back to a local process.
 
 ## Prepare the inputs
 
@@ -8,7 +8,7 @@ Use [Nestlet `c6be347`](https://github.com/Luqueee/nestlet/tree/c6be3476f6090038
 
 Run `bash crates/nestlet-runtime/tests/fixtures/oci/build.sh "$fixture/oci"` from Nestlet, with `fixture` an existing absolute output directory and `oci` a new subdirectory. Verify `SHA256SUMS` from `oci/layout`. For the local run, extract `workload` from the first layer blob into `$fixture` (`tar -xf "$fixture/oci/layout/blobs/sha256/<layer-digest>" -C "$fixture" workload`; the manifest referenced by `index.json` lists that digest). Port 8080 must be free on Linux for this run.
 
-For KVM only, `@nestlet/client` 0.1.1 is an optional peer of `@luqu/workspaces`; this repository already installs it. In your own project run `npm install @nestlet/client@0.1.1`.
+For KVM only, `@nestlet/client` 0.1.1 is an optional peer of `@tinfra/workspaces`; this repository already installs it. In your own project run `npm install @nestlet/client@0.1.1`.
 
 Create an input JSON file with absolute paths:
 
@@ -32,12 +32,12 @@ The `assets` object also accepts absolute paths for `qemu`, `qemuImg` and `mkfsE
 
 ## Run
 
-From the Luqu root, run `bun install --frozen-lockfile && bun run build`, then `cd examples/oci-workspace-http`. Use Node 24 or 26 or newer. With the other mode's variable unset:
+From the Tinfra root, run `bun install --frozen-lockfile && bun run build`, then `cd examples/oci-workspace-http`. Use Node 24 or 26 or newer. With the other mode's variable unset:
 
 ```sh
-LUQU_OCI_HTTP_WORKLOAD=/fixtures/workload node ../../packages/cli/dist/commands/bin.js test
-LUQU_NESTLET_INPUT=/fixtures/input.json node ../../packages/cli/dist/commands/bin.js --verbose test
-LUQU_NESTLET_INPUT=/fixtures/input.json bun parallel.ts
+TINFRA_OCI_HTTP_WORKLOAD=/fixtures/workload node ../../packages/cli/dist/commands/bin.js test
+TINFRA_NESTLET_INPUT=/fixtures/input.json node ../../packages/cli/dist/commands/bin.js --verbose test
+TINFRA_NESTLET_INPUT=/fixtures/input.json bun parallel.ts
 ```
 
 The last command starts two independent sessions, checks both HTTP endpoints, and verifies that releasing the first does not interrupt the second. Use a short local `TMPDIR` so its Unix socket paths fit the platform limit.

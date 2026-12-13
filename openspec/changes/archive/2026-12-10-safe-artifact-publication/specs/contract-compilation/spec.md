@@ -4,7 +4,7 @@
 
 ### Requirement: Publish a fresh artifact set without replacing an existing destination
 
-This requirement describes a proposed future change. For a fresh output directory, Luqu SHALL prepare the complete artifact set and ownership manifest before making the final path visible. Publication SHALL NOT replace a destination created by another actor. If no-replace publication is unavailable, Luqu SHALL fail closed with an actionable diagnostic. Existing path-containment and symbolic-link protections remain in force.
+This requirement describes a proposed future change. For a fresh output directory, Tinfra SHALL prepare the complete artifact set and ownership manifest before making the final path visible. Publication SHALL NOT replace a destination created by another actor. If no-replace publication is unavailable, Tinfra SHALL fail closed with an actionable diagnostic. Existing path-containment and symbolic-link protections remain in force.
 
 #### Scenario: Another actor creates the destination before publication
 
@@ -14,7 +14,7 @@ This requirement describes a proposed future change. For a fresh output director
 #### Scenario: The filesystem cannot publish without replacement
 
 - **WHEN** the required no-replace operation is unsupported by the destination filesystem
-- **THEN** Luqu reports that publication is unsupported and leaves any existing destination unchanged
+- **THEN** Tinfra reports that publication is unsupported and leaves any existing destination unchanged
 
 #### Scenario: An explicit fresh-publication caller encounters an existing directory
 
@@ -23,7 +23,7 @@ This requirement describes a proposed future change. For a fresh output director
 
 ### Requirement: Recover interrupted fresh artifact publication without adopting files
 
-This requirement describes a proposed future change. For an initially absent destination, process termination or write failure before publication SHALL leave the final path absent or containing a complete published set. A subsequent attempt SHALL be able to publish if that path remains absent. Luqu SHALL preserve ambiguous temporary state; matching names or contents alone SHALL NOT establish ownership. This requirement concerns process interruption, not power-loss durability.
+This requirement describes a proposed future change. For an initially absent destination, process termination or write failure before publication SHALL leave the final path absent or containing a complete published set. A subsequent attempt SHALL be able to publish if that path remains absent. Tinfra SHALL preserve ambiguous temporary state; matching names or contents alone SHALL NOT establish ownership. This requirement concerns process interruption, not power-loss durability.
 
 #### Scenario: A process stops while preparing a fresh set
 
@@ -47,4 +47,4 @@ This requirement describes a proposed future change. The fresh-publication proto
 #### Scenario: An existing artifact set is updated
 
 - **WHEN** generation updates a previously owned output directory
-- **THEN** Luqu applies the existing ownership and drift protections without claiming that the whole update is an atomic transaction
+- **THEN** Tinfra applies the existing ownership and drift protections without claiming that the whole update is an atomic transaction

@@ -25,7 +25,7 @@ async function resolveOptions(
 /**
  * Runs workspaces in Nestlet microVMs, through its TypeScript client.
  *
- * Install `@nestlet/client` 0.1.1 next to Luqu; it is loaded only when a workspace starts.
+ * Install `@nestlet/client` 0.1.1 next to Tinfra; it is loaded only when a workspace starts.
  *
  * @param source - A Nestlet host to launch or the socket of one that is already running, or
  * the path of a JSON file holding the host's `executable`, `assets` and `images`; the file is

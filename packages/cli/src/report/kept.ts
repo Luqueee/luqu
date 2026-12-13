@@ -1,5 +1,5 @@
 import { createInterface } from 'node:readline/promises';
-import type { Host } from 'luqu';
+import type { Host } from 'tinfra';
 import { log } from './log';
 
 /**

@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import { stageGoProxy } from '../../src/runner/go';
 
 it('stages only checksum-locked module versions with Go path escaping', () => {
-  const root = mkdtempSync(join(tmpdir(), 'luqu-go-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'tinfra-go-test-'));
   try {
     const cache = join(root, 'cache');
     const entries = join(cache, 'cache/download/example.com/!module/@v');

@@ -14,7 +14,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 
 const bin = resolve(import.meta.dirname, '../../dist/commands/bin.js');
 let dir = '';
-beforeAll(() => void (dir = mkdtempSync(join(tmpdir(), 'luqu-bin-'))));
+beforeAll(() => void (dir = mkdtempSync(join(tmpdir(), 'tinfra-bin-'))));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const run = (...args: string[]) =>
@@ -24,7 +24,7 @@ it('prints an error as one message on standard error, as plain text without a te
   const result = run('introspect', 'db');
   expect(result.status).toBe(1);
   expect(result.stdout).toBe('');
-  expect(result.stderr).toMatch(/^\[error\] [\s\S]*luqu\.config\.ts/);
+  expect(result.stderr).toMatch(/^\[error\] [\s\S]*tinfra\.config\.ts/);
   expect(result.stderr).not.toContain('\u001B[');
   expect(result.stderr).not.toMatch(/\n\s+at /);
 });
@@ -39,28 +39,28 @@ it('adds the stack with --verbose, in any position', () => {
 it('still rejects a wrong command with the usage, which mentions --verbose', () => {
   const result = run('bogus');
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain('Usage: luqu [--verbose]');
+  expect(result.stderr).toContain('Usage: tinfra [--verbose]');
 });
 
 it('takes no arguments for clean', () => {
   const result = run('clean', 'extra');
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain('Usage: luqu [--verbose]');
+  expect(result.stderr).toContain('Usage: tinfra [--verbose]');
 });
 it('applies the CLI output override to generation and check before the project default', () => {
-  const root = mkdtempSync(join(tmpdir(), 'luqu-output-bin-'));
+  const root = mkdtempSync(join(tmpdir(), 'tinfra-output-bin-'));
   try {
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     writeFileSync(join(root, 'package.json'), '{"type":"module"}');
     writeFileSync(
       join(root, 'web.json'),
       JSON.stringify({ version: 1, protocol: 'web', pages: [] }),
     );
     writeFileSync(
-      join(root, 'luqu.config.ts'),
-      `import { luqu, external } from ${JSON.stringify(entry)};
+      join(root, 'tinfra.config.ts'),
+      `import { tinfra, external } from ${JSON.stringify(entry)};
        export default Object.assign(
-         luqu.bind('site', external({url:'http://127.0.0.1:1'}), {
+         tinfra.bind('site', external({url:'http://127.0.0.1:1'}), {
            source: { kind: 'web', path: 'web.json' },
          }),
          { output: 'configured' },
@@ -80,10 +80,10 @@ it('applies the CLI output override to generation and check before the project d
   }
 });
 function composeFixture() {
-  const root = mkdtempSync(join(tmpdir(), 'luqu-compose-bin-'));
+  const root = mkdtempSync(join(tmpdir(), 'tinfra-compose-bin-'));
   writeFileSync(join(root, 'package.json'), '{"type":"module"}');
   writeFileSync(join(root, 'compose.yaml'), 'services:\n  redis:\n    image: redis:7\n');
-  writeFileSync(join(root, 'luqu.config.ts'), 'throw new Error("must not load config");');
+  writeFileSync(join(root, 'tinfra.config.ts'), 'throw new Error("must not load config");');
   const runIn = (...args: string[]) =>
     spawnSync(process.execPath, [bin, ...args], { cwd: root, encoding: 'utf8' });
   return { root, runIn };
@@ -99,7 +99,7 @@ it('uses the standalone Compose output override without loading project configur
     ).toBe(0);
     const defaultCheck = runIn('compose', 'demo', 'compose.yaml', '--check');
     expect(defaultCheck.status).toBe(1);
-    expect(defaultCheck.stderr).toContain('.luqu/demo/infra.ts');
+    expect(defaultCheck.stderr).toContain('.tinfra/demo/infra.ts');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -109,7 +109,7 @@ it('generates and checks standalone Compose output in the default directory', ()
   const { root, runIn } = composeFixture();
   try {
     expect(runIn('compose', 'demo', 'compose.yaml').status).toBe(0);
-    expect(existsSync(join(root, '.luqu/demo/infra.ts'))).toBe(true);
+    expect(existsSync(join(root, '.tinfra/demo/infra.ts'))).toBe(true);
     expect(runIn('compose', 'demo', 'compose.yaml', '--check').status).toBe(0);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -118,7 +118,7 @@ it('generates and checks standalone Compose output in the default directory', ()
 
 it('refuses to overwrite a symbolic link at a standalone Compose output file', () => {
   const { root, runIn } = composeFixture();
-  const outside = mkdtempSync(join(tmpdir(), 'luqu-compose-outside-'));
+  const outside = mkdtempSync(join(tmpdir(), 'tinfra-compose-outside-'));
   try {
     expect(runIn('compose', 'demo', 'compose.yaml', '--output', 'generated').status).toBe(0);
     const externalFile = join(outside, 'infra.ts');
@@ -139,7 +139,7 @@ it('refuses to overwrite a symbolic link at a standalone Compose output file', (
 
 it('rejects unsafe standalone Compose output roots', () => {
   const { root, runIn } = composeFixture();
-  const outside = mkdtempSync(join(tmpdir(), 'luqu-compose-outside-'));
+  const outside = mkdtempSync(join(tmpdir(), 'tinfra-compose-outside-'));
   try {
     const traversal = runIn('compose', 'demo', 'compose.yaml', '--output', '../outside');
     expect(traversal.status).toBe(1);
@@ -154,9 +154,9 @@ it('rejects unsafe standalone Compose output roots', () => {
   }
 });
 it('reports partial generation and skips tests after a write failure', () => {
-  const root = mkdtempSync(join(tmpdir(), 'luqu-partial-generation-'));
+  const root = mkdtempSync(join(tmpdir(), 'tinfra-partial-generation-'));
   try {
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     const marker = JSON.stringify(join(root, 'test-ran'));
     writeFileSync(join(root, 'package.json'), '{"type":"module"}');
     writeFileSync(
@@ -164,19 +164,19 @@ it('reports partial generation and skips tests after a write failure', () => {
       `import { writeFileSync } from 'node:fs'; writeFileSync(${marker}, 'ran');`,
     );
     writeFileSync(
-      join(root, 'luqu.config.ts'),
+      join(root, 'tinfra.config.ts'),
       `import { mkdir, writeFile } from 'node:fs/promises';
        import { resolve } from 'node:path';
-       import { luqu } from ${JSON.stringify(entry)};
+       import { tinfra } from ${JSON.stringify(entry)};
        const generator = (id, outputs, write) => ({
          id, kind: 'test', name: id, dependsOn: [],
          plan: async ({ outputRoot }) => ({
-           outputs: outputs.map((file) => '.luqu/' + file),
-           stale: outputs.map((file) => '.luqu/' + file),
+           outputs: outputs.map((file) => '.tinfra/' + file),
+           stale: outputs.map((file) => '.tinfra/' + file),
            write: async () => {
              await mkdir(outputRoot, { recursive: true });
              await write(outputRoot);
-             return outputs.map((file) => '.luqu/' + file);
+             return outputs.map((file) => '.tinfra/' + file);
            },
          }),
        });
@@ -184,11 +184,11 @@ it('reports partial generation and skips tests after a write failure', () => {
          writeFile(resolve(root, 'written.txt'), 'written'));
        const failing = generator('b-failing', ['partial.txt', 'failed.txt'], async (root) => {
          await writeFile(resolve(root, 'partial.txt'), 'partial');
-         throw new Error('simulated failure at .luqu/failed.txt');
+         throw new Error('simulated failure at .tinfra/failed.txt');
        });
        const skipped = generator('c-skipped', ['skipped.txt'], async (root) =>
          writeFile(resolve(root, 'skipped.txt'), 'skipped'));
-       export default luqu
+       export default tinfra
          .use({ resources: {}, generator: written })
          .use({ resources: {}, generator: failing })
          .use({ resources: {}, generator: skipped });`,
@@ -200,16 +200,16 @@ it('reports partial generation and skips tests after a write failure', () => {
     );
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('Generation failed for b-failing');
-    expect(result.stderr).toContain('simulated failure at .luqu/failed.txt');
-    expect(result.stderr).toContain('Completed outputs: .luqu/written.txt');
+    expect(result.stderr).toContain('simulated failure at .tinfra/failed.txt');
+    expect(result.stderr).toContain('Completed outputs: .tinfra/written.txt');
     expect(result.stderr).toContain(
-      'The failed generator may have partially changed: .luqu/partial.txt, .luqu/failed.txt',
+      'The failed generator may have partially changed: .tinfra/partial.txt, .tinfra/failed.txt',
     );
-    expect(result.stderr).toContain('Not attempted: .luqu/skipped.txt');
-    expect(readFileSync(join(root, '.luqu/written.txt'), 'utf8')).toBe('written');
-    expect(readFileSync(join(root, '.luqu/partial.txt'), 'utf8')).toBe('partial');
-    expect(existsSync(join(root, '.luqu/failed.txt'))).toBe(false);
-    expect(existsSync(join(root, '.luqu/skipped.txt'))).toBe(false);
+    expect(result.stderr).toContain('Not attempted: .tinfra/skipped.txt');
+    expect(readFileSync(join(root, '.tinfra/written.txt'), 'utf8')).toBe('written');
+    expect(readFileSync(join(root, '.tinfra/partial.txt'), 'utf8')).toBe('partial');
+    expect(existsSync(join(root, '.tinfra/failed.txt'))).toBe(false);
+    expect(existsSync(join(root, '.tinfra/skipped.txt'))).toBe(false);
     expect(existsSync(join(root, 'test-ran'))).toBe(false);
   } finally {
     rmSync(root, { recursive: true, force: true });

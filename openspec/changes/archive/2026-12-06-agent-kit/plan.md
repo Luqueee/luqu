@@ -4,13 +4,13 @@
 
 A repository can be organized in too many ways for fixed rules to describe it: one project or fifty, Go next to Node next to Rust, applications started by a Dockerfile, a Makefile or a script that fixes its own port. An assistant is good at that judgment and bad at what a program is good at: exact facts, validation, and checking that the result runs. So the work splits:
 
-| The agent                                                                                                               | Luqu                                                                                                          |
+| The agent                                                                                                               | Tinfra                                                                                                        |
 | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Decides how each project starts, which port setting is the server's, which script is the real one, what depends on what | Reads the facts, validates the manifest, renders the configuration, starts it for real and says why it failed |
 
 ```ts
-// scripts/luqu-setup.ts: written by the agent, run once
-import { inspect, plan, probe, write } from '@luqu/kit';
+// scripts/tinfra-setup.ts: written by the agent, run once
+import { inspect, plan, probe, write } from '@tinfra/kit';
 
 const facts = await inspect('services/billing');
 // facts: { classification: 'service', starts: [{ via: 'make run', buildsFirst: true }, { via: 'Dockerfile' }],
@@ -32,12 +32,12 @@ const manifest = plan()
 
 const result = await probe(manifest, { confirm: true }); // really starts it
 if (!result.ok) console.log(result.problems); // missing variables, log tail, port diagnostics
-else await write(manifest, 'luqu.config.ts');
+else await write(manifest, 'tinfra.config.ts');
 ```
 
 Decisions to approve (the first three were chosen by the maintainer):
 
-1. **Facts and checks in Luqu, judgment in the agent.** `inspect` never chooses; it returns what the files say, including every way to start and every port-like setting.
+1. **Facts and checks in Tinfra, judgment in the agent.** `inspect` never chooses; it returns what the files say, including every way to start and every port-like setting.
 2. **The configuration is generated once and is then the developer's.** The agent's script is scaffolding, not infrastructure; `write` adds to an existing configuration or prints, and never regenerates it.
 3. **One configuration per project plus a composition at the workspace root.** A project must be testable alone, with its own CI; the root composes them with prefixed names. (Chosen from a survey of a real workspace of about 50 independently versioned repositories checked out side by side, which cannot share one central configuration.)
 4. **A manifest is data, not code.** The agent fills typed fields; `write` renders the TypeScript and escapes it. The agent cannot put arbitrary code into the configuration.
@@ -46,7 +46,7 @@ Decisions to approve (the first three were chosen by the maintainer):
 7. **Secrets are never values.** `inspect` returns variable names; `write` renders `process.env` reads; `probe` redacts logs.
 8. **The agent is reached through a library and a short Markdown guide.** An MCP server over the same functions is a thin layer for later and does not change the design.
 
-This depends on `app-start-modes` (`{port}`, process group and release, `container({ build })`, `ready: started`) and feeds `project-add`, whose `luqu add` is the first consumer of `inspect`.
+This depends on `app-start-modes` (`{port}`, process group and release, `container({ build })`, `ready: started`) and feeds `project-add`, whose `tinfra add` is the first consumer of `inspect`.
 
 ## What a hand trial and a survey of a real workspace showed
 
@@ -63,7 +63,7 @@ Each finding is a requirement or a test below, so it stays checked:
 | Most directories were libraries or plugin modules                                                                                                                           | `inspect` classifies them                                                                         |
 | Compose files tied to one machine: host networking, fixed container names, machine-specific hosts and paths                                                                 | reported as facts about needed infrastructure, never imported as configuration                    |
 | Configuration is loaded from a secrets manager unless it is left unconfigured, and a `.env` in the working directory is loaded without overriding existing variables        | `probe` runs with an explicit environment; the working directory is a decision shown to the agent |
-| A database Luqu has no resource for (only Postgres and Redis exist)                                                                                                         | `validate` says so and suggests the generic container                                             |
+| A database Tinfra has no resource for (only Postgres and Redis exist)                                                                                                       | `validate` says so and suggests the generic container                                             |
 
 Edge cases that follow from the design (each has a test):
 
@@ -71,10 +71,10 @@ Edge cases that follow from the design (each has a test):
 - **Scope rule:** a binding that needs a database isolated per test cannot itself be session-scoped. Validation says what to change.
 - **Names:** `^[a-z][a-z0-9-]*$`; `__proto__` and `constructor` rejected; ordering topological, cycles reported.
 - **Paths:** relative to the project root; absolute paths and `..` rejected; Windows separators normalized.
-- **Output:** keys sorted; atomic write; refuses if the file changed after it was read; the manifest carries a version, and `write` checks the installed `luqu` supports what it renders.
+- **Output:** keys sorted; atomic write; refuses if the file changed after it was read; the manifest carries a version, and `write` checks the installed `tinfra` supports what it renders.
 - **Docker contexts:** `inspect` reports when `COPY` reaches outside the folder, which means the context is a parent directory.
 - **Several ports on one service** (HTTP, gRPC, metrics): reported; `{port}` supplies one, the manifest rejects asking for more.
-- **`localhost` can resolve to `::1`** while Luqu probes `127.0.0.1`: `probe` says which address answered.
+- **`localhost` can resolve to `::1`** while Tinfra probes `127.0.0.1`: `probe` says which address answered.
 - **Slow starts and flaky starts:** `timeoutMs` is the agent's choice; a second pass is available to reduce a lucky first success.
 - **Concurrent probes** share Docker and ports: a probe uses its own session and unique names.
 
@@ -89,7 +89,7 @@ Out of scope (each with its reason):
 ## Target
 
 ```ts
-// @luqu/kit/inspect: read-only, bounded, structured
+// @tinfra/kit/inspect: read-only, bounded, structured
 export function inspect(path: string, options?: InspectOptions): Promise<Facts>;
 export interface Facts {
   readonly classification: {
@@ -107,7 +107,7 @@ export interface Facts {
   readonly untrusted: readonly { readonly file: string; readonly excerpt: string }[];
 }
 
-// @luqu/kit/manifest: data, validated, rendered
+// @tinfra/kit/manifest: data, validated, rendered
 export function plan(): ManifestBuilder;
 export function validate(manifest: Manifest): readonly Problem[];
 export function write(manifest: Manifest, file: string): Promise<WriteResult>;
@@ -117,7 +117,7 @@ export interface Problem {
   readonly hint: string;
 }
 
-// @luqu/kit/probe: starts it for real
+// @tinfra/kit/probe: starts it for real
 export function probe(manifest: Manifest, options: ProbeOptions): Promise<ProbeResult>;
 export interface ProbeOptions {
   readonly confirm?: boolean;
@@ -136,11 +136,11 @@ export type ProbeResult =
     };
 ```
 
-The composition across projects needs a way to include one `Luqu` project in another with a name prefix; its API is decided in phase 4 and shown for approval before it is written.
+The composition across projects needs a way to include one `Tinfra` project in another with a name prefix; its API is decided in phase 4 and shown for approval before it is written.
 
 ## Risks
 
-- **A new package and a new public surface** (`@luqu/kit`, the registry entry, its policy profile and its dependencies on `luqu` and `@luqu/runtime`). Each is shown for approval at phase 1.
+- **A new package and a new public surface** (`@tinfra/kit`, the registry entry, its policy profile and its dependencies on `tinfra` and `@tinfra/runtime`). Each is shown for approval at phase 1.
 - **`probe` runs project code and may call real external services** if the environment has real credentials; it starts with an explicit environment, shows what it will run and warns about credentials.
 - **An agent can loop on `probe`** and rebuild images each time; Docker's cache helps and the guide says to inspect first.
 - **Detectors age.** Each has fixture projects from real layouts, so a framework change is a failing test.
@@ -171,7 +171,7 @@ The composition across projects needs a way to include one `Luqu` project in ano
 
 **Tests:** two projects with the same binding name composed under prefixes; a clash after prefixing is an error naming both; one project runs alone.
 
-- [x] 4.1 The include-with-prefix API for `Luqu` (approval).
+- [x] 4.1 The include-with-prefix API for `Tinfra` (approval).
 - [x] 4.2 The workspace configuration from the manifests of several projects.
 
 ## Phase 5: the guide for the agent

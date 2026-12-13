@@ -24,8 +24,8 @@ await test('runs concurrent Go billing tests against separate PostgreSQL servers
         cwd,
         env: {
           ...process.env,
-          LUQU_TEST_DATABASE_URL: url,
-          LUQU_TEST_TOTAL_CENTS: String(total),
+          TINFRA_TEST_DATABASE_URL: url,
+          TINFRA_TEST_TOTAL_CENTS: String(total),
           PGSSLMODE: 'disable',
         },
       }),

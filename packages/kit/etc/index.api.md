@@ -1,71 +1,71 @@
-# Public API: @luqu/kit
+# Public API: @tinfra/kit
 
 <!-- Changes require maintainer review. -->
 
 ## Exports
 
 ```text
-export type { Binding } from 'luqu';
+export type { Binding } from 'tinfra';
 
-export type { ProjectContainerSpec as ContainerSpec } from 'luqu';
+export type { ProjectContainerSpec as ContainerSpec } from 'tinfra';
 
-export type { DatabaseSpec } from 'luqu';
+export type { DatabaseSpec } from 'tinfra';
 
-export type { Facts } from 'luqu';
+export type { Facts } from 'tinfra';
 
-export type { ImageBuild } from 'luqu';
+export type { ImageBuild } from 'tinfra';
 
-export { inspect } from 'luqu';
+export { inspect } from 'tinfra';
 
-export type { InspectOptions } from 'luqu';
+export type { InspectOptions } from 'tinfra';
 
-export type { Kind } from 'luqu';
+export type { Kind } from 'tinfra';
 
-export { KitError } from 'luqu';
+export { KitError } from 'tinfra';
 
-export type { Manifest } from 'luqu';
+export type { Manifest } from 'tinfra';
 
-export type { ManifestBuilder } from 'luqu';
+export type { ManifestBuilder } from 'tinfra';
 
-export { projectPlan as plan } from 'luqu';
+export { projectPlan as plan } from 'tinfra';
 
-export type { PortSetting } from 'luqu';
+export type { PortSetting } from 'tinfra';
 
-export type { Problem } from 'luqu';
+export type { Problem } from 'tinfra';
 
-export type { ProjectLimits } from 'luqu';
+export type { ProjectLimits } from 'tinfra';
 
-export type { ProjectReady as Ready } from 'luqu';
+export type { ProjectReady as Ready } from 'tinfra';
 
-export { projectRef as ref } from 'luqu';
+export { projectRef as ref } from 'tinfra';
 
-export type { ProjectRef as Ref } from 'luqu';
+export type { ProjectRef as Ref } from 'tinfra';
 
-export { secret } from 'luqu';
+export { secret } from 'tinfra';
 
-export type { Secret } from 'luqu';
+export type { Secret } from 'tinfra';
 
-export type { ServiceSpec } from 'luqu';
+export type { ServiceSpec } from 'tinfra';
 
-export type { Start } from 'luqu';
+export type { Start } from 'tinfra';
 
-export type { Untrusted } from 'luqu';
+export type { Untrusted } from 'tinfra';
 
-export { validate } from 'luqu';
+export { validate } from 'tinfra';
 
-export type { Value } from 'luqu';
+export type { Value } from 'tinfra';
 
-export type { WebClientSpec } from 'luqu';
+export type { WebClientSpec } from 'tinfra';
 
-export { workspace } from 'luqu';
+export { workspace } from 'tinfra';
 
-export type { WorkspaceProject } from 'luqu';
+export type { WorkspaceProject } from 'tinfra';
 
-export { write } from 'luqu';
+export { write } from 'tinfra';
 
-export type { WriteOptions } from 'luqu';
+export type { WriteOptions } from 'tinfra';
 
-export type { WriteResult } from 'luqu';
+export type { WriteResult } from 'tinfra';
 
 /** Result of comparing manifest data, not a loaded or executed configuration file. */
 export interface StartPlanComparison {
@@ -74,7 +74,7 @@ export interface StartPlanComparison {
 }
 
 /**
- * Compares a plan with supplied service data without loading or executing `luqu.config.ts`.
+ * Compares a plan with supplied service data without loading or executing `tinfra.config.ts`.
  * References, secrets and unavailable working directories are reported as unverifiable.
  * Pass `signal` to cancel.
  */

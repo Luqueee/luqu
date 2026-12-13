@@ -6,7 +6,7 @@ const service = spawn('/work/bin/external-service', { stdio: 'inherit' });
 let stopping = false;
 let failed = false;
 
-// The upstream example listens on a fixed :8080; Luqu needs an ephemeral port that announces readiness.
+// The upstream example listens on a fixed :8080; Tinfra needs an ephemeral port that announces readiness.
 const server = createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/health') {
     try {
@@ -57,6 +57,6 @@ server.on('error', (error) => {
 server.listen(0, '127.0.0.1', () => {
   const address = server.address();
   if (address && typeof address !== 'string') {
-    console.log(`LUQU_READY http://127.0.0.1:${address.port}`);
+    console.log(`TINFRA_READY http://127.0.0.1:${address.port}`);
   }
 });

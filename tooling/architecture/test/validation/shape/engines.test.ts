@@ -7,7 +7,7 @@ import { engineShapeDiagnostics } from '../../../src/validation/project-rules/en
 const roots: string[] = [];
 const resource = 'export const db = defineContainerResource({});\n';
 function fixture(files: Record<string, string>): string {
-  const root = mkdtempSync(path.join(os.tmpdir(), 'luqu-engines-'));
+  const root = mkdtempSync(path.join(os.tmpdir(), 'tinfra-engines-'));
   roots.push(root);
   for (const [file, text] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -18,7 +18,7 @@ function fixture(files: Record<string, string>): string {
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
-const p = 'packages/luqu';
+const p = 'packages/tinfra';
 const good = {
   [`${p}/src/infrastructure/engines/box/index.ts`]: '',
   [`${p}/src/infrastructure/engines/box/box.ts`]: '',
@@ -30,7 +30,7 @@ const good = {
   [`${p}/src/infrastructure/resources/dbs/db.ts`]: resource,
   [`${p}/test/infrastructure/resources/dbs/db.test.ts`]: '',
 };
-const web = 'packages/luqu/src/protocols/clients/web-engines';
+const web = 'packages/tinfra/src/protocols/clients/web-engines';
 const browser = {
   [`${web}/index.ts`]: '',
   [`${web}/lifecycle.ts`]: '',

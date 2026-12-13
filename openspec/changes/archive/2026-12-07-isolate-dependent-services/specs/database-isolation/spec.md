@@ -12,12 +12,12 @@ Planning SHALL reject isolating a borrowed resource. A value of a longer-lived s
 #### Scenario: A longer-lived value needs it
 
 - **WHEN** a `suite` value needs a binding isolated per `'test'`, directly or through a dependent service
-- **THEN** Luqu rejects the value and explains that the binding changes for every test
+- **THEN** Tinfra rejects the value and explains that the binding changes for every test
 
 #### Scenario: A service depends on the isolated database
 
 - **WHEN** an owned service references an isolated binding in its environment
-- **THEN** Luqu accepts it and opens the service in the isolation scope
+- **THEN** Tinfra accepts it and opens the service in the isolation scope
 
 ## ADDED Requirements
 
@@ -38,4 +38,4 @@ Owned resources that depend on an isolated binding SHALL start in its scope, aft
 #### Scenario: Starting a dependent service fails
 
 - **WHEN** a dependent service fails to start after the database fork succeeds
-- **THEN** Luqu releases any started dependents before dropping the fork and reports the startup failure
+- **THEN** Tinfra releases any started dependents before dropping the fork and reports the startup failure

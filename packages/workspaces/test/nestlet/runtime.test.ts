@@ -6,7 +6,7 @@ import { nestlet } from '../../src';
 
 let directory = '';
 beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), 'luqu-nestlet-'));
+  directory = await mkdtemp(join(tmpdir(), 'tinfra-nestlet-'));
 });
 afterEach(() => rm(directory, { recursive: true, force: true }));
 

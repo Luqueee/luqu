@@ -13,17 +13,17 @@ Inspection SHALL report supported package-manager declarations and lockfile evid
 
 ### Requirement: Manage fixed-port frontend startup
 
-An authorized Luqu session SHALL start and stop its application, reject a port detected as occupied before startup, and SHALL NOT deliberately reuse an existing server. A port check before startup cannot eliminate the race in which another process binds the port afterwards; this limitation SHALL be reported.
+An authorized Tinfra session SHALL start and stop its application, reject a port detected as occupied before startup, and SHALL NOT deliberately reuse an existing server. A port check before startup cannot eliminate the race in which another process binds the port afterwards; this limitation SHALL be reported.
 
 #### Scenario: A fixed port is occupied
 
 - **WHEN** an authorized start targets a fixed port already in use at the pre-start check
-- **THEN** Luqu reports the conflict and does not start the application or reuse the existing server
+- **THEN** Tinfra reports the conflict and does not start the application or reuse the existing server
 
 #### Scenario: A fixed port is available
 
 - **WHEN** the fixed port is available at the pre-start check and execution is authorized
-- **THEN** Luqu starts the selected application on that port and stops its owned process afterwards
+- **THEN** Tinfra starts the selected application on that port and stops its owned process afterwards
 
 #### Scenario: No execution consent
 

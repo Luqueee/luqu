@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 function fixture(script: string) {
-  const root = mkdtempSync(join(tmpdir(), 'luqu-example-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'tinfra-example-test-'));
   roots.push(root);
   for (const dir of ['examples/react-router-ssr/external', 'packages/example', 'tooling/policies'])
     mkdirSync(join(root, dir), { recursive: true });
@@ -28,7 +28,7 @@ function fixture(script: string) {
   writeFileSync(
     join(root, 'packages/example/package.json'),
     JSON.stringify({
-      name: '@luqu/example',
+      name: '@tinfra/example',
       exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
     }),
   );
@@ -37,7 +37,7 @@ function fixture(script: string) {
     JSON.stringify({
       packages: [
         {
-          name: '@luqu/example',
+          name: '@tinfra/example',
           path: 'packages/example',
           dependencies: [],
           entryPoints: ['packages/example/src/index.ts'],
@@ -48,7 +48,7 @@ function fixture(script: string) {
   const example = join(root, 'examples/react-router-ssr');
   writeFileSync(
     join(example, 'package.json'),
-    JSON.stringify({ dependencies: { '@luqu/example': '0.0.0' } }),
+    JSON.stringify({ dependencies: { '@tinfra/example': '0.0.0' } }),
   );
   writeFileSync(
     join(example, 'external/package-lock.json'),
@@ -62,9 +62,9 @@ function fixture(script: string) {
 it('links the workspace and refuses to replace an existing installation', async () => {
   const { root, example, npm } = fixture("require('node:fs').mkdirSync('node_modules')");
   await Effect.runPromise(prepareExample(root, process.execPath, npm));
-  expect(readFileSync(join(example, 'node_modules/@luqu/example/package.json'), 'utf8')).toContain(
-    '@luqu/example',
-  );
+  expect(
+    readFileSync(join(example, 'node_modules/@tinfra/example/package.json'), 'utf8'),
+  ).toContain('@tinfra/example');
   writeFileSync(join(example, 'node_modules/sentinel'), 'keep');
   await expect(Effect.runPromise(prepareExample(root, process.execPath, npm))).rejects.toThrow();
   expect(readFileSync(join(example, 'node_modules/sentinel'), 'utf8')).toBe('keep');
@@ -76,7 +76,7 @@ it('accepts a project reached through a symlinked parent', async () => {
   symlinkSync(root, alias, 'junction');
   roots.push(alias);
   await Effect.runPromise(prepareExample(alias, process.execPath, npm));
-  expect(existsSync(join(example, 'node_modules/@luqu/example/package.json'))).toBe(true);
+  expect(existsSync(join(example, 'node_modules/@tinfra/example/package.json'))).toBe(true);
 });
 
 it('cleans a partially installed owned directory after npm fails', async () => {

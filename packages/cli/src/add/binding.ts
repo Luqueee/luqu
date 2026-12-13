@@ -1,5 +1,5 @@
-import { projectPlan as plan } from 'luqu';
-import type { Manifest } from 'luqu';
+import { projectPlan as plan } from 'tinfra';
+import type { Manifest } from 'tinfra';
 import type { Decision } from './choose';
 
 /** The manifest with one binding for the decision; `directory` is the project relative to the configuration. */

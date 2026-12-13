@@ -8,7 +8,7 @@ The adapter is named for the protocol: Redis, Valkey, Dragonfly and KeyDB speak 
 
 Delta spec: `keyvalue-drivers` (new). A proposal approves no API, module, package, dependency or policy change: everything under "Needs approval" waits for the maintainer.
 
-**Contract** (in `@luqu/runtime/databases`, next to `relational/`):
+**Contract** (in `@tinfra/runtime/databases`, next to `relational/`):
 
 ```ts
 interface KeyValueDriverSpec<Conn> {
@@ -26,15 +26,15 @@ interface KeyValueDriverSpec<Conn> {
 
 `defineKeyValueDriver(spec)` returns the Promise-facing driver, like `defineRelationalDriver`; `keyValueClient(driver, outputs)` is the shared client. The shared part (session scope, cleanup, migration command) is reused from `providers/isolation`, generalized from "databases" to "namespaces".
 
-**Isolation.** Redis has no template. An index of a logical database per test (`SELECT n`, `COPY key key DB n` for a migrated template) is the only option the service under test also sees, because the URL carries `/n`; it caps concurrency at the server's `databases` setting (16 by default). A key prefix is respected only by Luqu's own client. Whether Dragonfly supports `COPY ... DB` and 16 databases must be measured before promising it.
+**Isolation.** Redis has no template. An index of a logical database per test (`SELECT n`, `COPY key key DB n` for a migrated template) is the only option the service under test also sees, because the URL carries `/n`; it caps concurrency at the server's `databases` setting (16 by default). A key prefix is respected only by Tinfra's own client. Whether Dragonfly supports `COPY ... DB` and 16 databases must be measured before promising it.
 
 **Decisions (approved by the maintainer):**
 
 1. Family layout: `src/<driver>/` with the family declared in the registry; `postgres` and `mysql` do not move.
 2. First-version isolation: none. A logical database index per test comes after measuring Dragonfly (`COPY ... DB`, 16 databases); `providers/isolation` is not generalized until then.
 3. Client surface: strings only (`get`, `set` with `ttlSeconds`, `delete`, `exists`, `count`).
-4. Client library: `ioredis`, an optional peer of `@luqu/databases`, added to the external-dependency allowlist in Phase 2.
-5. A `store` field on `Resource` next to `schema`; `Luqu.bind(name, resource, { store: true })` yields `{ url, client }`.
+4. Client library: `ioredis`, an optional peer of `@tinfra/databases`, added to the external-dependency allowlist in Phase 2.
+5. A `store` field on `Resource` next to `schema`; `Tinfra.bind(name, resource, { store: true })` yields `{ url, client }`.
 
 **Measured on Dragonfly v2.1.0:** `COPY key key DB 1` works and the server has 16 databases (`SELECT 16` is out of range), so the logical-database isolation of decision 2 can serve it later.
 
@@ -43,7 +43,7 @@ interface KeyValueDriverSpec<Conn> {
 ## Phase 1: Specification and client in the core
 
 - [x] 1.1 Add `KeyValueDriverSpec`, `defineKeyValueDriver` and the shared client, with an in-memory driver as the second implementation and a conformance suite.
-- [x] 1.2 Add the `Resource.store` field and `ContainerResourceSpec.keyValueDriver` (decision 5), and `bind(..., { store: true })` in `luqu`. Isolation is deferred (decision 2).
+- [x] 1.2 Add the `Resource.store` field and `ContainerResourceSpec.keyValueDriver` (decision 5), and `bind(..., { store: true })` in `tinfra`. Isolation is deferred (decision 2).
 - [x] 1.3 Verify with `verify:checks`, the unit tests and the distribution consumer coverage.
 
 ## Phase 2: `redisDriver` and its servers

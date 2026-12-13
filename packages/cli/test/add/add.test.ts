@@ -9,14 +9,14 @@ afterAll(() => Promise.all(roots.map((dir) => rm(dir, { recursive: true, force: 
 
 /** A workspace with one project folder holding `files`; returns the workspace and the folder name. */
 async function workspace(files: Record<string, string>, folder = 'billing') {
-  const cwd = await mkdtemp(join(tmpdir(), 'luqu-add-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'tinfra-add-'));
   roots.push(cwd);
   for (const [name, text] of Object.entries(files)) {
     const path = join(cwd, folder, name);
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, text);
   }
-  return { cwd, folder, config: join(cwd, 'luqu.config.ts') };
+  return { cwd, folder, config: join(cwd, 'tinfra.config.ts') };
 }
 
 const never = async (question: string): Promise<string> => {
@@ -115,7 +115,7 @@ describe('what is not a runnable service', () => {
 });
 
 describe('the port of a local process', () => {
-  it("is Luqu's port when one setting is the evidence and the developer agrees", async () => {
+  it("is Tinfra's port when one setting is the evidence and the developer agrees", async () => {
     const { cwd, folder, config } = await workspace({
       'package.json': pkg(),
       '.env.example': 'PORT=3000\n',
@@ -248,12 +248,12 @@ describe('the environment template', () => {
   });
 });
 
-describe('an existing luqu.config.ts', () => {
+describe('an existing tinfra.config.ts', () => {
   it('gains the binding in its chain and keeps the rest', async () => {
     const { cwd, folder, config } = await workspace({ Dockerfile: docker('80') });
     await writeFile(
       config,
-      "import { luqu } from 'luqu';\n\n// mine\nexport default luqu.bind('db', x);\n",
+      "import { tinfra } from 'tinfra';\n\n// mine\nexport default tinfra.bind('db', x);\n",
     );
     await addProject({ cwd, path: folder, yes: true, ask: never });
     const text = await readFile(config, 'utf8');
@@ -266,7 +266,7 @@ describe('an existing luqu.config.ts', () => {
     const { cwd, folder, config } = await workspace({ Dockerfile: docker('80') });
     await writeFile(
       config,
-      "import { luqu } from 'luqu';\nexport default luqu.bind('billing', x);\n",
+      "import { tinfra } from 'tinfra';\nexport default tinfra.bind('billing', x);\n",
     );
     const result = await addProject({ cwd, path: folder, yes: true, ask: never });
     expect(result.name).toBe('billing-2');

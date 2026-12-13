@@ -40,7 +40,7 @@ function fixtureRegistry(toolingRoots: string[] | undefined): object {
     version: 1,
     packages: [
       {
-        name: '@luqu/core',
+        name: '@tinfra/core',
         profile: 'foundation',
         path: 'packages/core',
         dependencies: [],
@@ -51,7 +51,7 @@ function fixtureRegistry(toolingRoots: string[] | undefined): object {
     modules: [
       {
         id: 'feature',
-        package: '@luqu/core',
+        package: '@tinfra/core',
         path: 'packages/core/src/feature',
         entryPoints: ['packages/core/src/feature/index.ts'],
         allowedModules: [],
@@ -65,7 +65,7 @@ export function fixture(
   files: Record<string, string>,
   policy?: { tests?: unknown; toolingRoots?: string[] },
 ): string {
-  const root = mkdtempSync(path.join(os.tmpdir(), 'luqu-boundaries-'));
+  const root = mkdtempSync(path.join(os.tmpdir(), 'tinfra-boundaries-'));
   roots.push(root);
   const write = (file: string, value: unknown): void => {
     const target = path.join(root, file);
@@ -76,7 +76,7 @@ export function fixture(
   write('tooling/policies/exceptions.json', []);
   write('tooling/policies/registry.json', fixtureRegistry(policy?.toolingRoots));
   write('packages/core/package.json', {
-    name: '@luqu/core',
+    name: '@tinfra/core',
     exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
   });
   write('packages/core/README.md', '# Core');

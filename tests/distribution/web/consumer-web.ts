@@ -1,5 +1,5 @@
-import type { generateWebModel, planArtifacts, ArtifactInputs } from 'luqu';
-import type { decodeWebContract, WebContract } from 'luqu';
+import type { generateWebModel, planArtifacts, ArtifactInputs } from 'tinfra';
+import type { decodeWebContract, WebContract } from 'tinfra';
 import type {
   resolveWebDiscovery,
   FrontendAdapter,
@@ -17,11 +17,11 @@ import type {
   WebEvidence,
   WebEvidenceConflict,
   WebEvidenceValue,
-} from 'luqu';
-import type { GeneratorCapability, GeneratorContext, GeneratorPlan } from 'luqu';
-import type { ServiceSpec, WebClientSpec } from '@luqu/kit';
-import type { luqu, WebBindingMetadata } from 'luqu';
-import type { nextAppRouter, reactRouterFramework } from 'luqu';
+} from 'tinfra';
+import type { GeneratorCapability, GeneratorContext, GeneratorPlan } from 'tinfra';
+import type { ServiceSpec, WebClientSpec } from '@tinfra/kit';
+import type { tinfra, WebBindingMetadata } from 'tinfra';
+import type { nextAppRouter, reactRouterFramework } from 'tinfra';
 import type {
   observeWebAdapter,
   webClient,
@@ -35,9 +35,9 @@ import type {
   WebPage,
   WebPageFactLimits,
   WebPageFacts,
-} from 'luqu';
+} from 'tinfra';
 
-declare module 'luqu' {
+declare module 'tinfra' {
   interface WebModels {
     distributionFixture: { readonly home: { readonly elements: { readonly login: {} } } };
   }
@@ -103,13 +103,13 @@ export type WebDiscoveryExports = [
   Assert<Equal<WebEvidence['value'], WebEvidenceValue>>,
 ];
 export type WebGenerationPorts = [
-  Assert<Equal<ReturnType<typeof luqu.generators>, readonly GeneratorCapability[]>>,
+  Assert<Equal<ReturnType<typeof tinfra.generators>, readonly GeneratorCapability[]>>,
   Assert<Equal<Parameters<GeneratorCapability['plan']>, [context: GeneratorContext]>>,
   Assert<Equal<ReturnType<GeneratorCapability['plan']>, Promise<GeneratorPlan>>>,
   Assert<Equal<ReturnType<GeneratorPlan['write']>, Promise<readonly string[]>>>,
   Assert<Equal<GeneratorPlan['stale'], readonly string[]>>,
   Assert<Equal<GeneratorContext['signal'], AbortSignal>>,
-  Assert<Equal<ReturnType<typeof luqu.webBinding>, WebBindingMetadata | undefined>>,
+  Assert<Equal<ReturnType<typeof tinfra.webBinding>, WebBindingMetadata | undefined>>,
   Assert<Equal<ReturnType<WebBindingMetadata['containsProtected']>, boolean>>,
   Assert<Equal<NonNullable<ServiceSpec['webClient']>, WebClientSpec>>,
   Assert<Equal<WebClientSpec['driver'], 'playwright' | 'puppeteer'>>,

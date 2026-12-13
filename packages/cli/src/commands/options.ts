@@ -1,4 +1,4 @@
-import type { WebBindingMetadata, TestOptions } from 'luqu';
+import type { WebBindingMetadata, TestOptions } from 'tinfra';
 import { terminal } from '../add';
 
 export type CommandOptions = TestOptions;

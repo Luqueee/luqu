@@ -1,18 +1,18 @@
 # External project tooling
 
-Run `bun run build` and then `bun run test:external -- externalExpress`. This requires Docker at `/var/run/docker.sock`, the `node:24.21.0-bookworm` and `oven/bun:1.4.2` images, and network access to public GitHub and the package registry. The runner installs Luqu's locked dependencies without scripts; upstream provisioning commands are not supported. It disconnects the container network before generation, strict type checking and the project test.
+Run `bun run build` and then `bun run test:external -- externalExpress`. This requires Docker at `/var/run/docker.sock`, the `node:24.21.0-bookworm` and `oven/bun:1.4.2` images, and network access to public GitHub and the package registry. The runner installs Tinfra's locked dependencies without scripts; upstream provisioning commands are not supported. It disconnects the container network before generation, strict type checking and the project test.
 
-For the public Go end-to-end case, run `bun run test:external -- externalFiber` after building Luqu. The runner clones the pinned public commit without credentials, builds the upstream service offline, and starts it only for the project test.
+For the public Go end-to-end case, run `bun run test:external -- externalFiber` after building Tinfra. The runner clones the pinned public commit without credentials, builds the upstream service offline, and starts it only for the project test.
 
-For the public Fastify case, run `bun run test:external -- externalFastify`. It pins `fastify/benchmarks` and starts its `benchmarks/fastify.cjs` against Luqu's own locked `fastify`, because upstream dependencies are not installed.
+For the public Fastify case, run `bun run test:external -- externalFastify`. It pins `fastify/benchmarks` and starts its `benchmarks/fastify.cjs` against Tinfra's own locked `fastify`, because upstream dependencies are not installed.
 
 For the public Gin case, run `bun run test:external -- externalGin`. It pins `gin-gonic/examples` and builds its `basic` package (`goPackage` in `case.json`; the module lock is the repository root's), then calls it through generated clients: a read, a basic-auth write and the read again.
 
-Go provisioning requires the `golang:1.26.0-bookworm` image, a local Go installation and a pre-populated download cache for Luqu's analyzer dependencies. The runner copies the image's compiler and only analyzer cache entries named by its `go.sum`. It downloads the public project's locked Go modules only from `proxy.golang.org`, rejects changes to its module locks, then disconnects the network before building the analyzer and, for end-to-end cases, the upstream service, generating clients and strict type checking. Generation-only cases never start the service. Go verifies downloaded modules against the locks; no upstream provisioning commands are executed.
+Go provisioning requires the `golang:1.26.0-bookworm` image, a local Go installation and a pre-populated download cache for Tinfra's analyzer dependencies. The runner copies the image's compiler and only analyzer cache entries named by its `go.sum`. It downloads the public project's locked Go modules only from `proxy.golang.org`, rejects changes to its module locks, then disconnects the network before building the analyzer and, for end-to-end cases, the upstream service, generating clients and strict type checking. Generation-only cases never start the service. Go verifies downloaded modules against the locks; no upstream provisioning commands are executed.
 
-Results and the hash of the generated contract (`.luqu/<name>/contract.ts`) are saved under `build/external-results/`. The reported Luqu revision is HEAD; the dirty flag indicates whether the checkout differs from it, including untracked files. Built files are taken from the working tree. Containers have no workspace, credentials or Docker socket mounts; this runner executes public upstream code and is not a security boundary against a container-runtime escape.
+Results and the hash of the generated contract (`.tinfra/<name>/contract.ts`) are saved under `build/external-results/`. The reported Tinfra revision is HEAD; the dirty flag indicates whether the checkout differs from it, including untracked files. Built files are taken from the working tree. Containers have no workspace, credentials or Docker socket mounts; this runner executes public upstream code and is not a security boundary against a container-runtime escape.
 
-In `result.json`, `generationDurationMs` measures the first explicit `luqu generate` in milliseconds, excluding preparation and tests. It is recorded even if generation fails and is absent if generation was not reached.
+In `result.json`, `generationDurationMs` measures the first explicit `tinfra generate` in milliseconds, excluding preparation and tests. It is recorded even if generation fails and is absent if generation was not reached.
 
 ## Manual GitHub Actions run
 
@@ -26,7 +26,7 @@ To reproduce on a Linux host from the repository root, install Bun 1.4.2 and Go 
 
 ```sh
 bun install --frozen-lockfile --ignore-scripts
-(cd packages/luqu/analyzer && env -u GOPATH -u GOMODCACHE GOTOOLCHAIN=local go mod download)
+(cd packages/tinfra/analyzer && env -u GOPATH -u GOMODCACHE GOTOOLCHAIN=local go mod download)
 bun run build
 bun run test:external -- externalExpress
 bun run test:external -- externalFiber

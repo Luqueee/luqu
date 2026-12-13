@@ -19,7 +19,7 @@ it('runs full checks for unrecognized, mixed or empty changes', () => {
     ['packages/core/src/index.ts'],
     ['README.md', 'packages/core/src/index.ts'],
     ['AGENTS.md'],
-    ['docs/specification/LUQU-SPECIFICATION.md'],
+    ['docs/specification/TINFRA-SPECIFICATION.md'],
     ['docs/decisions/0001-engineering-foundation.md'],
     ['packages/core/etc/index.api.md'],
     ['packages/adapters/http/README.md'],

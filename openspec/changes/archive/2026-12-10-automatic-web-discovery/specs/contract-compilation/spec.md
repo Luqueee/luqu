@@ -7,16 +7,16 @@ The CLI SHALL derive one project plan from existing source-adapter and resource/
 #### Scenario: Plan source and resource capabilities before writes
 
 - **WHEN** a project configures generators contributed by source adapters and resources or importers
-- **THEN** Luqu derives one deterministic plan without a second user-maintained registry and reports unsupported types, missing or invalid dependencies, cycles, duplicate destinations, and detectable ownership conflicts before writing any output
+- **THEN** Tinfra derives one deterministic plan without a second user-maintained registry and reports unsupported types, missing or invalid dependencies, cycles, duplicate destinations, and detectable ownership conflicts before writing any output
 
 ### Requirement: Keep database introspection explicit
 
-Database schema introspection SHALL remain explicit through `luqu introspect` because it reads a live database. `luqu generate --check` SHALL NOT acquire resources to introspect or refresh database schemas.
+Database schema introspection SHALL remain explicit through `tinfra introspect` because it reads a live database. `tinfra generate --check` SHALL NOT acquire resources to introspect or refresh database schemas.
 
 #### Scenario: Database introspection remains explicit
 
 - **WHEN** a project has a database resource with a schema that can be introspected
-- **THEN** project generation and `--check` do not acquire that resource or run introspection; the user must invoke `luqu introspect` explicitly
+- **THEN** project generation and `--check` do not acquire that resource or run introspection; the user must invoke `tinfra introspect` explicitly
 
 ### Requirement: Preflight deterministic generation
 
@@ -25,7 +25,7 @@ Each generator SHALL declare a stable identity, kind, outputs, and explicit depe
 #### Scenario: Dependencies are explicit
 
 - **WHEN** generators depend on other generator outputs
-- **THEN** they declare those generator identities explicitly, and Luqu does not infer generation dependencies from resource references or runtime ordering
+- **THEN** they declare those generator identities explicitly, and Tinfra does not infer generation dependencies from resource references or runtime ordering
 
 #### Scenario: Compose contributes local infra generation
 
@@ -40,22 +40,22 @@ Each generator SHALL declare a stable identity, kind, outputs, and explicit depe
 #### Scenario: Compose honors the shared output root
 
 - **WHEN** a Compose generator has an explicit or inferred name
-- **THEN** it writes or checks `<effective-output-root>/<name>/infra.ts`, using the CLI output root before the project default and preserving `.luqu/<name>/infra.ts` when neither is configured
+- **THEN** it writes or checks `<effective-output-root>/<name>/infra.ts`, using the CLI output root before the project default and preserving `.tinfra/<name>/infra.ts` when neither is configured
 
 #### Scenario: Standalone generation executes the coordinated plan
 
-- **WHEN** `luqu generate` is invoked
+- **WHEN** `tinfra generate` is invoked
 - **THEN** it plans and executes all configured local project generators while preserving existing source and resource selection behavior
 
 #### Scenario: Generation before tests stops on failure
 
-- **WHEN** the approved `luqu test --generate` option is requested and planning or any generation write fails
-- **THEN** Luqu reports the failure and partial result and starts neither test resources nor tests
+- **WHEN** the approved `tinfra test --generate` option is requested and planning or any generation write fails
+- **THEN** Tinfra reports the failure and partial result and starts neither test resources nor tests
 
 #### Scenario: A write fails after earlier outputs succeed
 
 - **WHEN** a generator write fails after earlier planned outputs were written
-- **THEN** Luqu identifies the failed output and reports which planned outputs were written or remain, stops further generation, and makes no transaction-wide atomicity or rollback claim
+- **THEN** Tinfra identifies the failed output and reports which planned outputs were written or remain, stops further generation, and makes no transaction-wide atomicity or rollback claim
 
 ### Requirement: Resolve one output root across generators
 
@@ -83,8 +83,8 @@ All generators SHALL share one effective output root: CLI override first, projec
 
 #### Scenario: Standalone Compose output is independent of project configuration
 
-- **WHEN** `luqu compose` is invoked to write or check a named stack
-- **THEN** `--output <path>` selects the root for both operations, `.luqu` remains the fallback when omitted, and the standalone command does not load or evaluate `luqu.config.ts`
+- **WHEN** `tinfra compose` is invoked to write or check a named stack
+- **THEN** `--output <path>` selects the root for both operations, `.tinfra` remains the fallback when omitted, and the standalone command does not load or evaluate `tinfra.config.ts`
 
 ### Requirement: Keep checks offline and live observation consent-gated
 
@@ -92,7 +92,7 @@ All generators SHALL share one effective output root: CLI override first, projec
 
 #### Scenario: Check remains local and non-mutating
 
-- **WHEN** `luqu generate --check` runs with generators that can use live observation
+- **WHEN** `tinfra generate --check` runs with generators that can use live observation
 - **THEN** it checks local inputs and artifacts only, leaves outputs unchanged, starts no application or browser, makes no discovery-generated network requests, and reports missing or unknown live evidence without claiming current live coverage
 
 #### Scenario: Static generation needs no live observation
@@ -103,9 +103,9 @@ All generators SHALL share one effective output root: CLI override first, projec
 #### Scenario: Live observation is needed during generation
 
 - **WHEN** a user explicitly requests generation that requires live observation
-- **THEN** Luqu presents the exact configured command, fixed port, bounds, and effects and privacy risks, obtains existing-policy consent before any application or browser startup, and uses no other command or port
+- **THEN** Tinfra presents the exact configured command, fixed port, bounds, and effects and privacy risks, obtains existing-policy consent before any application or browser startup, and uses no other command or port
 
 #### Scenario: A generation flag is not consent
 
 - **WHEN** a generation request includes the generation-before-test option but live observation is needed
-- **THEN** Luqu does not start an application or browser until consent is obtained, and non-interactive execution fails closed unless an existing approved allow policy applies
+- **THEN** Tinfra does not start an application or browser until consent is obtained, and non-interactive execution fails closed unless an existing approved allow policy applies

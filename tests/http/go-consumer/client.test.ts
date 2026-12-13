@@ -7,15 +7,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Schema } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { importOpenApi } from 'luqu';
-import { generateClient, writeGenerated } from 'luqu';
-import { http, HttpStatusError, HttpValidationError } from 'luqu';
+import { importOpenApi } from 'tinfra';
+import { generateClient, writeGenerated } from 'tinfra';
+import { http, HttpStatusError, HttpValidationError } from 'tinfra';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 
 const responseSchema: StandardSchemaV1<unknown, { readonly id: string; readonly name: string }> = {
   '~standard': {
     version: 1,
-    vendor: 'luqu-go-conformance',
+    vendor: 'tinfra-go-conformance',
     validate(value) {
       if (typeof value !== 'object' || value === null)
         return { issues: [{ message: 'Expected user object' }] };
@@ -121,7 +121,7 @@ async function executeGoConformance(): Promise<void> {
       params: {
         '~standard': {
           version: 1,
-          vendor: 'luqu-go-conformance',
+          vendor: 'tinfra-go-conformance',
           validate(value: unknown) {
             if (
               typeof value === 'object' &&
@@ -142,7 +142,7 @@ async function executeGoConformance(): Promise<void> {
   const client = http.client({ baseUrl, contract });
   const fixture = fileURLToPath(new URL('./server/', import.meta.url));
   const generatedDirectory = mkdtempSync(
-    fileURLToPath(new URL('../../../packages/luqu/generated-', import.meta.url)),
+    fileURLToPath(new URL('../../../packages/tinfra/generated-', import.meta.url)),
   );
   try {
     const imported = await importOpenApi(join(fixture, 'openapi.yaml'), { roots: [fixture] });
@@ -155,7 +155,7 @@ async function executeGoConformance(): Promise<void> {
       runner,
       `
         import assert from 'node:assert/strict';
-        import { HttpStatusError, HttpValidationError } from 'luqu';
+        import { HttpStatusError, HttpValidationError } from 'tinfra';
         import { createClient } from './getUser.mjs';
         import { createClient as createItem } from './createItem.mjs';
         import { createClient as getItem } from './getItem.mjs';
@@ -351,7 +351,7 @@ describe('Go HTTP conformance', () => {
   beforeAll(async () => {
     const port = await reservePort();
     baseUrl = `http://127.0.0.1:${port}/`;
-    fixtureDirectory = mkdtempSync(join(tmpdir(), 'luqu-go-'));
+    fixtureDirectory = mkdtempSync(join(tmpdir(), 'tinfra-go-'));
     const executable = join(fixtureDirectory, 'http-fixture');
     const build = spawnSync('go', ['build', '-o', executable, '.'], {
       cwd: new URL('./server/', import.meta.url),

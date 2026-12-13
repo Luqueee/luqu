@@ -12,13 +12,13 @@ const roots: string[] = [];
 const registry: Registry = {
   version: 1,
   packages: [
-    { name: '@luqu/core', path: 'packages/core', dependencies: [], entryPoints: [], modules: [] },
+    { name: '@tinfra/core', path: 'packages/core', dependencies: [], entryPoints: [], modules: [] },
   ],
   modules: [],
   externalDependencies: [],
 };
 function fixture(files: string[]): string {
-  const root = mkdtempSync(path.join(os.tmpdir(), 'luqu-config-policy-'));
+  const root = mkdtempSync(path.join(os.tmpdir(), 'tinfra-config-policy-'));
   roots.push(root);
   for (const file of files) {
     const absolute = path.join(root, file);
@@ -44,19 +44,19 @@ function generated(root: string, automatic = false, changedContract = false): vo
       contract: changedContract ? { pages: [1] } : contract,
       observed: true,
     });
-  const directory = path.join(root, 'project/.luqu/site');
+  const directory = path.join(root, 'project/.tinfra/site');
   mkdirSync(directory, { recursive: true });
   writeFileSync(path.join(root, 'project/site.json'), source);
   for (const [name, content] of Object.entries(files))
     writeFileSync(path.join(directory, name), content);
   writeFileSync(
-    path.join(directory, 'luqu-manifest.json'),
+    path.join(directory, 'tinfra-manifest.json'),
     JSON.stringify({
       version: 1,
-      generator: 'luqu-web-model-2',
+      generator: 'tinfra-web-model-2',
       dependencies: {},
       sources: [
-        { id: automatic ? 'luqu:automatic-web-discovery' : 'site.json', sha256: hash(source) },
+        { id: automatic ? 'tinfra:automatic-web-discovery' : 'site.json', sha256: hash(source) },
       ],
       files: Object.fromEntries(Object.entries(files).map(([name, value]) => [name, hash(value)])),
     }),
@@ -64,7 +64,7 @@ function generated(root: string, automatic = false, changedContract = false): vo
 }
 function violations(root: string): string[] {
   return separationDiagnostics(root, [], registry)
-    .filter((item) => item.path.startsWith('project/.luqu/') && item.ruleId === 'STRUCT-007')
+    .filter((item) => item.path.startsWith('project/.tinfra/') && item.ruleId === 'STRUCT-007')
     .map((item) => item.path);
 }
 
@@ -181,7 +181,7 @@ it('allows only registered test roots and designated root test categories', () =
 
 it('lets examples keep their own sources and tests, but not hide them', () => {
   const root = fixture([
-    'examples/object/luqu.config.ts',
+    'examples/object/tinfra.config.ts',
     'examples/object/users.test.ts',
     'examples/.hidden/value.ts',
     'scripts/value.ts',
@@ -198,8 +198,8 @@ describe('owned web artifacts', () => {
     generated(root);
     expect(violations(root)).toEqual([]);
     expect(repositorySources(root)).toEqual([]);
-    writeFileSync(path.join(root, 'project/.luqu/site/other.ts'), 'export {};\n');
-    expect(violations(root)).toContain('project/.luqu/site/other.ts');
+    writeFileSync(path.join(root, 'project/.tinfra/site/other.ts'), 'export {};\n');
+    expect(violations(root)).toContain('project/.tinfra/site/other.ts');
   });
 
   it('accepts automatic artifacts only while discovery and its contract remain intact', () => {
@@ -207,48 +207,48 @@ describe('owned web artifacts', () => {
     generated(root, true);
     expect(violations(root)).toEqual([]);
     expect(repositorySources(root)).toEqual([]);
-    writeFileSync(path.join(root, 'project/.luqu/site/other.ts'), 'export {};\n');
-    expect(violations(root)).toContain('project/.luqu/site/other.ts');
-    rmSync(path.join(root, 'project/.luqu/site/other.ts'));
-    writeFileSync(path.join(root, 'project/.luqu/site/discovery.json'), '{}');
-    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+    writeFileSync(path.join(root, 'project/.tinfra/site/other.ts'), 'export {};\n');
+    expect(violations(root)).toContain('project/.tinfra/site/other.ts');
+    rmSync(path.join(root, 'project/.tinfra/site/other.ts'));
+    writeFileSync(path.join(root, 'project/.tinfra/site/discovery.json'), '{}');
+    expect(violations(root)).toContain('project/.tinfra/site/web.ts');
     generated(root, true, true);
-    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+    expect(violations(root)).toContain('project/.tinfra/site/web.ts');
     generated(root, true);
-    rmSync(path.join(root, 'project/.luqu/site/discovery.json'));
-    expect(violations(root)).toContain('project/.luqu/site/registry.d.ts');
+    rmSync(path.join(root, 'project/.tinfra/site/discovery.json'));
+    expect(violations(root)).toContain('project/.tinfra/site/registry.d.ts');
     symlinkSync(
       path.join(root, 'project/site.json'),
-      path.join(root, 'project/.luqu/site/discovery.json'),
+      path.join(root, 'project/.tinfra/site/discovery.json'),
     );
-    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+    expect(violations(root)).toContain('project/.tinfra/site/web.ts');
   });
 
   it('rejects changed artifacts, source, and unsupported manifests', () => {
     const root = fixture([]);
     generated(root);
-    writeFileSync(path.join(root, 'project/.luqu/site/web.ts'), 'export const web = 1;\n');
-    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+    writeFileSync(path.join(root, 'project/.tinfra/site/web.ts'), 'export const web = 1;\n');
+    expect(violations(root)).toContain('project/.tinfra/site/web.ts');
     generated(root);
     writeFileSync(path.join(root, 'project/site.json'), '{}');
-    expect(violations(root)).toContain('project/.luqu/site/registry.d.ts');
+    expect(violations(root)).toContain('project/.tinfra/site/registry.d.ts');
     generated(root);
-    writeFileSync(path.join(root, 'project/.luqu/site/luqu-manifest.json'), '{}');
-    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+    writeFileSync(path.join(root, 'project/.tinfra/site/tinfra-manifest.json'), '{}');
+    expect(violations(root)).toContain('project/.tinfra/site/web.ts');
   });
 
   it('rejects symlinked artifacts and sources', () => {
     const root = fixture([]);
     generated(root);
-    const artifact = path.join(root, 'project/.luqu/site/web.json');
+    const artifact = path.join(root, 'project/.tinfra/site/web.json');
     rmSync(artifact);
     symlinkSync(path.join(root, 'project/site.json'), artifact);
-    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+    expect(violations(root)).toContain('project/.tinfra/site/web.ts');
     rmSync(artifact);
     generated(root);
     const source = path.join(root, 'project/site.json');
     rmSync(source);
-    symlinkSync(path.join(root, 'project/.luqu/site/web.json'), source);
-    expect(violations(root)).toContain('project/.luqu/site/web.ts');
+    symlinkSync(path.join(root, 'project/.tinfra/site/web.json'), source);
+    expect(violations(root)).toContain('project/.tinfra/site/web.ts');
   });
 });

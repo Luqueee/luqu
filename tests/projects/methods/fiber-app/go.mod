@@ -1,4 +1,4 @@
-module luqu.test/fiber-methods
+module tinfra.test/fiber-methods
 
 go 1.25.0
 

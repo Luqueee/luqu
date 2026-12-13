@@ -13,7 +13,7 @@ import type {
   testcontainers,
   postgres,
   redis,
-} from 'luqu';
+} from 'tinfra';
 import type {
   ColumnSchema as FacadeColumnSchema,
   ColumnType as FacadeColumnType,
@@ -30,10 +30,10 @@ import type {
   Host,
   IntrospectOptions,
   IntrospectResult,
-  Luqu,
-  LuquRegister,
-  LuquTest,
-  LuquTestOptions,
+  Tinfra,
+  TinfraRegister,
+  TinfraTest,
+  TinfraTestOptions,
   Names,
   ResourceBinding,
   Row,
@@ -51,12 +51,12 @@ import type {
   container as facadeContainer,
   external as facadeExternal,
   handle as facadeHandle,
-  luqu,
+  tinfra,
   ref as facadeRef,
   service as facadeService,
-} from 'luqu';
-import type { nodeTest } from 'luqu/node-test';
-import type { vitest } from 'luqu/vitest';
+} from 'tinfra';
+import type { nodeTest } from 'tinfra/node-test';
+import type { vitest } from 'tinfra/vitest';
 import type {
   buildFailure,
   container,
@@ -111,7 +111,7 @@ import type {
   Session,
   SessionOptions,
   StartedReady,
-} from 'luqu';
+} from 'tinfra';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
@@ -220,7 +220,7 @@ export const redisOptions: Same<
 > = true;
 type Db = { readonly db: ResourceBinding<{ url: string }> };
 export type FacadeExports = [
-  typeof luqu,
+  typeof tinfra,
   typeof facadeContainer,
   typeof facadeExternal,
   typeof facadeHandle,
@@ -232,7 +232,7 @@ export type FacadeExports = [
   ClientBinding<{ readonly url: string }, number>,
   Names<Db>,
   SessionOutputs,
-  Luqu<Db>,
+  Tinfra<Db>,
   Scope<Db, 'db'>,
   ScopeKind,
   Selected<Db, 'db'>,
@@ -246,9 +246,9 @@ export const facadeResources: Same<typeof facadeExternal, typeof external> = tru
 export type VitestExports = [
   typeof vitest,
   typeof nodeTest,
-  LuquRegister<Db, { timeout?: number }>,
-  LuquTest<Db, { timeout?: number }>,
-  LuquTestOptions<['db'], { timeout?: number }>,
+  TinfraRegister<Db, { timeout?: number }>,
+  TinfraTest<Db, { timeout?: number }>,
+  TinfraTestOptions<['db'], { timeout?: number }>,
   Runner<{ timeout?: number }>,
   RunnerTest<{ timeout?: number }>,
 ];

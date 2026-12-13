@@ -1,33 +1,123 @@
-# Luqu
+# Tinfra
 
-Luqu is a TypeScript-first, contract-driven toolkit for testing infrastructure and services written in any language.
+Tinfra is a TypeScript-first toolkit for testing services and infrastructure written in any language. Declare the resources your tests need, run them with Vitest or `node:test`, and use typed clients for supported HTTP, gRPC and web workflows.
 
-> **Status: experimental and unpublished.** The HTTP adapter and optional OpenAPI compiler are under development; public APIs and runtime support are not yet stable.
+> **Status: experimental and unpublished.** APIs and platform support may change. The registry commands below are for use **after** the alpha is published; they do not install this unreleased version today.
 
 ## Try the demo
 
-Once the experimental release is published, run one of these with Node 24:
+With Node.js 24 and your chosen package manager, run one of these after publication:
 
 ```sh
-npx luqu@alpha create demo
-pnpm dlx luqu@alpha create demo
-bunx luqu@alpha create demo
+npx tinfra@alpha create demo
+# or
+pnpm dlx tinfra@alpha create demo
+# or
+bunx tinfra@alpha create demo
 ```
 
-Luqu creates `./luqu-demo` and runs an HTTP test. Edit the project and run
-`npm test`, `pnpm test`, or `bun run test` there using the same package manager.
-No Docker needed.
+Tinfra creates `./tinfra-demo`, installs its dependencies and runs an HTTP test with `node:test`. It does not overwrite an existing directory. Docker and a separate CLI installation are not required.
 
-## Start where you need to
+Run the test again with the same package manager:
 
-| Approach           | Use case                                                                       |
-| ------------------ | ------------------------------------------------------------------------------ |
-| Raw HTTP           | Send requests without a contract.                                              |
-| Manual contracts   | Validate requests and responses with Standard Schema, without code generation. |
-| Imported contracts | Import the supported OpenAPI subset and generate typed HTTP clients.           |
+```sh
+cd tinfra-demo
+npm test              # npx / npm
+# pnpm test           # pnpm dlx
+# bun run test        # bunx
+```
+
+To try the current source **before publication**, clone this repository and run:
+
+```sh
+bun install --frozen-lockfile
+bun run example:node-test
+# or: bun run example:http
+```
+
+See the [examples catalog](examples/README.md) for the other runnable projects and their requirements.
+
+## Add Tinfra to a project
+
+After the alpha is published, install Tinfra as a development dependency:
+
+```sh
+npm install --save-dev tinfra@alpha
+# or: pnpm add --save-dev tinfra@alpha
+# or: bun add --dev tinfra@alpha
+```
+
+`tinfra` provides the public command. It fetches the matching `@tinfra/cli` on demand using the package manager that launched it; you do not need to install or invoke `@tinfra/cli` yourself. The first download needs registry access.
+
+From the directory where you want the configuration, inspect an existing project:
+
+```sh
+npx tinfra add .
+```
+
+`add` previews its findings and asks before writing `tinfra.config.ts`. It does not run the inspected project's code. Review the generated configuration and write tests for your project; discovery does not create those tests.
+
+Add scripts to your existing `package.json`:
+
+```json
+{
+  "scripts": {
+    "test:integration": "tinfra test --runner=node:test",
+    "tinfra:generate": "tinfra generate",
+    "tinfra:check": "tinfra generate --check"
+  }
+}
+```
+
+Then run `npm run test:integration`, `npm run tinfra:generate` or `npm run tinfra:check` (or the equivalent `pnpm` / `bun run` commands). `generate --check` checks configured generated artifacts without writing them or starting services. Use `tinfra test --generate` to generate before running tests.
+
+To use Vitest instead, install a compatible Vitest 5 release in your project and use `"test:integration": "tinfra test"`; the default runner is Vitest. `node:test` needs no Vitest installation. See the [CLI guide](packages/cli/README.md) for command options and the [Tinfra guide](packages/tinfra/README.md) for configuration and test APIs.
+
+### Declare a service and test it
+
+For a project with an existing `server.js` that listens on `process.env.PORT`, a minimal `tinfra.config.ts` is:
+
+```ts
+import { service, tinfra } from 'tinfra';
+
+export default tinfra.bind(
+  'api',
+  service({
+    command: ['node', 'server.js'],
+    env: { PORT: '{port}' },
+    ready: { type: 'tcp' },
+  }),
+);
+```
+
+Tinfra chooses a port, starts the service and releases it after the test session. A test can request that binding in `api.test.ts`:
+
+```ts
+import assert from 'node:assert/strict';
+import { nodeTest } from 'tinfra/node-test';
+import lq from './tinfra.config.ts';
+
+const test = lq.test(nodeTest);
+
+test('the API responds', { needs: ['api'] }, async ({ api }) => {
+  const response = await fetch(api.url);
+  assert.equal(response.status, 200);
+});
+```
+
+Run `npm run test:integration`. This example expects the service to return HTTP 200 at `/`; it does not generate a contract. For a typed HTTP client, see the [manual contract example](examples/http/README.md).
+
+## What you can use
+
+- **Projects and resources:** declare local processes, containers, Compose services, databases and caches; Tinfra manages their configured lifecycles.
+- **Clients and contracts:** send raw HTTP requests, define contracts manually, or generate supported contracts and typed clients from sources. Unary gRPC and browser clients are also available.
+- **Tests:** select resources with `needs`, run with Vitest or `node:test`, and use the same project operations programmatically.
+- **Web discovery:** inspect supported routes statically or opt in to consent-based browser observation. Observation is not a substitute for reviewing the resulting evidence.
+
+For example, use the HTTP client without configuring a project:
 
 ```typescript
-import { http } from 'luqu';
+import { http } from 'tinfra';
 
 const client = http.client({ baseUrl: 'https://api.example.test' });
 const response = await client.get('/health');
@@ -35,15 +125,13 @@ const response = await client.get('/health');
 console.log(response.status);
 ```
 
-See the [HTTP adapter README](packages/adapters/http/README.md) for contract, result, and negative-testing examples, and the [compiler README](packages/compiler/README.md) for supported OpenAPI features and generated-client dependencies.
-
-For CLI project configuration and third-party framework source adapters, see the [Luqu package README](packages/luqu/README.md).
+Built-in browser, database and container adapter SDKs come with Tinfra. Docker, browser binaries and operating-system libraries are not installed with the package. Chromium can be downloaded on first use; see the [Tinfra guide](packages/tinfra/README.md) for prerequisites and supported options.
 
 ## Explore
 
-- [Examples](examples/) — runnable projects: the `luqu` object, a manual HTTP contract and a real Postgres in Docker.
+- [Examples](examples/README.md) — runnable HTTP, browser, process, container and database projects.
 - [Behavior specifications](openspec/specs/) — implemented capability requirements and scenarios.
-- [Product and engineering baseline](docs/specification/LUQU-SPECIFICATION.md) — product direction, engineering requirements and future work.
+- [Product and engineering baseline](docs/specification/TINFRA-SPECIFICATION.md) — product direction, engineering requirements and future work.
 - [Architecture decisions](docs/decisions/) — accepted decisions and implementation boundaries.
 - [Contributor instructions](AGENTS.md) — module boundaries, naming and verification.
 

@@ -1,12 +1,12 @@
 ## Purpose
 
-Describe implemented database schema introspection and its generated schema artifacts. Evidence: `packages/luqu/test/environment/introspect/introspect.test.ts`, `packages/containers/test/drivers/postgres/introspect.test.ts` and `packages/luqu/test/environment/clients/database.test.ts`.
+Describe implemented database schema introspection and its generated schema artifacts. Evidence: `packages/tinfra/test/environment/introspect/introspect.test.ts`, `packages/containers/test/drivers/postgres/introspect.test.ts` and `packages/tinfra/test/environment/clients/database.test.ts`.
 
 ## Requirements
 
 ### Requirement: Introspect a bound schema source
 
-Luqu SHALL read a bound resource that provides a schema source and reject a resource that does not provide one. An owned resource SHALL remain acquired until schema reading finishes and then be released.
+Tinfra SHALL read a bound resource that provides a schema source and reject a resource that does not provide one. An owned resource SHALL remain acquired until schema reading finishes and then be released.
 
 #### Scenario: Introspect an owned database
 
@@ -73,7 +73,7 @@ Schema reading SHALL be a separate operation from static contract generation. A 
 - **WHEN** introspection runs in check mode with a migration configured
 - **THEN** it still runs the migration before reading the schema, but does not write the generated schema file
 
-Evidence: [ADR 0013](../../../docs/decisions/0013-infrastructure-importers-and-database-types.md), [introspection runner](../../../packages/luqu/src/environment/introspect/run.ts), [PostgreSQL reader tests](../../../packages/containers/test/drivers/postgres/introspect.test.ts), [database client tests](../../../packages/luqu/test/environment/clients/database.test.ts). Unlike the contract artifact manager, this schema writer does not establish manifest ownership or symlink protection; migration is a real mutation even in check mode.
+Evidence: [ADR 0013](../../../docs/decisions/0013-infrastructure-importers-and-database-types.md), [introspection runner](../../../packages/tinfra/src/environment/introspect/run.ts), [PostgreSQL reader tests](../../../packages/containers/test/drivers/postgres/introspect.test.ts), [database client tests](../../../packages/tinfra/test/environment/clients/database.test.ts). Unlike the contract artifact manager, this schema writer does not establish manifest ownership or symlink protection; migration is a real mutation even in check mode.
 
 ### Requirement: Insert fixture rows
 

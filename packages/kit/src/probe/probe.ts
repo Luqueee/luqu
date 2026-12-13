@@ -1,7 +1,7 @@
-import { docker, select, withSession } from 'luqu';
+import { docker, select, withSession } from 'tinfra';
 import { Effect, Result } from 'effect';
-import { validate } from 'luqu';
-import type { Manifest } from 'luqu';
+import { validate } from 'tinfra';
+import type { Manifest } from 'tinfra';
 import { consentProblem, runsOf } from './consent';
 import { diagnose } from './diagnose';
 import { environmentOf } from './environment';

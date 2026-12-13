@@ -53,21 +53,21 @@ func TestDropReplyAfterSuccessOnce(t *testing.T) {
 }
 
 func TestBillingPostgres(t *testing.T) {
-	databaseURL := os.Getenv("LUQU_TEST_DATABASE_URL")
+	databaseURL := os.Getenv("TINFRA_TEST_DATABASE_URL")
 	if databaseURL == "" {
-		t.Skip("LUQU_TEST_DATABASE_URL is not set")
+		t.Skip("TINFRA_TEST_DATABASE_URL is not set")
 	}
 	target, err := url.Parse(databaseURL)
 	if err != nil || target.Scheme != "postgres" || target.Hostname() != "127.0.0.1" || target.RawQuery != "" {
-		t.Fatal("LUQU_TEST_DATABASE_URL must be a postgres URL on 127.0.0.1 without query parameters")
+		t.Fatal("TINFRA_TEST_DATABASE_URL must be a postgres URL on 127.0.0.1 without query parameters")
 	}
 	port, err := strconv.Atoi(target.Port())
 	if err != nil || port < 1 || port > 65535 {
-		t.Fatal("LUQU_TEST_DATABASE_URL must have a valid port")
+		t.Fatal("TINFRA_TEST_DATABASE_URL must have a valid port")
 	}
-	total, err := strconv.Atoi(os.Getenv("LUQU_TEST_TOTAL_CENTS"))
+	total, err := strconv.Atoi(os.Getenv("TINFRA_TEST_TOTAL_CENTS"))
 	if err != nil || total <= 0 || total > 2147483647 {
-		t.Fatal("LUQU_TEST_TOTAL_CENTS must be a positive 32-bit integer")
+		t.Fatal("TINFRA_TEST_TOTAL_CENTS must be a positive 32-bit integer")
 	}
 	db, err := sql.Open("postgres", databaseURL)
 	if err != nil {
@@ -79,7 +79,7 @@ func TestBillingPostgres(t *testing.T) {
 	if err := initializeDatabase(ctx, db); err != nil {
 		t.Fatal(err)
 	}
-	const key = "luqu-billing-test"
+	const key = "tinfra-billing-test"
 	for range 2 {
 		req := httptest.NewRequest(http.MethodPost, "/invoices", strings.NewReader(fmt.Sprintf(`{"totalCents":%d}`, total))).WithContext(ctx)
 		req.Header.Set("Idempotency-Key", key)

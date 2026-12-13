@@ -4,7 +4,7 @@ Status: accepted architectural direction; public APIs and the implementation rem
 
 ## Decision
 
-The optional `@luqu/compiler` workspace imports local OpenAPI 3.1 contracts and generates artifacts. It depends on `@luqu/contracts`, not on `@luqu/http` or a runtime package. `@luqu/contracts` owns the minimal versioned portable HTTP representation and executable contract types. `@luqu/http` owns shared HTTP execution. Generated consumer code may use public HTTP entry points and validation artifacts; manual contracts and raw HTTP do not require the compiler. Existing user test runners execute tests.
+The optional `@tinfra/compiler` workspace imports local OpenAPI 3.1 contracts and generates artifacts. It depends on `@tinfra/contracts`, not on `@tinfra/http` or a runtime package. `@tinfra/contracts` owns the minimal versioned portable HTTP representation and executable contract types. `@tinfra/http` owns shared HTTP execution. Generated consumer code may use public HTTP entry points and validation artifacts; manual contracts and raw HTTP do not require the compiler. Existing user test runners execute tests.
 
 The initial implementation is limited to a closed-world GET slice. Unsupported operations and schema semantics must fail with actionable diagnostics rather than be silently omitted. Local references are restricted to explicitly authorized roots; remote references are disabled. Portable schema identities combine stable source identity with JSON Pointer, and retain source provenance and recursive reference edges. Wire validation is separate from application transformations. No automatic coercion, defaults or property removal is permitted.
 

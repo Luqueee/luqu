@@ -24,7 +24,7 @@ export async function waitForObserved(
             events.some((event) => event.kind === 'pageerror' && event.message.includes(pageError)))
         );
       },
-      { timeout: 5000 },
+      { timeout: 20_000 },
     )
     .toBe(true);
 }

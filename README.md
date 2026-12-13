@@ -2,11 +2,11 @@
 
 Tinfra is a TypeScript-first toolkit for testing services and infrastructure written in any language. Declare the resources your tests need, run them with Vitest or `node:test`, and use typed clients for supported HTTP, gRPC and web workflows.
 
-> **Status: experimental and unpublished.** APIs and platform support may change. The registry commands below are for use **after** the alpha is published; they do not install this unreleased version today.
+> **Status: experimental alpha.** `0.1.0-alpha.0` is published on npm under the `alpha` tag. APIs and platform support may change, and `npm install tinfra` without a tag still resolves to an empty placeholder.
 
 ## Try the demo
 
-With Node.js 24 and your chosen package manager, run one of these after publication:
+With Node.js 24 and your chosen package manager, run one of these:
 
 ```sh
 npx tinfra@alpha create demo
@@ -27,7 +27,7 @@ npm test              # npx / npm
 # bun run test        # bunx
 ```
 
-To try the current source **before publication**, clone this repository and run:
+To try the current source instead of the published alpha, clone this repository and run:
 
 ```sh
 bun install --frozen-lockfile
@@ -39,7 +39,7 @@ See the [examples catalog](examples/README.md) for the other runnable projects a
 
 ## Add Tinfra to a project
 
-After the alpha is published, install Tinfra as a development dependency:
+Install the alpha as a development dependency:
 
 ```sh
 npm install --save-dev tinfra@alpha

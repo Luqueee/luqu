@@ -3,8 +3,7 @@
 The command implementation used on demand by the `tinfra` package. Install `tinfra`
 to get the public command, or run it with `npx`, `pnpm dlx` or `bunx`. The same
 package manager fetches the matching CLI and installs the demo dependencies.
-The alpha is not published yet; registry commands are available only after release.
-Once published, use `npx tinfra@alpha create demo` to try it, or install `tinfra`
+The alpha is published under the `alpha` tag. Use `npx tinfra@alpha create demo` to try it, or install `tinfra`
 in a project and use `npx tinfra add .`. See the [root README](../../README.md)
 for installation, package-manager alternatives and `package.json` scripts.
 

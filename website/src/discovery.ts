@@ -89,7 +89,7 @@ export const discovery: AstroIntegration = {
         `User-agent: *\nAllow: /\n\nSitemap: ${home.canonical}sitemap.xml\n`,
       );
       const docs = published.filter((page) => page.entry);
-      const summary = `# Tinfra\n\n> ${home.description}\n\nTinfra is experimental and not published yet. Run the examples from a repository checkout.`;
+      const summary = `# Tinfra\n\n> ${home.description}\n\nTinfra is an experimental alpha: install it with the \`alpha\` tag (\`npm install --save-dev tinfra@alpha\`) or run the examples from a repository checkout.`;
       const index = [
         summary,
         '## Documentation',

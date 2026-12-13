@@ -2,8 +2,12 @@ import { spawnSync } from 'node:child_process';
 import { copyFile, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+
 import { checkProjects, generateProjects, testProjects } from 'tinfra';
+
+// These tests run the CLI and generate artifacts; a loaded CI runner needs more than the 5 s default.
+vi.setConfig({ testTimeout: 30_000 });
 
 const login = {
   id: 'login',

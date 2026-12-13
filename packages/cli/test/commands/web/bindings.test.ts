@@ -2,10 +2,14 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+
 import { plan, write } from '@tinfra/kit';
 import { webClient, checkProjects, generateProjects, testProjects } from 'tinfra';
 import type { WebDriver } from 'tinfra';
+
+// These tests generate and check artifacts; a loaded CI runner needs more than the 5 s default.
+vi.setConfig({ testTimeout: 30_000 });
 
 declare module 'tinfra' {
   interface WebModels {

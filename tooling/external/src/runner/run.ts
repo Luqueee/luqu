@@ -22,15 +22,21 @@ const git = [
   'core.hooksPath=/dev/null',
 ];
 
-function cleanup(container: string, temporary: string): boolean {
-  let success = true;
-  if (container) {
+// A busy Docker daemon can take longer than a few seconds to remove a finished container.
+function removeContainer(container: string): boolean {
+  for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      docker(['rm', '-f', container], 15_000);
+      docker(['rm', '-f', container], 60_000);
+      return true;
     } catch {
-      success = false;
+      // Retry.
     }
   }
+  return false;
+}
+
+function cleanup(container: string, temporary: string): boolean {
+  const success = !container || removeContainer(container);
   if (temporary) rmSync(temporary, { recursive: true, force: true });
   return success;
 }

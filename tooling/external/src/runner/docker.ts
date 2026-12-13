@@ -118,52 +118,83 @@ function ended(id: string, marker: string): boolean {
 }
 
 /**
- * Kills every process in the container (descendants that outlive their parent, setsid and daemons
- * included) by restarting it with SIGKILL; the filesystem and the bridge attachment are kept. True
- * only if the restart succeeded and the container runs again.
+ * Like `execute`, for commands that reach the network, but a single attempt. The command runs
+ * under a wrapper that records its exit status in a unique file; the client's own exit code or
+ * error cannot prove the command ended (a timeout or a transport error can leave the process
+ * running), but a recorded status shows it did. The error is a `DockerError` whose `finished`
+ * says whether that proof exists; only then may the caller retry, on a new container.
  */
-function isolate(id: string): boolean {
-  try {
-    docker(['restart', '--signal', 'KILL', '--time', '0', id], 60_000);
-    return docker(['inspect', '--format', '{{.State.Running}}', id], 15_000).trim() === 'true';
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Like `execute`, for commands that reach the network: up to three attempts, each only after proof
- * that the previous one ended and after a restart that kills any process it left behind, so
- * attempts never overlap. The command runs under a wrapper that records its exit status in a
- * unique file; the client's own exit code or error cannot prove that (a timeout or a transport
- * error can leave the process running), but a recorded status shows the command itself ended.
- * Without the proof, or if the restart fails, the error is propagated and the container cleanup
- * kills whatever is left. The restart kills mid-write processes, so locks and partial files can
- * remain and a later attempt may fail or see that state; it is not repaired. After the last
- * attempt there is no restart.
- */
-export function executeRetrying(
+export function executeNetwork(
   id: string,
   cwd: string,
   command: readonly string[],
   timeout?: number,
 ): string {
   const wrapper = '"$@"; status=$?; echo $status > "$0"; exit $status';
+  const marker = `/tmp/.tinfra-exec-${randomUUID()}`;
+  try {
+    return execute(id, cwd, ['sh', '-c', wrapper, marker, ...command], timeout);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Docker command failed';
+    throw new DockerError(message, ended(id, marker));
+  }
+}
+
+// A busy Docker daemon can take longer than a few seconds to remove a finished container.
+export function removeContainer(container: string): boolean {
+  try {
+    retry(3, () => docker(['rm', '-f', container], 60_000));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Creates a container and runs `prepare` on it, up to three times. Only a network command that
+ * provably ended (`DockerError.finished`) is retried; any other failure, a timeout included, is
+ * propagated at once. Before retrying, the failed container is removed (`rm -f` kills every
+ * process in it and discards its files, locks and partial downloads), so each attempt starts from
+ * a new container and repeats all of `prepare`; attempts never overlap. If that removal fails the
+ * error is propagated and the container stays tracked for the caller's final cleanup. `track`
+ * receives the live container ('' once removed); `failed` receives each error that is actually retried (not the last one).
+ */
+export function prepareContainer({
+  create,
+  prepare,
+  track,
+  failed = () => {},
+  pause,
+}: {
+  create: () => string;
+  prepare: (container: string) => void;
+  track: (container: string) => void;
+  failed?: (error: DockerError) => void;
+  pause?: number;
+}): string {
   const attempts = 3;
   let attempt = 0;
   return retry(
     attempts,
     () => {
       attempt++;
-      const marker = `/tmp/.tinfra-exec-${randomUUID()}`;
+      const container = create();
+      track(container);
       try {
-        return execute(id, cwd, ['sh', '-c', wrapper, marker, ...command], timeout);
+        prepare(container);
+        return container;
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Docker command failed';
-        throw new DockerError(message, ended(id, marker) && (attempt === attempts || isolate(id)));
+        // The last attempt is not retried: its container stays tracked for the final cleanup.
+        if (!(error instanceof DockerError && error.finished) || attempt === attempts) throw error;
+        if (!removeContainer(container)) {
+          throw new Error('Container cleanup failed', { cause: error });
+        }
+        track('');
+        failed(error);
+        throw error;
       }
     },
-    undefined,
+    pause,
     (error) => error instanceof DockerError && error.finished,
   );
 }

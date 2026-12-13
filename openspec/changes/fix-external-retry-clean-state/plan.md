@@ -1,0 +1,10 @@
+# Retry external case preparation on a new container
+
+Restarting the container between network retries (#171) killed leftover processes but kept the filesystem, so a killed attempt could leave a partial download, a half-written `node_modules` or a git lock that made the next attempt fail or see corrupt state. Now a network failure that provably ended (its status file was written) discards the whole container: it is removed with `docker rm -f`, a new one is created, and the entire preparation (stage copy, Bun, dependencies, clone, fetch, Go dependencies, isolation, helper build) runs again from the start. At most three attempts, growing pause, never overlapping, since the failed container is gone before the next is created. Only the network commands (`bun install`, `git fetch`) can request a retry; any other failure, a timeout (no proof it ended), a failed removal, or anything after the network is disconnected is propagated at once. The host stage directory is read-only input and is reused. Retried errors are recorded in `result.json` (`retriedAttempts`); the last container is always removed by the final cleanup.
+
+## Phase 1 — Fresh container per attempt
+
+- [x] `executeRetrying` and the restart-based `isolate` become a single-attempt `executeNetwork`; `prepareContainer` creates, prepares and, on a proven network failure, removes the container before retrying.
+- [x] `run` prepares through `prepareContainer` and tracks the live container for cleanup; report creation moves to `stage.ts` to respect lint limits.
+- [x] Unit tests with a fake `docker`: transient failures on a new container with the whole preparation repeated, exhausted attempts remove every container, permanent errors, timeouts and unproven failures run once, a failed removal stops retrying.
+- [x] Checked once against real Docker (`node:24.21.0-bookworm`): attempts 1 and 2 left a partial file, a lock and a background process; attempt 3 started clean in a third container and the first two were gone. Not kept as a test.

@@ -43,6 +43,39 @@ A resource Tinfra starts that holds keys SHALL offer `client`, with `get(key)` r
 - **WHEN** a caller asks for a client of an `external()` resource
 - **THEN** the environment reports that the resource offers no client
 
+### Requirement: Publish and subscribe on a store that supports it
+
+The client SHALL offer `publish(channel, message)` (the number of subscribers that received it), `channels(pattern?)` and `subscribe(channels)`, which accepts names and glob patterns and resolves only once the store confirms. A driver without publish/subscribe SHALL make these calls fail saying so, and the conformance suite SHALL check them unless told the technology has none.
+
+#### Scenario: Subscribe, then publish
+
+- **WHEN** a test subscribes to a channel and a pattern and then publishes to both
+- **THEN** each publish reports one subscriber and the messages arrive in order with their channel
+
+#### Scenario: Nobody is listening
+
+- **WHEN** a message is published to a channel without subscribers
+- **THEN** the call returns 0 and the message is not kept
+
+#### Scenario: Dispose
+
+- **WHEN** a subscription or its client is disposed while a reader waits
+- **THEN** the iteration ends and the subscriber's connection closes once
+
+#### Scenario: A store without publish/subscribe
+
+- **WHEN** a driver defines none of them and the client is asked to publish
+- **THEN** the call fails with a message that the store does not support publish/subscribe
+
+### Requirement: Bound a subscription
+
+A subscription SHALL be read once with `for await`, end when it or its client is disposed, and fail a reader that falls 10 000 messages behind. Arguments of publish and subscribe SHALL be checked before the driver.
+
+#### Scenario: A reader falls behind
+
+- **WHEN** more than 10 000 messages arrive before the reader takes any
+- **THEN** the next read fails instead of the queue growing
+
 ### Requirement: Keep the key-value family's shape
 
 Each key-value driver folder SHALL contain exactly `index.ts`, `driver.ts`, `errors.ts` and, when it loads a client library lazily, `loader.ts`, with tests mirrored under `test/<driver>/` and a mandatory `conformance.test.ts` that runs the shared suite against real servers. The architecture check SHALL tell the two families apart by their declared family, and a relational driver SHALL still need its dialect and catalog.

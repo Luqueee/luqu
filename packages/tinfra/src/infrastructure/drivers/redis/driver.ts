@@ -1,4 +1,5 @@
 import { defineKeyValueDriver } from '../../../runtime/databases';
+import type { ChannelMessage } from '../../../runtime/databases';
 import type { Redis } from 'ioredis';
 import { refused } from './errors';
 import { loadRedis } from './loader';
@@ -38,6 +39,40 @@ async function scan(client: Redis, pattern: string): Promise<readonly string[]> 
   return [...keys];
 }
 
+/** Whether a name is a glob pattern rather than a channel. */
+const isPattern = (name: string) => /[*?[]/.test(name);
+
+async function subscribe(
+  client: Redis,
+  channels: readonly string[],
+  onMessage: (message: ChannelMessage) => void,
+) {
+  // A subscriber cannot run other commands: it gets a connection of its own.
+  const subscriber = client.duplicate();
+  subscriber.on('error', () => undefined);
+  subscriber.on('message', (channel: string, message: string) => onMessage({ channel, message }));
+  subscriber.on('pmessage', (_pattern: string, channel: string, message: string) =>
+    onMessage({ channel, message }),
+  );
+  try {
+    await subscriber.connect();
+    const names = channels.filter((name) => !isPattern(name));
+    const patterns = channels.filter(isPattern);
+    if (names.length > 0) await subscriber.subscribe(...names);
+    if (patterns.length > 0) await subscriber.psubscribe(...patterns);
+  } catch {
+    subscriber.disconnect();
+    throw refused();
+  }
+  return {
+    close: () =>
+      subscriber.quit().then(
+        () => undefined,
+        () => subscriber.disconnect(),
+      ),
+  };
+}
+
 /**
  * The key-value driver of the Redis protocol (RESP), so it serves Redis, Valkey, Dragonfly and KeyDB.
  *
@@ -62,6 +97,9 @@ export const redisDriver = defineKeyValueDriver<Redis>({
   delete: async (client, key) => (await client.del(key)) > 0,
   exists: async (client, key) => (await client.exists(key)) > 0,
   scan,
+  publish: (client, channel, message) => client.publish(channel, message),
+  channels: async (client, pattern) => (await client.pubsub('CHANNELS', pattern)).map(String),
+  subscribe,
   // -1 means no expiry and -2 no key: neither has a lifetime.
   ttl: async (client, key) => {
     const left = await client.ttl(key);

@@ -1,5 +1,7 @@
 import { Effect, Exit, Scope } from 'effect';
 import type { KeyValueClient } from '../model';
+import type { Subscription } from './driver';
+import { pubsubCommands } from './pubsub';
 import type { DatabaseFailure } from '../relational/errors';
 import { attempt, open, refuse, settle } from '../relational/open';
 import type { KeyValueDriver } from './driver';
@@ -20,7 +22,10 @@ const checkTtl = (ttl: unknown) =>
 type Connection = Awaited<ReturnType<KeyValueDriver['connect']>>;
 
 /** The commands of the client over one connection; every argument is checked before the driver. */
-function commands(connection: Connection): Omit<KeyValueClient, typeof Symbol.asyncDispose> {
+function commands(
+  connection: Connection,
+  subscriptions: Set<Subscription>,
+): Omit<KeyValueClient, typeof Symbol.asyncDispose> {
   return {
     get: (key) =>
       settle(
@@ -52,6 +57,7 @@ function commands(connection: Connection): Omit<KeyValueClient, typeof Symbol.as
           return yield* attempt(() => connection.exists(key));
         }),
       ),
+    ...pubsubCommands(connection, subscriptions),
     count: (pattern = '*') =>
       settle(
         Effect.gen(function* () {
@@ -84,11 +90,13 @@ export async function keyValueClient(
     ),
   );
   let disposed = false;
+  const subscriptions = new Set<Subscription>();
   return {
-    ...commands(connection),
+    ...commands(connection, subscriptions),
     async [Symbol.asyncDispose]() {
       if (disposed) return;
       disposed = true;
+      for (const subscription of subscriptions) await subscription[Symbol.asyncDispose]();
       await settle(Scope.close(scope, Exit.void));
       const [failure] = failures;
       if (failure) throw failure;

@@ -1,5 +1,24 @@
 import type { KeyValueConnection, KeyValueDriver } from '../driver';
+import { openSubscription } from '../subscription';
 import type { KeyValueDriverSpec } from './model';
+
+/** The publish/subscribe commands of a technology that has them. */
+function pubsub<Conn>(
+  spec: KeyValueDriverSpec<Conn>,
+  native: Conn,
+): Pick<KeyValueConnection, 'publish' | 'channels' | 'subscribe'> {
+  const { publish, channels, subscribe } = spec;
+  return {
+    ...(publish && {
+      publish: (channel: string, message: string) => publish(native, channel, message),
+    }),
+    ...(channels && { channels: (pattern: string) => channels(native, pattern) }),
+    ...(subscribe && {
+      subscribe: (names: readonly string[]) =>
+        openSubscription((onMessage) => subscribe(native, names, onMessage)),
+    }),
+  };
+}
 
 /**
  * Turns the spec of a technology into the driver the client uses.
@@ -20,6 +39,7 @@ export function defineKeyValueDriver<Conn>(spec: KeyValueDriverSpec<Conn>): KeyV
         exists: (key) => spec.exists(native, key),
         scan: (pattern) => spec.scan(native, pattern),
         ttl: (key) => spec.ttl(native, key),
+        ...pubsub(spec, native),
         async [Symbol.asyncDispose]() {
           if (closed) return;
           closed = true;

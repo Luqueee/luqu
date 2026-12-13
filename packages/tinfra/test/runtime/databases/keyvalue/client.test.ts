@@ -74,3 +74,74 @@ it('builds a driver from a spec and closes the native connection once', async ()
   await connection[Symbol.asyncDispose]();
   expect(calls).toEqual(['close']);
 });
+
+it('publishes and subscribes through any driver that offers it', async () => {
+  const { driver } = memoryKeyValueDriver();
+  await using client = await keyValueClient(driver, {});
+  await using inbox = await client.subscribe(['events:greeter', 'audit:*']);
+  expect(await client.channels('events:*')).toEqual(['events:greeter']);
+  expect(await client.publish('events:greeter', 'a')).toBe(1);
+  expect(await client.publish('audit:x', 'b')).toBe(1);
+  expect(await client.publish('events:other', 'c')).toBe(0);
+  const seen: unknown[] = [];
+  for await (const message of inbox) {
+    seen.push(message);
+    if (seen.length === 2) break;
+  }
+  expect(seen).toEqual([
+    { channel: 'events:greeter', message: 'a' },
+    { channel: 'audit:x', message: 'b' },
+  ]);
+});
+
+it('checks publish and subscribe arguments, and says when the store has no publish/subscribe', async () => {
+  const { driver } = memoryKeyValueDriver();
+  await using typed = await keyValueClient(driver, {});
+  const client: {
+    publish(channel: unknown, message: unknown): Promise<number>;
+    subscribe(channels: unknown): Promise<unknown>;
+  } = typed;
+  await expect(client.publish('', 'm')).rejects.toThrow('channel must be a non-empty string');
+  await expect(client.publish('c', 1)).rejects.toThrow('message must be a string');
+  await expect(client.subscribe([])).rejects.toThrow('at least one channel');
+  await expect(client.subscribe(['ok', ''])).rejects.toThrow('channel must be a non-empty string');
+});
+
+it('says so when the store has no publish/subscribe', async () => {
+  const spec: KeyValueDriverSpec<null> = {
+    name: 'bare',
+    connect: async () => null,
+    close: async () => undefined,
+    get: async () => undefined,
+    set: async () => undefined,
+    delete: async () => false,
+    exists: async () => false,
+    scan: async () => [],
+    ttl: async () => undefined,
+  };
+  await using client = await keyValueClient(defineKeyValueDriver(spec), {});
+  await expect(client.publish('c', 'm')).rejects.toThrow('does not support publish/subscribe');
+  await expect(client.channels()).rejects.toThrow('does not support publish/subscribe');
+  await expect(client.subscribe(['c'])).rejects.toThrow('does not support publish/subscribe');
+});
+
+it('ends the subscriptions of a client when the client is disposed, and reads a subscription once', async () => {
+  const { driver } = memoryKeyValueDriver();
+  const client = await keyValueClient(driver, {});
+  const inbox = await client.subscribe(['c']);
+  const reading = (async () => {
+    for await (const _ of inbox) return 'message';
+    return 'ended';
+  })();
+  await client[Symbol.asyncDispose]();
+  expect(await reading).toBe('ended');
+  expect(() => inbox[Symbol.asyncIterator]()).toThrow('once');
+});
+
+it('fails a reader that falls too far behind instead of growing without bound', async () => {
+  const { driver } = memoryKeyValueDriver();
+  await using client = await keyValueClient(driver, {});
+  await using inbox = await client.subscribe(['c']);
+  for (let index = 0; index < 10_001; index += 1) await client.publish('c', String(index));
+  await expect(inbox[Symbol.asyncIterator]().next()).rejects.toThrow('buffer exceeded');
+});

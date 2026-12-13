@@ -1,6 +1,6 @@
 # 0020 — A MongoDB resource and publish/subscribe on key-value stores
 
-Status: proposed; accepted when the maintainer approves the PR that introduces it. Builds on the `databases` runtime (relational and key-value clients) and ADR 0019's habit of letting a test act as the other peer.
+Status: proposed; accepted when the maintainer approves the PR that introduces it. Phase 1 (publish/subscribe) is implemented on `feat/keyvalue-pubsub`; phase 2 is not. Builds on the `databases` runtime (relational and key-value clients) and ADR 0019's habit of letting a test act as the other peer.
 
 ## Context
 
@@ -18,7 +18,7 @@ Two additions, in this order.
 ### 1. Publish/subscribe on `KeyValueClient`
 
 ```ts
-await using bus = await env.redisPubsub.store();            // the existing KeyValueClient
+const bus = env.redisPubsub.client;                          // the existing KeyValueClient, of a `store: true` binding
 await bus.channels('INTERACTION_CREATE:*');                  // active channels that match a glob
 const reached = await bus.publish('INTERACTION_CREATE:greeter', JSON.stringify(event)); // subscribers that received it
 await using inbox = await bus.subscribe(['GUILD_CREATE:*']); // channels or glob patterns
@@ -49,7 +49,7 @@ await env.mongo.documents.find('bots', { bot_id: botId });
 
 ## Phases
 
-1. Publish/subscribe on `KeyValueClient` and the Redis driver; the lab's fake Core drops `ioredis`.
+1. Publish/subscribe on `KeyValueClient` and the Redis driver; the lab's fake Core drops `ioredis`. **Done:** `src/runtime/databases/keyvalue/{pubsub,subscription}.ts`, the optional `publish`/`channels`/`subscribe` of the key-value port, the Redis driver, and conformance checks (run against Redis, Valkey and Dragonfly).
 2. `mongo()` and `DocumentClient`; the lab drops the `container()` binding and `seed.ts` imports no driver.
 
 ## Out of scope

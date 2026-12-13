@@ -1,4 +1,5 @@
-import type { KeyValueConnection, KeyValueDriver } from '../../../../src/runtime';
+import type { ChannelMessage, KeyValueConnection, KeyValueDriver } from '../../../../src/runtime';
+import { openSubscription } from '../../../../src/runtime/databases/keyvalue/subscription';
 
 type Entry = { value: string; expiresAt: number | undefined };
 
@@ -11,8 +12,40 @@ const glob = (pattern: string) =>
     's',
   );
 
+type Listener = { pattern: string; send: (message: ChannelMessage) => void };
+
+/** Publish/subscribe shared by every connection of one memory store. */
+function memoryBus(): Required<Pick<KeyValueConnection, 'publish' | 'channels' | 'subscribe'>> {
+  const listeners = new Set<Listener>();
+  return {
+    publish: async (channel, message) => {
+      const matching = [...listeners].filter((item) => glob(item.pattern).test(channel));
+      for (const item of matching) item.send({ channel, message });
+      return matching.length;
+    },
+    channels: async (pattern) => [
+      ...new Set(
+        [...listeners]
+          .map((item) => item.pattern)
+          .filter((name) => !/[*?]/.test(name) && glob(pattern).test(name)),
+      ),
+    ],
+    subscribe: (names) =>
+      openSubscription(async (onMessage) => {
+        const mine = names.map((pattern) => ({ pattern, send: onMessage }));
+        for (const item of mine) listeners.add(item);
+        return {
+          close: async () => {
+            for (const item of mine) listeners.delete(item);
+          },
+        };
+      }),
+  };
+}
+
 /** A driver over a Map: the second implementation that proves the key-value port. */
 export function memoryKeyValueDriver(store = new Map<string, Entry>()) {
+  const bus = memoryBus();
   const log = { connects: 0, closes: 0, failWith: undefined as Error | undefined };
   const live = (key: string) => {
     const entry = store.get(key);
@@ -37,6 +70,7 @@ export function memoryKeyValueDriver(store = new Map<string, Entry>()) {
         exists: async (key) => live(key) !== undefined,
         scan: async (pattern) =>
           [...store.keys()].filter((key) => live(key) !== undefined && glob(pattern).test(key)),
+        ...bus,
         async ttl(key) {
           const entry = live(key);
           return entry?.expiresAt === undefined

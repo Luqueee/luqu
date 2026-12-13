@@ -4,6 +4,19 @@ export interface SetOptions {
   readonly ttlSeconds?: number;
 }
 
+/** One message received on a channel. */
+export interface ChannelMessage {
+  /** The channel it was published to. */
+  readonly channel: string;
+  readonly message: string;
+}
+
+/**
+ * Messages from the channels of a subscription, read with `for await`. Iterate it once; disposing it
+ * ends the iteration and releases its connection.
+ */
+export interface Subscription extends AsyncIterable<ChannelMessage>, AsyncDisposable {}
+
 /** One open connection to a key-value store; disposing it closes the connection. */
 export interface KeyValueConnection extends AsyncDisposable {
   /** The value of a key, or `undefined` when there is none. */
@@ -18,6 +31,15 @@ export interface KeyValueConnection extends AsyncDisposable {
   scan(pattern: string): Promise<readonly string[]>;
   /** The seconds left of a key, or `undefined` when it has no lifetime or does not exist. */
   ttl(key: string): Promise<number | undefined>;
+  /** Publishes a message; resolves with how many subscribers received it. Absent when the store has no publish/subscribe. */
+  publish?(channel: string, message: string): Promise<number>;
+  /** The active channels that match a glob pattern. Absent when the store has no publish/subscribe. */
+  channels?(pattern: string): Promise<readonly string[]>;
+  /**
+   * Subscribes to channels or glob patterns; resolves once the store confirms, so a message
+   * published next is delivered. Absent when the store has no publish/subscribe.
+   */
+  subscribe?: (channels: readonly string[]) => Promise<Subscription>;
 }
 
 /**

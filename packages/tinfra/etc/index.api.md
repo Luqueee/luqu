@@ -1952,6 +1952,8 @@ export interface KeyValueConformanceOptions {
     readonly outputs: Readonly<Record<string, string>>;
     /** Every key the suite touches starts with it, and the suite removes them; use one nobody else uses. */
     readonly prefix: string;
+    /** Set to `false` for a technology without publish/subscribe, which skips those checks. Default `true`. */
+    readonly pubsub?: boolean;
 }
 
 /** One check of the conformance suite. */
@@ -1963,7 +1965,7 @@ export interface KeyValueConformanceCheck {
 
 /**
  * The checks every {@link KeyValueDriver} must pass: values of any shape, missing keys, overwrite,
- * delete, pattern scans, lifetimes, a connection attempt that is already cancelled, and a
+ * delete, pattern scans, lifetimes, publish/subscribe (unless `pubsub: false`), a connection attempt that is already cancelled, and a
  * connection that closes twice.
  *
  * @param driver - The driver under test.
@@ -1997,6 +1999,15 @@ export interface KeyValueConnection extends AsyncDisposable {
     scan(pattern: string): Promise<readonly string[]>;
     /** The seconds left of a key, or `undefined` when it has no lifetime or does not exist. */
     ttl(key: string): Promise<number | undefined>;
+    /** Publishes a message; resolves with how many subscribers received it. Absent when the store has no publish/subscribe. */
+    publish?(channel: string, message: string): Promise<number>;
+    /** The active channels that match a glob pattern. Absent when the store has no publish/subscribe. */
+    channels?(pattern: string): Promise<readonly string[]>;
+    /**
+     * Subscribes to channels or glob patterns; resolves once the store confirms, so a message
+     * published next is delivered. Absent when the store has no publish/subscribe.
+     */
+    subscribe?: (channels: readonly string[]) => Promise<Subscription>;
 }
 
 /**
@@ -2068,6 +2079,20 @@ export interface KeyValueDriverSpec<Conn> {
     scan(connection: Conn, pattern: string): Promise<readonly string[]>;
     /** The seconds left of a key, or `undefined` with no lifetime or no key. */
     ttl(connection: Conn, key: string): Promise<number | undefined>;
+    /** Publishes a message; the number of subscribers that received it. Omit when the technology has no publish/subscribe. */
+    publish?: (connection: Conn, channel: string, message: string) => Promise<number>;
+    /** The active channels that match a glob pattern. Omit when the technology has no publish/subscribe. */
+    channels?: (connection: Conn, pattern: string) => Promise<readonly string[]>;
+    /**
+     * Subscribes to channels or glob patterns on a connection of its own (a subscriber cannot run
+     * other commands) and calls `onMessage` for each message; resolves once the store confirms.
+     * Omit when the technology has no publish/subscribe.
+     *
+     * @returns `close` releases the subscriber's connection; Tinfra calls it once.
+     */
+    subscribe?: (connection: Conn, channels: readonly string[], onMessage: (message: ChannelMessage) => void) => Promise<{
+        readonly close: () => Promise<void>;
+    }>;
 }
 
 /**
@@ -2191,6 +2216,32 @@ export interface KeyValueClient extends AsyncDisposable {
      * @param pattern - `*` and `?` wildcards; every key when omitted.
      */
     count(pattern?: string): Promise<number>;
+    /**
+     * Publishes a message to a channel.
+     *
+     * @param channel - A non-empty string.
+     * @param message - A string.
+     * @returns How many subscribers received it; 0 when nobody listens (the message is not kept).
+     * @throws If the store has no publish/subscribe.
+     */
+    publish(channel: string, message: string): Promise<number>;
+    /**
+     * The channels somebody is subscribed to that match a glob pattern. Subscribing to a pattern
+     * does not create a channel in this list.
+     *
+     * @param pattern - `*` and `?` wildcards; every channel when omitted.
+     * @throws If the store has no publish/subscribe.
+     */
+    channels(pattern?: string): Promise<readonly string[]>;
+    /**
+     * Receives the messages of channels or glob patterns. It resolves once the store confirms the
+     * subscription, so what is published next is delivered; delivery is at most once.
+     *
+     * @param channels - Channel names or patterns (`*`, `?`, `[...]`); at least one.
+     * @returns Messages to read with `for await`, once. `await using` (or disposing the client) ends it.
+     * @throws If the store has no publish/subscribe, or a reader falls 10 000 messages behind.
+     */
+    subscribe(channels: readonly string[]): Promise<Subscription>;
 }
 
 /** How a resource that holds keys offers its {@link KeyValueClient}. */
@@ -4491,6 +4542,20 @@ declare const webContract: Schema.Struct<{
         readonly source: Schema.NonEmptyString;
     }>>>;
 }>;
+
+/** One message received on a channel. */
+export interface ChannelMessage {
+    /** The channel it was published to. */
+    readonly channel: string;
+    readonly message: string;
+}
+
+/**
+ * Messages from the channels of a subscription, read with `for await`. Iterate it once; disposing it
+ * ends the iteration and releases its connection.
+ */
+export interface Subscription extends AsyncIterable<ChannelMessage>, AsyncDisposable {
+}
 
 type ValueOf<C extends ColumnSchema> = {
     string: string;

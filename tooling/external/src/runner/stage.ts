@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { cpSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -76,4 +77,41 @@ export function revision(root: string): string {
   });
   const value = result.stdout?.trim();
   return result.status === 0 && value && /^[a-f0-9]{40}$/.test(value) ? value : 'unavailable';
+}
+
+export function createReport(root: string, id: string) {
+  const resultDirectory = join(
+    root,
+    'build',
+    'external-results',
+    id,
+    `${Date.now()}-${randomUUID()}`,
+  );
+  mkdirSync(resultDirectory, { recursive: true });
+  const toolchain = {
+    bun: '1.4.2',
+    bunImage: 'oven/bun:1.4.2',
+    node: '24.21.0',
+    image: 'node:24.21.0-bookworm',
+    docker: 'unix socket',
+    ...(id === 'externalFiber' || id === 'externalGin' || id === 'externalGrpcHealth'
+      ? { go: '1.26.0', goImage: 'golang:1.26.0-bookworm' }
+      : {}),
+  };
+  const result: Record<string, unknown> = {
+    case: id,
+    status: 'failed',
+    phase: 'case',
+    tinfraRevision: revision(root),
+    tinfraDirty: dirty(root),
+    toolchain,
+    artifacts: {},
+  };
+  const save = (): void =>
+    writeFileSync(join(resultDirectory, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
+  const phase = (name: string): void => {
+    result.phase = name;
+    save();
+  };
+  return { resultDirectory, result, save, phase };
 }

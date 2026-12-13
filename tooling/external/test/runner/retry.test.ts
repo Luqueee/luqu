@@ -1,8 +1,15 @@
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  chmodSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { DockerError, executeRetrying, retry } from '../../src/runner/docker';
+import { DockerError, executeNetwork, prepareContainer, retry } from '../../src/runner/docker';
 
 it('does not repeat an action whose error is not retryable', () => {
   let calls = 0;
@@ -65,66 +72,149 @@ function withFakeDocker(script: string, run: (log: string) => void): void {
   }
 }
 
-const execs = (log: string) =>
-  readFileSync(log, 'utf8')
-    .trim()
-    .split('\n')
-    .filter((line) => / exec .*sh -c/.test(` ${line}`)).length;
+const lines = (log: string) => readFileSync(log, 'utf8').trim().split('\n');
+const execs = (log: string) => lines(log).filter((line) => / exec .*sh -c/.test(` ${line}`));
 
-it('runs a timed-out docker exec once instead of overlapping retries', () => {
-  // `cat` of the marker fails: the command cannot be proven finished.
-  withFakeDocker('case "$*" in *" cat "*) exit 1;; esac\nexec sleep 5', (log) => {
-    expect(() => executeRetrying('id', '/work', ['true'], 200)).toThrow('Docker command failed');
-    expect(execs(log)).toBe(1);
+// Containers named in `failing` fail their network command with a recorded status (proof it ended);
+// `rm` fails for those in `stuck`. Anything else succeeds.
+function fakeScript(failing: string[], stuck: string[] = []): string {
+  const fails = failing.map((id) => `*" ${id} env "*`).join('|') || '"-"';
+  const rm = stuck.map((id) => `*" rm -f ${id}"*`).join('|') || '"-"';
+  return `case "$*" in ${rm}) exit 1;; *" cat "*) echo 1; exit 0;; ${fails}) exit 1;; esac\nexit 0`;
+}
+
+function scenario(
+  script: string,
+  prepare: (container: string, log: string) => void,
+  check: (outcome: { log: string; tracked: string[]; failed: number; error?: unknown }) => void,
+  pause = 0,
+): void {
+  withFakeDocker(script, (log) => {
+    let n = 0;
+    const tracked: string[] = [];
+    let failed = 0;
+    let error: unknown;
+    try {
+      prepareContainer({
+        create: () => {
+          appendFileSync(log, `create c${n + 1}\n`);
+          return `c${++n}`;
+        },
+        prepare: (container) => prepare(container, log),
+        track: (container) => tracked.push(container),
+        failed: () => failed++,
+        pause,
+      });
+    } catch (caught) {
+      error = caught;
+    }
+    check({ log, tracked, failed, error });
   });
+}
+
+const download = (container: string) => executeNetwork(container, '/work', ['true'], 5000);
+
+it('retries a transient network failure on a new container, repeating the whole preparation', () => {
+  scenario(
+    fakeScript(['c1', 'c2']),
+    (container, log) => {
+      appendFileSync(log, `step-one ${container}\n`);
+      download(container);
+      appendFileSync(log, `step-two ${container}\n`);
+    },
+    ({ log, tracked, failed, error }) => {
+      expect(error).toBeUndefined();
+      expect(failed).toBe(2);
+      expect(tracked.at(-1)).toBe('c3');
+      const all = lines(log);
+      const at = (needle: string) => all.findIndex((line) => line.includes(needle));
+      // each failed container is removed before the next one exists, nothing else is removed
+      expect(at('rm -f c1')).toBeLessThan(at('create c2'));
+      expect(at('rm -f c2')).toBeLessThan(at('create c3'));
+      expect(all.filter((line) => line.includes(' rm '))).toHaveLength(2);
+      // the preparation ran from the start on every container and finished only on the last
+      expect(all.filter((line) => line.startsWith('step-one'))).toHaveLength(3);
+      expect(all.filter((line) => line.startsWith('step-two'))).toEqual(['step-two c3']);
+    },
+  );
 });
 
-it('does not retry a transport error that exits with a status but leaves no proof', () => {
-  withFakeDocker('case "$*" in *" cat "*) exit 1;; esac\nexit 1', (log) => {
-    expect(() => executeRetrying('id', '/work', ['true'], 5000)).toThrow('Docker command failed');
-    expect(execs(log)).toBe(1);
-  });
+it('gives up after three attempts, removing the failed containers but leaving the last tracked', () => {
+  scenario(
+    fakeScript(['c1', 'c2', 'c3']),
+    (container) => download(container),
+    ({ log, tracked, failed, error }) => {
+      expect(String(error)).toContain('Docker command failed');
+      expect(lines(log).filter((line) => line.startsWith('create'))).toHaveLength(3);
+      for (const id of ['c1', 'c2'])
+        expect(lines(log).filter((line) => line.includes(`rm -f ${id}`))).toHaveLength(1);
+      expect(lines(log).some((line) => line.includes('rm -f c3'))).toBe(false);
+      expect(failed).toBe(2); // only attempts that were actually retried
+      expect(tracked.at(-1)).toBe('c3'); // the final cleanup removes it
+    },
+  );
+});
+
+it('does not retry a permanent failure and leaves its container for the final cleanup', () => {
+  scenario(
+    fakeScript([]),
+    (container, log) => {
+      download(container);
+      appendFileSync(log, `after ${container}\n`);
+      throw new Error('Fetched commit mismatch');
+    },
+    ({ log, tracked, failed, error }) => {
+      expect(String(error)).toContain('mismatch');
+      expect(lines(log).filter((line) => line.startsWith('create'))).toHaveLength(1);
+      expect(lines(log).some((line) => line.includes(' rm '))).toBe(false);
+      expect(tracked).toEqual(['c1']);
+      expect(failed).toBe(0);
+    },
+  );
+});
+
+it('does not retry a timed-out command, which has no proof that it ended', () => {
+  // `cat` of the marker fails: the command cannot be proven finished.
+  scenario(
+    'case "$*" in *" cat "*) exit 1;; esac\nexec sleep 5',
+    (container) => executeNetwork(container, '/work', ['true'], 200),
+    ({ log, tracked, error }) => {
+      expect(String(error)).toContain('Docker command failed');
+      expect(execs(log)).toHaveLength(1);
+      expect(lines(log).some((line) => line.includes(' rm '))).toBe(false);
+      expect(tracked).toEqual(['c1']);
+    },
+  );
 });
 
 it.each(['', '1', 'garbage\n'])('does not retry when the marker holds %j', (content) => {
-  withFakeDocker(
+  scenario(
     `case "$*" in *" cat "*) printf '%s' '${content.replace('\n', '\\n')}'; exit 0;; esac\nexit 1`,
-    (log) => {
-      expect(() => executeRetrying('id', '/work', ['true'], 5000)).toThrow('Docker command failed');
-      expect(execs(log)).toBe(1);
+    (container) => download(container),
+    ({ log, error }) => {
+      expect(String(error)).toContain('Docker command failed');
+      expect(execs(log)).toHaveLength(1);
     },
   );
 });
 
-const proven = 'case "$*" in *" cat "*) echo 1; exit 0;; esac\n';
-
-it('retries only after the proof and a restart that kills leftover processes', () => {
-  withFakeDocker(
-    `${proven}case "$*" in *" inspect "*) echo true; exit 0;; *" restart "*) exit 0;; esac\nexit 1`,
-    (log) => {
-      expect(() => executeRetrying('id', '/work', ['true'], 5000)).toThrow('Docker command failed');
-      expect(execs(log)).toBe(3);
-      const lines = readFileSync(log, 'utf8').trim().split('\n');
-      const restarts = lines.filter((line) => line.includes(' restart --signal KILL --time 0 id'));
-      expect(restarts).toHaveLength(2); // none after the last attempt
-      // every restart precedes the next attempt
-      lines.forEach((line, index) => {
-        if (/ exec .*sh -c/.test(` ${line}`) && index > 0)
-          expect(lines.slice(0, index).some((l) => l.includes(' restart '))).toBe(true);
-      });
+it('stops retrying and keeps the container tracked when the failed one cannot be removed', () => {
+  scenario(
+    fakeScript(['c1'], ['c1']),
+    (container) => download(container),
+    ({ log, tracked, error }) => {
+      expect(String(error)).toContain('Container cleanup failed');
+      expect(error instanceof Error ? error.cause : undefined).toBeInstanceOf(DockerError);
+      expect(lines(log).filter((line) => line.startsWith('create'))).toHaveLength(1);
+      expect(tracked).toEqual(['c1']);
     },
+    0,
   );
 }, 15_000);
 
-it.each([
-  ['restart fails', 'case "$*" in *" restart "*) exit 1;; esac\nexit 1'],
-  [
-    'container not running after restart',
-    'case "$*" in *" inspect "*) echo false; exit 0;; *" restart "*) exit 0;; esac\nexit 1',
-  ],
-])('does not retry when %s', (_name, script) => {
-  withFakeDocker(`${proven}${script}`, (log) => {
-    expect(() => executeRetrying('id', '/work', ['true'], 5000)).toThrow('Docker command failed');
-    expect(execs(log)).toBe(1);
+it('executes a network command once per call', () => {
+  withFakeDocker(fakeScript(['c1']), (log) => {
+    expect(() => executeNetwork('c1', '/work', ['true'], 5000)).toThrow('Docker command failed');
+    expect(execs(log)).toHaveLength(1);
   });
 });

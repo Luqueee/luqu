@@ -1,11 +1,19 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { cases, parseCase } from './case';
-import { artifact, createContainer, docker, execute, executeRetrying, retry } from './docker';
+import {
+  artifact,
+  createContainer,
+  docker,
+  execute,
+  executeNetwork,
+  prepareContainer,
+  removeContainer,
+} from './docker';
 import type { ExternalCase } from './case';
-import { dirty, revision, stage } from './stage';
+import { createReport, stage } from './stage';
 import { stageGo, testGrpcHealth } from './go';
 import { bindings, withoutContract } from './generation';
 
@@ -26,16 +34,6 @@ const git = [
 const install = ['bun', 'install', '--frozen-lockfile', '--ignore-scripts'];
 const fetchArgs = (commit: string) => [...git, 'fetch', '--depth=1', 'origin', commit];
 
-// A busy Docker daemon can take longer than a few seconds to remove a finished container.
-function removeContainer(container: string): boolean {
-  try {
-    retry(3, () => docker(['rm', '-f', container], 60_000));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function cleanup(container: string, temporary: string): boolean {
   const success = !container || removeContainer(container);
   if (temporary) rmSync(temporary, { recursive: true, force: true });
@@ -54,11 +52,11 @@ interface Context {
 function prepareSource(context: Context, spec: ExternalCase): void {
   const { container, phase, result } = context;
   phase('dependencies');
-  executeRetrying(container, '/work', install, 300_000);
+  executeNetwork(container, '/work', install, 300_000);
   phase('clone');
   execute(container, '/work/case', [...git, 'init', '--template=/dev/null', 'repo']);
   execute(container, '/work/case/repo', [...git, 'remote', 'add', 'origin', spec.repository]);
-  executeRetrying(container, '/work/case/repo', fetchArgs(spec.commit), 300_000);
+  executeNetwork(container, '/work/case/repo', fetchArgs(spec.commit), 300_000);
   execute(container, '/work/case/repo', [...git, 'checkout', '--detach', 'FETCH_HEAD']);
   const resolved = execute(container, '/work/case/repo', [...git, 'rev-parse', 'HEAD']).trim();
   if (resolved !== spec.commit) throw new Error('Fetched commit mismatch');
@@ -158,43 +156,6 @@ function testCase(context: Context, spec: ExternalCase): void {
   }
 }
 
-function createReport(id: string) {
-  const resultDirectory = join(
-    root,
-    'build',
-    'external-results',
-    id,
-    `${Date.now()}-${randomUUID()}`,
-  );
-  mkdirSync(resultDirectory, { recursive: true });
-  const toolchain = {
-    bun: '1.4.2',
-    bunImage: 'oven/bun:1.4.2',
-    node: '24.21.0',
-    image: 'node:24.21.0-bookworm',
-    docker: 'unix socket',
-    ...(id === 'externalFiber' || id === 'externalGin' || id === 'externalGrpcHealth'
-      ? { go: '1.26.0', goImage: 'golang:1.26.0-bookworm' }
-      : {}),
-  };
-  const result: Record<string, unknown> = {
-    case: id,
-    status: 'failed',
-    phase: 'case',
-    tinfraRevision: revision(root),
-    tinfraDirty: dirty(root),
-    toolchain,
-    artifacts: {},
-  };
-  const save = (): void =>
-    writeFileSync(join(resultDirectory, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
-  const phase = (name: string): void => {
-    result.phase = name;
-    save();
-  };
-  return { resultDirectory, result, save, phase };
-}
-
 function prepareStage(directory: string, temporary: string, spec: ExternalCase): void {
   const destination = join(temporary, 'stage');
   stage(root, destination, directory);
@@ -204,14 +165,42 @@ function prepareStage(directory: string, temporary: string, spec: ExternalCase):
   }
 }
 
+/** Network failures while preparing restart all of it on a new container. */
+function setup(
+  base: Omit<Context, 'container'>,
+  temporary: string,
+  spec: ExternalCase,
+  track: (container: string) => void,
+): string {
+  const { result, save } = base;
+  const retried: { phase: unknown; error: string }[] = [];
+  return prepareContainer({
+    create: () => createContainer(temporary),
+    prepare: (container) => {
+      base.phase('container');
+      docker(['cp', '-a', `${temporary}/stage`, `${container}:/work`]);
+      docker(['cp', join(temporary, 'bun'), `${container}:/usr/local/bin/bun`]);
+      docker(['start', container]);
+      prepareSource({ ...base, container }, spec);
+    },
+    track,
+    failed: (error) => {
+      retried.push({ phase: result.phase, error: error.message });
+      result.retriedAttempts = retried;
+      save();
+    },
+  });
+}
+
 export function run(id: string): void {
   const selected = cases[id];
   if (!Object.hasOwn(cases, id) || !selected) throw new Error('Unknown external case');
   const directory = join(root, selected);
-  const { resultDirectory, result, save, phase } = createReport(id);
+  const { resultDirectory, result, save, phase } = createReport(root, id);
   let container = '';
   let temporary = '';
   let failure: unknown;
+  const base = { id, resultDirectory, result, phase, save };
   save();
   try {
     const spec = parseCase(JSON.parse(readFileSync(join(directory, 'case.json'), 'utf8')));
@@ -221,12 +210,10 @@ export function run(id: string): void {
     temporary = mkdtempSync(join(tmpdir(), 'tinfra-external-'));
     prepareStage(directory, temporary, spec);
     phase('container');
-    container = createContainer(temporary);
-    docker(['cp', '-a', `${temporary}/stage`, `${container}:/work`]);
-    docker(['cp', join(temporary, 'bun'), `${container}:/usr/local/bin/bun`]);
-    docker(['start', container]);
-    const context = { container, id, resultDirectory, result, phase, save };
-    prepareSource(context, spec);
+    container = setup(base, temporary, spec, (live) => {
+      container = live;
+    });
+    const context = { ...base, container };
     if (id === 'externalGrpcHealth') testGrpcHealth(container, phase, () => generate(context));
     else testCase(context, spec);
     result.status = 'passed';

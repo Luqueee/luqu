@@ -10,7 +10,26 @@ export type {
   TableSchema,
   Where,
 } from './schema';
-export type { KeyValueClient, KeyValueSource, RelationalClient, SchemaSource } from './model';
+export type {
+  DocumentClient,
+  DocumentSchemas,
+  DocumentSource,
+  KeyValueClient,
+  KeyValueSource,
+  RelationalClient,
+  SchemaSource,
+} from './model';
+export { documentClient } from './documents/client';
+export { documentSource } from './documents/source';
+export { runDocumentDriverConformance } from './documents/conformance';
+export type { DocumentConformanceCheck, DocumentConformanceOptions } from './documents/conformance';
+export type {
+  Document,
+  DocumentConnection,
+  DocumentDriver,
+  DocumentFilter,
+  FilterValue,
+} from './documents/driver';
 export { keyValueClient } from './keyvalue/client';
 export { runKeyValueDriverConformance } from './keyvalue/conformance';
 export { keyValueSource } from './keyvalue/source';

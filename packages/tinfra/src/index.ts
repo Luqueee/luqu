@@ -65,48 +65,29 @@ export {
   ConstraintViolation,
   defineKeyValueDriver,
   defineRelationalDriver,
+  documentClient,
+  documentSource,
   isRow,
   keyValueClient,
   keyValueSource,
   relationalClient,
   relationalSchemaSource,
+  runDocumentDriverConformance,
   runKeyValueDriverConformance,
   runRelationalDriverConformance,
 } from './runtime';
-export type {
-  ColumnSchema,
-  ColumnType,
-  ConstraintInfo,
-  ConstraintKind,
-  CountStatement,
-  DatabaseSchema,
-  Dialect,
-  Insert,
-  InsertStatement,
-  IsolatingSpec,
-  IsolationSpec,
-  Key,
-  KeyValueClient,
-  KeyValueConformanceCheck,
-  KeyValueConformanceOptions,
-  KeyValueConnection,
-  KeyValueDriver,
-  KeyValueDriverSpec,
-  KeyValueSource,
-  RelationalClient,
-  RelationalConformanceCheck,
-  RelationalConformanceOptions,
-  RelationalConnection,
-  RelationalDriver,
-  RelationalDriverSpec,
-  Row,
-  SchemaSource,
-  SelectStatement,
-  SetOptions,
-  SqlQuery,
-  TableSchema,
-  Where,
-} from './runtime';
+export type { ColumnSchema, ColumnType, ConstraintInfo, ConstraintKind } from './runtime';
+export type { CountStatement, DatabaseSchema, Dialect, Document, DocumentClient } from './runtime';
+export type { DocumentConformanceCheck, DocumentConformanceOptions } from './runtime';
+export type { DocumentConnection, DocumentDriver, DocumentFilter } from './runtime';
+export type { DocumentSchemas, DocumentSource, FilterValue, Insert } from './runtime';
+export type { InsertStatement, IsolatingSpec, IsolationSpec, Key, KeyValueClient } from './runtime';
+export type { KeyValueConformanceCheck, KeyValueConformanceOptions } from './runtime';
+export type { KeyValueConnection, KeyValueDriver, KeyValueDriverSpec } from './runtime';
+export type { KeyValueSource, RelationalClient, RelationalConformanceCheck } from './runtime';
+export type { RelationalConformanceOptions, RelationalConnection } from './runtime';
+export type { RelationalDriver, RelationalDriverSpec, Row, SchemaSource } from './runtime';
+export type { SelectStatement, SetOptions, SqlQuery, TableSchema, Where } from './runtime';
 export {
   buildFailure,
   imageTag,
@@ -206,12 +187,12 @@ export type { WebObservationOptions } from './protocols/clients/web';
 export { docker, testcontainers } from './infrastructure';
 export type { ContainerConnection, DockerOptions } from './infrastructure';
 export { checkResourceSpec, defineContainerResource, dragonfly } from './infrastructure';
-export { mysql, postgres, redis, valkey } from './infrastructure';
+export { mongo, mysql, postgres, redis, valkey } from './infrastructure';
 export type { ContainerBuild, ContainerOverrides } from './infrastructure';
 export type { ContainerResourceFactory, ContainerResourceSpec } from './infrastructure';
-export type { MysqlOptions, PostgresOptions, RedisOptions } from './infrastructure';
+export type { MongoOptions, MysqlOptions, PostgresOptions, RedisOptions } from './infrastructure';
 export { mysqlDriver, mysqlIsolation, postgresDriver } from './infrastructure';
-export { postgresIsolation, redisDriver } from './infrastructure';
+export { mongoDriver, postgresIsolation, redisDriver } from './infrastructure';
 export { defineSourceAdapter, parseRoutePattern, httpMethods } from './sources';
 export { validateSelections, sha256, treeDigest, resolveWebDiscovery } from './sources';
 export type { SourceAdapter, SourceAdapterDefinition, SourceContext } from './sources';

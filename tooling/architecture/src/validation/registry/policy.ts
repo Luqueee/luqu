@@ -56,7 +56,7 @@ function moduleProperties(value: Record<string, unknown>): boolean {
 }
 
 const optionalFamily = (family: unknown) =>
-  family === undefined || family === 'relational' || family === 'keyvalue';
+  family === undefined || family === 'relational' || family === 'keyvalue' || family === 'document';
 
 function isModule(value: unknown): value is ModuleRecord {
   return (

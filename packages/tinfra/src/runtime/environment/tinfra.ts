@@ -2,11 +2,11 @@ import type { HttpClient } from '../../protocols/clients/http';
 import type { HttpContract } from '../../protocols/contracts/http';
 import { TinfraError } from '../resources';
 import { reapOrphans } from '../containers';
-import type { KeyValueClient, RelationalClient, DatabaseSchema } from '../databases';
+import type { RelationalClient, DatabaseSchema } from '../databases';
 import type { GeneratorCapability, Importer, Plugin, Resource } from '../resources';
 import { hostState, onDemand, openSession, sessionState, startScopes } from './core';
 import { nested, plain } from './scope-object';
-import type { ClientOptions, Generated } from './clients';
+import type { ClientOptions, Generated, KeyedClient, KeyedClientOf } from './clients';
 import {
   check,
   declareValue,
@@ -99,11 +99,12 @@ class Root<B extends Bindings> implements Tinfra<B> {
     definition: R | ((handles: Handles<B>) => R),
     options: BindingOptions & { readonly schema: S },
   ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, RelationalClient<S>> }>;
-  bind<const Name extends string, R extends Resource>(
+  /** Declares a key-value store (`store: true`) or a document database (`documents: { database, collections? }`) whose typed client the test receives: `{ url, client }`. */
+  bind<const Name extends string, R extends Resource, const O extends BindingOptions & KeyedClient>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: BindingOptions & { readonly store: true },
-  ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, KeyValueClient> }>;
+    options: O,
+  ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, KeyedClientOf<O>> }>;
   bind(name: string, definition: unknown, options?: ClientOptions & BindingOptions) {
     check(this.#state, name, 'session', []);
     const entries = new Map(this.#state.entries);

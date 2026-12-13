@@ -1,6 +1,6 @@
 # 0020 — A MongoDB resource and publish/subscribe on key-value stores
 
-Status: proposed; accepted when the maintainer approves the PR that introduces it. Phase 1 (publish/subscribe) is implemented on `feat/keyvalue-pubsub`; phase 2 is not. Builds on the `databases` runtime (relational and key-value clients) and ADR 0019's habit of letting a test act as the other peer.
+Status: proposed; accepted when the maintainer approves the PR that introduces it. Phase 1 (publish/subscribe) is implemented on `feat/keyvalue-pubsub`; phase 2 (`mongo()` and `DocumentClient`) on `feat/mongo-resource`. Builds on the `databases` runtime (relational and key-value clients) and ADR 0019's habit of letting a test act as the other peer.
 
 ## Context
 
@@ -41,16 +41,16 @@ await env.mongo.documents.insert('globals', { main_bot_id: botId, schema_version
 await env.mongo.documents.find('bots', { bot_id: botId });
 ```
 
-- The resource starts `mongo:7` (override with `image`), with root credentials when given, and is ready when the server answers `ping`, not when the port opens. Outputs: `host`, `port`, `url` (`mongodb://user:pass@host:port/?authSource=admin`, credentials encoded).
+- The resource starts `mongo:7` (override with `image`), with root credentials when given, and is ready when the _final_ server answers `ping`: the probe runs `mongosh` against the container's own address, which the temporary server of the first start (loopback only) does not bind, so it cannot answer early. Outputs: `host`, `port`, `url` (`mongodb://user:pass@host:port/?authSource=admin`, credentials encoded).
 - `DocumentClient` follows the two existing clients: a short list of commands checked before the driver and no escape hatch. `get(collection, filter)`, `find(collection, filter?)`, `count(collection, filter?)`, `insert(collection, document)`. Filters are equality on top-level fields. There is no update, delete or aggregation, as in `RelationalClient`.
 - Documents are `unknown` by default. An optional Standard Schema per collection (`documents: { database, collections: { bots: botSchema } }`) types the reads and validates inserts, because a fixture that does not match the real shape is the usual way a sandbox test lies.
 - Like the other clients it is offered only for resources Tinfra starts.
-- The `mongodb` driver is an optional peer, loaded lazily like the other database drivers, so a project without Mongo does not install it.
+- The `mongodb` driver is a dependency of `tinfra`, loaded lazily like `pg`, `mysql2` and `ioredis`, so importing Tinfra does not load it. (An earlier draft of this ADR said optional peer; the other drivers are plain dependencies, and one convention is simpler.)
 
 ## Phases
 
 1. Publish/subscribe on `KeyValueClient` and the Redis driver; the lab's fake Core drops `ioredis`. **Done:** `src/runtime/databases/keyvalue/{pubsub,subscription}.ts`, the optional `publish`/`channels`/`subscribe` of the key-value port, the Redis driver, and conformance checks (run against Redis, Valkey and Dragonfly).
-2. `mongo()` and `DocumentClient`; the lab drops the `container()` binding and `seed.ts` imports no driver.
+2. `mongo()` and `DocumentClient`; the lab drops the `container()` binding and `seed.ts` imports no driver. **Done:** `src/runtime/databases/documents` (port, client, source, conformance), `src/infrastructure/drivers/mongodb`, `src/infrastructure/resources/document/mongo.ts`, the `documents` binding option and the `document` family of the architecture policy.
 
 ## Out of scope
 

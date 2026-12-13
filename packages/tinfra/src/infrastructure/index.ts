@@ -4,6 +4,7 @@ export {
   checkResourceSpec,
   defineContainerResource,
   dragonfly,
+  mongo,
   mysql,
   postgres,
   redis,
@@ -14,11 +15,13 @@ export type {
   ContainerOverrides,
   ContainerResourceFactory,
   ContainerResourceSpec,
+  MongoOptions,
   MysqlOptions,
   PostgresOptions,
   RedisOptions,
 } from './resources';
 export {
+  mongoDriver,
   mysqlDriver,
   mysqlIsolation,
   postgresDriver,

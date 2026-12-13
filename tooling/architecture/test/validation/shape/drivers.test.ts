@@ -19,7 +19,10 @@ afterEach(() => {
 });
 
 const registry = {
-  modules: [{ path: 'packages/tinfra/src/infrastructure/drivers/kv', family: 'keyvalue' as const }],
+  modules: [
+    { path: 'packages/tinfra/src/infrastructure/drivers/kv', family: 'keyvalue' as const },
+    { path: 'packages/tinfra/src/infrastructure/drivers/doc', family: 'document' as const },
+  ],
   packages: [
     { profile: 'facade', path: 'packages/tinfra' },
     { profile: 'engine', path: 'packages/other' },
@@ -102,5 +105,22 @@ it('still requires the conformance test of a key-value driver', () => {
   const { [`${p}/test/infrastructure/drivers/kv/conformance.test.ts`]: _, ...rest } = keyvalue;
   expect(rules(rest)).toEqual([
     `DRIVER-002 ${p}/test/infrastructure/drivers/kv/conformance.test.ts`,
+  ]);
+});
+
+const doc = (name: string) => `${p}/src/infrastructure/drivers/doc/${name}.ts`;
+const document: Record<string, string> = {
+  ...Object.fromEntries(['index', 'driver', 'errors'].map((n) => [doc(n), ''])),
+  [`${p}/test/infrastructure/drivers/doc/conformance.test.ts`]: '',
+};
+
+it('holds a driver of a declared document family to its own shape, with no dialect or catalog', () => {
+  expect(rules(document)).toEqual([]);
+  expect(rules({ ...document, [doc('dialect')]: '' })).toEqual([
+    `DRIVER-001 ${p}/src/infrastructure/drivers/doc/dialect.ts`,
+  ]);
+  const { [`${p}/test/infrastructure/drivers/doc/conformance.test.ts`]: _, ...rest } = document;
+  expect(rules(rest)).toEqual([
+    `DRIVER-002 ${p}/test/infrastructure/drivers/doc/conformance.test.ts`,
   ]);
 });

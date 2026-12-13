@@ -19,7 +19,7 @@ it.each([
     version: 1,
     packages: [
       {
-        name: '@luqu/core',
+        name: '@tinfra/core',
         profile: 'foundation',
         path: 'packages/core',
         dependencies: ['@example/contracts'],
@@ -38,7 +38,7 @@ it.each([
     modules: [
       {
         id: 'feature',
-        package: '@luqu/core',
+        package: '@tinfra/core',
         path: 'packages/core/src/feature',
         entryPoints: ['packages/core/src/feature/index.ts'],
         allowedModules: statement.includes('Missing') ? ['schema', 'http'] : ['schema'],
@@ -97,7 +97,7 @@ it.each([
     version: 1,
     packages: [
       {
-        name: '@luqu/core',
+        name: '@tinfra/core',
         profile: 'foundation',
         path: 'packages/core',
         dependencies: ['@example/facade'],
@@ -124,7 +124,7 @@ it.each([
     modules: [
       {
         id: 'feature',
-        package: '@luqu/core',
+        package: '@tinfra/core',
         path: 'packages/core/src/feature',
         entryPoints: ['packages/core/src/feature/index.ts'],
         allowedModules: allowed,

@@ -69,8 +69,8 @@ function rewriteDeclarations(directory: string): void {
 for (const [index, item] of packages.entries()) {
   rewriteDeclarations(resolve(root, item.path, 'dist'));
   if (!state.bundle(index)) continue;
-  const entryPoints = item.name === 'luqu' ? [] : item.entries;
-  if (item.name === 'luqu') bundleLibrary(root, item);
+  const entryPoints = item.name === 'tinfra' ? [] : item.entries;
+  if (item.name === 'tinfra') bundleLibrary(root, item);
   const bin = item.bin ?? [];
   for (const entry of [...entryPoints, ...bin]) {
     execFileSync(

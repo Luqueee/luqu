@@ -2,22 +2,22 @@
 
 ### Requirement: Discover web capabilities with explicit provenance
 
-The resolver SHALL report web capabilities, levels, provenance and conflicts, and diagnose unsupported or ambiguous facts without guessing. Automatic selection SHALL use local project and Luqu configuration evidence. `--type web` MAY resolve ambiguity about source type, but not target, project, command or port. All adapters SHALL follow the same contract.
+The resolver SHALL report web capabilities, levels, provenance and conflicts, and diagnose unsupported or ambiguous facts without guessing. Automatic selection SHALL use local project and Tinfra configuration evidence. `--type web` MAY resolve ambiguity about source type, but not target, project, command or port. All adapters SHALL follow the same contract.
 
 #### Scenario: Automatically detect one supported web target
 
-- **WHEN** generic `luqu generate` finds exactly one supported web target from local project and configuration evidence
+- **WHEN** generic `tinfra generate` finds exactly one supported web target from local project and configuration evidence
 - **THEN** it selects the existing web adapters without requiring a hand-authored web JSON contract and preserves generation of other configured sources
 
 #### Scenario: Type selection resolves source-type ambiguity only
 
 - **WHEN** source-type detection is ambiguous and the user supplies `--type web`
-- **THEN** Luqu selects web discovery but still reports and refuses to guess any ambiguous web target, project, start command or port
+- **THEN** Tinfra selects web discovery but still reports and refuses to guess any ambiguous web target, project, start command or port
 
 #### Scenario: Several web targets are candidates
 
 - **WHEN** local evidence identifies multiple possible web targets and no existing explicit resource selection uniquely selects one
-- **THEN** Luqu reports the candidates and requires an explicit selection rather than choosing one
+- **THEN** Tinfra reports the candidates and requires an explicit selection rather than choosing one
 
 #### Scenario: Only observation is available
 
@@ -68,7 +68,7 @@ The resolver SHALL report web capabilities, levels, provenance and conflicts, an
 
 ### Requirement: Bound explicit live web observation
 
-N0 SHALL require an explicit request and existing-policy consent; the request alone is not consent. Before app or browser startup, Luqu SHALL disclose the exact command, fixed port, target, deadline, page/depth/element/link limits and risks. Non-interactive execution SHALL fail closed without an existing approved allow policy. Static discovery and `generate --check` SHALL stay offline. Live discovery SHALL obey fixed-port, ownership, deadline and coverage protections.
+N0 SHALL require an explicit request and existing-policy consent; the request alone is not consent. Before app or browser startup, Tinfra SHALL disclose the exact command, fixed port, target, deadline, page/depth/element/link limits and risks. Non-interactive execution SHALL fail closed without an existing approved allow policy. Static discovery and `generate --check` SHALL stay offline. Live discovery SHALL obey fixed-port, ownership, deadline and coverage protections.
 
 #### Scenario: Dedicated observation browser is closed
 
@@ -82,13 +82,13 @@ N0 SHALL require an explicit request and existing-policy consent; the request al
 
 #### Scenario: Observation limits are not isolation guarantees
 
-- **WHEN** Luqu reports its page, depth, time, element or link limits
+- **WHEN** Tinfra reports its page, depth, time, element or link limits
 - **THEN** it does not claim hard CPU or memory enforcement, OS sandboxing, or network containment
 
 #### Scenario: Link leaves the initial origin
 
 - **WHEN** an observed link points outside the initial origin
-- **THEN** Luqu does not select it for exploration and reports the omission, without claiming that other browser traffic to that origin is blocked
+- **THEN** Tinfra does not select it for exploration and reports the omission, without claiming that other browser traffic to that origin is blocked
 
 #### Scenario: Navigation redirects outside the initial origin
 
@@ -109,32 +109,32 @@ N0 SHALL require an explicit request and existing-policy consent; the request al
 #### Scenario: Managed application uses its fixed port
 
 - **WHEN** the user requests live discovery for an application with an unambiguously configured service and grants consent after the command and risk notice are shown
-- **THEN** Luqu starts that configured service on its fixed port, observes it, and stops the process it started when the operation completes, fails or is cancelled
+- **THEN** Tinfra starts that configured service on its fixed port, observes it, and stops the process it started when the operation completes, fails or is cancelled
 
 #### Scenario: Fixed port is occupied
 
 - **WHEN** the configured fixed port is occupied before the managed application starts
-- **THEN** Luqu reports the conflict and neither starts the application nor reuses or stops the existing listener
+- **THEN** Tinfra reports the conflict and neither starts the application nor reuses or stops the existing listener
 
 #### Scenario: Observation is declined
 
 - **WHEN** the user declines the execution consent
-- **THEN** Luqu starts neither the application nor an observation browser and reports that live evidence was not collected
+- **THEN** Tinfra starts neither the application nor an observation browser and reports that live evidence was not collected
 
 #### Scenario: Check remains offline
 
-- **WHEN** `luqu generate --check` runs for a project that supports web discovery
-- **THEN** Luqu performs local discovery only, starts no application or browser, makes no discovery-generated network requests, and reports missing live evidence instead of claiming current live coverage
+- **WHEN** `tinfra generate --check` runs for a project that supports web discovery
+- **THEN** Tinfra performs local discovery only, starts no application or browser, makes no discovery-generated network requests, and reports missing live evidence instead of claiming current live coverage
 
 #### Scenario: Non-interactive live request fails closed
 
 - **WHEN** live observation is requested in a non-interactive execution without an existing approved allow policy for that exact execution
-- **THEN** Luqu starts neither an application nor a browser and reports that consent is unavailable
+- **THEN** Tinfra starts neither an application nor a browser and reports that consent is unavailable
 
 #### Scenario: Generation flag does not grant consent
 
-- **WHEN** `luqu test --generate` is requested and generation requires live observation
-- **THEN** Luqu obtains consent after presenting the exact configured command, fixed port, bounds and risks before any application or browser startup; no separate live option is required
+- **WHEN** `tinfra test --generate` is requested and generation requires live observation
+- **THEN** Tinfra obtains consent after presenting the exact configured command, fixed port, bounds and risks before any application or browser startup; no separate live option is required
 
 ## ADDED Requirements
 
@@ -150,7 +150,7 @@ Live discovery SHALL minimize collected evidence and disclose privacy risks and 
 #### Scenario: A page exposes sensitive visible text
 
 - **WHEN** an observed accessible name or URL path segment may contain sensitive data
-- **THEN** the risk notice before consent and the result disclose that visible names and URL path segments may contain sensitive data; Luqu does not claim generic redaction can identify all such values
+- **THEN** the risk notice before consent and the result disclose that visible names and URL path segments may contain sensitive data; Tinfra does not claim generic redaction can identify all such values
 
 #### Scenario: A page sends requests during observation
 
@@ -164,12 +164,12 @@ Web discovery SHALL contribute to the shared project plan through its existing s
 #### Scenario: Web, non-web and resource generators share one plan
 
 - **WHEN** a project configures web and non-web sources or local resource/importer generators
-- **THEN** Luqu resolves and plans every configured generator together, preserving existing source and resource selection behavior and producing deterministic order from explicit generator dependencies
+- **THEN** Tinfra resolves and plans every configured generator together, preserving existing source and resource selection behavior and producing deterministic order from explicit generator dependencies
 
 #### Scenario: Planned outputs collide or a dependency is invalid
 
 - **WHEN** project-wide planning finds duplicate output paths, an unknown generator type, a missing dependency, or a dependency cycle
-- **THEN** Luqu reports the conflict and performs no generation writes or test execution
+- **THEN** Tinfra reports the conflict and performs no generation writes or test execution
 
 #### Scenario: Compose name cannot be inferred
 
@@ -178,27 +178,27 @@ Web discovery SHALL contribute to the shared project plan through its existing s
 
 ### Requirement: Order generation before tests
 
-With `luqu test --generate`, Luqu SHALL complete planning and local generation before acquiring test resources and SHALL stop tests on failure. Ordinary tests SHALL check local generated artifacts before resource acquisition without generating them. Live database introspection remains explicit and outside project generation and offline checks.
+With `tinfra test --generate`, Tinfra SHALL complete planning and local generation before acquiring test resources and SHALL stop tests on failure. Ordinary tests SHALL check local generated artifacts before resource acquisition without generating them. Live database introspection remains explicit and outside project generation and offline checks.
 
 #### Scenario: Generation is explicitly requested before tests
 
 - **WHEN** the user supplies the approved generation-before-test option
-- **THEN** Luqu completes the project-wide plan and all requested local generation before acquiring test resources, and starts no tests if generation fails
+- **THEN** Tinfra completes the project-wide plan and all requested local generation before acquiring test resources, and starts no tests if generation fails
 
 #### Scenario: Tests use existing generated web artifacts
 
 - **WHEN** tests run without the generation-before-test option and a required web artifact is missing or stale
-- **THEN** Luqu reports the artifact problem before resource acquisition, without generating it, observing a page, making discovery-generated network requests, or using stale live evidence
+- **THEN** Tinfra reports the artifact problem before resource acquisition, without generating it, observing a page, making discovery-generated network requests, or using stale live evidence
 
 #### Scenario: Database introspection remains explicit
 
-- **WHEN** a test or `luqu generate --check` runs for a project with an introspectable database resource
-- **THEN** Luqu checks only local generation artifacts and does not acquire the database or introspect it; the user must invoke `luqu introspect` explicitly
+- **WHEN** a test or `tinfra generate --check` runs for a project with an introspectable database resource
+- **THEN** Tinfra checks only local generation artifacts and does not acquire the database or introspect it; the user must invoke `tinfra introspect` explicitly
 
 #### Scenario: Partial generation fails
 
 - **WHEN** a write fails after one or more planned artifacts were written
-- **THEN** Luqu reports the failed output and the partial result accurately, stops further generation and tests, and does not claim transaction-wide rollback or atomicity
+- **THEN** Tinfra reports the failed output and the partial result accurately, stops further generation and tests, and does not claim transaction-wide rollback or atomicity
 
 ### Requirement: Negotiate bounded discovery by browser engine
 

@@ -1,4 +1,4 @@
-import type { Resource } from 'luqu';
+import type { Resource } from 'tinfra';
 
 /**
  * Where a running workspace serves HTTP, as an origin without path, query or credentials.
@@ -8,11 +8,11 @@ export interface WorkspaceEndpoint {
   readonly url: string;
 }
 
-/** One running workspace, owned by the Luqu resource that acquired it. */
+/** One running workspace, owned by the Tinfra resource that acquired it. */
 export interface WorkspaceInstance {
   /**
    * Rejects if the workspace dies after it was acquired; it never resolves. Leave it out when
-   * the runtime cannot tell: Luqu then learns of a death only through readiness or the tests.
+   * the runtime cannot tell: Tinfra then learns of a death only through readiness or the tests.
    */
   readonly failed?: Promise<never>;
   /** Resolves with the forwarded endpoint. It does not wait for the application inside. */
@@ -21,7 +21,7 @@ export interface WorkspaceInstance {
   release(): Promise<void>;
 }
 
-/** A live link to a runtime, shared by every workspace of one Luqu session. */
+/** A live link to a runtime, shared by every workspace of one Tinfra session. */
 export interface WorkspaceConnection<Spec> {
   /** Starts one workspace; it must be released even if the signal aborts afterwards. */
   acquire(spec: Spec, options: { readonly signal: AbortSignal }): Promise<WorkspaceInstance>;
@@ -37,7 +37,7 @@ export interface WorkspaceConnection<Spec> {
 export interface WorkspaceRuntime<Spec> {
   /** Human-readable runtime name, such as `nestlet`. */
   readonly kind: string;
-  /** Opens a connection; Luqu calls it once per session and shares the result. */
+  /** Opens a connection; Tinfra calls it once per session and shares the result. */
   connect(): Promise<WorkspaceConnection<Spec>>;
 }
 

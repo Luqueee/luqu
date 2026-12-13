@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { nodeTest } from 'luqu/node-test';
+import { nodeTest } from 'tinfra/node-test';
 import { lostReply } from '#project';
 import { persisted } from '#persisted';
 

@@ -67,9 +67,9 @@ function packageReports(root: string, workspacePath: string): ApiReport[] {
     throw new Error(`Missing public exports in ${workspacePath}`);
   if (Object.keys(manifest.exports).length === 0) {
     if (
-      manifest.name === '@luqu/cli' &&
+      manifest.name === '@tinfra/cli' &&
       isObject(manifest.bin) &&
-      typeof manifest.bin['luqu-cli'] === 'string'
+      typeof manifest.bin['tinfra-cli'] === 'string'
     )
       return [];
     throw new Error(`No public exports in ${workspacePath}`);

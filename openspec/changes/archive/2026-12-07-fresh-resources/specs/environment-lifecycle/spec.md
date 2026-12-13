@@ -2,7 +2,7 @@
 
 ### Requirement: Start a resource afresh per test or suite
 
-A binding of a resource that Luqu starts SHALL accept `bind(..., { fresh })` with `'test'` or `'suite'`. Luqu SHALL then start a new instance of the resource, with its own outputs, in every scope of that kind, and release it when the scope closes, even if a test failed. A resource that depends on a fresh binding SHALL start afresh in the same scope, as it does for an isolated binding. The shared session SHALL NOT start the resource unless a session-level binding needs it.
+A binding of a resource that Tinfra starts SHALL accept `bind(..., { fresh })` with `'test'` or `'suite'`. Tinfra SHALL then start a new instance of the resource, with its own outputs, in every scope of that kind, and release it when the scope closes, even if a test failed. A resource that depends on a fresh binding SHALL start afresh in the same scope, as it does for an isolated binding. The shared session SHALL NOT start the resource unless a session-level binding needs it.
 
 #### Scenario: Two tests, two servers
 

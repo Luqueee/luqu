@@ -1,4 +1,4 @@
-# Public API: @luqu/workspaces
+# Public API: @tinfra/workspaces
 
 <!-- Changes require maintainer review. -->
 
@@ -11,7 +11,7 @@ export type NestletWorkspace = WorkspaceOptions;
 /**
  * Runs workspaces in Nestlet microVMs, through its TypeScript client.
  *
- * Install `@nestlet/client` 0.1.1 next to Luqu; it is loaded only when a workspace starts.
+ * Install `@nestlet/client` 0.1.1 next to Tinfra; it is loaded only when a workspace starts.
  *
  * @param source - A Nestlet host to launch or the socket of one that is already running, or
  * the path of a JSON file holding the host's `executable`, `assets` and `images`; the file is
@@ -53,11 +53,11 @@ export interface WorkspaceEndpoint {
     readonly url: string;
 }
 
-/** One running workspace, owned by the Luqu resource that acquired it. */
+/** One running workspace, owned by the Tinfra resource that acquired it. */
 export interface WorkspaceInstance {
     /**
      * Rejects if the workspace dies after it was acquired; it never resolves. Leave it out when
-     * the runtime cannot tell: Luqu then learns of a death only through readiness or the tests.
+     * the runtime cannot tell: Tinfra then learns of a death only through readiness or the tests.
      */
     readonly failed?: Promise<never>;
     /** Resolves with the forwarded endpoint. It does not wait for the application inside. */
@@ -68,7 +68,7 @@ export interface WorkspaceInstance {
     release(): Promise<void>;
 }
 
-/** A live link to a runtime, shared by every workspace of one Luqu session. */
+/** A live link to a runtime, shared by every workspace of one Tinfra session. */
 export interface WorkspaceConnection<Spec> {
     /** Starts one workspace; it must be released even if the signal aborts afterwards. */
     acquire(spec: Spec, options: {
@@ -86,7 +86,7 @@ export interface WorkspaceConnection<Spec> {
 export interface WorkspaceRuntime<Spec> {
     /** Human-readable runtime name, such as `nestlet`. */
     readonly kind: string;
-    /** Opens a connection; Luqu calls it once per session and shares the result. */
+    /** Opens a connection; Tinfra calls it once per session and shares the result. */
     connect(): Promise<WorkspaceConnection<Spec>>;
 }
 
@@ -113,7 +113,7 @@ export type WorkspaceFactory<Spec> = (spec: Spec, options?: WorkspaceHttpOptions
 /**
  * Hosts HTTP services in the workspaces of one runtime.
  *
- * Luqu opens one connection per session, shares it between that session's workspaces and closes
+ * Tinfra opens one connection per session, shares it between that session's workspaces and closes
  * it after the last release. Each workspace publishes `url` once its `readyPath` answers 2xx.
  *
  * @param runtime - Where the workspaces run; bring your own to add another environment.
@@ -121,7 +121,7 @@ export type WorkspaceFactory<Spec> = (spec: Spec, options?: WorkspaceHttpOptions
  * @example
  * ```ts
  * const sandbox = workspaces(nestlet({ host }));
- * export default luqu.bind('api', sandbox({ imageId: 'http', argv: ['/app'], guestTcpPort: 8080 }, { readyPath: '/health' }));
+ * export default tinfra.bind('api', sandbox({ imageId: 'http', argv: ['/app'], guestTcpPort: 8080 }, { readyPath: '/health' }));
  * ```
  */
 export declare function workspaces<Spec>(runtime: WorkspaceRuntime<Spec>): WorkspaceFactory<Spec>;

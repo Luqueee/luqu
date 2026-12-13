@@ -6,7 +6,7 @@ import { apiDrift, apiReports } from '../../src/api/api-report';
 
 const roots: string[] = [];
 function fixture(): string {
-  const root = mkdtempSync(join(tmpdir(), 'luqu-api-'));
+  const root = mkdtempSync(join(tmpdir(), 'tinfra-api-'));
   roots.push(root);
   function put(path: string, value: string): void {
     const target = join(root, path);
@@ -90,9 +90,9 @@ it('accepts the executable-only CLI and rejects stale library reports for it', (
   const put = (manifest: object) =>
     writeFileSync(join(cli, 'package.json'), JSON.stringify(manifest));
   writeFileSync(join(root, 'package.json'), JSON.stringify({ workspaces: ['packages/cli'] }));
-  put({ name: '@luqu/cli', exports: {} });
+  put({ name: '@tinfra/cli', exports: {} });
   expect(() => apiReports(root)).toThrow('No public exports');
-  put({ name: '@luqu/cli', exports: {}, bin: { 'luqu-cli': './dist/commands/bin.js' } });
+  put({ name: '@tinfra/cli', exports: {}, bin: { 'tinfra-cli': './dist/commands/bin.js' } });
   expect(apiReports(root)).toEqual([]);
   writeFileSync(join(cli, 'etc/index.api.md'), 'retired');
   expect(apiDrift(root, [])).toEqual(['Obsolete API baseline: packages/cli/etc/index.api.md']);

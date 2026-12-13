@@ -15,7 +15,7 @@ Container resources SHALL run through a container runtime port with Docker CLI, 
 
 ### Requirement: Define container resources
 
-The container package SHALL provide Postgres, MySQL and Redis resource definitions with technology-specific defaults and common overrides. An unspecified host port SHALL be chosen freely; an explicitly pinned host port may collide across sessions. A relational resource SHALL offer introspection, a typed client and per-test isolation through the driver of `@luqu/databases` that matches its technology, and SHALL connect as an account that may create databases, because isolation needs it.
+The container package SHALL provide Postgres, MySQL and Redis resource definitions with technology-specific defaults and common overrides. An unspecified host port SHALL be chosen freely; an explicitly pinned host port may collide across sessions. A relational resource SHALL offer introspection, a typed client and per-test isolation through the driver of `@tinfra/databases` that matches its technology, and SHALL connect as an account that may create databases, because isolation needs it.
 
 #### Scenario: Override a resource default
 
@@ -47,13 +47,13 @@ Compose execution SHALL use real `docker compose` with a session-specific projec
 
 #### Scenario: Generate Compose types
 
-- **WHEN** `luqu compose <name>` renders an infrastructure definition
-- **THEN** it writes `.luqu/<name>/infra.ts` with service outputs, including host and published port outputs where applicable
+- **WHEN** `tinfra compose <name>` renders an infrastructure definition
+- **THEN** it writes `.tinfra/<name>/infra.ts` with service outputs, including host and published port outputs where applicable
 
 #### Scenario: Release a Compose session
 
 - **WHEN** the session releases its Compose stack
-- **THEN** Luqu invokes `docker compose down -v` for that session's project
+- **THEN** Tinfra invokes `docker compose down -v` for that session's project
 
 ### Requirement: Bound Compose analysis and interpolation
 
@@ -72,7 +72,7 @@ Static analysis SHALL read `.env` beside the first input file, or from the worki
 #### Scenario: Validate published ports and hints
 
 - **WHEN** ports are declared
-- **THEN** analysis accepts valid TCP container ports and exposes the first as `port` and each as `port<container>`; `x-luqu` accepts string `schema` and `source` hints
+- **THEN** analysis accepts valid TCP container ports and exposes the first as `port` and each as `port<container>`; `x-tinfra` accepts string `schema` and `source` hints
 
 ### Requirement: Isolate Compose stack lifetimes
 
@@ -88,7 +88,7 @@ Compose service bindings in one session SHALL share a stack, and release SHALL s
 - **WHEN** a Docker Compose command exits unsuccessfully
 - **THEN** its diagnostic retains bounded stderr with configured environment values redacted
 
-The generated override labels services with `luqu.session`, but the stack cleanup invokes `down` by session project without independently verifying the label; label-verified cleanup is not established by this implementation.
+The generated override labels services with `tinfra.session`, but the stack cleanup invokes `down` by session project without independently verifying the label; label-verified cleanup is not established by this implementation.
 
 Evidence: [ADR 0011](../../../docs/decisions/0011-container-adapters.md), [ADR 0013](../../../docs/decisions/0013-infrastructure-importers-and-database-types.md), [Compose reader](../../../packages/adapters/compose/src/source/read.ts), [topology validation](../../../packages/adapters/compose/src/topology/validate.ts), [stack lifetime](../../../packages/adapters/compose/src/stack/lifetime.ts) and [tests](../../../packages/adapters/compose/test/). Static merge covers a documented subset and may diverge from Docker Compose outside it. Docker access is privileged; static validation is not a sandbox.
 
@@ -150,7 +150,7 @@ A container resource SHALL accept `build: { context, dockerfile?, target?, args?
 
 ### Requirement: A container resource can carry a typed client
 
-A container resource that exposes a `url` output SHALL accept `source`, `openapi` and `contract` in its binding as a service does, so `luqu generate` discovers its contract and a test receives a typed `client`.
+A container resource that exposes a `url` output SHALL accept `source`, `openapi` and `contract` in its binding as a service does, so `tinfra generate` discovers its contract and a test receives a typed `client`.
 
 #### Scenario: Contract on a container
 
@@ -159,7 +159,7 @@ A container resource that exposes a `url` output SHALL accept `source`, `openapi
 
 ### Requirement: Report progress while resources start
 
-A session SHALL accept a progress callback, and a provider SHALL be able to report what it is doing with lines of text, some marked as output of a step. A container resource built from a Dockerfile SHALL report that the build starts, each line the builder prints, and when it finishes with its duration; the three Docker engines SHALL deliver the builder's lines as they arrive. The `luqu test` command SHALL print the steps and print the builder's lines only with `--verbose`.
+A session SHALL accept a progress callback, and a provider SHALL be able to report what it is doing with lines of text, some marked as output of a step. A container resource built from a Dockerfile SHALL report that the build starts, each line the builder prints, and when it finishes with its duration; the three Docker engines SHALL deliver the builder's lines as they arrive. The `tinfra test` command SHALL print the steps and print the builder's lines only with `--verbose`.
 
 #### Scenario: A build in a session
 

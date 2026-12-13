@@ -5,20 +5,20 @@
 Spec §7.3 asks that data shared across tests be isolated explicitly. The first version of this proposal (`isolatedDatabase(url)` as a plain helper) asked the user to prepare a template and to wire a value and its cleanup. The goal is the opposite: the user writes one option and maintains nothing.
 
 ```ts
-luqu.use(docker()).bind('db', postgres({ migrate: ['node', 'migrate.ts'] }), { isolate: 'test' });
+tinfra.use(docker()).bind('db', postgres({ migrate: ['node', 'migrate.ts'] }), { isolate: 'test' });
 ```
 
-Luqu does the rest: one template per session (migrated with the command the user already declares for introspection), one copy per test or file, drop on close, sweep by prefix on release.
+Tinfra does the rest: one template per session (migrated with the command the user already declares for introspection), one copy per test or file, drop on close, sweep by prefix on release.
 
-Approach, following the existing pattern of `SchemaSource` (ADR 0013): the resource says it can isolate through an optional port, so `luqu` and `@luqu/runtime` know nothing about PostgreSQL and `@luqu/containers` implements it. Another database would implement the same port.
+Approach, following the existing pattern of `SchemaSource` (ADR 0013): the resource says it can isolate through an optional port, so `tinfra` and `@tinfra/runtime` know nothing about PostgreSQL and `@tinfra/containers` implements it. Another database would implement the same port.
 
 Decisions to approve:
 
 1. **One option, no helper:** `BindingOptions.isolate?: 'test' | 'suite'`; `isolatedDatabase` is not public.
-2. **Template owned by Luqu:** migrated once per session on a private template, never on the user's `app` database, so nobody is connected to it (a copy fails while another session is connected to the template; verified on PostgreSQL 17, while 12 simultaneous copies succeeded).
+2. **Template owned by Tinfra:** migrated once per session on a private template, never on the user's `app` database, so nobody is connected to it (a copy fails while another session is connected to the template; verified on PostgreSQL 17, while 12 simultaneous copies succeeded).
 3. **No escape hatches in this phase:** isolating a binding that a resource depends on, or a borrowed one, is an error (`isolation_unsupported`), not a flag. A running service would keep using the shared database, which is the opposite of isolation. Opt-ins can follow if a real case appears.
 4. **Safety net:** every database carries the session prefix and the host sweeps by prefix on release; cleanup uses `DROP DATABASE ... WITH (FORCE)` (PostgreSQL 13+).
-5. **New public API:** `isolate` option and `isolation_unsupported` code in `luqu`, an optional isolation port on resources in `@luqu/runtime`, its implementation in `@luqu/containers`. Needs approval and API reports.
+5. **New public API:** `isolate` option and `isolation_unsupported` code in `tinfra`, an optional isolation port on resources in `@tinfra/runtime`, its implementation in `@tinfra/containers`. Needs approval and API reports.
 
 Edge cases found, with where each is handled: dependents and borrowed resources, scope rules, kill and sweep, failing migration, driver, version and privilege checks, open connections, library mode (all scenarios in the spec); identifier length (63 bytes), quoting, connection limits (`max_connections` is 100 by default; documented, not solved), size of the template (copies get slower as it grows), roles and global objects (not copied), debugging a failed test (the database is dropped; a `keep` option can follow) and secrets in messages (never logged).
 
@@ -26,11 +26,11 @@ Out of scope: resources with their own `suite` or `test` scope (a service per fi
 
 ## Phase 1: the isolation port and the `isolate` option
 
-**Contracts:** `BindingOptions.isolate`; optional isolation port on `Resource` in `@luqu/runtime`; `isolation_unsupported`.
+**Contracts:** `BindingOptions.isolate`; optional isolation port on `Resource` in `@tinfra/runtime`; `isolation_unsupported`.
 
 **Tests:** with a fake resource that records `prepare`/`fork`/`release`: one fork per test or file, release on failure and on kill (sweep), planning errors for dependents, borrowed resources and scope rules, library mode.
 
-- [x] 1.1 Define the port in `@luqu/runtime` and the `isolate` option in `luqu`.
+- [x] 1.1 Define the port in `@tinfra/runtime` and the `isolate` option in `tinfra`.
 - [x] 1.2 Validate at planning: dependents, borrowed, scope rules.
 - [x] 1.3 Prepare in the host (or in-process in library mode), fork per scope, release and sweep.
 - [x] 1.4 Tests with the fake resource; API reports (approval).

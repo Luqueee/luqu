@@ -10,7 +10,7 @@ import {
 
 const roots: string[] = [];
 function fixture(): string {
-  const root = mkdtempSync(join(tmpdir(), 'luqu-workspaces-'));
+  const root = mkdtempSync(join(tmpdir(), 'tinfra-workspaces-'));
   roots.push(root);
   function put(path: string, value: unknown): void {
     const target = join(root, path);
@@ -112,10 +112,10 @@ it('rejects platform helper pins that do not match the CLI and library', () => {
   mkdirSync(directory, { recursive: true });
   const manifest = join(directory, 'package.json');
   const optionalDependencies = {
-    '@luqu/discovery-go-linux-x64': '1.0.0',
-    '@luqu/discovery-go-darwin-arm64': '1.0.0',
+    '@tinfra/discovery-go-linux-x64': '1.0.0',
+    '@tinfra/discovery-go-darwin-arm64': '1.0.0',
   };
-  const library = join(root, 'packages/luqu');
+  const library = join(root, 'packages/tinfra');
   mkdirSync(library, { recursive: true });
   const peerDependenciesMeta = Object.fromEntries(
     Object.keys(optionalDependencies).map((name) => [name, { optional: true }]),

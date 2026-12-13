@@ -7,14 +7,14 @@ import { createDemo } from '../../src/create';
 
 it('rejects invalid create arguments before creating anything', async () => {
   for (const args of [['create'], ['create', 'other'], ['create', 'demo', 'extra']]) {
-    await expect(main(args, new AbortController().signal)).rejects.toThrow('Usage: luqu');
+    await expect(main(args, new AbortController().signal)).rejects.toThrow('Usage: tinfra');
   }
 });
 
 it('never replaces an existing directory or symlink', async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'luqu-create-'));
+  const parent = await mkdtemp(join(tmpdir(), 'tinfra-create-'));
   try {
-    const target = join(parent, 'luqu-demo');
+    const target = join(parent, 'tinfra-demo');
     await mkdir(target);
     await writeFile(join(target, 'keep'), 'untouched');
     await expect(createDemo(parent, new AbortController().signal)).rejects.toThrow(

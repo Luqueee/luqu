@@ -28,15 +28,15 @@ for archive in "${archives[@]}"; do
     select(.version == $version and .license == "MIT") |
     select([.dependencies, .optionalDependencies, .peerDependencies] | map(. // {} | to_entries[]) |
       all((.value | type == "string") and (.value | startswith("workspace:") | not) and
-        (if .key == "luqu" or (.key | startswith("@luqu/")) then .value == $version else true end))) |
+        (if .key == "tinfra" or (.key | startswith("@tinfra/")) then .value == $version else true end))) |
     .name' "$work/manifest")
   case "$name" in
-    @luqu/discovery-go-linux-x64) key=1 ;;
-    @luqu/discovery-go-darwin-arm64) key=2 ;;
-    luqu) key=3 ;;
-    @luqu/kit) key=4 ;;
-    @luqu/workspaces) key=5 ;;
-    @luqu/cli) key=6 ;;
+    @tinfra/discovery-go-linux-x64) key=1 ;;
+    @tinfra/discovery-go-darwin-arm64) key=2 ;;
+    tinfra) key=3 ;;
+    @tinfra/kit) key=4 ;;
+    @tinfra/workspaces) key=5 ;;
+    @tinfra/cli) key=6 ;;
     *) exit 1 ;;
   esac
   [[ ! -e $work/$key ]]

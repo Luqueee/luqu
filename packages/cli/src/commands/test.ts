@@ -1,5 +1,5 @@
-import { testProjects as test } from 'luqu';
-import type { SessionOutputs, TestOptions } from 'luqu';
+import { testProjects as test } from 'tinfra';
+import type { SessionOutputs, TestOptions } from 'tinfra';
 import { log, reportProgress, waitForKept } from '../report';
 import { askWebConsent } from './options';
 

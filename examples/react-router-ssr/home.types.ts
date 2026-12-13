@@ -1,4 +1,4 @@
-import type { WebClient, WebModels } from 'luqu';
+import type { WebClient, WebModels } from 'tinfra';
 
 export async function checkModelTypes(client: WebClient<WebModels['routerSite']>) {
   const home = await client.open('page-root');

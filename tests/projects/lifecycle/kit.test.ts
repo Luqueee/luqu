@@ -3,13 +3,13 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { plan, ref, secret, validate, workspace as compose, write } from '@luqu/kit';
+import { plan, ref, secret, validate, workspace as compose, write } from '@tinfra/kit';
 import { scratch } from '../scratch';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
 let root = '';
 beforeAll(() => {
-  root = scratch('.luqu-kit-');
+  root = scratch('.tinfra-kit-');
   writeFileSync(
     join(root, 'server.cjs'),
     `require('node:http').createServer((_, res) => res.end(process.env.UP ?? 'root')).listen(Number(process.env.PORT), '127.0.0.1');`,
@@ -59,7 +59,7 @@ it('renders a configuration that type-checks, for every kind of binding', async 
       ready: { type: 'started', settleMs: 500 },
     });
   expect(validate(manifest)).toEqual([]);
-  expect((await write(manifest, join(root, 'luqu.config.ts'))).status).toBe('created');
+  expect((await write(manifest, join(root, 'tinfra.config.ts'))).status).toBe('created');
   expect(typecheck()).toBe('');
 }, 60_000);
 
@@ -75,12 +75,12 @@ it('renders a configuration that starts the services, wired through refs', () =>
       env: { PORT: '{port}', UP: ref('a', 'url') },
       ready: { type: 'http', path: '/', timeoutMs: 10_000 },
     });
-  const file = join(root, 'luqu.config.ts');
+  const file = join(root, 'tinfra.config.ts');
   rmSync(file);
   return write(manifest, file).then(() => {
     writeFileSync(
       join(root, 'run.ts'),
-      `import lq from './luqu.config';
+      `import lq from './tinfra.config';
 await using env = await lq.start(['a', 'b']);
 console.log(env.a.url);
 console.log(await (await fetch(env.b.url)).text());
@@ -104,7 +104,7 @@ it('composes two projects that each have an `api` under their own prefix', async
     });
   for (const name of ['billing', 'web']) {
     mkdirSync(join(root, name), { recursive: true });
-    await write(api(name), join(root, name, 'luqu.config.ts'));
+    await write(api(name), join(root, name, 'tinfra.config.ts'));
   }
   const file = join(root, 'workspace.config.ts');
   const projects = [

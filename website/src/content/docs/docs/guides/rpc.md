@@ -3,10 +3,10 @@ title: Call a unary gRPC method
 description: Call unary gRPC methods from TypeScript with protobuf descriptors, configure transport security and inspect RPC results.
 ---
 
-Use `luqu` to call a running gRPC service without changing the server. You need its address and a generated protobuf service descriptor for the method you want to call. The unary client is backed by grpc-js and is separate from the HTTP contract client: a portable RPC contract describes methods and messages, while the runtime call uses a protobuf method descriptor.
+Use `tinfra` to call a running gRPC service without changing the server. You need its address and a generated protobuf service descriptor for the method you want to call. The unary client is backed by grpc-js and is separate from the HTTP contract client: a portable RPC contract describes methods and messages, while the runtime call uses a protobuf method descriptor.
 
 ```ts
-import { grpc } from 'luqu';
+import { grpc } from 'tinfra';
 import { ExampleService } from './gen/example_pb.js';
 
 await using client = grpc.client({
@@ -45,6 +45,6 @@ The runtime supports unary methods, not client-, server- or bidirectional-stream
 
 ## Contracts and other protocols
 
-Import a compiled protobuf descriptor set with `importDescriptorSet` from `luqu`; it produces a portable RPC contract. `generateClients` from `luqu` can generate client artifacts from that contract and the descriptor bytes. See [generation](/docs/guides/generation/) for the import, ownership and check workflow. The descriptor must contain the files and method definitions needed by the selected methods; a streaming method is not a unary client call.
+Import a compiled protobuf descriptor set with `importDescriptorSet` from `tinfra`; it produces a portable RPC contract. `generateClients` from `tinfra` can generate client artifacts from that contract and the descriptor bytes. See [generation](/docs/guides/generation/) for the import, ownership and check workflow. The descriptor must contain the files and method definitions needed by the selected methods; a streaming method is not a unary client call.
 
-Luqu also provides HTTP and web clients and resource adapters such as Redis and databases, but a Redis resource URL is not a generated Redis protocol client. Use the appropriate native client for protocols without a Luqu client rather than assuming Kafka, MQTT, WebSocket or streaming RPC support. Luqu can manage service lifecycles independently of the protocol. For an example of a managed non-HTTP dependency, see [containers](https://github.com/Luqueee/luqu/tree/main/examples/containers).
+Tinfra also provides HTTP and web clients and resource adapters such as Redis and databases, but a Redis resource URL is not a generated Redis protocol client. Use the appropriate native client for protocols without a Tinfra client rather than assuming Kafka, MQTT, WebSocket or streaming RPC support. Tinfra can manage service lifecycles independently of the protocol. For an example of a managed non-HTTP dependency, see [containers](https://github.com/Luqueee/luqu/tree/main/examples/containers).

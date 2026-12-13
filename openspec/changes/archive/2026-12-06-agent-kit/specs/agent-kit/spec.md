@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Give an AI agent tools to describe a project's environment to Luqu: the tools read facts and check the result, the agent makes the judgments, and Luqu generates and verifies the configuration.
+Give an AI agent tools to describe a project's environment to Tinfra: the tools read facts and check the result, the agent makes the judgments, and Tinfra generates and verifies the configuration.
 
 ## ADDED Requirements
 
@@ -59,12 +59,12 @@ A manifest SHALL describe bindings as data: services, containers, databases and 
 
 #### Scenario: An unsupported engine
 
-- **WHEN** a manifest asks for a database engine Luqu has no resource for
+- **WHEN** a manifest asks for a database engine Tinfra has no resource for
 - **THEN** validation says so and suggests the generic container resource
 
 ### Requirement: Writing renders a deterministic configuration
 
-`write` SHALL render a manifest to `luqu.config.ts` with the same output for the same manifest, ordered so every binding comes after what it needs, with strings escaped. It SHALL render environment values taken from the process environment as reads of that variable and SHALL NOT write a secret value. It SHALL write atomically and SHALL refuse when the file changed after it was read. When the file exists it SHALL add to its chain or print what to add, never regenerate it.
+`write` SHALL render a manifest to `tinfra.config.ts` with the same output for the same manifest, ordered so every binding comes after what it needs, with strings escaped. It SHALL render environment values taken from the process environment as reads of that variable and SHALL NOT write a secret value. It SHALL write atomically and SHALL refuse when the file changed after it was read. When the file exists it SHALL add to its chain or print what to add, never regenerate it.
 
 #### Scenario: Same manifest, same file
 
@@ -78,7 +78,7 @@ A manifest SHALL describe bindings as data: services, containers, databases and 
 
 #### Scenario: The file changed meanwhile
 
-- **WHEN** `luqu.config.ts` is modified between reading and writing
+- **WHEN** `tinfra.config.ts` is modified between reading and writing
 - **THEN** nothing is written and the agent is told
 
 ### Requirement: Probing runs the project for real, with consent

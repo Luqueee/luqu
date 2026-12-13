@@ -24,7 +24,7 @@ const data = entry?.data ?? api;
 const page = entry && await render(entry);
 const Content = page?.Content;
 const groups = [
-  { name: 'Introduction', links: [['', 'How Luqu works']] },
+  { name: 'Introduction', links: [['', 'How Tinfra works']] },
   { name: 'Tutorials', links: [['first-test', 'Your first HTTP test'], ['examples/isolated-postgres', 'Isolate Postgres data']] },
   { name: 'How-to guides', links: [
     ['guides/projects', 'Use a test runner'], ['guides/http-contracts', 'Test an HTTP service'],
@@ -54,7 +54,7 @@ const outline = page?.headings.filter(({ depth }) => depth === 2 || depth === 3)
     <meta charset="utf-8" />
     <style is:inline set:html={[spaceGrotesk, geistMono, globalStyles, docsStyles].join('\n')} />
     <SiteHead
-      title={api ? `${data.title} API reference — Luqu` : `${data.title} — Luqu Docs`}
+      title={api ? `${data.title} API reference — Tinfra` : `${data.title} — Tinfra Docs`}
       article={data.title}
       description={data.description}
     />
@@ -62,7 +62,7 @@ const outline = page?.headings.filter(({ depth }) => depth === 2 || depth === 3)
   <body class="docs-page bg-site font-sans text-site-ink">
     <a class="fixed top-3 left-3 z-50 -translate-y-24 bg-site-panel px-4 py-2 focus:translate-y-0" href="#content">Skip to content</a>
     <header class="flex items-center gap-3 border-b border-site-line px-4 sm:gap-6 sm:px-10">
-      <a class="inline-flex items-center gap-2 text-xl font-semibold tracking-[-.06em]" href="/" aria-label="Luqu home"><img src="/logo.webp" width="23" height="24" alt="" />luqu</a>
+      <a class="inline-flex items-center gap-2 text-xl font-semibold tracking-[-.06em]" href="/" aria-label="Tinfra home"><img src="/logo.webp" width="23" height="24" alt="" />tinfra</a>
       <a class="hidden text-sm font-medium text-site-link sm:inline" href="/docs/">Documentation</a>
       <span class="border border-brand-orange/30 bg-brand-orange/10 px-1.5 py-0.5 font-mono text-[11px] text-brand-orange">Experimental</span>
       <a class="ml-auto inline-flex items-center gap-1 text-sm hover:text-site-link" href={repo}>GitHub <ArrowUpRight className="size-3.5" aria-hidden="true" /></a>

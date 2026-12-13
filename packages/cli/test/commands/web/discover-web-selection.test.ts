@@ -2,10 +2,10 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { checkProjects, generateProjects } from 'luqu';
+import { checkProjects, generateProjects } from 'tinfra';
 
 it('does not guess between multiple detected framework targets', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'luqu-discover-web-ambiguous-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'tinfra-discover-web-ambiguous-'));
   try {
     mkdirSync(join(cwd, 'app', 'users'), { recursive: true });
     mkdirSync(join(cwd, 'node_modules', 'next'), { recursive: true });
@@ -27,15 +27,15 @@ it('does not guess between multiple detected framework targets', async () => {
     );
     writeFileSync(join(cwd, 'app', 'users', 'page.tsx'), 'export default function Page() {}');
     writeFileSync(join(cwd, 'app', 'routes.ts'), 'export default []');
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     writeFileSync(
-      join(cwd, 'luqu.config.ts'),
-      `import { luqu } from ${JSON.stringify(entry)}; export default luqu;`,
+      join(cwd, 'tinfra.config.ts'),
+      `import { tinfra } from ${JSON.stringify(entry)}; export default tinfra;`,
     );
     await expect(generateProjects({ cwd, type: 'web' })).rejects.toThrow(
       'Ambiguous web targets: next-app-router, react-router-framework',
     );
-    expect(existsSync(join(cwd, '.luqu'))).toBe(false);
+    expect(existsSync(join(cwd, '.tinfra'))).toBe(false);
   } finally {
     rmSync(cwd, { force: true, recursive: true });
   }
@@ -47,7 +47,7 @@ it.each([
 ] as const)(
   'does not select $matched while declared $unknown has unknown installed version',
   async ({ matched, matchedVersion, unknown, unknownVersion }) => {
-    const cwd = mkdtempSync(join(tmpdir(), 'luqu-discover-web-unverified-'));
+    const cwd = mkdtempSync(join(tmpdir(), 'tinfra-discover-web-unverified-'));
     try {
       mkdirSync(join(cwd, 'app'), { recursive: true });
       mkdirSync(join(cwd, 'node_modules', matched), { recursive: true });
@@ -60,17 +60,17 @@ it.each([
         join(cwd, 'node_modules', matched, 'package.json'),
         JSON.stringify({ name: matched, version: matchedVersion }),
       );
-      const entry = resolve('packages/luqu/src/index.ts');
+      const entry = resolve('packages/tinfra/src/index.ts');
       writeFileSync(
-        join(cwd, 'luqu.config.ts'),
-        `import { luqu } from ${JSON.stringify(entry)}; export default luqu;`,
+        join(cwd, 'tinfra.config.ts'),
+        `import { tinfra } from ${JSON.stringify(entry)}; export default tinfra;`,
       );
       for (const action of [generateProjects, checkProjects]) {
         await expect(action({ cwd, type: 'web' })).rejects.toThrow(
           `${unknown} requires verified version ${unknownVersion}${unknown === 'react-router' ? ' or 8.4.0' : ''}; installed version is unknown`,
         );
       }
-      expect(existsSync(join(cwd, '.luqu'))).toBe(false);
+      expect(existsSync(join(cwd, '.tinfra'))).toBe(false);
       mkdirSync(join(cwd, 'node_modules', unknown), { recursive: true });
       writeFileSync(
         join(cwd, 'node_modules', unknown, 'package.json'),
@@ -94,7 +94,7 @@ it.each([
 );
 
 it('does not infer targets from installed but undeclared frameworks', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'luqu-discover-web-undeclared-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'tinfra-discover-web-undeclared-'));
   try {
     mkdirSync(join(cwd, 'node_modules', 'next'), { recursive: true });
     writeFileSync(join(cwd, 'package.json'), '{"type":"module"}');
@@ -102,10 +102,10 @@ it('does not infer targets from installed but undeclared frameworks', async () =
       join(cwd, 'node_modules', 'next', 'package.json'),
       JSON.stringify({ name: 'next', version: '15.5.9' }),
     );
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     writeFileSync(
-      join(cwd, 'luqu.config.ts'),
-      `import { luqu } from ${JSON.stringify(entry)}; export default luqu;`,
+      join(cwd, 'tinfra.config.ts'),
+      `import { tinfra } from ${JSON.stringify(entry)}; export default tinfra;`,
     );
     expect(await generateProjects({ cwd })).toEqual([]);
     await expect(generateProjects({ cwd, type: 'web' })).rejects.toThrow(

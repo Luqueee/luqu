@@ -22,11 +22,11 @@ function buildGo(cwd: string, binary: string, target: string): void {
 
 beforeAll(() => {
   goBin = join(execFileSync('go', ['env', 'GOROOT'], { encoding: 'utf8' }).trim(), 'bin');
-  root = scratch('.luqu-methods-fiber-');
+  root = scratch('.tinfra-methods-fiber-');
   buildGo(
-    join(workspace, 'packages/luqu/analyzer'),
+    join(workspace, 'packages/tinfra/analyzer'),
     join(root, 'analyzer'),
-    './cmd/luqu-go-discovery',
+    './cmd/tinfra-go-discovery',
   );
   buildGo(app, join(root, 'server'), '.');
   copyFileSync(join(fixture, 'resource.test.ts.txt'), join(root, 'resource.test.ts'));
@@ -74,13 +74,13 @@ it('generates typed clients for Fiber GET, PUT and DELETE routes and calls them'
   const api = config.projects['methods-fiber'].services.api;
   const configure = (contract: boolean) =>
     writeFileSync(
-      join(root, 'luqu.config.ts'),
-      `import { luqu, service } from 'luqu';\n${contract ? "import { contract } from './.luqu/api/contract';" : ''}\nexport default luqu.bind('api', service(${JSON.stringify(api.process)}), { source: ${JSON.stringify(api.source)}${contract ? ', contract' : ''} });\n`,
+      join(root, 'tinfra.config.ts'),
+      `import { tinfra, service } from 'tinfra';\n${contract ? "import { contract } from './.tinfra/api/contract';" : ''}\nexport default tinfra.bind('api', service(${JSON.stringify(api.process)}), { source: ${JSON.stringify(api.source)}${contract ? ', contract' : ''} });\n`,
     );
   configure(false);
   const generation = run('generate');
   expect(generation.status, generation.stdout + generation.stderr).toBe(0);
-  const manifest = readFileSync(join(root, '.luqu/api/contract.ts'), 'utf8');
+  const manifest = readFileSync(join(root, '.tinfra/api/contract.ts'), 'utf8');
   expect(manifest).toContain('getUser');
   expect(manifest).toContain('deleteUser');
   configure(true);
@@ -100,7 +100,7 @@ it('generates typed clients for Fiber GET, PUT and DELETE routes and calls them'
       'esnext',
       '--types',
       'node',
-      join(root, '.luqu/api/contract.ts'),
+      join(root, '.tinfra/api/contract.ts'),
       join(root, 'resource.test.ts'),
     ],
     { cwd: root, stdio: 'inherit', timeout: 20_000 },

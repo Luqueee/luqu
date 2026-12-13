@@ -5,7 +5,7 @@ description: Run a TypeScript integration test against a local users service, ch
 
 import CodeExample from '../../../components/CodeExample.astro';
 import tests from '../../../../../examples/http/users.test.ts?raw';
-import config from '../../../../../examples/http/luqu.config.ts?raw';
+import config from '../../../../../examples/http/tinfra.config.ts?raw';
 import server from '../../../../../examples/servers/users.ts?raw';
 
 You’ll test a service with one user, Ada Lovelace. First check that you can retrieve her profile. Then ask for a missing user and check the response the server sends back.
@@ -20,7 +20,7 @@ Use Git, Node.js 24 and Bun 1.4.2. The example runs from a source checkout and s
     {
       name: 'Terminal',
       lang: 'sh',
-      code: 'git clone https://github.com/Luqueee/luqu.git\ncd luqu\nbun install --frozen-lockfile\nbun run example:http',
+      code: 'git clone https://github.com/Luqueee/luqu.git\ncd tinfra\nbun install --frozen-lockfile\nbun run example:http',
     },
   ]}
 />
@@ -29,17 +29,17 @@ Look for **two passing tests** in the Vitest output. You can run the last comman
 
 ## Follow one request
 
-Open `examples/http/users.test.ts`. Both tests ask for `api`. To see where it comes from, switch to `luqu.config.ts` and find the binding named `api`.
+Open `examples/http/users.test.ts`. Both tests ask for `api`. To see where it comes from, switch to `tinfra.config.ts` and find the binding named `api`.
 
 <CodeExample
   files={[
     { name: 'users.test.ts', code: tests },
-    { name: 'luqu.config.ts', code: config },
+    { name: 'tinfra.config.ts', code: config },
     { name: '../servers/users.ts', code: server },
   ]}
 />
 
-The binding tells Luqu how to start the server and where to check readiness (`/health`). The contract maps `getUser` to `GET /users/:id`. The first test uses `call` to get Ada’s profile. The second uses `result` because it needs to inspect a declared `404` rather than throw on it.
+The binding tells Tinfra how to start the server and where to check readiness (`/health`). The contract maps `getUser` to `GET /users/:id`. The first test uses `call` to get Ada’s profile. The second uses `result` because it needs to inspect a declared `404` rather than throw on it.
 
 ## Make the test fail
 

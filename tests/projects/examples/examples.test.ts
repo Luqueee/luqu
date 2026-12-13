@@ -10,7 +10,7 @@ it.each([
   ['object', 4],
   ['http', 2],
 ])(
-  'the %s example passes with `luqu test`',
+  'the %s example passes with `tinfra test`',
   (name, tests) => {
     const run = spawnSync(process.execPath, [cli, 'test'], {
       cwd: `${workspace}examples/${name}`,

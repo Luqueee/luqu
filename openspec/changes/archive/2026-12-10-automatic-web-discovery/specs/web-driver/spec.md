@@ -37,7 +37,7 @@ Automatic locators SHALL use native browser semantics, omit ambiguous or unsuppo
 #### Scenario: Generation-before-test requests observation
 
 - **WHEN** generation is requested as part of test execution and live observation is required
-- **THEN** Luqu presents the exact configured command, fixed port, bounds and risks and obtains consent before startup; non-interactive execution fails closed unless an existing approved allow policy applies. The generation flag alone is not consent, and no separate live option is required.
+- **THEN** Tinfra presents the exact configured command, fixed port, bounds and risks and obtains consent before startup; non-interactive execution fails closed unless an existing approved allow policy applies. The generation flag alone is not consent, and no separate live option is required.
 
 #### Scenario: Conformance covers drivers and selected engines
 
@@ -47,7 +47,7 @@ Automatic locators SHALL use native browser semantics, omit ambiguous or unsuppo
 #### Scenario: Discovery does not claim hard resource bounds
 
 - **WHEN** a driver reports its navigation deadline and page, element, depth or link limits
-- **THEN** Luqu does not describe them as hard CPU or memory budgets, OS sandboxing or network containment
+- **THEN** Tinfra does not describe them as hard CPU or memory budgets, OS sandboxing or network containment
 
 #### Scenario: Transient accessibility data is private
 
@@ -61,7 +61,7 @@ Automatic locators SHALL use native browser semantics, omit ambiguous or unsuppo
 
 ### Requirement: Negotiate bounded discovery by browser engine
 
-Discovery capability SHALL be determined for the selected underlying browser engine, separately from the driver library. Support requires enforcing configured bounds and passing conformance. Unsupported engines SHALL be reported before model completion; Luqu SHALL NOT substitute guessed locators, unbounded snapshots or another engine. This gate SHALL NOT disable ordinary browsing or browser tests.
+Discovery capability SHALL be determined for the selected underlying browser engine, separately from the driver library. Support requires enforcing configured bounds and passing conformance. Unsupported engines SHALL be reported before model completion; Tinfra SHALL NOT substitute guessed locators, unbounded snapshots or another engine. This gate SHALL NOT disable ordinary browsing or browser tests.
 
 #### Scenario: Both drivers pass bounded discovery on supported Chromium
 
@@ -71,7 +71,7 @@ Discovery capability SHALL be determined for the selected underlying browser eng
 #### Scenario: Selected engine lacks validated bounded discovery
 
 - **WHEN** discovery selects an engine whose implementation cannot enforce the bounds or has not passed discovery conformance
-- **THEN** Luqu reports bounded discovery as unsupported before claiming model completion, without guessing, taking an unbounded snapshot or silently substituting another engine; ordinary driver use remains available
+- **THEN** Tinfra reports bounded discovery as unsupported before claiming model completion, without guessing, taking an unbounded snapshot or silently substituting another engine; ordinary driver use remains available
 
 #### Scenario: Firefox or WebKit support is not demonstrated
 
@@ -81,4 +81,4 @@ Discovery capability SHALL be determined for the selected underlying browser eng
 #### Scenario: Driver support does not imply engine support
 
 - **WHEN** the same Playwright or Puppeteer driver is used with different underlying browser engines
-- **THEN** Luqu evaluates discovery capability for each selected engine rather than inferring it from the driver name
+- **THEN** Tinfra evaluates discovery capability for each selected engine rather than inferring it from the driver name

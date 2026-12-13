@@ -53,12 +53,12 @@ The N1 resolver SHALL use capability adapters implementing a shared technology-n
 
 ### Requirement: Bound explicit live web observation
 
-N0 observation SHALL require consent, be cancellable and obey configured page, depth, time, element and link limits. Luqu SHALL select links only on the initial origin without intercepting browser traffic. It SHALL report incomplete coverage, release owned resources and preserve borrowed applications. Live results SHALL NOT reuse a source-only cache.
+N0 observation SHALL require consent, be cancellable and obey configured page, depth, time, element and link limits. Tinfra SHALL select links only on the initial origin without intercepting browser traffic. It SHALL report incomplete coverage, release owned resources and preserve borrowed applications. Live results SHALL NOT reuse a source-only cache.
 
 #### Scenario: Link leaves the initial origin
 
 - **WHEN** an observed link points outside the initial origin
-- **THEN** Luqu does not select it for exploration and reports the omission, without claiming that other browser traffic to that origin is blocked
+- **THEN** Tinfra does not select it for exploration and reports the omission, without claiming that other browser traffic to that origin is blocked
 
 #### Scenario: Navigation redirects outside the initial origin
 
@@ -78,18 +78,18 @@ N0 observation SHALL require consent, be cancellable and obey configured page, d
 
 ### Requirement: Observe with native browser behavior
 
-N0 observation SHALL use the native Playwright or Puppeteer browser on supported platforms with standard browser isolation and normal JavaScript. Luqu SHALL NOT restrict methods, external resources, redirects or other natural browser traffic, and SHALL NOT automatically click controls or fill or submit forms. Observation SHALL NOT claim network or host containment.
+N0 observation SHALL use the native Playwright or Puppeteer browser on supported platforms with standard browser isolation and normal JavaScript. Tinfra SHALL NOT restrict methods, external resources, redirects or other natural browser traffic, and SHALL NOT automatically click controls or fill or submit forms. Observation SHALL NOT claim network or host containment.
 
 #### Scenario: Page initiates requests and loads external resources
 
 - **WHEN** page JavaScript sends a non-GET request or loads a third-party resource during observation
-- **THEN** the browser handles it normally and observation does not report it as blocked by Luqu
+- **THEN** the browser handles it normally and observation does not report it as blocked by Tinfra
 - **AND** any resulting real application effects or data disclosures remain possible despite the absence of automatic interactions
 
 #### Scenario: Page contains interactive controls
 
 - **WHEN** an observed page contains buttons or forms
-- **THEN** Luqu enumerates supported semantic facts without automatically clicking, filling or submitting them
+- **THEN** Tinfra enumerates supported semantic facts without automatically clicking, filling or submitting them
 
 ### Requirement: Release observation resources
 

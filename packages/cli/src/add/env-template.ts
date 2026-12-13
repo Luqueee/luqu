@@ -35,7 +35,7 @@ async function read(handle: FileHandle): Promise<string> {
   return buffer.toString('utf8', 0, bytesRead);
 }
 
-/** Plans the template beside the Luqu config; never reads values from the actual .env. */
+/** Plans the template beside the Tinfra config; never reads values from the actual .env. */
 export async function planTemplate(
   cwd: string,
   required: readonly string[],

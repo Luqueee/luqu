@@ -2,12 +2,12 @@
 
 ### Requirement: Provide a Docker runtime for a host reached over SSH
 
-`@luqu/workspaces` SHALL export `sshDocker(host, options?)`, a runtime that starts each workspace as a container on the Docker engine of an SSH host and publishes its port on the host's loopback. It SHALL forward that port to a free local loopback port through an SSH tunnel and report `http://127.0.0.1:<local port>` as the endpoint. It SHALL use only the `ssh` command with the user's SSH configuration, SHALL NOT store credentials, and SHALL NOT expose anything on the network.
+`@tinfra/workspaces` SHALL export `sshDocker(host, options?)`, a runtime that starts each workspace as a container on the Docker engine of an SSH host and publishes its port on the host's loopback. It SHALL forward that port to a free local loopback port through an SSH tunnel and report `http://127.0.0.1:<local port>` as the endpoint. It SHALL use only the `ssh` command with the user's SSH configuration, SHALL NOT store credentials, and SHALL NOT expose anything on the network.
 
 #### Scenario: Reach a container on the host
 
 - **WHEN** a workspace is acquired and released
-- **THEN** a container labelled `luqu.workspace=ssh-docker` runs on the host while it is held, the endpoint answers through a loopback tunnel, and afterwards neither the tunnel nor the container remains
+- **THEN** a container labelled `tinfra.workspace=ssh-docker` runs on the host while it is held, the endpoint answers through a loopback tunnel, and afterwards neither the tunnel nor the container remains
 
 ### Requirement: Clean up SSH Docker workspaces and keep commands out of errors
 

@@ -1,7 +1,7 @@
-import type { DatabaseSchema } from 'luqu';
+import type { DatabaseSchema } from 'tinfra';
 
 // Written by hand so a clean checkout type-checks without Docker. `schema.test.ts` fails if it
-// stops matching what `luqu introspect` writes to `.luqu/db/schema.ts`.
+// stops matching what `tinfra introspect` writes to `.tinfra/db/schema.ts`.
 export const schema = {
   memberships: {
     columns: {

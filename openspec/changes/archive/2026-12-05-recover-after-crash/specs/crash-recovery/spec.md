@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Describe how Luqu guarantees that the containers a session started do not outlive the process that owns it, even when that process is killed.
+Describe how Tinfra guarantees that the containers a session started do not outlive the process that owns it, even when that process is killed.
 
 ## ADDED Requirements
 
 ### Requirement: Containers do not outlive their owner
 
-A container started by a session through the Docker engines SHALL be removed within seconds after the process that owns the session ends for any reason, including a signal that cannot be caught, without any other Luqu run being needed. The engine SHALL register the session with a reaper before it starts the session's first container. If the reaper cannot be started the session SHALL fail naming the reason, unless the project opted out of the reaper.
+A container started by a session through the Docker engines SHALL be removed within seconds after the process that owns the session ends for any reason, including a signal that cannot be caught, without any other Tinfra run being needed. The engine SHALL register the session with a reaper before it starts the session's first container. If the reaper cannot be started the session SHALL fail naming the reason, unless the project opted out of the reaper.
 
 #### Scenario: A run is killed
 
@@ -32,16 +32,16 @@ A container started by a session through the Docker engines SHALL be removed wit
 
 ### Requirement: Containers record who owns them
 
-Every container a session starts SHALL carry the label `luqu.owner` with the host, the process id and the start time of the process that owns the session, next to `luqu.session` and `luqu.resource`.
+Every container a session starts SHALL carry the label `tinfra.owner` with the host, the process id and the start time of the process that owns the session, next to `tinfra.session` and `tinfra.resource`.
 
 #### Scenario: A session starts a container
 
 - **WHEN** a session starts a container
-- **THEN** the container has a `luqu.owner` label naming this host, this process and its start time
+- **THEN** the container has a `tinfra.owner` label naming this host, this process and its start time
 
 ### Requirement: Leftovers are removed at the next session start
 
-Before it acquires anything, a session whose container platform can list containers SHALL remove the containers whose `luqu.owner` names this host and a process that no longer exists or whose start time differs. It SHALL NOT remove a container whose owner is alive, is on another host, cannot be determined, or that has no `luqu.owner` label. A failure of this sweep SHALL NOT fail the session.
+Before it acquires anything, a session whose container platform can list containers SHALL remove the containers whose `tinfra.owner` names this host and a process that no longer exists or whose start time differs. It SHALL NOT remove a container whose owner is alive, is on another host, cannot be determined, or that has no `tinfra.owner` label. A failure of this sweep SHALL NOT fail the session.
 
 #### Scenario: The reaper did not run
 
@@ -55,7 +55,7 @@ Before it acquires anything, a session whose container platform can list contain
 
 #### Scenario: A reused process id
 
-- **WHEN** the pid in a `luqu.owner` label now belongs to a different process
+- **WHEN** the pid in a `tinfra.owner` label now belongs to a different process
 - **THEN** the container is removed, because the start time differs
 
 #### Scenario: The sweep cannot run
@@ -65,14 +65,14 @@ Before it acquires anything, a session whose container platform can list contain
 
 ### Requirement: The sweep is available as a command
 
-`luqu clean` SHALL run the same sweep and report how many containers it removed.
+`tinfra clean` SHALL run the same sweep and report how many containers it removed.
 
 #### Scenario: Leftovers exist
 
-- **WHEN** a developer runs `luqu clean` after a killed run
+- **WHEN** a developer runs `tinfra clean` after a killed run
 - **THEN** the leftover containers are removed and their number is reported
 
 #### Scenario: Nothing is left
 
-- **WHEN** a developer runs `luqu clean` with no leftovers
+- **WHEN** a developer runs `tinfra clean` with no leftovers
 - **THEN** it reports that there was nothing to remove

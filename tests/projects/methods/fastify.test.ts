@@ -11,7 +11,7 @@ const fixture = fileURLToPath(new URL('./fastify-services/', import.meta.url));
 let root = '';
 
 beforeAll(() => {
-  root = scratch('.luqu-methods-fastify-');
+  root = scratch('.tinfra-methods-fastify-');
   for (const file of ['app.mjs', 'server.mjs', 'resource.test.ts'])
     copyFileSync(join(fixture, `${file}.txt`), join(root, file));
 });
@@ -58,13 +58,13 @@ it('generates typed clients for Fastify GET, PUT and DELETE routes and calls the
   const api = config.projects['methods-fastify'].services.api;
   const configure = (contract: boolean) =>
     writeFileSync(
-      join(root, 'luqu.config.ts'),
-      `import { luqu, service } from 'luqu';\n${contract ? "import { contract } from './.luqu/api/contract';" : ''}\nexport default luqu.bind('api', service(${JSON.stringify(api.process)}), { source: ${JSON.stringify(api.source)}${contract ? ', contract' : ''} });\n`,
+      join(root, 'tinfra.config.ts'),
+      `import { tinfra, service } from 'tinfra';\n${contract ? "import { contract } from './.tinfra/api/contract';" : ''}\nexport default tinfra.bind('api', service(${JSON.stringify(api.process)}), { source: ${JSON.stringify(api.source)}${contract ? ', contract' : ''} });\n`,
     );
   configure(false);
   const generation = run('generate');
   expect(generation.status, generation.stdout + generation.stderr).toBe(0);
-  const manifest = readFileSync(join(root, '.luqu/api/contract.ts'), 'utf8');
+  const manifest = readFileSync(join(root, '.tinfra/api/contract.ts'), 'utf8');
   expect(manifest).toContain('getUser');
   expect(manifest).toContain('deleteUser');
   configure(true);
@@ -84,7 +84,7 @@ it('generates typed clients for Fastify GET, PUT and DELETE routes and calls the
       'esnext',
       '--types',
       'node',
-      join(root, '.luqu/api/contract.ts'),
+      join(root, '.tinfra/api/contract.ts'),
       join(root, 'resource.test.ts'),
     ],
     { cwd: root, stdio: 'inherit', timeout: 20_000 },

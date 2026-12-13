@@ -35,11 +35,11 @@ it('reuses unchanged Fiber analysis and repairs damaged artifacts', () => {
   const second = roots[1];
   if (!first || !second) throw new Error('Missing Fiber fixtures');
   configure(context, { name: 'cached', fiber: roots });
-  const output = (name: string) => join(context.root, '.luqu', name, 'contract.ts');
+  const output = (name: string) => join(context.root, '.tinfra', name, 'contract.ts');
   const cache = (name: string) =>
     join(
       context.root,
-      '.luqu',
+      '.tinfra',
       name,
       `source-${createHash('sha256').update(name).digest('hex')}.json`,
     );

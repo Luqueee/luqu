@@ -8,7 +8,7 @@ const intervalMs = 500;
 const loopback = ['127.0.0.1', '[::1]'];
 
 /**
- * The origin Luqu may probe: HTTPS for any host, plain HTTP only for loopback, and nothing that
+ * The origin Tinfra may probe: HTTPS for any host, plain HTTP only for loopback, and nothing that
  * carries a path, query, fragment or credentials. The message omits the URL, which may be secret.
  */
 export function endpointOrigin({ url }: WorkspaceEndpoint): string {

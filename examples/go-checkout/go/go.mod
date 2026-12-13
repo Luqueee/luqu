@@ -1,4 +1,4 @@
-module example.com/luqu/go-checkout
+module example.com/tinfra/go-checkout
 
 go 1.25.0
 

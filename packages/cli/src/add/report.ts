@@ -1,4 +1,4 @@
-import type { Facts, Start } from 'luqu';
+import type { Facts, Start } from 'tinfra';
 import { log } from '../report';
 import { label } from './choose';
 import type { Decision } from './choose';
@@ -35,10 +35,10 @@ export function showWrites(
 ): void {
   const update = template === undefined ? '' : `.env.example · ${template.names.join(', ')}`;
   if (!rich()) {
-    log.info(`Files to write: luqu.config.ts${update ? `; ${update}` : ''}`);
+    log.info(`Files to write: tinfra.config.ts${update ? `; ${update}` : ''}`);
     return;
   }
-  display('', paint('bold', 'Files to write'), '  luqu.config.ts');
+  display('', paint('bold', 'Files to write'), '  tinfra.config.ts');
   if (template) display(`  ${update}`);
   if (withoutEnv.length) display(paint('dim', `No .env here · Needs ${withoutEnv.join(', ')}`));
   display('');
@@ -46,7 +46,7 @@ export function showWrites(
 /** Present the project before any choices, without repeating the selected command. */
 export function showProject(name: string, facts: Facts): void {
   const { kind, evidence } = facts.classification;
-  const rows = ['', `${paint('cyan', 'luqu add')}   ${paint('bold', name)}`];
+  const rows = ['', `${paint('cyan', 'tinfra add')}   ${paint('bold', name)}`];
   if (kind !== 'service' && evidence.length) rows.push(paint('dim', evidence.join('; ')));
   if (facts.needs.length) rows.push(paint('dim', `Needs ${facts.needs.join(', ')}`));
   for (const note of facts.notes) rows.push(paint('dim', note));
@@ -70,7 +70,7 @@ export function showOutcome(name: string, file: string): void {
   display(
     '',
     `Added ${paint('bold', name)} ${paint('dim', `· ${file}`)}`,
-    paint('cyan', `luqu test --only=${name}`),
+    paint('cyan', `tinfra test --only=${name}`),
     '',
   );
 }
@@ -80,7 +80,7 @@ export function showPort(port: Decision['port']): void {
 }
 
 function portLine(port: Decision['port']): string[] {
-  if (port.kind === 'env') return [`  port: Luqu's free port goes in ${port.name}`];
+  if (port.kind === 'env') return [`  port: Tinfra's free port goes in ${port.name}`];
   if (port.kind === 'container') return [`  port: ${port.port}`];
   return [`  port: not given (${port.why})`];
 }
@@ -89,7 +89,7 @@ function otherLine(other: Start, run: string | undefined): string {
   if (run !== undefined) return `  not chosen: ${label(other)}; by --run=${run}`;
   const how =
     other.via === 'Compose'
-      ? 'declare it with `luqu compose`'
+      ? 'declare it with `tinfra compose`'
       : 'pick it with --run=local or --run=container';
   return `  not chosen: ${label(other)}; ${how}`;
 }

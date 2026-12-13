@@ -15,8 +15,8 @@ import {
   validate,
   workspace,
   write,
-} from 'luqu';
-import * as kit from '@luqu/kit';
+} from 'tinfra';
+import * as kit from '@tinfra/kit';
 
 for (const value of [
   checkProjects,

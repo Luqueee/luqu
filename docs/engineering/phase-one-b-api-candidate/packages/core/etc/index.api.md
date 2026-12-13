@@ -1,4 +1,4 @@
-# Public API: @luqu/core
+# Public API: @tinfra/core
 
 <!-- Changes require maintainer review. -->
 

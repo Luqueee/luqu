@@ -2,11 +2,11 @@
 
 ### Requirement: Select the resources a test run acquires
 
-`luqu test` SHALL accept `--only=<binding>[,<binding>...]` (and `testProjects` an `only` list). By default it SHALL host every resource. With `testing({ inferNeeds: true })` it SHALL host only the inferred bindings and their dependencies, unless overridden by `--only`. An unknown name SHALL be rejected before acquiring resources. If a test needs a resource the host did not acquire, it SHALL fail with `missing_resource` naming that resource.
+`tinfra test` SHALL accept `--only=<binding>[,<binding>...]` (and `testProjects` an `only` list). By default it SHALL host every resource. With `testing({ inferNeeds: true })` it SHALL host only the inferred bindings and their dependencies, unless overridden by `--only`. An unknown name SHALL be rejected before acquiring resources. If a test needs a resource the host did not acquire, it SHALL fail with `missing_resource` naming that resource.
 
 #### Scenario: Host a subset
 
-- **WHEN** the caller runs `luqu test --only=api` and `api` depends on `db` while `cache` is unrelated
+- **WHEN** the caller runs `tinfra test --only=api` and `api` depends on `db` while `cache` is unrelated
 - **THEN** `api` and `db` are acquired, `cache` is not started, and all are released when the run ends
 
 #### Scenario: A test needs a resource that was not selected
@@ -16,17 +16,17 @@
 
 #### Scenario: Reject an unknown name
 
-- **WHEN** the caller runs `luqu test --only=missing`
+- **WHEN** the caller runs `tinfra test --only=missing`
 - **THEN** it fails with an `unknown_binding` error before acquiring any resource
 
 #### Scenario: Default selection
 
-- **WHEN** the caller runs `luqu test` without `--only` and the project has not enabled inference
+- **WHEN** the caller runs `tinfra test` without `--only` and the project has not enabled inference
 - **THEN** every declared resource is acquired
 
 #### Scenario: Infer the resources of selected files
 
-- **WHEN** inference is enabled and a selected Luqu test destructures `{ api, sql: db }` in its callback without an explicit `needs` array
+- **WHEN** inference is enabled and a selected Tinfra test destructures `{ api, sql: db }` in its callback without an explicit `needs` array
 - **THEN** the callback receives `api` and `sql`, and the CLI hosts their dependencies but does not host unrelated resources
 
 #### Scenario: Reject dynamic argument keys

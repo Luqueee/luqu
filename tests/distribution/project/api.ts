@@ -46,7 +46,7 @@ import type {
   WorkspaceProject,
   WriteOptions,
   WriteResult,
-} from 'luqu';
+} from 'tinfra';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const generateOptions: Same<

@@ -1,6 +1,6 @@
-export { KitError } from 'luqu';
-export { validate } from 'luqu';
-export { inspect } from 'luqu';
+export { KitError } from 'tinfra';
+export { validate } from 'tinfra';
+export { inspect } from 'tinfra';
 export type {
   Facts,
   InspectOptions,
@@ -9,8 +9,8 @@ export type {
   ProjectLimits,
   Start,
   Untrusted,
-} from 'luqu';
-export { projectPlan as plan, projectRef as ref, secret } from 'luqu';
+} from 'tinfra';
+export { projectPlan as plan, projectRef as ref, secret } from 'tinfra';
 export { compareStartPlan, probe, serviceFromStartPlan } from './probe';
 export type { ProbeOptions, ProbeProblem, ProbeResult, StartPlanComparison } from './probe';
 export type {
@@ -27,6 +27,6 @@ export type {
   ServiceSpec,
   Value,
   WebClientSpec,
-} from 'luqu';
-export { workspace, write } from 'luqu';
-export type { WorkspaceProject, WriteOptions, WriteResult } from 'luqu';
+} from 'tinfra';
+export { workspace, write } from 'tinfra';
+export type { WorkspaceProject, WriteOptions, WriteResult } from 'tinfra';

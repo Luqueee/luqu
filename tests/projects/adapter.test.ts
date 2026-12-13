@@ -18,13 +18,13 @@ async function configure(
   fingerprint: string | undefined,
   duplicate = false,
 ): Promise<void> {
-  root = scratch('.luqu-adapter-');
+  root = scratch('.tinfra-adapter-');
   await writeFile(
-    join(root, 'luqu.config.ts'),
+    join(root, 'tinfra.config.ts'),
     `
     import { appendFileSync } from 'node:fs';
-    import { defineSourceAdapter } from 'luqu';
-    import { luqu, service } from 'luqu';
+    import { defineSourceAdapter } from 'tinfra';
+    import { tinfra, service } from 'tinfra';
     const adapter = defineSourceAdapter({
       kind: ${JSON.stringify(duplicate ? 'express' : 'fake')}, version: '1',
       decode: (source) => source,
@@ -38,7 +38,7 @@ async function configure(
         } };
       },
     });
-    export default Object.assign(luqu.bind('api',
+    export default Object.assign(tinfra.bind('api',
       service({ command: ['node'], ready: { type: 'http', path: '/', timeoutMs: 1000 } }),
       { source: { kind: ${JSON.stringify(kind)}, custom: 'option' } },
     ), { adapters: [adapter] });
@@ -62,7 +62,7 @@ it('loads a third-party adapter, generates clients and reuses its fingerprint', 
   expect((await readFile(join(root, 'calls'), 'utf8')).trim().split('\n')).toEqual([
     JSON.stringify({ kind: 'fake', custom: 'option' }),
   ]);
-  expect(await readFile(join(root, '.luqu/api/contract.ts'), 'utf8')).toContain('hello');
+  expect(await readFile(join(root, '.tinfra/api/contract.ts'), 'utf8')).toContain('hello');
 });
 
 it('does not cache an adapter without a fingerprint', async () => {

@@ -20,7 +20,7 @@ The compiler SHALL import the documented OpenAPI 3.1 subset into portable HTTP c
 
 ### Requirement: Generate HTTP clients
 
-The generator SHALL produce HTTP clients from a portable contract without starting services or reading framework source. Generated clients SHALL use `@luqu/http` and `ajv@8.17.1` as runtime dependencies.
+The generator SHALL produce HTTP clients from a portable contract without starting services or reading framework source. Generated clients SHALL use `@tinfra/http` and `ajv@8.17.1` as runtime dependencies.
 
 #### Scenario: Generate a facade
 
@@ -52,11 +52,11 @@ The code generator SHALL be able to produce an in-memory OpenAPI 3.1 YAML docume
 
 ### Requirement: Generate contracts for source-backed bindings
 
-The CLI SHALL discover sources declared on bindings of the exported `luqu` object and generate `.luqu/<name>/contract.ts`. A configured OpenAPI output requires a source. The generated contract can be imported and bound to the resource to provide its typed client.
+The CLI SHALL discover sources declared on bindings of the exported `tinfra` object and generate `.tinfra/<name>/contract.ts`. A configured OpenAPI output requires a source. The generated contract can be imported and bound to the resource to provide its typed client.
 
 #### Scenario: Check a source-backed binding
 
-- **WHEN** `luqu generate --check` processes a source-backed binding
+- **WHEN** `tinfra generate --check` processes a source-backed binding
 - **THEN** it reports a missing or changed contract or configured OpenAPI output without writing either
 
 #### Scenario: Select a nonexistent source binding
@@ -87,23 +87,23 @@ The artifact manager SHALL record generator, dependencies, sources and SHA-256 d
 
 ### Requirement: Preserve source authority and generated OpenAPI ownership
 
-Static generation SHALL NOT start managed services. The optional CLI OpenAPI output SHALL be project-relative, reject symbolic links and refuse to overwrite a file without its Luqu-generated header. This output is distinct from the artifact manifest manager and does not imply ownership of an imported OpenAPI source.
+Static generation SHALL NOT start managed services. The optional CLI OpenAPI output SHALL be project-relative, reject symbolic links and refuse to overwrite a file without its Tinfra-generated header. This output is distinct from the artifact manifest manager and does not imply ownership of an imported OpenAPI source.
 
 #### Scenario: A handwritten OpenAPI file exists at the output
 
 - **WHEN** configured OpenAPI output points to a file without the generated header
-- **THEN** Luqu refuses to overwrite it
+- **THEN** Tinfra refuses to overwrite it
 
 #### Scenario: Check generated outputs
 
 - **WHEN** a generated artifact or manifest is missing, changed or obsolete
 - **THEN** the artifact check reports sorted drift without rewriting files
 
-Evidence: [ADR 0003](../../../docs/decisions/0003-http-contract-vertical-slice.md), [ADR 0005](../../../docs/decisions/0005-extensible-compiler.md), [artifact manager](../../../packages/codegen/src/artifacts/manage.ts), [artifact tests](../../../packages/codegen/test/artifacts/manage.test.ts), [binding preparation](../../../packages/luqu/src/cli/prepare.ts), [OpenAPI output](../../../packages/luqu/src/cli/openapi.ts). Parser and generator operations do not currently support cooperative cancellation; the manifest is not a guarantee of transaction-wide atomicity.
+Evidence: [ADR 0003](../../../docs/decisions/0003-http-contract-vertical-slice.md), [ADR 0005](../../../docs/decisions/0005-extensible-compiler.md), [artifact manager](../../../packages/codegen/src/artifacts/manage.ts), [artifact tests](../../../packages/codegen/test/artifacts/manage.test.ts), [binding preparation](../../../packages/tinfra/src/cli/prepare.ts), [OpenAPI output](../../../packages/tinfra/src/cli/openapi.ts). Parser and generator operations do not currently support cooperative cancellation; the manifest is not a guarantee of transaction-wide atomicity.
 
 ### Requirement: Import static Protobuf descriptors
 
-The compiler SHALL import a local Protobuf FileDescriptorSet, including its transitive dependencies, into a versioned portable gRPC contract without starting a service or requiring network access. ADR 0005 and LUQU-SPECIFICATION §6 apply; existing HTTP requirements remain unchanged.
+The compiler SHALL import a local Protobuf FileDescriptorSet, including its transitive dependencies, into a versioned portable gRPC contract without starting a service or requiring network access. ADR 0005 and TINFRA-SPECIFICATION §6 apply; existing HTTP requirements remain unchanged.
 
 #### Scenario: Import a unary method
 
@@ -141,23 +141,23 @@ The generator SHALL produce typed unary client bindings and compatible codecs fr
 
 ### Requirement: Coordinate project-wide generation
 
-The coordinated generation contract is implemented. LUQU-SPECIFICATION §§6.3–6.4, 8.3 and 10.5, ADR 0005 and existing ownership and consent policies apply.
+The coordinated generation contract is implemented. TINFRA-SPECIFICATION §§6.3–6.4, 8.3 and 10.5, ADR 0005 and existing ownership and consent policies apply.
 
 The CLI SHALL derive one project plan from existing source-adapter and resource/importer capabilities without a separate user-maintained registry. Only generators plannable and checkable from local inputs participate. Public planning, checking, and writing APIs SHALL remain Promise-based; implementations MAY use Effect internally.
 
 #### Scenario: Plan source and resource capabilities before writes
 
 - **WHEN** a project configures generators contributed by source adapters and resources or importers
-- **THEN** Luqu derives one deterministic plan without a second user-maintained registry and reports unsupported types, missing or invalid dependencies, cycles, duplicate destinations, and detectable ownership conflicts before writing any output
+- **THEN** Tinfra derives one deterministic plan without a second user-maintained registry and reports unsupported types, missing or invalid dependencies, cycles, duplicate destinations, and detectable ownership conflicts before writing any output
 
 ### Requirement: Keep database introspection explicit
 
-Database schema introspection SHALL remain explicit through `luqu introspect` because it reads a live database. `luqu generate --check` SHALL NOT acquire resources to introspect or refresh database schemas.
+Database schema introspection SHALL remain explicit through `tinfra introspect` because it reads a live database. `tinfra generate --check` SHALL NOT acquire resources to introspect or refresh database schemas.
 
 #### Scenario: Database introspection remains explicit
 
 - **WHEN** a project has a database resource with a schema that can be introspected
-- **THEN** project generation and `--check` do not acquire that resource or run introspection; the user must invoke `luqu introspect` explicitly
+- **THEN** project generation and `--check` do not acquire that resource or run introspection; the user must invoke `tinfra introspect` explicitly
 
 ### Requirement: Preflight deterministic generation
 
@@ -166,7 +166,7 @@ Each generator SHALL declare a stable identity, kind, outputs, and explicit depe
 #### Scenario: Dependencies are explicit
 
 - **WHEN** generators depend on other generator outputs
-- **THEN** they declare those generator identities explicitly, and Luqu does not infer generation dependencies from resource references or runtime ordering
+- **THEN** they declare those generator identities explicitly, and Tinfra does not infer generation dependencies from resource references or runtime ordering
 
 #### Scenario: Compose contributes local infra generation
 
@@ -181,22 +181,22 @@ Each generator SHALL declare a stable identity, kind, outputs, and explicit depe
 #### Scenario: Compose honors the shared output root
 
 - **WHEN** a Compose generator has an explicit or inferred name
-- **THEN** it writes or checks `<effective-output-root>/<name>/infra.ts`, using the CLI output root before the project default and preserving `.luqu/<name>/infra.ts` when neither is configured
+- **THEN** it writes or checks `<effective-output-root>/<name>/infra.ts`, using the CLI output root before the project default and preserving `.tinfra/<name>/infra.ts` when neither is configured
 
 #### Scenario: Standalone generation executes the coordinated plan
 
-- **WHEN** `luqu generate` is invoked
+- **WHEN** `tinfra generate` is invoked
 - **THEN** it plans and executes all configured local project generators while preserving existing source and resource selection behavior
 
 #### Scenario: Generation before tests stops on failure
 
-- **WHEN** the approved `luqu test --generate` option is requested and planning or any generation write fails
-- **THEN** Luqu reports the failure and partial result and starts neither test resources nor tests
+- **WHEN** the approved `tinfra test --generate` option is requested and planning or any generation write fails
+- **THEN** Tinfra reports the failure and partial result and starts neither test resources nor tests
 
 #### Scenario: A write fails after earlier outputs succeed
 
 - **WHEN** a generator write fails after earlier planned outputs were written
-- **THEN** Luqu identifies the failed output and reports which planned outputs were written or remain, stops further generation, and makes no transaction-wide atomicity or rollback claim
+- **THEN** Tinfra identifies the failed output and reports which planned outputs were written or remain, stops further generation, and makes no transaction-wide atomicity or rollback claim
 
 ### Requirement: Resolve one output root across generators
 
@@ -224,8 +224,8 @@ All generators SHALL share one effective output root: CLI override first, projec
 
 #### Scenario: Standalone Compose output is independent of project configuration
 
-- **WHEN** `luqu compose` is invoked to write or check a named stack
-- **THEN** `--output <path>` selects the root for both operations, `.luqu` remains the fallback when omitted, and the standalone command does not load or evaluate `luqu.config.ts`
+- **WHEN** `tinfra compose` is invoked to write or check a named stack
+- **THEN** `--output <path>` selects the root for both operations, `.tinfra` remains the fallback when omitted, and the standalone command does not load or evaluate `tinfra.config.ts`
 
 ### Requirement: Keep checks offline and live observation consent-gated
 
@@ -233,7 +233,7 @@ All generators SHALL share one effective output root: CLI override first, projec
 
 #### Scenario: Check remains local and non-mutating
 
-- **WHEN** `luqu generate --check` runs with generators that can use live observation
+- **WHEN** `tinfra generate --check` runs with generators that can use live observation
 - **THEN** it checks local inputs and artifacts only, leaves outputs unchanged, starts no application or browser, makes no discovery-generated network requests, and reports missing or unknown live evidence without claiming current live coverage
 
 #### Scenario: Static generation needs no live observation
@@ -244,16 +244,16 @@ All generators SHALL share one effective output root: CLI override first, projec
 #### Scenario: Live observation is needed during generation
 
 - **WHEN** a user explicitly requests generation that requires live observation
-- **THEN** Luqu presents the exact configured command, fixed port, bounds, and effects and privacy risks, obtains existing-policy consent before any application or browser startup, and uses no other command or port
+- **THEN** Tinfra presents the exact configured command, fixed port, bounds, and effects and privacy risks, obtains existing-policy consent before any application or browser startup, and uses no other command or port
 
 #### Scenario: A generation flag is not consent
 
 - **WHEN** a generation request includes the generation-before-test option but live observation is needed
-- **THEN** Luqu does not start an application or browser until consent is obtained, and non-interactive execution fails closed unless an existing approved allow policy applies
+- **THEN** Tinfra does not start an application or browser until consent is obtained, and non-interactive execution fails closed unless an existing approved allow policy applies
 
 ### Requirement: Publish a fresh artifact set without replacing an existing destination
 
-This requirement is implemented. For a fresh output directory, Luqu SHALL prepare the complete artifact set and ownership manifest before making the final path visible. Publication SHALL NOT replace a destination created by another actor. If no-replace publication is unavailable, Luqu SHALL fail closed with an actionable diagnostic. Existing path-containment and symbolic-link protections remain in force.
+This requirement is implemented. For a fresh output directory, Tinfra SHALL prepare the complete artifact set and ownership manifest before making the final path visible. Publication SHALL NOT replace a destination created by another actor. If no-replace publication is unavailable, Tinfra SHALL fail closed with an actionable diagnostic. Existing path-containment and symbolic-link protections remain in force.
 
 #### Scenario: Another actor creates the destination before publication
 
@@ -263,7 +263,7 @@ This requirement is implemented. For a fresh output directory, Luqu SHALL prepar
 #### Scenario: The filesystem cannot publish without replacement
 
 - **WHEN** the required no-replace operation is unsupported by the destination filesystem
-- **THEN** Luqu reports that publication is unsupported and leaves any existing destination unchanged
+- **THEN** Tinfra reports that publication is unsupported and leaves any existing destination unchanged
 
 #### Scenario: An explicit fresh-publication caller encounters an existing directory
 
@@ -272,7 +272,7 @@ This requirement is implemented. For a fresh output directory, Luqu SHALL prepar
 
 ### Requirement: Recover interrupted fresh artifact publication without adopting files
 
-This requirement is implemented. For an initially absent destination, process termination or write failure before publication SHALL leave the final path absent or containing a complete published set. A subsequent attempt SHALL be able to publish if that path remains absent. Luqu SHALL preserve ambiguous temporary state; matching names or contents alone SHALL NOT establish ownership. This requirement concerns process interruption, not power-loss durability.
+This requirement is implemented. For an initially absent destination, process termination or write failure before publication SHALL leave the final path absent or containing a complete published set. A subsequent attempt SHALL be able to publish if that path remains absent. Tinfra SHALL preserve ambiguous temporary state; matching names or contents alone SHALL NOT establish ownership. This requirement concerns process interruption, not power-loss durability.
 
 #### Scenario: A process stops while preparing a fresh set
 
@@ -296,4 +296,4 @@ This requirement is implemented. The fresh-publication protocol SHALL NOT be rep
 #### Scenario: An existing artifact set is updated
 
 - **WHEN** generation updates a previously owned output directory
-- **THEN** Luqu applies the existing ownership and drift protections without claiming that the whole update is an atomic transaction
+- **THEN** Tinfra applies the existing ownership and drift protections without claiming that the whole update is an atomic transaction

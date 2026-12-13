@@ -13,14 +13,14 @@ type FixtureOptions = {
   exceptions?: unknown;
 };
 function fixture(options: FixtureOptions = {}): string {
-  const root = mkdtempSync(path.join(os.tmpdir(), 'luqu-architecture-'));
+  const root = mkdtempSync(path.join(os.tmpdir(), 'tinfra-architecture-'));
   roots.push(root);
   mkdirSync(path.join(root, 'tooling/policies'), { recursive: true });
   mkdirSync(path.join(root, 'packages/core/src'), { recursive: true });
   writeFileSync(
     path.join(root, 'packages/core/package.json'),
     JSON.stringify({
-      name: '@luqu/core',
+      name: '@tinfra/core',
       dependencies: {},
       exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
     }),
@@ -31,7 +31,7 @@ function fixture(options: FixtureOptions = {}): string {
     version: 1,
     packages: [
       {
-        name: '@luqu/core',
+        name: '@tinfra/core',
         profile: 'foundation',
         path: 'packages/core',
         dependencies: [],
@@ -42,7 +42,7 @@ function fixture(options: FixtureOptions = {}): string {
     modules: [
       {
         id: 'core',
-        package: '@luqu/core',
+        package: '@tinfra/core',
         path: 'packages/core/src/core',
         entryPoints: ['packages/core/src/core/index.ts'],
         allowedModules: [],
@@ -158,7 +158,7 @@ describe('validateArchitecture', () => {
       version: 1,
       packages: [
         {
-          name: '@luqu/core',
+          name: '@tinfra/core',
           path: 'packages/core',
           dependencies: [],
           entryPoints: ['packages/core/src/index.ts'],
@@ -168,7 +168,7 @@ describe('validateArchitecture', () => {
       modules: [
         {
           id: 'core',
-          package: '@luqu/core',
+          package: '@tinfra/core',
           path: 'packages/core/src',
           entryPoints: ['packages/core/src/index.ts'],
           allowedModules: [],
@@ -207,7 +207,7 @@ describe('dependency boundaries', () => {
         version: 1,
         packages: [
           {
-            name: '@luqu/core',
+            name: '@tinfra/core',
             profile: 'foundation',
             path: 'packages/core',
             dependencies: [],
@@ -218,7 +218,7 @@ describe('dependency boundaries', () => {
         modules: [
           {
             id: 'feature',
-            package: '@luqu/core',
+            package: '@tinfra/core',
             path: 'packages/core/src/feature',
             entryPoints: ['packages/core/src/feature/index.ts'],
             allowedModules: [],
@@ -379,7 +379,7 @@ describe('dependency and structural violations', () => {
           path: 'packages/core/src/index.ts',
           reason: 'large cohesive mapper',
           owner: 'maintainer',
-          issue: 'LUQU-1',
+          issue: 'TINFRA-1',
           expires: '2020-01-01',
         },
       ],

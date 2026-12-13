@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ComposeError, compose, renderInfra } from 'luqu';
+import { ComposeError, compose, renderInfra } from 'tinfra';
 import {
   checkResourceSpec,
   defineContainerResource,
@@ -7,26 +7,26 @@ import {
   postgres,
   redis,
   testcontainers,
-} from 'luqu';
+} from 'tinfra';
 import {
   container as facadeContainer,
   external as facadeExternal,
   generated,
   handle as facadeHandle,
-  LuquError as FacadeLuquError,
-  luqu,
+  TinfraError as FacadeTinfraError,
+  tinfra,
   ref as facadeRef,
   service as facadeService,
-} from 'luqu';
-import { nodeTest } from 'luqu/node-test';
-import { vitest } from 'luqu/vitest';
+} from 'tinfra';
+import { nodeTest } from 'tinfra/node-test';
+import { vitest } from 'tinfra/vitest';
 import {
   container,
   CycleError,
   external,
   handle,
   isRow,
-  LuquError,
+  TinfraError,
   plan,
   ref,
   ResourceError,
@@ -41,7 +41,7 @@ import {
   service,
   validateHostPorts,
   withSession,
-} from 'luqu';
+} from 'tinfra';
 
 const functions = [
   ref,
@@ -68,9 +68,9 @@ for (const value of [...functions, postgres, redis, plan, withSession])
   assert.equal(typeof value, 'function');
 for (const runner of [vitest, nodeTest])
   assert.deepEqual(Object.keys(runner).toSorted(), ['afterAll', 'outputs', 'test']);
-assert.ok([CycleError, ResourceError].every((type) => type.prototype instanceof LuquError));
-assert.equal(new LuquError('x', 'y').code, 'x');
-assert.equal(FacadeLuquError, LuquError);
+assert.ok([CycleError, ResourceError].every((type) => type.prototype instanceof TinfraError));
+assert.equal(new TinfraError('x', 'y').code, 'x');
+assert.equal(FacadeTinfraError, TinfraError);
 assert.equal(typeof generated, 'function');
 assert.deepEqual(plan({}), []);
 assert.equal(await withSession({}, async (session) => Object.keys(session.outputs).length), 0);
@@ -106,7 +106,7 @@ const runtime = {
 const url = await withSession({ db: postgres() }, async (session) => session.outputs.db?.url, {
   capabilities: { containers: runtime },
 });
-assert.equal(url, 'postgres://postgres:luqu@127.0.0.1:49200/app');
+assert.equal(url, 'postgres://postgres:tinfra@127.0.0.1:49200/app');
 await assert.rejects(
   withSession({ db: postgres() }, async () => {}),
   (error) => /capabilities\.containers/.test(String(error.cause)),
@@ -117,7 +117,7 @@ assert.deepEqual(
   [facadeContainer, facadeExternal, facadeHandle, facadeRef, facadeService],
   [container, external, handle, ref, service],
 );
-const project = luqu
+const project = tinfra
   .use({ capability: 'containers', ...runtime })
   .bind('db', postgres())
   .bind('api', ({ db }) =>
@@ -128,7 +128,7 @@ const project = luqu
     }),
   );
 const env = await project.start(['db']);
-assert.equal(env.db.url, 'postgres://postgres:luqu@127.0.0.1:49200/app');
+assert.equal(env.db.url, 'postgres://postgres:tinfra@127.0.0.1:49200/app');
 await env[Symbol.asyncDispose]();
 const staging = project.with({ db: external({ url: 'postgres://staging/app' }) });
 const borrowed = await staging.start(['db']);

@@ -19,8 +19,8 @@ The live-discovery web driver SHALL provide a bounded, cancellable way to enumer
 #### Scenario: Browser performs natural page requests
 
 - **WHEN** an observed page runs JavaScript that sends a non-GET request and loads an external resource
-- **THEN** both engines allow the browser to handle those requests normally and do not claim Luqu blocked them
-- **AND** Luqu does not automatically click, fill or submit controls
+- **THEN** both engines allow the browser to handle those requests normally and do not claim Tinfra blocked them
+- **AND** Tinfra does not automatically click, fill or submit controls
 
 #### Scenario: Both engines observe running SSR applications
 

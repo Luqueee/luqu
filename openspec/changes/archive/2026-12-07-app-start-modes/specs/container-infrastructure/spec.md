@@ -27,7 +27,7 @@ A container resource SHALL accept `build: { context, dockerfile?, target?, args?
 
 ### Requirement: A container resource can carry a typed client
 
-A container resource that exposes a `url` output SHALL accept `source`, `openapi` and `contract` in its binding as a service does, so `luqu generate` discovers its contract and a test receives a typed `client`.
+A container resource that exposes a `url` output SHALL accept `source`, `openapi` and `contract` in its binding as a service does, so `tinfra generate` discovers its contract and a test receives a typed `client`.
 
 #### Scenario: Contract on a container
 
@@ -36,7 +36,7 @@ A container resource that exposes a `url` output SHALL accept `source`, `openapi
 
 ### Requirement: Report progress while resources start
 
-A session SHALL accept a progress callback, and a provider SHALL be able to report what it is doing with lines of text, some marked as output of a step. A container resource built from a Dockerfile SHALL report that the build starts, each line the builder prints, and when it finishes with its duration; the three Docker engines SHALL deliver the builder's lines as they arrive. The `luqu test` command SHALL print the steps and print the builder's lines only with `--verbose`.
+A session SHALL accept a progress callback, and a provider SHALL be able to report what it is doing with lines of text, some marked as output of a step. A container resource built from a Dockerfile SHALL report that the build starts, each line the builder prints, and when it finishes with its duration; the three Docker engines SHALL deliver the builder's lines as they arrive. The `tinfra test` command SHALL print the steps and print the builder's lines only with `--verbose`.
 
 #### Scenario: A build in a session
 

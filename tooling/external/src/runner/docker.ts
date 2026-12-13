@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const socket = 'unix:///var/run/docker.sock';
-const dockerConfig = mkdtempSync(join(tmpdir(), 'luqu-docker-config-'));
+const dockerConfig = mkdtempSync(join(tmpdir(), 'tinfra-docker-config-'));
 process.once('exit', () => rmSync(dockerConfig, { recursive: true, force: true }));
 
 function diagnostic(stderr: string): string {
@@ -120,7 +120,7 @@ export function createContainer(temporary: string): string {
 export function artifact(container: string, id: string, file: string): Buffer {
   const script = `const fs=require('fs');const p=process.argv[1].split('/');let s='';for(const x of p){if(!x)continue;s+='/'+x;const st=fs.lstatSync(s);if(st.isSymbolicLink())throw Error('symlink');}const st=fs.lstatSync(s);if(!st.isFile()||st.size>8388608)throw Error('invalid artifact');process.stdout.write(fs.readFileSync(s).toString('base64'));`;
   return Buffer.from(
-    execute(container, '/work/case', ['bun', '-e', script, `/work/case/.luqu/${id}/${file}`]),
+    execute(container, '/work/case', ['bun', '-e', script, `/work/case/.tinfra/${id}/${file}`]),
     'base64',
   );
 }

@@ -35,11 +35,11 @@ function probe(runner: string) {
 async function prepareProject(cwd: string, configured: string | undefined) {
   await writeFile(join(cwd, 'package.json'), '{"type":"module"}');
   await writeFile(join(cwd, 'web.json'), JSON.stringify(contract));
-  const luquEntry = resolve('packages/luqu/dist/index.js');
+  const tinfraEntry = resolve('packages/tinfra/dist/index.js');
   await writeFile(
     join(cwd, 'project.mjs'),
     `
-    import { luqu, external, webClient } from ${JSON.stringify(luquEntry)};
+    import { tinfra, external, webClient } from ${JSON.stringify(tinfraEntry)};
     import { writeFile } from 'node:fs/promises';
     const contexts = [];
     const capabilities = { request: false, response: false };
@@ -63,14 +63,14 @@ async function prepareProject(cwd: string, configured: string | undefined) {
         };
       },
     };
-    const project = luqu.bind('site', external({url:'http://127.0.0.1:1234'}), {
+    const project = tinfra.bind('site', external({url:'http://127.0.0.1:1234'}), {
       source: {kind:'web', path:'web.json'}, clientScope:'test',
       client: webClient({ driver, model:'site', root:new URL('.', import.meta.url) }),
     });
     export default ${configured === undefined ? 'project' : `Object.assign(project, {output:${JSON.stringify(configured)}})`};
   `,
   );
-  await writeFile(join(cwd, 'luqu.config.ts'), "export { default } from './project.mjs';");
+  await writeFile(join(cwd, 'tinfra.config.ts'), "export { default } from './project.mjs';");
   await writeFile(join(cwd, 'probe.test.mjs'), probe('node:test'));
 }
 
@@ -98,13 +98,13 @@ async function checkOverrideRunners(cwd: string, output: string) {
 }
 
 it.each([
-  { configured: undefined, output: undefined, directory: '.luqu' },
+  { configured: undefined, output: undefined, directory: '.tinfra' },
   { configured: 'configured', output: undefined, directory: 'configured' },
   { configured: 'configured', output: 'override', directory: 'override' },
 ])(
   'uses $directory for generated clients in test workers',
   async ({ configured, output, directory }) => {
-    const cwd = await mkdtemp(join(tmpdir(), 'luqu-client-output-'));
+    const cwd = await mkdtemp(join(tmpdir(), 'tinfra-client-output-'));
     try {
       await prepareProject(cwd, configured);
       const args = [

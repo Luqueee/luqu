@@ -1,13 +1,13 @@
 ---
 title: Use a project with your test runner
-description: Configure Luqu projects, inject named dependencies into tests and use the same project with Vitest or Node's test runner.
+description: Configure Tinfra projects, inject named dependencies into tests and use the same project with Vitest or Node's test runner.
 ---
 
 import CodeExample from '../../../../components/CodeExample.astro';
-import config from '../../../../../../examples/object/luqu.config.ts?raw';
+import config from '../../../../../../examples/object/tinfra.config.ts?raw';
 import tests from '../../../../../../examples/object/users.test.ts?raw';
 import scope from '../../../../../../examples/object/session.test.ts?raw';
-import nodeConfig from '../../../../../../examples/node-test/luqu.config.ts?raw';
+import nodeConfig from '../../../../../../examples/node-test/tinfra.config.ts?raw';
 import nodeTests from '../../../../../../examples/node-test/users.test.ts?raw';
 
 When several tests need the same service, declare it once in a project and ask for it by name in each test. The configuration describes the environment; your test still makes the assertions. You can also use a client without a project when you already have a running endpoint.
@@ -18,34 +18,34 @@ Run `bun run example:object` at the checkout root. Despite the database URL, thi
 
 <CodeExample
   files={[
-    { name: 'luqu.config.ts', code: config },
+    { name: 'tinfra.config.ts', code: config },
     { name: 'users.test.ts', code: tests },
     { name: 'session.test.ts', code: scope },
   ]}
 />
 
-1. Default-export the builder from `luqu.config.ts`. The CLI loads it before Vitest starts, so keep runner imports in the test file.
-2. Give each binding a distinct name. `ref(db, 'url')` connects a specific output to a consumer. It is not the eventual URL. Luqu resolves it when starting the consumer.
+1. Default-export the builder from `tinfra.config.ts`. The CLI loads it before Vitest starts, so keep runner imports in the test file.
+2. Give each binding a distinct name. `ref(db, 'url')` connects a specific output to a consumer. It is not the eventual URL. Tinfra resolves it when starting the consumer.
 3. Declare the names each callback uses in `needs`. A dependency needed to start a service is not automatically a property of the callback.
-4. Use a value for an in-process object and provide `dispose` when it owns a resource. Run the scope tests together: the second sees the same admin ID and a different scratch path. Do not rely on a session value being a singleton across worker processes. The `db` binding is borrowed: Luqu passes its URL along but does not start or stop it.
+4. Use a value for an in-process object and provide `dispose` when it owns a resource. Run the scope tests together: the second sees the same admin ID and a different scratch path. Do not rely on a session value being a singleton across worker processes. The `db` binding is borrowed: Tinfra passes its URL along but does not start or stop it.
 
 ## Use Node's test runner
 
-Run `bun run example:node-test` from the root. The CLI starts the environment and passes outputs to the test processes. `nodeTest` binds the callbacks to Node. Match the adapter to the launcher: `luqu test --runner=node:test`. The example's `#project` alias comes from its own `package.json`; use your config's relative import in a project without that alias.
+Run `bun run example:node-test` from the root. The CLI starts the environment and passes outputs to the test processes. `nodeTest` binds the callbacks to Node. Match the adapter to the launcher: `tinfra test --runner=node:test`. The example's `#project` alias comes from its own `package.json`; use your config's relative import in a project without that alias.
 
 <CodeExample
   files={[
-    { name: 'luqu.config.ts', code: nodeConfig },
+    { name: 'tinfra.config.ts', code: nodeConfig },
     { name: 'users.test.ts', code: nodeTests },
   ]}
 />
 
 ## Run a subset
 
-From `examples/object`, run `node ../../packages/cli/dist/commands/bin.js test users.test.ts` after building the checkout. A filename restricts which tests the runner executes; `--only` restricts which environment bindings Luqu acquires. If a selected test cannot find a binding, check both its `needs` and the `--only` selection. Use a fresh project for a different dependency graph instead of changing shared outputs mid-test.
+From `examples/object`, run `node ../../packages/cli/dist/commands/bin.js test users.test.ts` after building the checkout. A filename restricts which tests the runner executes; `--only` restricts which environment bindings Tinfra acquires. If a selected test cannot find a binding, check both its `needs` and the `--only` selection. Use a fresh project for a different dependency graph instead of changing shared outputs mid-test.
 
 ## Without a test runner
 
-Use [withSession](/docs/reference/luqu/#withSession) for a script that needs to acquire a complete environment, run an asynchronous callback and clean up before returning. Await work that depends on the session inside the callback; don't return a client that expects the service to remain alive. The [Go checkout example](https://github.com/Luqueee/luqu/tree/main/examples/go-checkout) uses explicit sessions to test a lost reply and a retry.
+Use [withSession](/docs/reference/tinfra/#withSession) for a script that needs to acquire a complete environment, run an asynchronous callback and clean up before returning. Await work that depends on the session inside the callback; don't return a client that expects the service to remain alive. The [Go checkout example](https://github.com/Luqueee/luqu/tree/main/examples/go-checkout) uses explicit sessions to test a lost reply and a retry.
 
-See the [Vitest adapter](/docs/reference/luqu/vitest/), [Node adapter](/docs/reference/luqu/node-test/) and [project operations](/docs/reference/luqu/) for their exact signatures.
+See the [Vitest adapter](/docs/reference/tinfra/vitest/), [Node adapter](/docs/reference/tinfra/node-test/) and [project operations](/docs/reference/tinfra/) for their exact signatures.

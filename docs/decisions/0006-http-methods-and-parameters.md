@@ -16,7 +16,7 @@ Support `GET`, `POST`, `PUT`, `PATCH` and `DELETE` with path parameters, query p
 4. **Runtime.** The client binder passes path, query and header specs to the HTTP adapter's contract and validates them with the same JSON Schema validators as bodies. Path values are percent-encoded by the adapter's `interpolatePath`; the binder never concatenates URLs.
 5. **Discovery.** Adapters map framework route syntax to `{name}` (`:id` in Express and Fiber). Source selection gains an optional `method` (default `POST`, so existing configurations are unchanged) and the selected `path` is the route pattern as written in source. Evidence rules stay the ones in force: no schema is inferred without proof in the source; unresolved parameters or methods fail with a diagnostic instead of becoming permissive schemas. Express ships first, Fiber follows once the runtime support above has landed.
 6. **OpenAPI emitter.** Already maps methods and parameters; this change adds round-trip tests for the new shapes and keeps `{name}` paths.
-7. **Caching.** No identity bump is needed: the CLI cache key already includes a digest of the `@luqu/codegen` code, so a generator change invalidates cached discovery results by itself.
+7. **Caching.** No identity bump is needed: the CLI cache key already includes a digest of the `@tinfra/codegen` code, so a generator change invalidates cached discovery results by itself.
 
 ## Non-goals
 

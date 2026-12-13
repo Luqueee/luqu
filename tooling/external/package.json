@@ -1,5 +1,5 @@
 {
-  "name": "@luqu/external-tooling",
+  "name": "@tinfra/external-tooling",
   "private": true,
   "type": "module"
 }

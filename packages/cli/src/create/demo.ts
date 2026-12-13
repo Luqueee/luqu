@@ -4,26 +4,26 @@ import { join } from 'node:path';
 
 const service = `import { createServer } from 'node:http';
 
-createServer((_, response) => response.end('Hello, Luqu!'))
+createServer((_, response) => response.end('Hello, Tinfra!'))
   .listen(Number(process.env.PORT ?? 3000), '127.0.0.1');
 `;
 
 const test = `import assert from 'node:assert/strict';
-import { nodeTest } from 'luqu/node-test';
-import lq from './luqu.config.ts';
+import { nodeTest } from 'tinfra/node-test';
+import lq from './tinfra.config.ts';
 
 const test = lq.test(nodeTest);
 test('greets over HTTP', { needs: ['service'] }, async ({ service }) => {
   const response = await fetch(service.url);
   assert.equal(response.status, 200);
-  assert.equal(await response.text(), 'Hello, Luqu!');
+  assert.equal(await response.text(), 'Hello, Tinfra!');
 });
 `;
 
 const config = `import { fileURLToPath } from 'node:url';
-import { luqu, service } from 'luqu';
+import { tinfra, service } from 'tinfra';
 
-export default luqu.bind('service', service({
+export default tinfra.bind('service', service({
   command: ['node', 'server.js'],
   cwd: fileURLToPath(new URL('./service', import.meta.url)),
   env: { PORT: '{port}' },
@@ -36,8 +36,8 @@ async function install(
   signal: AbortSignal,
   manager: 'npm' | 'pnpm' | 'bun',
 ): Promise<void> {
-  const command = process.env.LUQU_PACKAGE_MANAGER_EXECUTABLE ?? manager;
-  const entry = process.env.LUQU_PACKAGE_MANAGER_ENTRY;
+  const command = process.env.TINFRA_PACKAGE_MANAGER_EXECUTABLE ?? manager;
+  const entry = process.env.TINFRA_PACKAGE_MANAGER_ENTRY;
   const args = [
     ...(entry === undefined ? [] : [entry]),
     'install',
@@ -73,7 +73,7 @@ async function packageVersion(): Promise<string> {
 }
 
 async function createDirectory(parent: string): Promise<string> {
-  const cwd = join(parent, 'luqu-demo');
+  const cwd = join(parent, 'tinfra-demo');
   try {
     await mkdir(cwd);
   } catch (error) {
@@ -95,19 +95,19 @@ export async function createDemo(
   const version = await packageVersion();
   const cwd = await createDirectory(parent);
   const manager =
-    process.env.LUQU_PACKAGE_MANAGER === 'pnpm' || process.env.LUQU_PACKAGE_MANAGER === 'bun'
-      ? process.env.LUQU_PACKAGE_MANAGER
+    process.env.TINFRA_PACKAGE_MANAGER === 'pnpm' || process.env.TINFRA_PACKAGE_MANAGER === 'bun'
+      ? process.env.TINFRA_PACKAGE_MANAGER
       : 'npm';
   await mkdir(join(cwd, 'service'));
   const files = {
     'package.json':
       JSON.stringify(
         {
-          name: 'luqu-demo',
+          name: 'tinfra-demo',
           private: true,
           type: 'module',
-          scripts: { test: 'luqu test --runner=node:test' },
-          devDependencies: { luqu: version },
+          scripts: { test: 'tinfra test --runner=node:test' },
+          devDependencies: { tinfra: version },
         },
         null,
         2,
@@ -125,7 +125,7 @@ export async function createDemo(
       ) + '\n',
     'service/server.js': service,
     'greeting.test.ts': test,
-    'luqu.config.ts': config,
+    'tinfra.config.ts': config,
   };
   for (const [file, contents] of Object.entries(files)) {
     await writeFile(join(cwd, file), contents, { flag: 'wx' });

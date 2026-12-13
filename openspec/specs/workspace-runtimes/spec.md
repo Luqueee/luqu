@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Run an HTTP service in the workspaces of a pluggable runtime through `@luqu/workspaces`, with a shared per-session connection, readiness before the URL is published, a conformance suite for new runtimes and a bundled Nestlet runtime. Evidence: `packages/workspaces/README.md`, `packages/workspaces/test/` and `examples/oci-workspace-http/`.
+Run an HTTP service in the workspaces of a pluggable runtime through `@tinfra/workspaces`, with a shared per-session connection, readiness before the URL is published, a conformance suite for new runtimes and a bundled Nestlet runtime. Evidence: `packages/workspaces/README.md`, `packages/workspaces/test/` and `examples/oci-workspace-http/`.
 
 ## Requirements
 
 ### Requirement: Host HTTP services in the workspaces of a runtime
 
-`@luqu/workspaces` SHALL expose a runtime port and `workspaces(runtime)`, whose factory declares an owned resource that runs one HTTP service in a workspace and exposes its `url` output. The runtime SHALL be passed as a value, so a runtime outside this repository can be added without changing Luqu. The public API SHALL be Promise-based and SHALL NOT expose Effect types.
+`@tinfra/workspaces` SHALL expose a runtime port and `workspaces(runtime)`, whose factory declares an owned resource that runs one HTTP service in a workspace and exposes its `url` output. The runtime SHALL be passed as a value, so a runtime outside this repository can be added without changing Tinfra. The public API SHALL be Promise-based and SHALL NOT expose Effect types.
 
 #### Scenario: Reuse the same binding with another runtime
 
@@ -17,12 +17,12 @@ Run an HTTP service in the workspaces of a pluggable runtime through `@luqu/work
 
 #### Scenario: Do not start infrastructure during planning
 
-- **WHEN** Luqu loads or plans a project but does not acquire the resource
+- **WHEN** Tinfra loads or plans a project but does not acquire the resource
 - **THEN** no connection or workspace is opened
 
 ### Requirement: Share one connection per session and release it last
 
-Luqu SHALL open one runtime connection per session when its first workspace is acquired, share it between that session's workspaces, and close it after the last workspace is released. Different sessions SHALL NOT share a connection. When acquisition, release or close fails, Luqu SHALL attempt the remaining cleanup and SHALL report every failure.
+Tinfra SHALL open one runtime connection per session when its first workspace is acquired, share it between that session's workspaces, and close it after the last workspace is released. Different sessions SHALL NOT share a connection. When acquisition, release or close fails, Tinfra SHALL attempt the remaining cleanup and SHALL report every failure.
 
 #### Scenario: Parallel sessions are independent
 
@@ -50,16 +50,16 @@ A workspace SHALL publish `url` only after the runtime's endpoint answers the co
 
 ### Requirement: Accept a runtime through a conformance suite
 
-Luqu SHALL export `runWorkspaceRuntimeConformance`. A runtime SHALL be accepted when it passes: an endpoint that Luqu accepts and confirmed release, distinct endpoints for concurrent workspaces, rejection of a cancelled acquisition, and idempotent connection close.
+Tinfra SHALL export `runWorkspaceRuntimeConformance`. A runtime SHALL be accepted when it passes: an endpoint that Tinfra accepts and confirmed release, distinct endpoints for concurrent workspaces, rejection of a cancelled acquisition, and idempotent connection close.
 
 #### Scenario: A runtime violates the port
 
-- **WHEN** concurrent workspaces of one connection report the same endpoint, or an endpoint Luqu would refuse
+- **WHEN** concurrent workspaces of one connection report the same endpoint, or an endpoint Tinfra would refuse
 - **THEN** the suite reports a failing check
 
 ### Requirement: Provide a Nestlet runtime
 
-`@luqu/workspaces` SHALL export `nestlet(source)`, a runtime that delegates host ownership, protocol and lease lifecycle to `@nestlet/client`. The client SHALL be an optional peer loaded only when a workspace starts; a missing client SHALL fail with an actionable message. The runtime SHALL NOT fall back to Docker or a local process.
+`@tinfra/workspaces` SHALL export `nestlet(source)`, a runtime that delegates host ownership, protocol and lease lifecycle to `@nestlet/client`. The client SHALL be an optional peer loaded only when a workspace starts; a missing client SHALL fail with an actionable message. The runtime SHALL NOT fall back to Docker or a local process.
 
 #### Scenario: Client is not installed
 
@@ -78,7 +78,7 @@ A workspace endpoint SHALL be an origin with an `https:` scheme for any host, or
 #### Scenario: Reach a remote workspace over HTTPS
 
 - **WHEN** the runtime reports `https://sandbox.example.dev`
-- **THEN** Luqu probes `https://sandbox.example.dev` plus the readiness path and publishes `https://sandbox.example.dev` as `url`
+- **THEN** Tinfra probes `https://sandbox.example.dev` plus the readiness path and publishes `https://sandbox.example.dev` as `url`
 
 #### Scenario: Refuse an endpoint it should not probe
 
@@ -87,7 +87,7 @@ A workspace endpoint SHALL be an origin with an `https:` scheme for any host, or
 
 ### Requirement: Run workspaces whose death the runtime cannot report
 
-A runtime MAY omit `failed` from a workspace instance. Luqu SHALL then publish `url` after readiness as usual and SHALL NOT expose a `failed` signal for that resource.
+A runtime MAY omit `failed` from a workspace instance. Tinfra SHALL then publish `url` after readiness as usual and SHALL NOT expose a `failed` signal for that resource.
 
 #### Scenario: No failure signal
 

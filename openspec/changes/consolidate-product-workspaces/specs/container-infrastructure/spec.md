@@ -4,7 +4,7 @@
 
 ### Requirement: Define container resources
 
-The proposed `luqu/resources` entry SHALL provide Postgres, MySQL and Redis resource definitions with technology-specific defaults and common overrides. An unspecified host port SHALL be chosen freely; an explicitly pinned host port may collide across sessions. A relational resource SHALL offer introspection, a typed client and per-test isolation through the database driver that matches its technology, and SHALL connect as an account that may create databases, because isolation needs it.
+The proposed `tinfra/resources` entry SHALL provide Postgres, MySQL and Redis resource definitions with technology-specific defaults and common overrides. An unspecified host port SHALL be chosen freely; an explicitly pinned host port may collide across sessions. A relational resource SHALL offer introspection, a typed client and per-test isolation through the database driver that matches its technology, and SHALL connect as an account that may create databases, because isolation needs it.
 
 #### Scenario: Override a resource default
 

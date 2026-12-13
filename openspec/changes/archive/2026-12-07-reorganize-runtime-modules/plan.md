@@ -2,7 +2,7 @@
 
 ## Scope and decisions
 
-`@luqu/runtime` has grown by accretion. A reorganization with **no observable behavior change** (`skip_specs`): the public root exports stay identical, so `bun run check:api` must report no drift. Applies "Generalize, do not specialize" and the module limits of `AGENTS.md`. A proposal approves no new module, edge or exception.
+`@tinfra/runtime` has grown by accretion. A reorganization with **no observable behavior change** (`skip_specs`): the public root exports stay identical, so `bun run check:api` must report no drift. Applies "Generalize, do not specialize" and the module limits of `AGENTS.md`. A proposal approves no new module, edge or exception.
 
 What is wrong today (observed in `packages/runtime/src`):
 
@@ -30,7 +30,7 @@ processes   effect service provider                                           �
 
 Decisions that need the maintainer:
 
-1. **New module `@luqu/runtime/databases`** (registry entry, entry point `src/databases/index.ts`, `effectExecution`). It is a capability, not a vendor, and its second user is the in-memory driver of the conformance suite.
+1. **New module `@tinfra/runtime/databases`** (registry entry, entry point `src/databases/index.ts`, `effectExecution`). It is a capability, not a vendor, and its second user is the in-memory driver of the conformance suite.
 2. **Break `resources → containers`.** Options: (a) `Capabilities` becomes an open record that `containers` narrows with a helper; (b) keep the edge and document it. Recommended: (a), but it changes the type of `AcquireContext.capabilities`, which is public, so it is the only item here that may show in the API report.
 3. **Move `readiness.ts`** to its own module only if a third user appears; until then keep `processes → providers` and document it. Recommended: do not add a module for it.
 
@@ -42,9 +42,9 @@ Out of scope: renaming public exports, merging `processes` into `providers`, spl
 
 **Tests:** existing runtime tests move with their code; `check:api` reports no drift.
 
-- [x] 1.1 Register `@luqu/runtime/databases` and its edges; move `resources/schema.ts`, `resources/driver.ts` and `execution/database/*` into it; leave `Isolation` in `resources`.
-- [x] 1.2 Update the root `index.ts` to re-export from the new module, and `@luqu/containers` and `luqu` imports if they resolve by module.
-- [x] 1.3 Verify with `bun run check:architecture`, `check:api`, the runtime, containers and luqu tests, and `bun run verify:fast`.
+- [x] 1.1 Register `@tinfra/runtime/databases` and its edges; move `resources/schema.ts`, `resources/driver.ts` and `execution/database/*` into it; leave `Isolation` in `resources`.
+- [x] 1.2 Update the root `index.ts` to re-export from the new module, and `@tinfra/containers` and `tinfra` imports if they resolve by module.
+- [x] 1.3 Verify with `bun run check:architecture`, `check:api`, the runtime, containers and tinfra tests, and `bun run verify:fast`.
 
 Applied with these approved changes to the plan: the relational family lives in `databases/relational/` (a `keyvalue/` sibling comes with the first key-value store); the public names became `Relational*` (`RelationalDriver`, `RelationalConnection`, `RelationalClient`, `relationalClient`, `relationalSchemaSource`, `runRelationalDriverConformance`) and `ContainerResourceSpec.driver` became `relationalDriver`; `databases` depends on no module and `resources` imports only its types; and `processes` moved under `providers/processes` because `packages/runtime/src` allows at most 6 child directories.
 
@@ -54,7 +54,7 @@ Applied with these approved changes to the plan: the relational family lives in 
 
 **Tests:** type tests that a container resource still reads its runtime from `capabilities`, and a resource without containers does not import them.
 
-- [x] 2.1 Decide the option for `Capabilities`. Option (b) was taken, against the earlier recommendation: the edge is type-only and one-way, and the ways to drop it (module augmentation of `Capabilities`, or an open record) either make the published `.d.ts` depend on a side-effect import or lose the typed `capabilities.containers` that `luqu` and the container provider read. The edge stays and is documented in the README.
+- [x] 2.1 Decide the option for `Capabilities`. Option (b) was taken, against the earlier recommendation: the edge is type-only and one-way, and the ways to drop it (module augmentation of `Capabilities`, or an open record) either make the published `.d.ts` depend on a side-effect import or lose the typed `capabilities.containers` that `tinfra` and the container provider read. The edge stays and is documented in the README.
 - [x] 2.2 Verify with the architecture, API and type checks.
 
 ## Phase 3: Document the map

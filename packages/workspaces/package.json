@@ -1,5 +1,5 @@
 {
-  "name": "@luqu/workspaces",
+  "name": "@tinfra/workspaces",
   "version": "0.0.0",
   "license": "MIT",
   "files": [
@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "effect": "4.2.0",
-    "luqu": "workspace:*"
+    "tinfra": "workspace:*"
   },
   "devDependencies": {
     "@nestlet/client": "0.1.1"

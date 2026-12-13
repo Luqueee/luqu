@@ -1,11 +1,11 @@
-import type { importDescriptorSet, DescriptorImportError, DescriptorImportOptions } from 'luqu';
+import type { importDescriptorSet, DescriptorImportError, DescriptorImportOptions } from 'tinfra';
 import type {
   ArtifactInputs,
   checkArtifacts,
   writeArtifacts,
   writeNewArtifacts,
   generateClients,
-} from 'luqu';
+} from 'tinfra';
 import type {
   PortableRpcFile,
   PortableRpcContract,
@@ -16,7 +16,7 @@ import type {
   PortableRpcEnum,
   PortableRpcEnumValue,
   RpcScalarType,
-} from 'luqu';
+} from 'tinfra';
 import type {
   grpc,
   UnaryCallError,
@@ -28,8 +28,8 @@ import type {
   UnaryOptions,
   UnaryResult,
   UnaryStatus,
-} from 'luqu';
-import type { ClientFactory } from 'luqu';
+} from 'tinfra';
+import type { ClientFactory } from 'tinfra';
 
 type Equal<TActual, TExpected> = 0 extends 1 & TActual
   ? false

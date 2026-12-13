@@ -88,7 +88,7 @@ function prepareSource(context: Context, spec: ExternalCase): void {
     execute(
       container,
       '/work/analyzer',
-      ['go', 'build', '-o', '/work/bin/luqu-go-discovery', './cmd/luqu-go-discovery'],
+      ['go', 'build', '-o', '/work/bin/tinfra-go-discovery', './cmd/tinfra-go-discovery'],
       300_000,
     );
   }
@@ -179,8 +179,8 @@ function createReport(id: string) {
     case: id,
     status: 'failed',
     phase: 'case',
-    luquRevision: revision(root),
-    luquDirty: dirty(root),
+    tinfraRevision: revision(root),
+    tinfraDirty: dirty(root),
     toolchain,
     artifacts: {},
   };
@@ -216,7 +216,7 @@ export function run(id: string): void {
     result.repository = spec.repository;
     result.commit = spec.commit;
     phase('staging');
-    temporary = mkdtempSync(join(tmpdir(), 'luqu-external-'));
+    temporary = mkdtempSync(join(tmpdir(), 'tinfra-external-'));
     prepareStage(directory, temporary, spec);
     phase('container');
     container = createContainer(temporary);

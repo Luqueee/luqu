@@ -1,0 +1,27 @@
+import { fileURLToPath } from 'node:url';
+import { tinfra, service } from 'tinfra';
+import { contract } from './.tinfra/basic/contract';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+const server = fileURLToPath(new URL('./repo/basic/', import.meta.url));
+
+export default tinfra.bind(
+  'basic',
+  service({
+    cwd: root,
+    command: [process.execPath, 'launcher.ts'],
+    ready: { type: 'http', path: '/health', timeoutMs: 5000 },
+  }),
+  {
+    source: {
+      kind: 'gin',
+      root: server,
+      analyzer: '/work/bin/tinfra-go-discovery',
+      operations: [
+        { id: 'getUser', method: 'GET', path: '/user/:name' },
+        { id: 'admin', method: 'POST', path: '/admin' },
+      ],
+    },
+    contract,
+  },
+);

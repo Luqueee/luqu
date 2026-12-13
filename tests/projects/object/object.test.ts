@@ -14,16 +14,16 @@ const http = require('node:http');
 const server = http.createServer((req, res) => res.end(process.env.DATABASE_URL));
 server.listen(0, '127.0.0.1', () => {
   require('node:fs').writeFileSync('api.pid', String(process.pid));
-  console.log('LUQU_READY http://127.0.0.1:' + server.address().port);
+  console.log('TINFRA_READY http://127.0.0.1:' + server.address().port);
 });
 `;
 
 // The fixture project: a borrowed database, a service that reads its URL, and a per-test value.
 const config = `
 import { appendFileSync } from 'node:fs';
-import { external, luqu, ref, service } from 'luqu';
+import { external, tinfra, ref, service } from 'tinfra';
 
-export default luqu
+export default tinfra
   .bind('db', external({ url: 'postgres://staging/app' }))
   .bind('api', ({ db }) =>
     service({
@@ -45,8 +45,8 @@ export default luqu
 `;
 
 const shared = `
-import { vitest } from 'luqu/vitest';
-import lq from './luqu.config';
+import { vitest } from 'tinfra/vitest';
+import lq from './tinfra.config';
 
 export const test = lq.test(vitest);
 `;
@@ -65,9 +65,9 @@ test('every test gets its own value', { needs: ['repo', 'db'] }, async ({ repo, 
 `;
 
 beforeAll(() => {
-  root = scratch('.luqu-object-');
+  root = scratch('.tinfra-object-');
   writeFileSync(join(root, 'server.cjs'), server);
-  writeFileSync(join(root, 'luqu.config.ts'), config);
+  writeFileSync(join(root, 'tinfra.config.ts'), config);
   writeFileSync(join(root, 'test.ts'), shared);
   writeFileSync(join(root, 'project.test.ts'), tests);
 });
@@ -85,7 +85,7 @@ function run(...args: string[]) {
   });
 }
 
-it('runs tests of a luqu project: resources in the main process, bindings in the workers', () => {
+it('runs tests of a tinfra project: resources in the main process, bindings in the workers', () => {
   const result = run('test');
   expect(result.stderr + result.stdout).toContain('2 passed');
   expect(result.status).toBe(0);
@@ -94,11 +94,11 @@ it('runs tests of a luqu project: resources in the main process, bindings in the
   expect(() => process.kill(pid, 0)).toThrow();
 });
 
-it('has nothing to generate for a luqu project', () => {
+it('has nothing to generate for a tinfra project', () => {
   const result = run('generate');
   expect(result.stdout).toContain('Nothing to generate');
   expect(result.status).toBe(0);
-  expect(existsSync(join(root, '.luqu'))).toBe(false);
+  expect(existsSync(join(root, '.tinfra'))).toBe(false);
 });
 
 it('refuses to run the tests with plain vitest, where nothing acquired the resources', () => {
@@ -110,5 +110,5 @@ it('refuses to run the tests with plain vitest, where nothing acquired the resou
     timeout: 60_000,
   });
   expect(result.status).not.toBe(0);
-  expect(result.stderr + result.stdout).toContain('Run these tests with `luqu test`');
+  expect(result.stderr + result.stdout).toContain('Run these tests with `tinfra test`');
 });

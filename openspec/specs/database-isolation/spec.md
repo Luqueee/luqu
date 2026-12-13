@@ -22,7 +22,7 @@ A binding of a resource that holds data SHALL accept `isolate: 'test' | 'suite'`
 
 ### Requirement: Prepare the schema once per session
 
-When the isolated resource declares a migration command, Luqu SHALL run it once per session against a private template database that no test uses and nobody else is connected to, and SHALL create every private database as a copy of that template. When no migration command is declared, private databases SHALL start empty. The template SHALL be removed when the session ends.
+When the isolated resource declares a migration command, Tinfra SHALL run it once per session against a private template database that no test uses and nobody else is connected to, and SHALL create every private database as a copy of that template. When no migration command is declared, private databases SHALL start empty. The template SHALL be removed when the session ends.
 
 #### Scenario: Copies carry the migrated schema
 
@@ -36,7 +36,7 @@ When the isolated resource declares a migration command, Luqu SHALL run it once 
 
 ### Requirement: Remove every private database
 
-Luqu SHALL name private databases uniquely with a prefix that identifies the session, SHALL close its own connections and drop each one when its scope closes even if the test failed, and SHALL drop every remaining database with the session prefix when the session is released. It SHALL never drop a database it did not create, and SHALL never put connection URLs or passwords in messages.
+Tinfra SHALL name private databases uniquely with a prefix that identifies the session, SHALL close its own connections and drop each one when its scope closes even if the test failed, and SHALL drop every remaining database with the session prefix when the session is released. It SHALL never drop a database it did not create, and SHALL never put connection URLs or passwords in messages.
 
 #### Scenario: A test fails
 
@@ -65,16 +65,16 @@ Planning SHALL reject isolating a borrowed resource. A value of a longer-lived s
 #### Scenario: A longer-lived value needs it
 
 - **WHEN** a `suite` value needs a binding isolated per `'test'`, directly or through a dependent service
-- **THEN** Luqu rejects the value and explains that the binding changes for every test
+- **THEN** Tinfra rejects the value and explains that the binding changes for every test
 
 #### Scenario: A service depends on the isolated database
 
 - **WHEN** an owned service references an isolated binding in its environment
-- **THEN** Luqu accepts it and opens the service in the isolation scope
+- **THEN** Tinfra accepts it and opens the service in the isolation scope
 
 ### Requirement: Fail early and clearly when isolation cannot work
 
-Luqu SHALL check at start, before any test runs, that the optional `pg` driver is installed, that the server is PostgreSQL 13 or later, and that the connecting role may create databases, and SHALL report the missing driver, version or privilege in the error. Creation and drop SHALL respect the cancellation signal and the binding's `timeoutMs`.
+Tinfra SHALL check at start, before any test runs, that the optional `pg` driver is installed, that the server is PostgreSQL 13 or later, and that the connecting role may create databases, and SHALL report the missing driver, version or privilege in the error. Creation and drop SHALL respect the cancellation signal and the binding's `timeoutMs`.
 
 #### Scenario: The driver is missing
 
@@ -93,16 +93,16 @@ Luqu SHALL check at start, before any test runs, that the optional `pg` driver i
 
 ### Requirement: Work without a host process
 
-When an environment is started directly with `Luqu.start` or `Luqu.session`, without `luqu test` hosting resources, Luqu SHALL prepare the template in the same process and remove it when that environment closes.
+When an environment is started directly with `Tinfra.start` or `Tinfra.session`, without `tinfra test` hosting resources, Tinfra SHALL prepare the template in the same process and remove it when that environment closes.
 
 #### Scenario: Library mode
 
-- **WHEN** a program starts an environment with an isolated binding without `luqu test`
+- **WHEN** a program starts an environment with an isolated binding without `tinfra test`
 - **THEN** the template is created in that process and removed when the environment is disposed
 
 ### Requirement: Keep the database of a failed test
 
-A binding isolated per `'test'` or `'suite'` SHALL accept `keep: 'on-failure'`. When a test that used it fails, Luqu SHALL NOT drop its private database and SHALL report on standard error the test name and how to connect to it; databases of tests that passed are dropped as before.
+A binding isolated per `'test'` or `'suite'` SHALL accept `keep: 'on-failure'`. When a test that used it fails, Tinfra SHALL NOT drop its private database and SHALL report on standard error the test name and how to connect to it; databases of tests that passed are dropped as before.
 
 #### Scenario: A test fails
 
@@ -126,11 +126,11 @@ A binding isolated per `'test'` or `'suite'` SHALL accept `keep: 'on-failure'`. 
 
 ### Requirement: Wait before removing what was kept
 
-When the tests of `luqu test` have finished and some databases were kept, Luqu SHALL list them and, when standard input and output are an interactive terminal, SHALL wait for Enter before releasing the session. When the terminal is not interactive it SHALL list them and release at once. The exit status SHALL be the one the test run would have had.
+When the tests of `tinfra test` have finished and some databases were kept, Tinfra SHALL list them and, when standard input and output are an interactive terminal, SHALL wait for Enter before releasing the session. When the terminal is not interactive it SHALL list them and release at once. The exit status SHALL be the one the test run would have had.
 
 #### Scenario: Interactive run with a failure
 
-- **WHEN** `luqu test` finishes with a kept database in an interactive terminal
+- **WHEN** `tinfra test` finishes with a kept database in an interactive terminal
 - **THEN** it lists the database and waits for Enter, then removes the session
 
 #### Scenario: Continuous integration
@@ -154,7 +154,7 @@ Planning SHALL reject `keep` without `isolate` with an `invalid_binding` error, 
 
 ### Requirement: Close a scope as failed
 
-A scope SHALL accept `close({ failed: true })`, which keeps the data of its `keep` bindings; `close()` keeps its current meaning. Luqu's own test wrapper SHALL close a test scope as failed when the test body throws.
+A scope SHALL accept `close({ failed: true })`, which keeps the data of its `keep` bindings; `close()` keeps its current meaning. Tinfra's own test wrapper SHALL close a test scope as failed when the test body throws.
 
 #### Scenario: Manual scopes
 
@@ -178,4 +178,4 @@ Owned resources that depend on an isolated binding SHALL start in its scope, aft
 #### Scenario: Starting a dependent service fails
 
 - **WHEN** a dependent service fails to start after the database fork succeeds
-- **THEN** Luqu releases any started dependents before dropping the fork and reports the startup failure
+- **THEN** Tinfra releases any started dependents before dropping the fork and reports the startup failure

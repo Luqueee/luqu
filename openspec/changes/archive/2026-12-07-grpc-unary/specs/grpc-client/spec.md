@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Invoke unary gRPC services through Luqu without requiring a Luqu SDK in the service. ADR 0005 and the protocol-fidelity requirements of LUQU-SPECIFICATION §6 apply.
+Invoke unary gRPC services through Tinfra without requiring a Tinfra SDK in the service. ADR 0005 and the protocol-fidelity requirements of TINFRA-SPECIFICATION §6 apply.
 
 ## ADDED Requirements
 
@@ -41,7 +41,7 @@ The client SHALL provide a success-oriented call and a documented result or raw 
 
 ### Requirement: Secure channel configuration and lifetime
 
-The client SHALL support TLS and explicitly configured credentials, keep secrets out of diagnostics, and require explicit configuration for insecure transport. A client bound to a Luqu scope SHALL close its channel on scope completion, failure or cancellation, before its dependent service is released.
+The client SHALL support TLS and explicitly configured credentials, keep secrets out of diagnostics, and require explicit configuration for insecure transport. A client bound to a Tinfra scope SHALL close its channel on scope completion, failure or cancellation, before its dependent service is released.
 
 #### Scenario: Dispose a scoped client
 

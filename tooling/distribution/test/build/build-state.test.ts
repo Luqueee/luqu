@@ -12,7 +12,7 @@ const packages = ['left', 'right'].map((name) => ({
 }));
 
 function workspace() {
-  const root = mkdtempSync(join(tmpdir(), 'luqu-build-'));
+  const root = mkdtempSync(join(tmpdir(), 'tinfra-build-'));
   const write = (file: string, text = '') => {
     const path = join(root, file);
     mkdirSync(dirname(path), { recursive: true });

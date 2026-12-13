@@ -22,7 +22,7 @@ jobs:
           go-version: '1.27.4'
           cache: false
       - name: Download analyzer modules
-        working-directory: packages/luqu/analyzer
+        working-directory: packages/tinfra/analyzer
         env:
           GOTOOLCHAIN: local
           GOENV: 'off'

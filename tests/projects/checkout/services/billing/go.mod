@@ -1,4 +1,4 @@
-module luqu.test/checkout-billing
+module tinfra.test/checkout-billing
 
 go 1.25.0
 

@@ -2,11 +2,11 @@
 
 ### Requirement: Request test bindings once
 
-A Luqu test run SHALL accept an inferred binding pattern when the project opts into inference. Explicit `needs` SHALL remain supported. Only the bindings requested directly SHALL be passed to the test; dependencies declared by resources or values SHALL be acquired transitively.
+A Tinfra test run SHALL accept an inferred binding pattern when the project opts into inference. Explicit `needs` SHALL remain supported. Only the bindings requested directly SHALL be passed to the test; dependencies declared by resources or values SHALL be acquired transitively.
 
 #### Scenario: An inferred test uses an alias
 
-- **WHEN** a managed Luqu test requests `{ sql: db }`
+- **WHEN** a managed Tinfra test requests `{ sql: db }`
 - **THEN** the callback receives the typed `sql` binding under the local name `db`
 
 ### Requirement: Request bindings on demand outside the managed runner

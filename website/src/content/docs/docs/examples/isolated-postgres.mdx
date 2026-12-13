@@ -1,11 +1,11 @@
 ---
 title: Give each test its own PostgreSQL database
-description: Follow a Luqu PostgreSQL example that copies a migrated template for each test, isolating writes without row-by-row cleanup.
+description: Follow a Tinfra PostgreSQL example that copies a migrated template for each test, isolating writes without row-by-row cleanup.
 ---
 
 import CodeExample from '../../../../components/CodeExample.astro';
 import { links } from '../../../../data/snippets';
-import config from '../../../../../../examples/database/luqu.config.ts?raw';
+import config from '../../../../../../examples/database/tinfra.config.ts?raw';
 import tests from '../../../../../../examples/database/isolation.test.ts?raw';
 import migrate from '../../../../../../examples/database/migrate.ts?raw';
 
@@ -13,7 +13,7 @@ One test inserts a user. Another expects an empty table. Both should pass in eit
 
 ## Run the database example
 
-Start Docker and use the [source checkout](/docs/first-test/) with dependencies installed. From the repository root, run `bun run example:database`. Use a disposable checkout: the script removes the example’s `.luqu` directory when it finishes.
+Start Docker and use the [source checkout](/docs/first-test/) with dependencies installed. From the repository root, run `bun run example:database`. Use a disposable checkout: the script removes the example’s `.tinfra` directory when it finishes.
 
 The command reads the database schema, prints the generated types, checks them against the database and runs the tests. In the schema, look for `created_at`. Postgres supplies its default, so the insert below only needs an ID and a name.
 
@@ -22,7 +22,7 @@ The command reads the database schema, prints the generated types, checks them a
 <CodeExample
   files={[
     { name: 'isolation.test.ts', code: tests },
-    { name: 'luqu.config.ts', code: config },
+    { name: 'tinfra.config.ts', code: config },
     { name: 'migrate.ts', code: migrate },
   ]}
 />
@@ -31,7 +31,7 @@ Compare the two calls to `count('users')`. The test that inserted Ana sees one r
 
 ## Find the isolation boundary
 
-Switch to `luqu.config.ts` and find `isolate: 'test'`. Luqu runs the migration on a template database and copies it for each test. The tests share the schema, including the foreign key on `memberships`, but each writes to its own copy.
+Switch to `tinfra.config.ts` and find `isolate: 'test'`. Tinfra runs the migration on a template database and copies it for each test. The tests share the schema, including the foreign key on `memberships`, but each writes to its own copy.
 
 The third test tries to create a membership for a user who doesn’t exist. Postgres rejects it. A fresh database still enforces the same constraints.
 

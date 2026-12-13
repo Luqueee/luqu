@@ -1,5 +1,5 @@
 {
-  "name": "@luqu/distribution-tooling",
+  "name": "@tinfra/distribution-tooling",
   "private": true,
   "type": "module"
 }

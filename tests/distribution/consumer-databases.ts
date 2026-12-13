@@ -15,16 +15,16 @@ import type {
   runWorkspaceRuntimeConformance,
   sshDocker,
   workspaces,
-} from '@luqu/workspaces';
-import type { dragonfly, mysql, MysqlOptions, RedisOptions, redis, valkey } from 'luqu';
+} from '@tinfra/workspaces';
+import type { dragonfly, mysql, MysqlOptions, RedisOptions, redis, valkey } from 'tinfra';
 import type {
   mysqlDriver,
   mysqlIsolation,
   redisDriver,
   postgresDriver,
   postgresIsolation,
-} from 'luqu';
-import type { KeyValueClient as FacadeKeyValueClient } from 'luqu';
+} from 'tinfra';
+import type { KeyValueClient as FacadeKeyValueClient } from 'tinfra';
 import type {
   ConstraintViolation,
   defineKeyValueDriver,
@@ -59,7 +59,7 @@ import type {
   SelectStatement,
   SetOptions,
   SqlQuery,
-} from 'luqu';
+} from 'tinfra';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 

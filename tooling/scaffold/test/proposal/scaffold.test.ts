@@ -12,7 +12,7 @@ const sources = {
 };
 
 function fixture(): string {
-  const root = mkdtempSync(join(tmpdir(), 'luqu-scaffold-'));
+  const root = mkdtempSync(join(tmpdir(), 'tinfra-scaffold-'));
   roots.push(root);
   mkdirSync(join(root, 'tooling/policies'), { recursive: true });
   writeFileSync(
@@ -21,7 +21,7 @@ function fixture(): string {
   );
   writeFileSync(
     join(root, 'tooling/policies/registry.json'),
-    JSON.stringify({ packages: [{ name: '@luqu/core', path: 'packages/core' }] }),
+    JSON.stringify({ packages: [{ name: '@tinfra/core', path: 'packages/core' }] }),
   );
   return root;
 }
@@ -42,7 +42,7 @@ describe('scaffold', () => {
       ...sources,
     });
     expect(plan.boundary).toMatchObject({
-      name: '@luqu/http-client',
+      name: '@tinfra/http-client',
       approval: 'pending',
       dependencies: [],
       allowedModules: [],
@@ -65,16 +65,16 @@ describe('scaffold', () => {
     const plan = planScaffold(root, {
       kind: 'feature',
       name: 'request',
-      packageName: '@luqu/core',
+      packageName: '@tinfra/core',
     });
     expect(plan.boundary).toMatchObject({
-      id: '@luqu/core/request',
+      id: '@tinfra/core/request',
       allowedModules: [],
       approval: 'pending',
     });
     expect(plan.files).toEqual({});
     expect(() =>
-      planScaffold(root, { kind: 'feature', name: 'request', packageName: '@luqu/unknown' }),
+      planScaffold(root, { kind: 'feature', name: 'request', packageName: '@tinfra/unknown' }),
     ).toThrow('not registered');
   });
 
@@ -83,7 +83,7 @@ describe('scaffold', () => {
     const plan = planScaffold(root, {
       kind: 'feature',
       name: 'request',
-      packageName: '@luqu/core',
+      packageName: '@tinfra/core',
       ...sources,
     });
     writeScaffold(root, plan);

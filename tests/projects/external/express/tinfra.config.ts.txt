@@ -1,0 +1,24 @@
+import { fileURLToPath } from 'node:url';
+import { tinfra, service } from 'tinfra';
+import { contract } from './.tinfra/mantis/contract';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+const repo = fileURLToPath(new URL('./repo/', import.meta.url));
+
+export default tinfra.bind(
+  'mantis',
+  service({
+    cwd: root,
+    command: [process.execPath, 'launcher.ts'],
+    ready: { type: 'http', path: '/health', timeoutMs: 5000 },
+  }),
+  {
+    source: {
+      kind: 'express',
+      root: repo,
+      entry: 'index.js',
+      operation: { id: 'mint', path: '/mint' },
+    },
+    contract,
+  },
+);

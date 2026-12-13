@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Let a project start its application in any language without editing the server to print a marker: Luqu chooses the port and hands it over the way that server expects.
+Let a project start its application in any language without editing the server to print a marker: Tinfra chooses the port and hands it over the way that server expects.
 
 ## MODIFIED Requirements
 
 ### Requirement: Wait for local services
 
-The runtime SHALL start direct child commands in their own process group and learn the loopback URL either from a `LUQU_READY http://127.0.0.1:<port>` announcement or, when any element of `command` or any string value of `env` contains the placeholder `{port}`, from a free loopback port the runtime chose and substituted for every `{port}`. It SHALL require the configured HTTP readiness check to succeed before starting dependents.
+The runtime SHALL start direct child commands in their own process group and learn the loopback URL either from a `TINFRA_READY http://127.0.0.1:<port>` announcement or, when any element of `command` or any string value of `env` contains the placeholder `{port}`, from a free loopback port the runtime chose and substituted for every `{port}`. It SHALL require the configured HTTP readiness check to succeed before starting dependents.
 
 #### Scenario: Wait for readiness
 
@@ -33,7 +33,7 @@ The runtime SHALL start direct child commands in their own process group and lea
 #### Scenario: A descendant keeps the output open
 
 - **WHEN** a service is released while a process it started still holds its output open
-- **THEN** the release stops the group and closes the output, so the descendant cannot keep the Luqu process from exiting
+- **THEN** the release stops the group and closes the output, so the descendant cannot keep the Tinfra process from exiting
 
 #### Scenario: A launcher starts the real server
 

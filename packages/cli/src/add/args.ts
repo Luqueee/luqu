@@ -1,6 +1,6 @@
 /** Options of {@link addProject}. */
 export interface AddOptions {
-  /** The project that holds `luqu.config.ts`; defaults to the working directory. */
+  /** The project that holds `tinfra.config.ts`; defaults to the working directory. */
   readonly cwd?: string;
   /** The project to add, relative to `cwd`; `.` for a repository that holds one project. */
   readonly path: string;
@@ -19,12 +19,12 @@ export interface AddResult {
   readonly chosen: 'process' | 'container' | 'none';
   /** Ways to start it that were not chosen. */
   readonly alternatives: readonly string[];
-  /** Whether `luqu.config.ts` was changed. */
+  /** Whether `tinfra.config.ts` was changed. */
   readonly wrote: boolean;
 }
 const runFlag = '--run=';
 
-/** The options of `luqu add <path> [--yes] [--run=local|container]`, or undefined when they are not valid. */
+/** The options of `tinfra add <path> [--yes] [--run=local|container]`, or undefined when they are not valid. */
 export function parseAdd(args: readonly string[]): AddOptions | undefined {
   const paths = args.filter((arg) => !arg.startsWith('--'));
   const run = args.find((arg) => arg.startsWith(runFlag))?.slice(runFlag.length);

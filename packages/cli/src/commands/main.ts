@@ -2,13 +2,13 @@ import { addProject, parseAdd } from '../add';
 import { createDemo } from '../create';
 import { log } from '../report';
 import { composeInfra } from './compose';
-import { discoverWeb } from 'luqu';
+import { discoverWeb } from 'tinfra';
 import { checkProjects, generateProjects } from './generate';
 import { cleanProjects, introspectProject } from './maintenance';
 import { testProjects } from './test';
 
 const usage =
-  'Usage: luqu [--verbose] <create demo|add <path> [--yes] [--run=local|container]|discover-web|generate [name] [--type web] [--output <path>] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [file...]|introspect <name> [--check]|compose <name> <file>... [--output <path>] [--check]|clean>';
+  'Usage: tinfra [--verbose] <create demo|add <path> [--yes] [--run=local|container]|discover-web|generate [name] [--type web] [--output <path>] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [file...]|introspect <name> [--check]|compose <name> <file>... [--output <path>] [--check]|clean>';
 
 const runners = ['vitest', 'node:test'] as const;
 const runnerFlag = '--runner=';
@@ -173,11 +173,11 @@ async function generate(options: Parameters<typeof generateProjects>[0], check: 
   if (checked.length === 0) log.info('Nothing to generate: this config has no sources');
   const stale = checked.flatMap(({ stale: files }) => files);
   if (stale.length)
-    throw new Error(`Generated files are out of date: ${stale.join(', ')}. Run luqu generate.`);
+    throw new Error(`Generated files are out of date: ${stale.join(', ')}. Run tinfra generate.`);
   const unknown = checked.flatMap(({ unknown: files = [] }) => files);
   if (unknown.length)
     throw new Error(
-      `Live web evidence was not checked offline: ${unknown.join(', ')}. Run luqu test --generate after reviewing the consent notice.`,
+      `Live web evidence was not checked offline: ${unknown.join(', ')}. Run tinfra test --generate after reviewing the consent notice.`,
     );
   for (const { project: name } of checked) log.success(`Up to date: ${name}`);
 }
@@ -193,7 +193,7 @@ async function runDemo(args: readonly string[], signal: AbortSignal): Promise<vo
   const { cwd, manager } = await createDemo(process.cwd(), signal);
   await testProjects({ cwd, runner: 'node:test', files: ['greeting.test.ts'], signal });
   const command = manager === 'bun' ? 'bun run test' : `${manager} test`;
-  log.success(`Demo ready in luqu-demo. Run cd luqu-demo && ${command} to try it again.`);
+  log.success(`Demo ready in tinfra-demo. Run cd tinfra-demo && ${command} to try it again.`);
 }
 
 type Parsed = ReturnType<typeof parse>;

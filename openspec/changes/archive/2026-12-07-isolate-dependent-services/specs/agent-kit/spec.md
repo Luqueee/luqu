@@ -12,9 +12,9 @@ A manifest SHALL describe bindings as data: services, containers, databases and 
 #### Scenario: A session service on a per-test database
 
 - **WHEN** a service needs a database isolated per test
-- **THEN** validation accepts the dependency so Luqu can start the service in the test scope
+- **THEN** validation accepts the dependency so Tinfra can start the service in the test scope
 
 #### Scenario: An unsupported engine
 
-- **WHEN** a manifest asks for a database engine Luqu has no resource for
+- **WHEN** a manifest asks for a database engine Tinfra has no resource for
 - **THEN** validation says so and suggests the generic container resource

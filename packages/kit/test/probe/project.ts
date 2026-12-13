@@ -10,7 +10,7 @@ afterEach(async () => {
 
 /** A temporary project directory holding `files` (paths relative to it); removed after each test. */
 export async function project(files: Readonly<Record<string, string>>): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), 'luqu-kit-'));
+  const dir = await mkdtemp(join(tmpdir(), 'tinfra-kit-'));
   directories.push(dir);
   for (const [path, text] of Object.entries(files)) {
     await mkdir(dirname(join(dir, path)), { recursive: true });

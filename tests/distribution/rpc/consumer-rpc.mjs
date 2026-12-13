@@ -3,9 +3,9 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { importDescriptorSet, DescriptorImportError } from 'luqu';
-import { checkArtifacts, writeArtifacts, writeNewArtifacts, generateClients } from 'luqu';
-import { grpc, UnaryCallError } from 'luqu';
+import { importDescriptorSet, DescriptorImportError } from 'tinfra';
+import { checkArtifacts, writeArtifacts, writeNewArtifacts, generateClients } from 'tinfra';
+import { grpc, UnaryCallError } from 'tinfra';
 
 const client = grpc.client({ baseUrl: 'http://localhost:5000', security: { kind: 'insecure' } });
 await client[Symbol.asyncDispose]();
@@ -34,7 +34,7 @@ const services = rpcContract.services.map((service) => ({
 }));
 const rpcArtifacts = await generateClients({ ...rpcContract, services }, readFileSync(descriptor));
 assert.match(rpcArtifacts.files['client.ts'], /grpc\.client/);
-const directory = mkdtempSync(join(tmpdir(), 'luqu-rpc-consumer-'));
+const directory = mkdtempSync(join(tmpdir(), 'tinfra-rpc-consumer-'));
 try {
   await writeArtifacts(rpcArtifacts, directory);
   assert.deepEqual(await checkArtifacts(rpcArtifacts, directory), []);

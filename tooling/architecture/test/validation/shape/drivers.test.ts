@@ -6,7 +6,7 @@ import { driverShapeDiagnostics } from '../../../src/validation/project-rules/dr
 
 const roots: string[] = [];
 function fixture(files: Record<string, string>): string {
-  const root = mkdtempSync(path.join(os.tmpdir(), 'luqu-drivers-'));
+  const root = mkdtempSync(path.join(os.tmpdir(), 'tinfra-drivers-'));
   roots.push(root);
   for (const [file, text] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -19,18 +19,18 @@ afterEach(() => {
 });
 
 const registry = {
-  modules: [{ path: 'packages/luqu/src/infrastructure/drivers/kv', family: 'keyvalue' as const }],
+  modules: [{ path: 'packages/tinfra/src/infrastructure/drivers/kv', family: 'keyvalue' as const }],
   packages: [
-    { profile: 'facade', path: 'packages/luqu' },
+    { profile: 'facade', path: 'packages/tinfra' },
     { profile: 'engine', path: 'packages/other' },
   ],
 };
-const p = 'packages/luqu';
+const p = 'packages/tinfra';
 const good: Record<string, string> = {
   ...Object.fromEntries(
     ['index', 'driver', 'dialect', 'catalog', 'isolation', 'errors'].map((n) => [
       `${p}/src/infrastructure/drivers/pg/${n}.ts`,
-      n === 'dialect' ? "import type { Dialect } from 'luqu';\nexport const d = 1;\n" : '',
+      n === 'dialect' ? "import type { Dialect } from 'tinfra';\nexport const d = 1;\n" : '',
     ]),
   ),
   ...Object.fromEntries(

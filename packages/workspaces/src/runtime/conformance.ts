@@ -38,7 +38,7 @@ function endpoints<Spec>(
 ): readonly WorkspaceConformanceCheck[] {
   return [
     {
-      name: 'serves an endpoint Luqu accepts and releases the workspace',
+      name: 'serves an endpoint Tinfra accepts and releases the workspace',
       run: () =>
         withConnection(runtime, async (connection) => {
           const instance = await connection.acquire(spec, { signal: signal() });

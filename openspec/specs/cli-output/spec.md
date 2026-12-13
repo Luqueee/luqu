@@ -2,22 +2,22 @@
 
 ## Purpose
 
-Describe how the `luqu` command reports what it does: readable messages for the developer, plain text where a person is not watching.
+Describe how the `tinfra` command reports what it does: readable messages for the developer, plain text where a person is not watching.
 
 ## Requirements
 
 ### Requirement: One readable report for every command
 
-The `luqu` command SHALL write its own messages through one logger with the levels start, success, info, warn and error, each with its own icon or label and color on a terminal, and without a timestamp. Messages of `luqu test`, `generate`, `introspect` and `compose` SHALL use it. Output of the test runner, of the migration command and of the user's code SHALL NOT change.
+The `tinfra` command SHALL write its own messages through one logger with the levels start, success, info, warn and error, each with its own icon or label and color on a terminal, and without a timestamp. Messages of `tinfra test`, `generate`, `introspect` and `compose` SHALL use it. Output of the test runner, of the migration command and of the user's code SHALL NOT change.
 
 #### Scenario: Starting and finishing resources
 
-- **WHEN** `luqu test` acquires and releases resources
+- **WHEN** `tinfra test` acquires and releases resources
 - **THEN** it reports that it is starting the named resources and that they are ready, before the runner prints anything
 
 #### Scenario: A generated file
 
-- **WHEN** `luqu introspect db` writes a schema
+- **WHEN** `tinfra introspect db` writes a schema
 - **THEN** it reports it as a success with the path
 
 ### Requirement: Plain text without a terminal
@@ -26,7 +26,7 @@ When standard output is not a terminal, or `NO_COLOR` is set, the logger SHALL w
 
 #### Scenario: Continuous integration
 
-- **WHEN** `luqu test` runs with output piped to a file
+- **WHEN** `tinfra test` runs with output piped to a file
 - **THEN** the file contains plain lines without escape codes, and the exit code is that of the tests
 
 ### Requirement: Errors show the message, not the stack
@@ -35,7 +35,7 @@ A command that fails SHALL print the error message as an error and exit as befor
 
 #### Scenario: A failing command
 
-- **WHEN** `luqu introspect missing` fails
+- **WHEN** `tinfra introspect missing` fails
 - **THEN** only the message is printed as an error
 
 #### Scenario: Verbose
@@ -49,5 +49,5 @@ The list of databases that `keep: 'on-failure'` left in place SHALL be written a
 
 #### Scenario: Databases were kept
 
-- **WHEN** `luqu test` finishes with kept databases
+- **WHEN** `tinfra test` finishes with kept databases
 - **THEN** it warns with the list and, on a terminal, waits for Enter

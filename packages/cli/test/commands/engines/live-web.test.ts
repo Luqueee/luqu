@@ -50,14 +50,14 @@ const engines = [
 const privateValue = 'SECRET-live-value';
 
 function project(port: number, mode = 'normal', driver: Driver = 'playwright'): Project {
-  const cwd = mkdtempSync(join(tmpdir(), 'luqu-cli-live-web-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'tinfra-cli-live-web-'));
   const marker = join(cwd, 'service.log');
   const requests = join(cwd, 'requests.log');
   const serverFile = join(cwd, 'server.mjs');
   writeFileSync(join(cwd, 'package.json'), JSON.stringify({ type: 'module' }));
   writeFileSync(requests, '');
   writeFileSync(serverFile, service);
-  const entry = resolvePath('packages/luqu/src/index.ts');
+  const entry = resolvePath('packages/tinfra/src/index.ts');
   const command = [
     process.execPath,
     serverFile,
@@ -68,8 +68,8 @@ function project(port: number, mode = 'normal', driver: Driver = 'playwright'): 
     privateValue,
   ];
   writeFileSync(
-    join(cwd, 'luqu.config.ts'),
-    `import { luqu, service } from ${JSON.stringify(entry)}; export default luqu.bind('site', service({ command: ${JSON.stringify(command)}, env: { LUQU_PRIVATE: ${JSON.stringify(privateValue)} }, cwd: ${JSON.stringify(cwd)}, port: ${port}, ready: { type: 'http', path: '/', timeoutMs: ${mode === 'fail' ? 1000 : 30_000} } }), { source: { kind: 'web', driver: ${JSON.stringify(driver)} } });`,
+    join(cwd, 'tinfra.config.ts'),
+    `import { tinfra, service } from ${JSON.stringify(entry)}; export default tinfra.bind('site', service({ command: ${JSON.stringify(command)}, env: { TINFRA_PRIVATE: ${JSON.stringify(privateValue)} }, cwd: ${JSON.stringify(cwd)}, port: ${port}, ready: { type: 'http', path: '/', timeoutMs: ${mode === 'fail' ? 1000 : 30_000} } }), { source: { kind: 'web', driver: ${JSON.stringify(driver)} } });`,
   );
   return { cwd, port, marker, requests };
 }
@@ -214,7 +214,7 @@ it.each(engines)(
       permission.settle('yes');
       await expect(running).resolves.toMatchObject([{ project: 'site' }]);
       expect(await isListening(port)).toBe(false);
-      const output = readFileSync(join(fixture.cwd, '.luqu', 'site', 'web.ts'), 'utf8');
+      const output = readFileSync(join(fixture.cwd, '.tinfra', 'site', 'web.ts'), 'utf8');
       expect(output).toContain('"element-button-public-control"');
       expect(output).toContain('"element-button-computed-action"');
       expect(output).toContain('"exact": true');
@@ -223,7 +223,7 @@ it.each(engines)(
       expect(output).not.toContain('PRIVATE_VALUE');
       expect(output).not.toContain(privateValue);
       expect(
-        readFileSync(join(fixture.cwd, '.luqu', 'site', 'discovery.json'), 'utf8'),
+        readFileSync(join(fixture.cwd, '.tinfra', 'site', 'discovery.json'), 'utf8'),
       ).not.toContain(privateValue);
 
       const starts = readFileSync(fixture.marker, 'utf8');
@@ -231,16 +231,16 @@ it.each(engines)(
       expect(starts).toContain('listening');
       expect(starts).toContain('argument-preserved');
       expect(requests).not.toContain(privateValue);
-      const artifacts = artifactSnapshot(join(fixture.cwd, '.luqu', 'site'));
+      const artifacts = artifactSnapshot(join(fixture.cwd, '.tinfra', 'site'));
       const check = checkOffline(fixture.cwd);
       expect(check.status).toBe(1);
       expect(check.stderr).toContain('Live web evidence was not checked offline');
-      expect(artifactSnapshot(join(fixture.cwd, '.luqu', 'site'))).toEqual(artifacts);
+      expect(artifactSnapshot(join(fixture.cwd, '.tinfra', 'site'))).toEqual(artifacts);
       rmSync(join(fixture.cwd, 'app', 'page.tsx'));
       const incomplete = checkOffline(fixture.cwd);
       expect(incomplete.status).toBe(1);
       expect(incomplete.stderr).toContain('Generated files are out of date');
-      expect(artifactSnapshot(join(fixture.cwd, '.luqu', 'site'))).toEqual(artifacts);
+      expect(artifactSnapshot(join(fixture.cwd, '.tinfra', 'site'))).toEqual(artifacts);
       expect(consent.calls).toHaveLength(1);
       expect(readFileSync(fixture.marker, 'utf8')).toBe(starts);
       expect(readFileSync(fixture.requests, 'utf8')).toBe(requests);
@@ -272,7 +272,7 @@ it.each(
       ).rejects.toThrow(interactive ? /consent/i : /explicit terminal consent/i);
       expect(consent.calls).toHaveLength(interactive ? 1 : 0);
       expect(existsSync(fixture.marker)).toBe(false);
-      expect(existsSync(join(fixture.cwd, 'cache', 'luqu', 'chromium'))).toBe(false);
+      expect(existsSync(join(fixture.cwd, 'cache', 'tinfra', 'chromium'))).toBe(false);
       expect(await isListening(port)).toBe(false);
     } finally {
       vi.unstubAllEnvs();
@@ -300,7 +300,7 @@ it('fails closed on an occupied configured port instead of observing its existin
   let requests = 0;
   const owner = createServer((_request, response) => {
     requests += 1;
-    response.end('not the configured Luqu service');
+    response.end('not the configured Tinfra service');
   });
   const port = await listen(owner);
   const fixture = project(port);
@@ -368,7 +368,7 @@ it('generates observed controls and closes the service with a stalled image', as
       generateProjects({ cwd: fixture.cwd, generate: true, signal: controller.signal }),
     );
     expect(readFileSync(fixture.requests, 'utf8')).toContain('/pending-image');
-    expect(readFileSync(join(fixture.cwd, '.luqu', 'site', 'web.ts'), 'utf8')).toContain(
+    expect(readFileSync(join(fixture.cwd, '.tinfra', 'site', 'web.ts'), 'utf8')).toContain(
       '"element-button-available-now"',
     );
     expect(await isListening(port)).toBe(false);

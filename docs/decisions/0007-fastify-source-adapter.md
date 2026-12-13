@@ -4,7 +4,7 @@ Status: accepted by the maintainer.
 
 ## Decision
 
-Fastify support is a module of `@luqu/discovery-ts` (`frameworks/fastify`), next to Express, sharing a source-project loader (`project/`) that confines path resolution to the source root. The adapter is a `SourceAdapter` with `kind: 'fastify'`.
+Fastify support is a module of `@tinfra/discovery-ts` (`frameworks/fastify`), next to Express, sharing a source-project loader (`project/`) that confines path resolution to the source root. The adapter is a `SourceAdapter` with `kind: 'fastify'`.
 
 1. **Evidence is the declared route schema.** A Fastify route carries its contract as JSON Schema (`schema.params`, `querystring`, `headers`, `body`, `response` by status). The adapter reads those literals; it never analyses handlers. Schemas must evaluate to plain JSON from literals and top-level `const`s (same file or relative imports); spreads, computed keys, calls, `$ref` outside local `#/` references, `nullable` and unknown `schema` keys fail with a diagnostic.
 2. **Selection.** `operations: [{ id, path, method? }]` (default `POST`, as in ADR 0006); an array like Fiber so one service can expose several routes. `path` is the pattern as registered, with `:name` parameters; the contract path uses `{name}`.

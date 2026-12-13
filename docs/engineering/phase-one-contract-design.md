@@ -1,6 +1,6 @@
 # Proposed Phase 1 HTTP contract design
 
-**Status: proposal, not approved or implemented.** The [behavior specifications](../../openspec/specs/), [product and engineering baseline](../specification/LUQU-SPECIFICATION.md), especially §§3–6, 12, 21 and 23, and accepted [foundation](../decisions/0001-engineering-foundation.md) and [Phase 0](../decisions/0002-phase-zero-plan.md) decisions govern. This document proposes a concrete Phase 1 design and decisions for review; it does not close the Phase 0 gate, authorize new packages or change the specification. All APIs below except the explicitly identified current raw/manual example are illustrative future APIs, not promises of current exports.
+**Status: proposal, not approved or implemented.** The [behavior specifications](../../openspec/specs/), [product and engineering baseline](../specification/TINFRA-SPECIFICATION.md), especially §§3–6, 12, 21 and 23, and accepted [foundation](../decisions/0001-engineering-foundation.md) and [Phase 0](../decisions/0002-phase-zero-plan.md) decisions govern. This document proposes a concrete Phase 1 design and decisions for review; it does not close the Phase 0 gate, authorize new packages or change the specification. All APIs below except the explicitly identified current raw/manual example are illustrative future APIs, not promises of current exports.
 
 ## Boundary and contract models
 
@@ -263,7 +263,7 @@ JSON Schema `additionalProperties` defaults according to the dialect; do not sil
 The existing Phase 0 surface below is real: `get` returns a raw `Response`; a manual GET validates path params and response with Standard Schema. It is not the proposed richer response API. Use a Standard Schema provider such as Zod only if installed by the consumer.
 
 ```ts
-import { http } from 'luqu/http';
+import { http } from 'tinfra/http';
 import { z } from 'zod';
 
 const raw = http.client({ baseUrl: 'http://localhost:8080' });
@@ -285,8 +285,8 @@ const user = await users.call('getUser', { id: '123' });
 The rest of this section uses **proposed illustrative APIs**, including package paths, result discriminants, enrichment and service binding. They do not exist merely because they appear here. `openapi` means static local import during compilation, not a runtime network fetch. An enrichment adds reviewed semantic identities without modifying the Go service's authoritative file; it does not infer a business relationship.
 
 ```ts
-import { defineProject } from 'luqu'; // proposed
-import { http, defineSemanticIdentity } from 'luqu/http'; // proposed additions
+import { defineProject } from 'tinfra'; // proposed
+import { http, defineSemanticIdentity } from 'tinfra/http'; // proposed additions
 import { usersContract } from './users.manual';
 import { createUsersClient } from './generated/users/client';
 import { createBillingClient } from './generated/billing/client';
@@ -367,17 +367,17 @@ The manifest is generator-owned; paths are relative to one declared output root.
 
 ## Dependency and CLI proposal
 
-Approved direction (§12.3): `core` has no workspace dependencies; `contracts -> core`; `compiler -> core, contracts`; `runtime -> core, contracts`; `http adapter -> core, contracts`; `luqu -> core, contracts`; CLI is the outer composition root and may depend on the facade, compiler, runtime, selected adapters and integrations through approved entries. Compiler and runtime never depend on each other or on a concrete adapter; adapters never depend on sibling adapters. The compiler owns generic compilation ports and portable HTTP contract data in contracts; the HTTP adapter owns execution and protocol validation/serialization. An OpenAPI importer/generator implementation must be placed at an approved boundary that does not introduce a prohibited edge; the CLI may compose it with compiler ports. Any new workspace/public entry requires maintainer approval, not this proposal. Manual/raw consumers do not pull compiler, CLI or heavyweight importer dependencies. Local configuration is trusted executable TypeScript, not a sandbox; static compilation itself does not acquire infrastructure.
+Approved direction (§12.3): `core` has no workspace dependencies; `contracts -> core`; `compiler -> core, contracts`; `runtime -> core, contracts`; `http adapter -> core, contracts`; `tinfra -> core, contracts`; CLI is the outer composition root and may depend on the facade, compiler, runtime, selected adapters and integrations through approved entries. Compiler and runtime never depend on each other or on a concrete adapter; adapters never depend on sibling adapters. The compiler owns generic compilation ports and portable HTTP contract data in contracts; the HTTP adapter owns execution and protocol validation/serialization. An OpenAPI importer/generator implementation must be placed at an approved boundary that does not introduce a prohibited edge; the CLI may compose it with compiler ports. Any new workspace/public entry requires maintainer approval, not this proposal. Manual/raw consumers do not pull compiler, CLI or heavyweight importer dependencies. Local configuration is trusted executable TypeScript, not a sandbox; static compilation itself does not acquire infrastructure.
 
 Proposed CLI (not current functionality):
 
-| Command                   | Behavior                                                                                                                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `luqu init`               | Explicitly scaffold reviewed project configuration and examples without overwriting existing files; no service startup.                                                                                 |
-| `luqu validate`           | Parse, resolve and validate configuration, selected sources, capabilities, IDs, diagnostics and coverage; no generation, acquisition or target calls.                                                   |
-| `luqu generate [--check]` | Compile static sources and deterministically generate, or check without writes as above.                                                                                                                |
-| `luqu test`               | Run explicitly selected user tests against explicitly bound existing targets; no automatic destructive requests; report assertion, transport and cleanup failures. No general resource runtime implied. |
-| `luqu doctor`             | Report local tool versions, configuration and available capabilities without credentials or network by default; optional probes require explicit permission.                                            |
+| Command                     | Behavior                                                                                                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tinfra init`               | Explicitly scaffold reviewed project configuration and examples without overwriting existing files; no service startup.                                                                                 |
+| `tinfra validate`           | Parse, resolve and validate configuration, selected sources, capabilities, IDs, diagnostics and coverage; no generation, acquisition or target calls.                                                   |
+| `tinfra generate [--check]` | Compile static sources and deterministically generate, or check without writes as above.                                                                                                                |
+| `tinfra test`               | Run explicitly selected user tests against explicitly bound existing targets; no automatic destructive requests; report assertion, transport and cleanup failures. No general resource runtime implied. |
+| `tinfra doctor`             | Report local tool versions, configuration and available capabilities without credentials or network by default; optional probes require explicit permission.                                            |
 
 Use §4.6 exit codes: 0 success, 1 test/assertion failure, 2 configuration/usage/compile error, 3 infrastructure/internal execution failure, 130 cancellation, with precedence cancellation > infrastructure/internal > configuration > assertion. Zero selected tests fail unless explicitly permitted. Structured diagnostics include stable codes, source pointers, related locations and coverage; secrets must be redacted. Static commands do not call the service or start infrastructure, although trusted config imports can themselves perform I/O.
 

@@ -47,7 +47,7 @@ checkConsumerCoverage(
   consumerSources(consumerScripts),
 );
 const { version, targets } = goAnalyzerDistribution(root);
-const temp = mkdtempSync(join(tmpdir(), 'luqu-distribution-'));
+const temp = mkdtempSync(join(tmpdir(), 'tinfra-distribution-'));
 try {
   const archives = packages.map((item, index) => {
     const name = output
@@ -77,7 +77,7 @@ try {
   const fakeBin = join(temp, 'fake-bin');
   mkdirSync(fakeBin);
   const goMarker = join(temp, 'go-invoked');
-  writeFileSync(join(fakeBin, 'go'), `#!/bin/sh\nprintf invoked > "$LUQU_GO_MARKER"\nexit 1\n`);
+  writeFileSync(join(fakeBin, 'go'), `#!/bin/sh\nprintf invoked > "$TINFRA_GO_MARKER"\nexit 1\n`);
   chmodSync(join(fakeBin, 'go'), 0o755);
   verifyColdConsumers(root, packages, archives);
   writeFileSync(join(temp, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
@@ -98,7 +98,7 @@ try {
     ],
     {
       cwd: temp,
-      env: { ...process.env, PATH: `${fakeBin}:${process.env.PATH}`, LUQU_GO_MARKER: goMarker },
+      env: { ...process.env, PATH: `${fakeBin}:${process.env.PATH}`, TINFRA_GO_MARKER: goMarker },
       stdio: 'inherit',
     },
   );
@@ -107,32 +107,34 @@ try {
   mkdirSync(sample);
   for (const name of ['package.json', 'server.js'])
     copyFileSync(resolve(root, 'examples/kit/sample', name), join(sample, name));
-  execFileSync('npm', ['exec', '--offline', '--', 'luqu', 'add', 'sample', '--yes'], {
+  execFileSync('npm', ['exec', '--offline', '--', 'tinfra', 'add', 'sample', '--yes'], {
     cwd: temp,
     stdio: 'inherit',
   });
   if (readFileSync(join(temp, '.env.example'), 'utf8').trim() !== 'GREETING=')
-    throw new Error('The installed luqu command did not generate the sample environment template');
+    throw new Error(
+      'The installed tinfra command did not generate the sample environment template',
+    );
   for (const runtime of ['node', 'bun']) {
     execFileSync(
       runtime,
       [
         '--input-type=module',
         '-e',
-        "import { resolveGoAnalyzer } from 'luqu'; import { accessSync, constants } from 'node:fs'; accessSync(resolveGoAnalyzer(), constants.X_OK)",
+        "import { resolveGoAnalyzer } from 'tinfra'; import { accessSync, constants } from 'node:fs'; accessSync(resolveGoAnalyzer(), constants.X_OK)",
       ],
       { cwd: temp, stdio: 'inherit' },
     );
   }
   cpSync(
-    resolve(root, 'packages/luqu/test/protocols/clients/rpc/fixtures'),
+    resolve(root, 'packages/tinfra/test/protocols/clients/rpc/fixtures'),
     join(temp, 'clients-tls'),
     {
       recursive: true,
     },
   );
   copyFileSync(
-    resolve(root, 'packages/luqu/test/sources/compiler/fixtures/descriptors/complete.pb'),
+    resolve(root, 'packages/tinfra/test/sources/compiler/fixtures/descriptors/complete.pb'),
     join(temp, 'clients-tls/complete.pb'),
   );
   for (const dir of ['rpc', 'web', 'project']) mkdirSync(join(temp, dir));
@@ -146,7 +148,7 @@ try {
     copyFileSync(resolve(root, 'tests/distribution', name), join(temp, name));
   }
   copyFileSync(
-    resolve(root, 'packages/luqu/test/protocols/clients/rpc/client/clients-tls.mjs'),
+    resolve(root, 'packages/tinfra/test/protocols/clients/rpc/client/clients-tls.mjs'),
     join(temp, 'clients-tls.mjs'),
   );
   for (const runner of ['node', 'bun'])

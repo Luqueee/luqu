@@ -4,12 +4,12 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { writeGenerated } from 'luqu';
-import { fiberSourceImporter } from 'luqu';
+import { writeGenerated } from 'tinfra';
+import { fiberSourceImporter } from 'tinfra';
 
 const fixture = new URL('./app/', import.meta.url);
-const helper = new URL('../../../../packages/luqu/analyzer/', import.meta.url);
-const workspace = new URL('../../../../packages/luqu/', import.meta.url);
+const helper = new URL('../../../../packages/tinfra/analyzer/', import.meta.url);
+const workspace = new URL('../../../../packages/tinfra/', import.meta.url);
 const tsc = fileURLToPath(new URL('../../../../node_modules/typescript/bin/tsc', import.meta.url));
 const operations = [
   { id: 'strict', path: '/api/strict' },
@@ -40,7 +40,7 @@ async function ready(server: ChildProcess): Promise<string> {
   const result: unknown = await once(server.stdout, 'data', { signal: AbortSignal.timeout(5000) });
   if (!Array.isArray(result) || !Buffer.isBuffer(result[0]))
     throw new Error('No Fiber readiness line');
-  const address = /^LUQU_READY (http:\/\/127\.0\.0\.1:\d+)\r?\n/.exec(result[0].toString())?.[1];
+  const address = /^TINFRA_READY (http:\/\/127\.0\.0\.1:\d+)\r?\n/.exec(result[0].toString())?.[1];
   if (!address) throw new Error('Invalid Fiber readiness line');
   return address;
 }
@@ -57,7 +57,7 @@ function consumerSource(directory: string, baseUrl: string): string {
   const relaxed = operationImport(directory, 'relaxed');
   return `
 import assert from 'node:assert/strict';
-import { HttpValidationError } from 'luqu';
+import { HttpValidationError } from 'tinfra';
 import { createClient as strictClient } from ${JSON.stringify(strict)};
 import { createClient as relaxedClient } from ${JSON.stringify(relaxed)};
 
@@ -131,7 +131,7 @@ it('generates distinct requests for Fiber handlers sharing the same Go struct', 
   const directory = mkdtempSync(fileURLToPath(new URL('.fiber-client-', workspace)));
   let server: ChildProcess | undefined;
   try {
-    const analyzer = buildGo(helper, directory, 'analyzer', './cmd/luqu-go-discovery');
+    const analyzer = buildGo(helper, directory, 'analyzer', './cmd/tinfra-go-discovery');
     const contract = await importFiber(analyzer);
     expect(
       contract.operations.map(({ responses }) => responses.map(({ status }) => status)),

@@ -32,7 +32,7 @@ if (forward >= 0) {
 }
 `;
 
-const directory = mkdtempSync(join(tmpdir(), 'luqu-ssh-docker-'));
+const directory = mkdtempSync(join(tmpdir(), 'tinfra-ssh-docker-'));
 const ssh = join(directory, 'ssh');
 const log = join(directory, 'calls.log');
 writeFileSync(ssh, script);
@@ -77,7 +77,7 @@ const open = () => sshDocker('lab', { ssh }).connect();
 it('publishes the container on the host loopback and forwards it to a local port', async () => {
   const instance = await (await open()).acquire(spec, { signal: signal() });
   expect(remoteCommands().slice(0, 2)).toEqual([
-    String.raw`'docker' 'run' '-d' '--rm' '--label' 'luqu.workspace=ssh-docker' '-p' '127.0.0.1::8080' '-e' 'GREETING=it'\''s a test' 'app:1' 'sh' '-c' 'echo it'\''s'`,
+    String.raw`'docker' 'run' '-d' '--rm' '--label' 'tinfra.workspace=ssh-docker' '-p' '127.0.0.1::8080' '-e' 'GREETING=it'\''s a test' 'app:1' 'sh' '-c' 'echo it'\''s'`,
     "'docker' 'port' 'abc123' '8080/tcp'",
   ]);
   const { url } = await instance.ready({ signal: signal() });

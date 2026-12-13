@@ -1,4 +1,4 @@
-import { ResourceError } from 'luqu';
+import { ResourceError } from 'tinfra';
 import type { Logs } from './logs';
 import type { ProbeProblem } from './model';
 import type { Watcher } from './watch';
@@ -17,7 +17,7 @@ export function missingVariables(lines: readonly string[]): string[] {
   const names = lines
     .filter((line) => complaint.test(line))
     .flatMap((line) => line.match(variable) ?? [])
-    .filter((name) => name !== 'LUQU_READY');
+    .filter((name) => name !== 'TINFRA_READY');
   return [...new Set(names)].toSorted();
 }
 

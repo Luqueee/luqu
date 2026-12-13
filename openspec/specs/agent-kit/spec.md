@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Give an AI agent tools to describe a project's environment to Luqu: the tools read facts and check the result, the agent makes the judgments, and Luqu generates and verifies the configuration.
+Give an AI agent tools to describe a project's environment to Tinfra: the tools read facts and check the result, the agent makes the judgments, and Tinfra generates and verifies the configuration.
 
 ## Requirements
 
@@ -66,16 +66,16 @@ A manifest SHALL describe bindings as data: services, containers, databases and 
 #### Scenario: A session service on a per-test database
 
 - **WHEN** a service needs a database isolated per test
-- **THEN** validation accepts the dependency so Luqu can start the service in the test scope
+- **THEN** validation accepts the dependency so Tinfra can start the service in the test scope
 
 #### Scenario: An unsupported engine
 
-- **WHEN** a manifest asks for a database engine Luqu has no resource for
+- **WHEN** a manifest asks for a database engine Tinfra has no resource for
 - **THEN** validation says so and suggests the generic container resource
 
 ### Requirement: Writing renders a deterministic configuration
 
-`write` SHALL render a manifest to `luqu.config.ts` with the same output for the same manifest, ordered so every binding comes after what it needs, with strings escaped. It SHALL render environment values taken from the process environment as reads of that variable and SHALL NOT write a secret value. It SHALL write atomically and SHALL refuse when the file changed after it was read. When the file exists it SHALL add to its chain or print what to add, never regenerate it.
+`write` SHALL render a manifest to `tinfra.config.ts` with the same output for the same manifest, ordered so every binding comes after what it needs, with strings escaped. It SHALL render environment values taken from the process environment as reads of that variable and SHALL NOT write a secret value. It SHALL write atomically and SHALL refuse when the file changed after it was read. When the file exists it SHALL add to its chain or print what to add, never regenerate it.
 
 #### Scenario: Same manifest, same file
 
@@ -89,7 +89,7 @@ A manifest SHALL describe bindings as data: services, containers, databases and 
 
 #### Scenario: The file changed meanwhile
 
-- **WHEN** `luqu.config.ts` is modified between reading and writing
+- **WHEN** `tinfra.config.ts` is modified between reading and writing
 - **THEN** nothing is written and the agent is told
 
 ### Requirement: Probing runs the project for real, with consent
@@ -164,36 +164,36 @@ Authorized sessions SHALL start configured frontends on fixed ports and stop onl
 #### Scenario: A fixed port is occupied
 
 - **WHEN** an authorized start targets a port occupied at the pre-start check
-- **THEN** Luqu reports the conflict and does not start or reuse the existing server
+- **THEN** Tinfra reports the conflict and does not start or reuse the existing server
 
 #### Scenario: A fixed port is available
 
 - **WHEN** the fixed port is available and execution is authorized
-- **THEN** Luqu starts the selected application and stops its owned process afterwards
+- **THEN** Tinfra starts the selected application and stops its owned process afterwards
 
 #### Scenario: No execution consent
 
 - **WHEN** a frontend start plan lacks authorization under the existing probe policy
-- **THEN** no process starts and Luqu reports the exact planned command
+- **THEN** no process starts and Tinfra reports the exact planned command
 
 #### Scenario: Live discovery owns only its configured application
 
-- **WHEN** the user authorizes observation and Luqu starts the configured service
-- **THEN** Luqu stops only its process when observation ends, fails or is cancelled
+- **WHEN** the user authorizes observation and Tinfra starts the configured service
+- **THEN** Tinfra stops only its process when observation ends, fails or is cancelled
 
 ### Requirement: Prepare web configuration from evidence
 
-Kit SHALL inspect local project and configuration facts without running project code. It may prepare only `luqu.config.ts` with a web client and service when one supported target, exact command and fixed port are established. Kit SHALL not guess, start the app or browser, probe runtime readiness, generate artifacts, or run tests; generation and tests remain CLI responsibilities.
+Kit SHALL inspect local project and configuration facts without running project code. It may prepare only `tinfra.config.ts` with a web client and service when one supported target, exact command and fixed port are established. Kit SHALL not guess, start the app or browser, probe runtime readiness, generate artifacts, or run tests; generation and tests remain CLI responsibilities.
 
 #### Scenario: Preparation does not generate or test
 
 - **WHEN** Kit prepares web configuration
-- **THEN** it changes only `luqu.config.ts` and does not create generated artifacts, start generation, or run tests
+- **THEN** it changes only `tinfra.config.ts` and does not create generated artifacts, start generation, or run tests
 
 #### Scenario: Web start evidence is unambiguous
 
 - **WHEN** inspection establishes one supported web target, start command and fixed port
-- **THEN** Kit reports those facts and may render the service and web client in `luqu.config.ts`
+- **THEN** Kit reports those facts and may render the service and web client in `tinfra.config.ts`
 
 #### Scenario: Start or port evidence is ambiguous
 

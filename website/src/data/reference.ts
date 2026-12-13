@@ -1,11 +1,12 @@
 const summaries: Record<string, string> = {
-  luqu: 'Define projects, provision resources, build clients, import contracts, generate artifacts and manage sessions.',
-  'luqu/vitest': 'Pass vitest to project.test inside a Vitest test module.',
-  'luqu/node-test':
+  tinfra:
+    'Define projects, provision resources, build clients, import contracts, generate artifacts and manage sessions.',
+  'tinfra/vitest': 'Pass vitest to project.test inside a Vitest test module.',
+  'tinfra/node-test':
     'Pass nodeTest to project.test and select --runner=node:test when launching the project.',
-  '@luqu/kit':
+  '@tinfra/kit':
     'Inspect a project, prepare and validate a manifest, write configuration and probe readiness.',
-  '@luqu/workspaces':
+  '@tinfra/workspaces':
     'Run a service in a local or remote workspace, or verify your own runtime against the conformance suite.',
 };
 

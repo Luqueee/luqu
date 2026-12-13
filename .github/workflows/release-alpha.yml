@@ -32,26 +32,26 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.4'
-          cache-dependency-path: packages/luqu/analyzer/go.sum
+          cache-dependency-path: packages/tinfra/analyzer/go.sum
       - run: bun install --frozen-lockfile
       - name: Materialize reviewed alpha versions
         shell: bash
         run: |
           bun run changeset pre enter alpha
           bun run changeset version
-          version=$(jq -er '.version | select(. == "0.1.0-alpha.0")' packages/luqu/package.json)
+          version=$(jq -er '.version | select(. == "0.1.0-alpha.0")' packages/tinfra/package.json)
           go_manifest=packages/cli/package.json
           # The platform tarballs are generated, not versioned by Changesets.
           jq --arg version "$version" '
-            .optionalDependencies["@luqu/discovery-go-linux-x64"] = $version |
-            .optionalDependencies["@luqu/discovery-go-darwin-arm64"] = $version
+            .optionalDependencies["@tinfra/discovery-go-linux-x64"] = $version |
+            .optionalDependencies["@tinfra/discovery-go-darwin-arm64"] = $version
           ' "$go_manifest" > "$RUNNER_TEMP/go-package.json"
           mv "$RUNNER_TEMP/go-package.json" "$go_manifest"
           jq --arg version "$version" '
-            .peerDependencies["@luqu/discovery-go-linux-x64"] = $version |
-            .peerDependencies["@luqu/discovery-go-darwin-arm64"] = $version
-          ' packages/luqu/package.json > "$RUNNER_TEMP/luqu-package.json"
-          mv "$RUNNER_TEMP/luqu-package.json" packages/luqu/package.json
+            .peerDependencies["@tinfra/discovery-go-linux-x64"] = $version |
+            .peerDependencies["@tinfra/discovery-go-darwin-arm64"] = $version
+          ' packages/tinfra/package.json > "$RUNNER_TEMP/tinfra-package.json"
+          mv "$RUNNER_TEMP/tinfra-package.json" packages/tinfra/package.json
           # Bun pack resolves workspace:* against its lockfile.
           bun install --ignore-scripts
           mkdir "$RUNNER_TEMP/alpha"
@@ -66,7 +66,7 @@ jobs:
           for workspace in $(jq -r '.workspaces[]' package.json); do
             jq -er --arg version "$version" 'select(.version == $version) | .name' "$workspace/package.json"
           done > "$RUNNER_TEMP/expected-packages"
-          printf '%s\n' '@luqu/discovery-go-linux-x64' '@luqu/discovery-go-darwin-arm64' >> "$RUNNER_TEMP/expected-packages"
+          printf '%s\n' '@tinfra/discovery-go-linux-x64' '@tinfra/discovery-go-darwin-arm64' >> "$RUNNER_TEMP/expected-packages"
           for archive in "$out"/*.tgz; do
             tar -tf "$archive" > "$RUNNER_TEMP/tar-contents"
             grep -Fxq 'package/LICENSE' "$RUNNER_TEMP/tar-contents"
@@ -74,11 +74,11 @@ jobs:
               select(.version == $version and .license == "MIT") |
               select([.dependencies, .optionalDependencies, .peerDependencies] | map(. // {} | to_entries[]) |
                 all((.value | startswith("workspace:") | not) and
-                  (if .key == "luqu" or (.key | startswith("@luqu/")) then .value == $version else true end))) |
+                  (if .key == "tinfra" or (.key | startswith("@tinfra/")) then .value == $version else true end))) |
               .name'
           done > "$RUNNER_TEMP/actual-packages"
           diff -u <(sort "$RUNNER_TEMP/expected-packages") <(sort "$RUNNER_TEMP/actual-packages")
-          cp packages/luqu/CHANGELOG.md "$out/CHANGELOG.md"
+          cp packages/tinfra/CHANGELOG.md "$out/CHANGELOG.md"
           printf '%s\n' "$GITHUB_SHA" > "$out/SOURCE_COMMIT"
           (cd "$out" && sha256sum -- *.tgz > SHA256SUMS && sha256sum --check SHA256SUMS)
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -89,6 +89,6 @@ jobs:
         run: node tooling/distribution/test/consumer/demo-smoke.ts "$RUNNER_TEMP/alpha"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: luqu-0.1.0-alpha.0
+          name: tinfra-0.1.0-alpha.0
           path: ${{ runner.temp }}/alpha/
           if-no-files-found: error

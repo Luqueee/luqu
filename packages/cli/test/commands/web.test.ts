@@ -3,7 +3,7 @@ import { copyFile, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { checkProjects, generateProjects, testProjects } from 'luqu';
+import { checkProjects, generateProjects, testProjects } from 'tinfra';
 
 const login = {
   id: 'login',
@@ -32,8 +32,8 @@ async function prepareTypedConsumer(cwd: string) {
   await writeFile(
     join(cwd, 'typed.ts'),
     [
-      "import { webClient } from 'luqu';",
-      "import type { WebDriver } from 'luqu';",
+      "import { webClient } from 'tinfra';",
+      "import type { WebDriver } from 'tinfra';",
       'declare const driver: WebDriver;',
       "const factory = webClient({ driver, model: 'site', root: new URL('.', import.meta.url) });",
       "const client = await factory({url:'http://localhost'}, {signal: new AbortController().signal});",
@@ -55,9 +55,9 @@ async function prepareTypedConsumer(cwd: string) {
         lib: ['ESNext', 'DOM'],
         types: ['node'],
         typeRoots: [resolve('node_modules/@types')],
-        paths: { luqu: [resolve('packages/luqu/src/protocols/clients/web/index.ts')] },
+        paths: { tinfra: [resolve('packages/tinfra/src/protocols/clients/web/index.ts')] },
       },
-      files: ['typed.ts', '.luqu/site/registry.d.ts'],
+      files: ['typed.ts', '.tinfra/site/registry.d.ts'],
     }),
   );
   await writeFile(
@@ -72,23 +72,23 @@ async function prepareTypedConsumer(cwd: string) {
 }
 
 it('checks without writing, writes a typed model and protects owned files', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'luqu-web-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'tinfra-web-'));
   try {
     await writeFile(join(cwd, 'package.json'), '{"type":"module"}');
     await writeFile(join(cwd, 'web.json'), JSON.stringify(contract));
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     await writeFile(
-      join(cwd, 'luqu.config.ts'),
-      `import { luqu, external } from ${JSON.stringify(entry)};\nexport default luqu.bind('site', external({url:'http://127.0.0.1:1'}), {source:{kind:'web',path:'web.json'}});`,
+      join(cwd, 'tinfra.config.ts'),
+      `import { tinfra, external } from ${JSON.stringify(entry)};\nexport default tinfra.bind('site', external({url:'http://127.0.0.1:1'}), {source:{kind:'web',path:'web.json'}});`,
     );
     expect(await checkProjects({ cwd })).toEqual([
       {
         project: 'site',
         stale: [
-          '.luqu/site/luqu-manifest.json',
-          '.luqu/site/registry.d.ts',
-          '.luqu/site/web.json',
-          '.luqu/site/web.ts',
+          '.tinfra/site/registry.d.ts',
+          '.tinfra/site/tinfra-manifest.json',
+          '.tinfra/site/web.json',
+          '.tinfra/site/web.ts',
         ],
       },
     ]);
@@ -96,21 +96,21 @@ it('checks without writing, writes a typed model and protects owned files', asyn
     const run = (...args: string[]) => spawnSync('node', [bin, ...args], { cwd, encoding: 'utf8' });
     const missing = run('generate', 'site', '--check');
     expect(missing.status).toBe(1);
-    expect(missing.stderr).toContain('.luqu/site/web.ts');
-    await expect(readFile(join(cwd, '.luqu/site/web.ts'))).rejects.toThrow();
+    expect(missing.stderr).toContain('.tinfra/site/web.ts');
+    await expect(readFile(join(cwd, '.tinfra/site/web.ts'))).rejects.toThrow();
     const written = run('generate', 'site');
     expect(written.status, written.stderr).toBe(0);
     expect(await checkProjects({ cwd })).toEqual([{ project: 'site', stale: [] }]);
     expect(run('generate', 'site', '--check').status).toBe(0);
-    const model = join(cwd, '.luqu/site/web.ts');
+    const model = join(cwd, '.tinfra/site/web.ts');
     const original = await readFile(model, 'utf8');
-    expect(await readFile(join(cwd, '.luqu/site/registry.d.ts'), 'utf8')).toContain(
+    expect(await readFile(join(cwd, '.tinfra/site/registry.d.ts'), 'utf8')).toContain(
       '"site": typeof web',
     );
     const typed = await prepareTypedConsumer(cwd);
     const typedResult = typed();
     expect(typedResult.status, typedResult.stdout + typedResult.stderr).toBe(0);
-    const consumer = `import { web } from './.luqu/site/web';\nconst role: 'button' = web.home.elements.login.role;\nconst observedRole: 'button' = web.home.elements['button-save'].role;\n`;
+    const consumer = `import { web } from './.tinfra/site/web';\nconst role: 'button' = web.home.elements.login.role;\nconst observedRole: 'button' = web.home.elements['button-save'].role;\n`;
     await writeFile(join(cwd, 'consumer.ts'), consumer);
     const typecheck = () =>
       spawnSync(resolve('node_modules/.bin/tsc'), ['-p', 'tsconfig.consumer.json'], {
@@ -128,7 +128,7 @@ it('checks without writing, writes a typed model and protects owned files', asyn
       join(cwd, 'web.json'),
       JSON.stringify({ ...contract, pages: [{ ...contract.pages[0], elements: [login] }] }),
     );
-    expect((await checkProjects({ cwd }))[0]?.stale).toContain('.luqu/site/web.ts');
+    expect((await checkProjects({ cwd }))[0]?.stale).toContain('.tinfra/site/web.ts');
     expect(await readFile(model, 'utf8')).toBe(original);
     await generateProjects({ cwd });
     expect(typed().status).not.toBe(0);
@@ -138,7 +138,7 @@ it('checks without writing, writes a typed model and protects owned files', asyn
     await writeFile(join(cwd, 'web.json'), JSON.stringify(contract));
     await generateProjects({ cwd });
     await writeFile(model, original + '// edited\n');
-    expect((await checkProjects({ cwd }))[0]?.stale).toContain('.luqu/site/web.ts');
+    expect((await checkProjects({ cwd }))[0]?.stale).toContain('.tinfra/site/web.ts');
     await expect(generateProjects({ cwd })).rejects.toThrow('modified file');
     expect(await readFile(model, 'utf8')).toBe(original + '// edited\n');
   } finally {
@@ -147,23 +147,23 @@ it('checks without writing, writes a typed model and protects owned files', asyn
 }, 30_000);
 
 it('refuses handwritten outputs, symbolic links and traversal', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'luqu-web-safe-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'tinfra-web-safe-'));
   try {
     await writeFile(join(cwd, 'package.json'), '{"type":"module"}');
     await writeFile(join(cwd, 'web.json'), JSON.stringify(contract));
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     const config = (path: string) =>
-      `import { luqu, external } from ${JSON.stringify(entry)}; export default luqu.bind('site', external({url:'http://127.0.0.1:1'}), {source:{kind:'web',path:${JSON.stringify(path)}}});`;
-    await writeFile(join(cwd, 'luqu.config.ts'), config('web.json'));
-    await mkdir(join(cwd, '.luqu/site'), { recursive: true });
-    await writeFile(join(cwd, '.luqu/site/web.ts'), 'handwritten');
+      `import { tinfra, external } from ${JSON.stringify(entry)}; export default tinfra.bind('site', external({url:'http://127.0.0.1:1'}), {source:{kind:'web',path:${JSON.stringify(path)}}});`;
+    await writeFile(join(cwd, 'tinfra.config.ts'), config('web.json'));
+    await mkdir(join(cwd, '.tinfra/site'), { recursive: true });
+    await writeFile(join(cwd, '.tinfra/site/web.ts'), 'handwritten');
     await expect(generateProjects({ cwd })).rejects.toThrow();
-    expect(await readFile(join(cwd, '.luqu/site/web.ts'), 'utf8')).toBe('handwritten');
-    await rm(join(cwd, '.luqu/site'), { recursive: true });
-    await symlink(cwd, join(cwd, '.luqu/site'));
+    expect(await readFile(join(cwd, '.tinfra/site/web.ts'), 'utf8')).toBe('handwritten');
+    await rm(join(cwd, '.tinfra/site'), { recursive: true });
+    await symlink(cwd, join(cwd, '.tinfra/site'));
     await expect(checkProjects({ cwd })).rejects.toThrow();
-    await writeFile(join(cwd, 'luqu.config.ts'), config('../outside.json'));
-    await rm(join(cwd, '.luqu/site'));
+    await writeFile(join(cwd, 'tinfra.config.ts'), config('../outside.json'));
+    await rm(join(cwd, '.tinfra/site'));
     await expect(checkProjects({ cwd })).rejects.toThrow('inside the project');
   } finally {
     await rm(cwd, { recursive: true, force: true });
@@ -171,25 +171,25 @@ it('refuses handwritten outputs, symbolic links and traversal', async () => {
 });
 
 it('rejects a web source linked outside the project', async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'luqu-web-project-'));
-  const outside = await mkdtemp(join(tmpdir(), 'luqu-web-outside-'));
+  const cwd = await mkdtemp(join(tmpdir(), 'tinfra-web-project-'));
+  const outside = await mkdtemp(join(tmpdir(), 'tinfra-web-outside-'));
   try {
     await writeFile(join(cwd, 'package.json'), '{"type":"module"}');
     await writeFile(join(outside, 'web.json'), JSON.stringify(contract));
     await symlink(join(outside, 'web.json'), join(cwd, 'web.json'));
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     await writeFile(
-      join(cwd, 'luqu.config.ts'),
-      `import { luqu, external } from ${JSON.stringify(entry)}; export default luqu.bind('site', external({url:'http://127.0.0.1:1'}), {source:{kind:'web',path:'web.json'}});`,
+      join(cwd, 'tinfra.config.ts'),
+      `import { tinfra, external } from ${JSON.stringify(entry)}; export default tinfra.bind('site', external({url:'http://127.0.0.1:1'}), {source:{kind:'web',path:'web.json'}});`,
     );
     await expect(checkProjects({ cwd })).rejects.toThrow('without symbolic links');
     await expect(generateProjects({ cwd })).rejects.toThrow('without symbolic links');
-    await expect(readFile(join(cwd, '.luqu/site/web.ts'))).rejects.toThrow();
+    await expect(readFile(join(cwd, '.tinfra/site/web.ts'))).rejects.toThrow();
     await rm(join(cwd, 'web.json'));
     await symlink(outside, join(cwd, 'linked'));
     await writeFile(
-      join(cwd, 'luqu.config.ts'),
-      `import { luqu, external } from ${JSON.stringify(entry)}; export default luqu.bind('site', external({url:'http://127.0.0.1:1'}), {source:{kind:'web',path:'linked/web.json'}});`,
+      join(cwd, 'tinfra.config.ts'),
+      `import { tinfra, external } from ${JSON.stringify(entry)}; export default tinfra.bind('site', external({url:'http://127.0.0.1:1'}), {source:{kind:'web',path:'linked/web.json'}});`,
     );
     await expect(checkProjects({ cwd })).rejects.toThrow('without symbolic links');
     await expect(generateProjects({ cwd })).rejects.toThrow('without symbolic links');
@@ -199,19 +199,19 @@ it('rejects a web source linked outside the project', async () => {
   }
 });
 it('uses a configured output root and CLI override, and gates tests on generated artifacts', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'luqu-output-root-'));
-  const outside = await mkdtemp(join(tmpdir(), 'luqu-output-outside-'));
+  const root = await mkdtemp(join(tmpdir(), 'tinfra-output-root-'));
+  const outside = await mkdtemp(join(tmpdir(), 'tinfra-output-outside-'));
   try {
     await writeFile(join(root, 'package.json'), '{"type":"module"}');
     await writeFile(
       join(root, 'web.json'),
       JSON.stringify({ version: 1, protocol: 'web', pages: [] }),
     );
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     await writeFile(
-      join(root, 'luqu.config.ts'),
-      `import { luqu, external } from ${JSON.stringify(entry)};
-       const project = luqu.bind('site', external({url:'http://127.0.0.1:1'}),
+      join(root, 'tinfra.config.ts'),
+      `import { tinfra, external } from ${JSON.stringify(entry)};
+       const project = tinfra.bind('site', external({url:'http://127.0.0.1:1'}),
          {source:{kind:'web',path:'web.json'}});
        export default Object.assign(project, {output:'configured'});`,
     );
@@ -228,8 +228,8 @@ it('uses a configured output root and CLI override, and gates tests on generated
       {
         project: 'site',
         files: [
-          'configured/site/luqu-manifest.json',
           'configured/site/registry.d.ts',
+          'configured/site/tinfra-manifest.json',
           'configured/site/web.json',
           'configured/site/web.ts',
         ],
@@ -269,11 +269,11 @@ it('uses a configured output root and CLI override, and gates tests on generated
 });
 
 it('rejects missing, stale and failed generation before starting services or tests', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'luqu-web-gate-'));
+  const root = await mkdtemp(join(tmpdir(), 'tinfra-web-gate-'));
   try {
     const serviceMarker = join(root, 'service-started');
     const testMarker = join(root, 'test-ran');
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     await writeFile(join(root, 'package.json'), '{"type":"module"}');
     await writeFile(
       join(root, 'web.json'),
@@ -288,9 +288,9 @@ it('rejects missing, stale and failed generation before starting services or tes
       `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(testMarker)}, 'ran');`,
     );
     await writeFile(
-      join(root, 'luqu.config.ts'),
-      `import { luqu, service } from ${JSON.stringify(entry)};
-       export default luqu.bind('site', service({
+      join(root, 'tinfra.config.ts'),
+      `import { tinfra, service } from ${JSON.stringify(entry)};
+       export default tinfra.bind('site', service({
          command: [process.execPath, ${JSON.stringify(join(root, 'server.mjs'))}],
          port: 43219, ready: { type: 'tcp' }
        }), { source: { kind: 'web', path: 'web.json' } });`,
@@ -299,7 +299,7 @@ it('rejects missing, stale and failed generation before starting services or tes
       testProjects({ cwd: root, runner: 'node:test', files: ['probe.test.mjs'], generate });
     await expect(run()).rejects.toThrow('Generated files are missing or out of date');
     await generateProjects({ cwd: root });
-    await writeFile(join(root, '.luqu/site/web.ts'), 'stale');
+    await writeFile(join(root, '.tinfra/site/web.ts'), 'stale');
     await expect(run()).rejects.toThrow('Generated files are missing or out of date');
     await writeFile(join(root, 'web.json'), '{invalid');
     await expect(run(true)).rejects.toThrow(/JSON/);
@@ -311,9 +311,9 @@ it('rejects missing, stale and failed generation before starting services or tes
 });
 
 it('generates web and Express sources together at the selected output root', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'luqu-mixed-sources-'));
+  const root = await mkdtemp(join(tmpdir(), 'tinfra-mixed-sources-'));
   try {
-    const fixtures = resolve('packages/luqu/test/sources/ts/fixtures/express');
+    const fixtures = resolve('packages/tinfra/test/sources/ts/fixtures/express');
     for (const file of ['app.mjs', 'users.mjs', 'validate-email.mjs']) {
       await copyFile(join(fixtures, `${file}.txt`), join(root, file));
     }
@@ -322,12 +322,12 @@ it('generates web and Express sources together at the selected output root', asy
       join(root, 'web.json'),
       JSON.stringify({ version: 1, protocol: 'web', pages: [] }),
     );
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     await writeFile(
-      join(root, 'luqu.config.ts'),
-      `import { external, luqu } from ${JSON.stringify(entry)};
+      join(root, 'tinfra.config.ts'),
+      `import { external, tinfra } from ${JSON.stringify(entry)};
        export default Object.assign(
-         luqu.bind('api', external({url:'http://127.0.0.1:1'}), {
+         tinfra.bind('api', external({url:'http://127.0.0.1:1'}), {
            source: { kind: 'express', root: ${JSON.stringify(root)}, entry: 'app.mjs',
              operation: { id: 'validateEmail', path: '/api/users/validate' } }
          }).bind('site', external({url:'http://127.0.0.1:1'}), {

@@ -48,7 +48,7 @@ for (const file of await readdir(output)) {
   packages.set(manifest.name, { manifest, file, integrity });
   archives.set(file, archive);
 }
-assert(packages.has('luqu') && packages.has('@luqu/cli'), 'Missing demo release packages');
+assert(packages.has('tinfra') && packages.has('@tinfra/cli'), 'Missing demo release packages');
 
 const registry = createServer((request, response) => {
   const url = new URL(request.url ?? '/', `http://${request.headers.host ?? '127.0.0.1'}`);
@@ -80,7 +80,7 @@ const registry = createServer((request, response) => {
     );
     return;
   }
-  if (name === 'luqu' || name.startsWith('@luqu/')) {
+  if (name === 'tinfra' || name.startsWith('@tinfra/')) {
     response.writeHead(404).end();
     return;
   }
@@ -102,11 +102,11 @@ async function run(
 }
 
 const matrix = [
-  [['npx', '--yes', 'luqu@alpha', 'create', 'demo'], 'package-lock.json', ['npm', 'test']],
-  [['pnpm', 'dlx', 'luqu@alpha', 'create', 'demo'], 'pnpm-lock.yaml', ['pnpm', 'test']],
-  [['bunx', 'luqu@alpha', 'create', 'demo'], 'bun.lock', ['bun', 'run', 'test']],
+  [['npx', '--yes', 'tinfra@alpha', 'create', 'demo'], 'package-lock.json', ['npm', 'test']],
+  [['pnpm', 'dlx', 'tinfra@alpha', 'create', 'demo'], 'pnpm-lock.yaml', ['pnpm', 'test']],
+  [['bunx', 'tinfra@alpha', 'create', 'demo'], 'bun.lock', ['bun', 'run', 'test']],
 ] as const;
-const temporary = await mkdtemp(join(tmpdir(), 'luqu-alpha-demo-'));
+const temporary = await mkdtemp(join(tmpdir(), 'tinfra-alpha-demo-'));
 try {
   const ready = once(registry, 'listening');
   registry.listen(0, '127.0.0.1');
@@ -132,10 +132,10 @@ try {
       npm_config_audit: 'false',
     };
     await run(command, cwd, env);
-    const demo = join(cwd, 'luqu-demo');
+    const demo = join(cwd, 'tinfra-demo');
     assert((await readdir(demo)).includes(lockfile), `Missing ${lockfile}`);
     const installed = packageManifest(
-      await readFile(join(demo, 'node_modules/luqu/package.json'), 'utf8'),
+      await readFile(join(demo, 'node_modules/tinfra/package.json'), 'utf8'),
     );
     assert.equal(installed.version, version);
     await run(rerun, demo, env);

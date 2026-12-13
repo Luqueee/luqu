@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, it } from 'vitest';
-import { plan, write } from '@luqu/kit';
-import { webClient, checkProjects, generateProjects, testProjects } from 'luqu';
-import type { WebDriver } from 'luqu';
+import { plan, write } from '@tinfra/kit';
+import { webClient, checkProjects, generateProjects, testProjects } from 'tinfra';
+import type { WebDriver } from 'tinfra';
 
-declare module 'luqu' {
+declare module 'tinfra' {
   interface WebModels {
     'kit-fixture': Record<string, never>;
   }
@@ -29,12 +29,12 @@ function nextProject(cwd: string, version = '15.5.9') {
 }
 
 it('uses a Kit-prepared binding to generate the model loaded by its web client', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'luqu-kit-web-flow-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'tinfra-kit-web-flow-'));
   try {
     nextProject(cwd);
-    mkdirSync(join(cwd, 'node_modules', '@luqu'));
-    symlinkSync(resolve('packages/luqu'), join(cwd, 'node_modules', 'luqu'), 'dir');
-    symlinkSync(resolve('packages/web'), join(cwd, 'node_modules', '@luqu', 'web'), 'dir');
+    mkdirSync(join(cwd, 'node_modules', '@tinfra'));
+    symlinkSync(resolve('packages/tinfra'), join(cwd, 'node_modules', 'tinfra'), 'dir');
+    symlinkSync(resolve('packages/web'), join(cwd, 'node_modules', '@tinfra', 'web'), 'dir');
     await write(
       plan().service('kit-fixture', {
         cwd: '.',
@@ -43,10 +43,10 @@ it('uses a Kit-prepared binding to generate the model loaded by its web client',
         ready: { type: 'http', path: '/' },
         webClient: { driver: 'playwright' },
       }),
-      join(cwd, 'luqu.config.ts'),
+      join(cwd, 'tinfra.config.ts'),
     );
     expect(await generateProjects({ cwd })).toMatchObject([{ project: 'kit-fixture' }]);
-    expect(existsSync(join(cwd, '.luqu', 'web-discovery'))).toBe(false);
+    expect(existsSync(join(cwd, '.tinfra', 'web-discovery'))).toBe(false);
     const bodyCapabilities = { request: false, response: false };
     const driver: WebDriver = {
       name: 'fixture',
@@ -74,10 +74,10 @@ it('uses a Kit-prepared binding to generate the model loaded by its web client',
 });
 
 it('does not turn incidental unsupported or unverified web detection into an HTTP generation failure', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'luqu-incidental-web-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'tinfra-incidental-web-'));
   try {
     nextProject(cwd, '12.0.0');
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     const source = 'root0/api.ts';
     const schema = `${source}#/string`;
     const contract = {
@@ -98,12 +98,12 @@ it('does not turn incidental unsupported or unverified web detection into an HTT
       ],
     };
     writeFileSync(
-      join(cwd, 'luqu.config.ts'),
+      join(cwd, 'tinfra.config.ts'),
       `
-      import { luqu, external } from ${JSON.stringify(entry)};
+      import { tinfra, external } from ${JSON.stringify(entry)};
       const adapters = [{ kind: 'custom', version: '1', fingerprint: async () => undefined,
         discover: async () => ({ contract: ${JSON.stringify(contract)} }) }];
-      export default Object.assign(luqu.bind('api', external({ url: 'http://example.test' }),
+      export default Object.assign(tinfra.bind('api', external({ url: 'http://example.test' }),
         { source: { kind: 'custom' } }), { adapters });`,
     );
     expect(await generateProjects({ cwd })).toMatchObject([{ project: 'api' }]);
@@ -117,22 +117,22 @@ it('does not turn incidental unsupported or unverified web detection into an HTT
 });
 
 it('plans separate web roots together and checks shared-root bindings independently', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'luqu-multiple-web-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'tinfra-multiple-web-'));
   try {
     const first = join(cwd, 'first');
     const second = join(cwd, 'second');
     nextProject(first);
     nextProject(second);
     writeFileSync(join(cwd, 'package.json'), '{"type":"module"}');
-    const entry = resolve('packages/luqu/src/index.ts');
+    const entry = resolve('packages/tinfra/src/index.ts');
     const config = (
       other: string,
-    ) => `import { luqu, service, external } from ${JSON.stringify(entry)};
+    ) => `import { tinfra, service, external } from ${JSON.stringify(entry)};
       const site = (cwd, port) => service({ cwd, command: ['node', '-e', 'process.exit(1)'], port, ready: { type: 'http', path: '/' } });
-      export default luqu.bind('first', site(${JSON.stringify(first)}, 43991), { source: { kind: 'web', driver: 'playwright' } })
+      export default tinfra.bind('first', site(${JSON.stringify(first)}, 43991), { source: { kind: 'web', driver: 'playwright' } })
         .bind('second', site(${JSON.stringify(other)}, 43992), { source: { kind: 'web', driver: 'playwright' } })
         .bind('noop', external({ url: 'http://127.0.0.1:1' }));`;
-    writeFileSync(join(cwd, 'luqu.config.ts'), config(second));
+    writeFileSync(join(cwd, 'tinfra.config.ts'), config(second));
     expect(await generateProjects({ cwd })).toMatchObject([
       { project: 'first' },
       { project: 'second' },
@@ -141,7 +141,7 @@ it('plans separate web roots together and checks shared-root bindings independen
       { project: 'first', stale: [] },
       { project: 'second', stale: [] },
     ]);
-    writeFileSync(join(cwd, 'luqu.config.ts'), config(first));
+    writeFileSync(join(cwd, 'tinfra.config.ts'), config(first));
     await expect(generateProjects({ cwd })).rejects.toThrow('Ambiguous automatic web bindings');
     await generateProjects({ cwd, project: 'second' });
     expect(await checkProjects({ cwd })).toEqual([

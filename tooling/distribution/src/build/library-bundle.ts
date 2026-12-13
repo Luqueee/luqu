@@ -5,10 +5,10 @@ import type { DistributionPackage } from '../workspaces';
 import { finishClientsBundle } from './clients-bundle';
 
 function dependencyNames(manifest: unknown): string[] {
-  if (typeof manifest !== 'object' || manifest === null) throw new Error('Invalid Luqu manifest');
+  if (typeof manifest !== 'object' || manifest === null) throw new Error('Invalid Tinfra manifest');
   return ['dependencies', 'peerDependencies'].flatMap((key) => {
     const group: unknown = Reflect.get(manifest, key);
-    if (typeof group !== 'object' || group === null) throw new Error(`Missing Luqu ${key}`);
+    if (typeof group !== 'object' || group === null) throw new Error(`Missing Tinfra ${key}`);
     return Object.keys(group);
   });
 }

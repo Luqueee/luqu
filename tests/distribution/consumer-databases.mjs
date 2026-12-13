@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
-import { nestlet, runWorkspaceRuntimeConformance, sshDocker, workspaces } from '@luqu/workspaces';
-import { dragonfly, mysql, redis, valkey } from 'luqu';
-import { mysqlDriver, mysqlIsolation, postgresDriver, postgresIsolation, redisDriver } from 'luqu';
+import { nestlet, runWorkspaceRuntimeConformance, sshDocker, workspaces } from '@tinfra/workspaces';
+import { dragonfly, mysql, redis, valkey } from 'tinfra';
+import {
+  mysqlDriver,
+  mysqlIsolation,
+  postgresDriver,
+  postgresIsolation,
+  redisDriver,
+} from 'tinfra';
 import {
   ConstraintViolation,
   defineKeyValueDriver,
@@ -14,7 +20,7 @@ import {
   relationalSchemaSource,
   runKeyValueDriverConformance,
   runRelationalDriverConformance,
-} from 'luqu';
+} from 'tinfra';
 
 for (const value of [
   postgresIsolation,

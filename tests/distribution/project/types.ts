@@ -36,7 +36,7 @@ import type {
   ProjectLimits,
   Start,
   Untrusted,
-} from '@luqu/kit';
+} from '@tinfra/kit';
 import type {
   launch,
   playwright,
@@ -75,24 +75,24 @@ import type {
   WebElement,
   WebEvent,
   WebPage,
-} from 'luqu';
+} from 'tinfra';
 import type {
   Fork,
   Isolation,
   IsolationContext,
   IsolationScope,
-  LuquError,
+  TinfraError,
   Plugin,
   Ready,
-} from 'luqu';
+} from 'tinfra';
 import type {
   Generated,
-  LuquError as FacadeLuquError,
+  TinfraError as FacadeTinfraError,
   generated,
   Plugin as FacadePlugin,
   SessionScope,
   SuiteScope,
-} from 'luqu';
+} from 'tinfra';
 import type {
   compose,
   renderInfra,
@@ -102,7 +102,7 @@ import type {
   ComposeInput,
   ComposeSourceOptions,
   Services,
-} from 'luqu';
+} from 'tinfra';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
@@ -199,6 +199,6 @@ export type KitExports = [
   Start,
   Untrusted,
 ];
-export type ErrorExports = [typeof LuquError, typeof FacadeLuquError, Ready];
+export type ErrorExports = [typeof TinfraError, typeof FacadeTinfraError, Ready];
 export type ScopeExports = [SessionScope<{}, never>, SuiteScope<{}, never>, FacadePlugin, Plugin];
 export type GeneratedExports = [typeof generated, Generated<{ readonly ping: () => string }>];

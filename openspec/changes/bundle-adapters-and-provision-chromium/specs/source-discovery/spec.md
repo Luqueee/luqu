@@ -9,9 +9,9 @@ The proposed live observation flow SHALL disclose when it may download the selec
 #### Scenario: Consent is declined or unavailable
 
 - **WHEN** a CLI live observation would need to provision Chromium and the user declines or cannot grant the existing required consent
-- **THEN** Luqu starts no application or browser and downloads no browser binary
+- **THEN** Tinfra starts no application or browser and downloads no browser binary
 
 #### Scenario: Provisioning fails after consent
 
 - **WHEN** an authorized first-use browser download fails or is cancelled
-- **THEN** Luqu reports the failure and releases the resources it already acquired
+- **THEN** Tinfra reports the failure and releases the resources it already acquired

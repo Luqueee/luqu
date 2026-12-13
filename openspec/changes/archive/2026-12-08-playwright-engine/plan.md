@@ -2,7 +2,7 @@
 
 ## Scope and decisions
 
-Propose the first browser engine for the existing `@luqu/web` port and its real-page conformance suite. The delta in `specs/web-driver/spec.md` changes the existing web-driver capability; ADR 0014 and LUQU-SPECIFICATION §§6.3, 8.3, 10.5, 11, 12–21 and 23 retain their applicable scope and approval status. The port, observation log and lifecycle conformance checks already exist; Playwright behavior and cancellation have not yet been verified in this repository.
+Propose the first browser engine for the existing `@tinfra/web` port and its real-page conformance suite. The delta in `specs/web-driver/spec.md` changes the existing web-driver capability; ADR 0014 and TINFRA-SPECIFICATION §§6.3, 8.3, 10.5, 11, 12–21 and 23 retain their applicable scope and approval status. The port, observation log and lifecycle conformance checks already exist; Playwright behavior and cancellation have not yet been verified in this repository.
 
 The proposed `playwright()` driver is a value implementing `WebDriver`, not a vendor package or a dependency of core. A future Puppeteer driver must use the same port and conformance suite without core changes. Use `playwright-core` as an optional peer, loaded at launch, with browser installation explicit. Do not silently download binaries. Propose a pinned compatible version and an install command that actually works with the selected package and CI setup. No generated model, framework adapter, `toCarry`, second engine or publication is included.
 

@@ -1,6 +1,6 @@
-# Luqu — Contributor Instructions
+# Tinfra — Contributor Instructions
 
-The canonical specifications for implemented behavior are in `openspec/specs/`. Read the relevant capability specs and the applicable requirements in `docs/specification/LUQU-SPECIFICATION.md` before modifying the repository. Requirements omitted from a capability spec retain their original scope, phase and approval status. Resolve apparent conflicts with approved policy and accepted ADRs rather than silently weakening them.
+The canonical specifications for implemented behavior are in `openspec/specs/`. Read the relevant capability specs and the applicable requirements in `docs/specification/TINFRA-SPECIFICATION.md` before modifying the repository. Requirements omitted from a capability spec retain their original scope, phase and approval status. Resolve apparent conflicts with approved policy and accepted ADRs rather than silently weakening them.
 
 ## Architecture
 
@@ -15,7 +15,7 @@ The canonical specifications for implemented behavior are in `openspec/specs/`. 
 
 ## Effect
 
-Effect is how Luqu is written inside, not what users see. Use it by default wherever code does one of these: acquires and releases something (containers, processes, connections, temporary files), performs I/O, runs concurrently, must be cancellable, or retries or times out. Write it with `Effect.gen`, `Effect.acquireRelease` / `Scope` for anything that must be released, typed errors (`Data.TaggedError`) instead of thrown strings, and `Layer` for services a module needs.
+Effect is how Tinfra is written inside, not what users see. Use it by default wherever code does one of these: acquires and releases something (containers, processes, connections, temporary files), performs I/O, runs concurrently, must be cancellable, or retries or times out. Write it with `Effect.gen`, `Effect.acquireRelease` / `Scope` for anything that must be released, typed errors (`Data.TaggedError`) instead of thrown strings, and `Layer` for services a module needs.
 
 - Do not hand-roll lifecycle with `try`/`finally`, `await using`, manual `AbortSignal` plumbing or `Promise.all` cleanup arrays in new code. If you are about to write one, write it with Effect. A deliberate exception is named in the pull request with the reason.
 - Pure computation stays plain functions: no Effect where nothing is acquired, awaited or failed.
@@ -40,10 +40,10 @@ Use reserved filenames (`model.ts`, `schema.ts`, `service.ts`, `layer.ts`, `erro
 
 A technology (test runner, database, container engine, protocol, importer) is a **value that implements a port**, never a new package, entry point or module named after it.
 
-- Group by capability, not by vendor: `luqu/resources` holds every containerized resource; a test runner is an implementation of the runner port, not a subpath that the core knows about. Do not create `@luqu/<technology>`, `luqu/<technology>` or `<technology>-*` modules.
+- Group by capability, not by vendor: `tinfra/resources` holds every containerized resource; a test runner is an implementation of the runner port, not a subpath that the core knows about. Do not create `@tinfra/<technology>`, `tinfra/<technology>` or `<technology>-*` modules.
 - Before adding anything named after a technology, state in the PR the port it implements and which second technology would use that port unchanged. If adding the next one needs a change in the core or in the port, the port is wrong: fix the port first.
 - Adapters are thin mappings onto the port. Shared logic (scopes, lifecycle, collision checks, error messages) lives behind the port once, never copied per adapter.
-- The core and `luqu` never import a technology. It is passed in as a value (`lq.test(runner)`, `use(plugin)`), so a third party can add one from outside this repository with no change here.
+- The core and `tinfra` never import a technology. It is passed in as a value (`lq.test(runner)`, `use(plugin)`), so a third party can add one from outside this repository with no change here.
 - Every port ships a conformance suite. An adapter is accepted when it passes it, which is also how the second implementation proves the port.
 - Public names describe the capability (`runner`, `containers`, `introspect`), not a vendor. A vendor name may appear only as the adapter's own export (`vitest`, `postgres`).
 - Agents must not register a new package, entry point or module for a technology; propose it to the maintainer with the port and the second user.

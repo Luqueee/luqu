@@ -6,19 +6,19 @@ import { join, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? '');
 /** @type {unknown} */
-const manifest = JSON.parse(readFileSync(join(root, 'packages/luqu/package.json'), 'utf8'));
+const manifest = JSON.parse(readFileSync(join(root, 'packages/tinfra/package.json'), 'utf8'));
 if (
   !manifest ||
   typeof manifest !== 'object' ||
   !('version' in manifest) ||
   typeof manifest.version !== 'string'
 )
-  throw new Error('Missing Luqu package version');
+  throw new Error('Missing Tinfra package version');
 const version = manifest.version;
 const archives = {
-  luqu: `file:${join(output, `luqu-${version}.tgz`)}`,
+  tinfra: `file:${join(output, `tinfra-${version}.tgz`)}`,
 };
-const temp = mkdtempSync(join(tmpdir(), 'luqu-proxy-consumer-'));
+const temp = mkdtempSync(join(tmpdir(), 'tinfra-proxy-consumer-'));
 try {
   for (const manager of ['npm', 'pnpm']) {
     const consumer = join(temp, manager);
@@ -45,7 +45,7 @@ try {
       stdio: 'inherit',
     });
     copyFileSync(
-      join(root, 'packages/luqu/test/protocols/clients/rpc/client/clients-proxy.mjs'),
+      join(root, 'packages/tinfra/test/protocols/clients/rpc/client/clients-proxy.mjs'),
       join(consumer, 'proxy-consumer.mjs'),
     );
     for (const runtime of ['node', 'bun']) {
@@ -53,9 +53,9 @@ try {
         runtime,
         [
           'proxy-consumer.mjs',
-          join(root, 'packages/luqu/test/sources/compiler/fixtures/descriptors/complete.pb'),
-          join(root, 'packages/luqu/test/protocols/clients/rpc/fixtures/localhost-cert.pem'),
-          join(root, 'packages/luqu/test/protocols/clients/rpc/fixtures/localhost-key.pem'),
+          join(root, 'packages/tinfra/test/sources/compiler/fixtures/descriptors/complete.pb'),
+          join(root, 'packages/tinfra/test/protocols/clients/rpc/fixtures/localhost-cert.pem'),
+          join(root, 'packages/tinfra/test/protocols/clients/rpc/fixtures/localhost-key.pem'),
         ],
         { cwd: consumer, stdio: 'inherit', timeout: 30000 },
       );

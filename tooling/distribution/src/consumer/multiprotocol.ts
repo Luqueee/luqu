@@ -18,18 +18,18 @@ const root = resolve(import.meta.dirname, '../../../..');
 const output = resolve(process.argv[2] ?? '');
 const { version } = goAnalyzerDistribution(root);
 const packedFiles = {
-  luqu: `file:${join(output, `luqu-${version}.tgz`)}`,
+  tinfra: `file:${join(output, `tinfra-${version}.tgz`)}`,
 };
 function localArchive(entry: unknown, path: string, consumer: string, local: Set<string>): string {
   if (typeof entry !== 'object' || entry === null || !('resolved' in entry))
-    throw new Error(`Non-local Luqu package in npm lock: ${path}`);
+    throw new Error(`Non-local Tinfra package in npm lock: ${path}`);
   const resolved: unknown = entry.resolved;
   if (
     typeof resolved !== 'string' ||
     !resolved.startsWith('file:') ||
     !local.has(resolve(consumer, resolved.slice(5)))
   )
-    throw new Error(`Non-local Luqu package in npm lock: ${path} ${String(resolved)}`);
+    throw new Error(`Non-local Tinfra package in npm lock: ${path} ${String(resolved)}`);
   return resolve(consumer, resolved.slice(5));
 }
 
@@ -51,22 +51,22 @@ function checkNpmLock(lock: string, consumer: string, archives: Record<string, s
   const installed = new Set<string>();
   for (const [path, entry] of entries) {
     if (
-      path !== 'node_modules/luqu' &&
-      !path.endsWith('/node_modules/luqu') &&
-      !path.includes('node_modules/@luqu/')
+      path !== 'node_modules/tinfra' &&
+      !path.endsWith('/node_modules/tinfra') &&
+      !path.includes('node_modules/@tinfra/')
     )
       continue;
     installed.add(localArchive(entry, path, consumer, local));
   }
-  if (installed.size !== local.size) throw new Error('Missing local Luqu package in npm lock');
+  if (installed.size !== local.size) throw new Error('Missing local Tinfra package in npm lock');
 }
 
 function checkPnpmLock(lock: string, archives: Record<string, string>): void {
   for (const archive of Object.values(archives)) {
     if (!lock.includes(archive)) throw new Error(`Missing local archive in pnpm lock: ${archive}`);
   }
-  if (/(?:^|\n)\s*['"]?(?:@luqu\/[^@\s]+|luqu)@\d/m.test(lock))
-    throw new Error('Registry Luqu package in pnpm lock');
+  if (/(?:^|\n)\s*['"]?(?:@tinfra\/[^@\s]+|tinfra)@\d/m.test(lock))
+    throw new Error('Registry Tinfra package in pnpm lock');
 }
 
 type Manager = 'npm' | 'pnpm' | 'bun';
@@ -118,11 +118,11 @@ function verifyBundledSdks(
 function runMultiprotocol(consumer: string): void {
   for (const name of ['multiprotocol-consumer.mjs', 'multiprotocol-server.mjs'])
     copyFileSync(
-      join(root, 'packages/luqu/test/protocols/clients/rpc/client', name),
+      join(root, 'packages/tinfra/test/protocols/clients/rpc/client', name),
       join(consumer, name),
     );
   copyFileSync(
-    join(root, 'packages/luqu/test/sources/compiler/fixtures/descriptors/complete.pb'),
+    join(root, 'packages/tinfra/test/sources/compiler/fixtures/descriptors/complete.pb'),
     join(consumer, 'complete.pb'),
   );
   execFileSync('node', ['multiprotocol-consumer.mjs'], { cwd: consumer, stdio: 'inherit' });
@@ -180,7 +180,7 @@ await Effect.runPromise(
   Effect.scoped(
     Effect.gen(function* () {
       const temp = yield* Effect.acquireRelease(
-        Effect.sync(() => mkdtempSync(join(tmpdir(), 'luqu-multiprotocol-'))),
+        Effect.sync(() => mkdtempSync(join(tmpdir(), 'tinfra-multiprotocol-'))),
         (path) => Effect.sync(() => rmSync(path, { recursive: true, force: true })),
       );
       for (const manager of ['npm', 'pnpm', 'bun'] as const)

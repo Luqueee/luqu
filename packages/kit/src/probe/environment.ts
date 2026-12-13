@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { postgres, redis, container, handle, ref, service, KitError } from 'luqu';
+import { postgres, redis, container, handle, ref, service, KitError } from 'tinfra';
 import type {
   Address,
   Environment,
@@ -9,7 +9,7 @@ import type {
   Binding,
   Manifest,
   Value,
-} from 'luqu';
+} from 'tinfra';
 
 /** What the environment needs from the caller: where files are, where secrets are read, who watches services. */
 export interface Context {

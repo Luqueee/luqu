@@ -1,5 +1,5 @@
-import type { importOpenApi, OpenApiImportOptions } from 'luqu';
-import type { checkGenerated, generateClient, writeGenerated, GeneratedArtifacts } from 'luqu';
+import type { importOpenApi, OpenApiImportOptions } from 'tinfra';
+import type { checkGenerated, generateClient, writeGenerated, GeneratedArtifacts } from 'tinfra';
 import type {
   checkGenerated as codegenCheck,
   generateClient as codegenGenerate,
@@ -12,7 +12,7 @@ import type {
   schemaKeys,
   generateOpenApi,
   generateServiceContract,
-} from 'luqu';
+} from 'tinfra';
 import type {
   ContractImporter,
   ImportDiagnostic,
@@ -21,31 +21,31 @@ import type {
   SourceAdapterDefinition,
   SourceContext,
   defineSourceAdapter,
-} from 'luqu';
-import type { parseRoutePattern, RoutePattern, httpMethods, DiscoveryMethod } from 'luqu';
-import type { OperationSelection, validateSelections, sha256, treeDigest } from 'luqu';
+} from 'tinfra';
+import type { parseRoutePattern, RoutePattern, httpMethods, DiscoveryMethod } from 'tinfra';
+import type { OperationSelection, validateSelections, sha256, treeDigest } from 'tinfra';
 import type {
   ExpressSourceOptions as CoreExpressOptions,
   FastifySourceOptions as CoreFastifyOptions,
   FiberSourceOptions as CoreFiberOptions,
   GinSourceOptions as CoreGinOptions,
   GoSourceOptions,
-} from 'luqu';
-import type { assembleHttpContract, ContractAssemblyError } from 'luqu';
-import type { DiscoveredSchema, DiscoveredParameter, DiscoveredOperation } from 'luqu';
+} from 'tinfra';
+import type { assembleHttpContract, ContractAssemblyError } from 'tinfra';
+import type { DiscoveredSchema, DiscoveredParameter, DiscoveredOperation } from 'tinfra';
 import type {
   validateHttpOperations,
   HttpOperationRules,
   SchemaBundle,
   jsonSchemaCodec,
-} from 'luqu';
+} from 'tinfra';
 import type {
   fiberSourceImporter,
   fiberSourceAdapter,
   resolveGoAnalyzer,
   FiberSourceOptions,
   FiberSourceError,
-} from 'luqu';
+} from 'tinfra';
 import type {
   expressSourceImporter,
   expressSourceAdapter,
@@ -55,17 +55,17 @@ import type {
   fastifySourceAdapter,
   FastifySourceOptions,
   FastifySourceError,
-} from 'luqu';
-import type { LuquSources } from 'luqu';
-import { createHttpClient, http } from 'luqu';
+} from 'tinfra';
+import type { TinfraSources } from 'tinfra';
+import { createHttpClient, http } from 'tinfra';
 import type {
   HttpClient,
   HttpClientOptions,
   HttpOperationResult,
   HttpRawResult,
   HttpRequestOptions,
-} from 'luqu';
-import { defineHttpContract as contractDefinition } from 'luqu';
+} from 'tinfra';
+import { defineHttpContract as contractDefinition } from 'tinfra';
 import type {
   GetOperation as ContractGetOperation,
   HttpContract as ContractHttpContract,
@@ -80,10 +80,10 @@ import type {
   PortableHttpResponse,
   PortableSchema,
   PortableSource,
-} from 'luqu';
-import { defineHttpContract } from 'luqu';
-import type { GetOperation, HttpContract } from 'luqu';
-import type { HttpResponseParseError, HttpStatusError, HttpValidationError } from 'luqu';
+} from 'tinfra';
+import { defineHttpContract } from 'tinfra';
+import type { GetOperation, HttpContract } from 'tinfra';
+import type { HttpResponseParseError, HttpStatusError, HttpValidationError } from 'tinfra';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 
 type Equal<TActual, TExpected> = 0 extends 1 & TActual
@@ -95,13 +95,13 @@ type Equal<TActual, TExpected> = 0 extends 1 & TActual
     : false;
 type Assert<TValue extends true> = TValue;
 
-declare module 'luqu' {
-  interface LuquSources {
+declare module 'tinfra' {
+  interface TinfraSources {
     readonly custom: { readonly endpoint: string };
   }
 }
 
-export type CustomSource = Assert<Equal<LuquSources['custom'], { readonly endpoint: string }>>;
+export type CustomSource = Assert<Equal<TinfraSources['custom'], { readonly endpoint: string }>>;
 
 export type DiscoveryHelpers = [
   [typeof parseRoutePattern, RoutePattern, typeof httpMethods, DiscoveryMethod],
@@ -110,7 +110,7 @@ export type DiscoveryHelpers = [
   [DiscoveredParameter, DiscoveredOperation, typeof validateHttpOperations, HttpOperationRules],
 ];
 export type SourceAdapterExports = [
-  LuquSources,
+  TinfraSources,
   SourceAdapter<PortableHttpContract>,
   SourceAdapterDefinition<unknown, PortableHttpContract>,
   SourceContext,
@@ -135,12 +135,12 @@ export type ExpressOptions = Assert<
 export type FastifyOptions = Assert<
   Equal<Parameters<typeof fastifySourceImporter.load>[0], FastifySourceOptions>
 >;
-/** The parser packages re-export the shapes that live in `luqu`. */
+/** The parser packages re-export the shapes that live in `tinfra`. */
 export type SourceShapes = [
   Assert<Equal<CoreExpressOptions, ExpressSourceOptions>>,
   Assert<Equal<CoreFastifyOptions, FastifySourceOptions>>,
   Assert<Equal<CoreFiberOptions, FiberSourceOptions>>,
-  Assert<Equal<CoreGinOptions, LuquSources['gin']>>,
+  Assert<Equal<CoreGinOptions, TinfraSources['gin']>>,
   GoSourceOptions,
 ];
 export type DiscoveryErrors = FiberSourceError | ExpressSourceError | FastifySourceError;

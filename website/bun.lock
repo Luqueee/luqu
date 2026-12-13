@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "luqu-website",
+      "name": "tinfra-website",
       "dependencies": {
         "@astrojs/mdx": "4.3.14",
         "@astrojs/react": "4.4.2",

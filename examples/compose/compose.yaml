@@ -1,7 +1,7 @@
 services:
   cache:
     image: redis:7
-    ports: ['6379:6379'] # Luqu publishes a random host port instead, so sessions never collide
+    ports: ['6379:6379'] # Tinfra publishes a random host port instead, so sessions never collide
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 1s

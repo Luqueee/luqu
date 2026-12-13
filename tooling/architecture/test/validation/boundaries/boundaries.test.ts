@@ -12,14 +12,14 @@ it('accepts registered adapter and root test locations and rejects misplaced tes
       version: 1,
       packages: [
         {
-          name: '@luqu/core',
+          name: '@tinfra/core',
           path: 'packages/core',
           dependencies: [],
           entryPoints: ['packages/core/src/index.ts'],
           modules: ['core'],
         },
         {
-          name: 'luqu/http',
+          name: 'tinfra/http',
           path: 'packages/adapters/http',
           dependencies: [],
           entryPoints: ['packages/adapters/http/src/index.ts'],
@@ -29,14 +29,14 @@ it('accepts registered adapter and root test locations and rejects misplaced tes
       modules: [
         {
           id: 'core',
-          package: '@luqu/core',
+          package: '@tinfra/core',
           path: 'packages/core/src',
           entryPoints: ['packages/core/src/index.ts'],
           allowedModules: [],
         },
         {
           id: 'http',
-          package: 'luqu/http',
+          package: 'tinfra/http',
           path: 'packages/adapters/http/src',
           entryPoints: ['packages/adapters/http/src/index.ts'],
           allowedModules: [],
@@ -46,7 +46,7 @@ it('accepts registered adapter and root test locations and rejects misplaced tes
       externalDependencies: [],
     }),
     'packages/adapters/http/package.json': JSON.stringify({
-      name: 'luqu/http',
+      name: 'tinfra/http',
       exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
     }),
     'packages/adapters/http/src/index.ts': 'export {};',
@@ -110,7 +110,7 @@ it('includes import type expressions in cycle and boundary checks', () => {
       version: 1,
       packages: [
         {
-          name: '@luqu/core',
+          name: '@tinfra/core',
           profile: 'foundation',
           path: 'packages/core',
           dependencies: [],
@@ -121,14 +121,14 @@ it('includes import type expressions in cycle and boundary checks', () => {
       modules: [
         {
           id: 'feature',
-          package: '@luqu/core',
+          package: '@tinfra/core',
           path: 'packages/core/src/feature',
           entryPoints: ['packages/core/src/feature/index.ts'],
           allowedModules: [],
         },
         {
           id: 'other',
-          package: '@luqu/core',
+          package: '@tinfra/core',
           path: 'packages/core/src/other',
           entryPoints: ['packages/core/src/other/index.ts'],
           allowedModules: [],
@@ -157,7 +157,7 @@ it('rejects hidden sources, suppressions in tests, default exports and catch-all
 it('rejects unregistered manifest exports and symlinked source roots', () => {
   const root = fixture({
     'packages/core/package.json': JSON.stringify({
-      name: '@luqu/core',
+      name: '@tinfra/core',
       exports: { './*': './src/*' },
     }),
   });
@@ -196,14 +196,14 @@ it('requires external imports in production dependencies', () => {
   const declared = fixture({
     ...files,
     'packages/core/package.json': JSON.stringify({
-      name: '@luqu/core',
+      name: '@tinfra/core',
       dependencies: { 'fixture-lib': '1.0.0' },
       exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
     }),
   });
   expect(validateArchitecture(declared)).toEqual([]);
   const manifest = {
-    name: '@luqu/core',
+    name: '@tinfra/core',
     exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
     peerDependencies: { 'fixture-lib': '^1.0.0' },
   };
@@ -251,7 +251,7 @@ it('rejects resolved TypeScript outside registered source while allowing assets 
       'export type Value = string;',
     ].join('\n'),
     'packages/core/package.json': JSON.stringify({
-      name: '@luqu/core',
+      name: '@tinfra/core',
       exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
       dependencies: { 'fixture-lib': '1.0.0' },
     }),
@@ -277,7 +277,7 @@ it('requires tooling to import packages by public name rather than private paths
   const root = fixture(
     {
       'tooling/check/src/check.ts': [
-        "import type { Value } from '@luqu/core';",
+        "import type { Value } from '@tinfra/core';",
         "import type { Value as Private } from '../../../packages/core/src/feature/value';",
         'export type Result = Value | Private;',
       ].join('\n'),

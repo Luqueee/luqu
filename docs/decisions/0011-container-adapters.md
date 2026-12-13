@@ -1,17 +1,17 @@
-# 0011 — `@luqu/containers`: container runtime adapters
+# 0011 — `@tinfra/containers`: container runtime adapters
 
 Status: proposed; accepted when the maintainer approves the first implementing PR.
 
 ## Decision
 
-`@luqu/containers` is an optional package that implements the `ContainerRuntime` port of `@luqu/runtime` (ADR 0010) over third-party libraries. `@luqu/runtime` keeps depending only on `effect`; it already ships the CLI adapter (`createDockerRuntime`) as the default. The `api` transport uses `dockerode` (version to be confirmed, 5.0.1 recommended) and a `testcontainers` transport follows with the same contract.
+`@tinfra/containers` is an optional package that implements the `ContainerRuntime` port of `@tinfra/runtime` (ADR 0010) over third-party libraries. `@tinfra/runtime` keeps depending only on `effect`; it already ships the CLI adapter (`createDockerRuntime`) as the default. The `api` transport uses `dockerode` (version to be confirmed, 5.0.1 recommended) and a `testcontainers` transport follows with the same contract.
 
 ## Public API
 
-`docker()` is the only entry point. Docker is the platform; `via` is how Luqu talks to it.
+`docker()` is the only entry point. Docker is the platform; `via` is how Tinfra talks to it.
 
 ```ts
-import type { ContainerRuntime } from '@luqu/runtime';
+import type { ContainerRuntime } from '@tinfra/runtime';
 
 /** Daemon connection for `via: 'api'`. Without options the adapter honors DOCKER_HOST and the default socket. */
 interface ContainerConnection {
@@ -25,19 +25,19 @@ type DockerOptions =
   | { readonly via?: 'cli'; readonly binary?: string } // default: runs the `docker` binary, no dependencies
   | { readonly via: 'api'; readonly connection?: ContainerConnection }; // Docker Engine API, uses `dockerode`
 
-/** Registers the container capability on a `luqu` object: `luqu.use(docker({ via: 'api' }))`. */
+/** Registers the container capability on a `tinfra` object: `tinfra.use(docker({ via: 'api' }))`. */
 function docker(options?: DockerOptions): ContainerPlugin;
 ```
 
-- Everything is exported from the package root; there are no subpaths. `ContainerPlugin` exposes the `ContainerRuntime` port of `@luqu/runtime` for code that needs it directly.
+- Everything is exported from the package root; there are no subpaths. `ContainerPlugin` exposes the `ContainerRuntime` port of `@tinfra/runtime` for code that needs it directly.
 - Resources never receive a container runtime as a parameter: `postgres()` and friends ask the registered `containers` capability, and fail at start with a clear message when none was registered. Registering two in the same scope is an error; a child scope redefines it with `with`.
-- `via: 'cli'` is the default because it needs no dependency (it is the adapter already shipped in `@luqu/runtime`, which moves behind this entry) and uses the user's `docker login`. `via: 'api'` serves hosts without the binary, remote daemons and Podman through a socket. `via: 'testcontainers'` serves users who already depend on that library.
-- The factory is synchronous. The third-party library of a `via` is loaded with a dynamic `import()` on the first operation, so importing `@luqu/containers` loads nothing. A missing library fails there with `Install "dockerode" to use docker({ via: 'api' })` (and `cause`).
+- `via: 'cli'` is the default because it needs no dependency (it is the adapter already shipped in `@tinfra/runtime`, which moves behind this entry) and uses the user's `docker login`. `via: 'api'` serves hosts without the binary, remote daemons and Podman through a socket. `via: 'testcontainers'` serves users who already depend on that library.
+- The factory is synchronous. The third-party library of a `via` is loaded with a dynamic `import()` on the first operation, so importing `@tinfra/containers` loads nothing. A missing library fails there with `Install "dockerode" to use docker({ via: 'api' })` (and `cause`).
 - The public types never mention `dockerode` or `testcontainers`: the connection type is our own. Accepting an existing client instance is deliberately out of scope.
 
 ## Staging
 
-`docker()` returns a `ContainerPlugin`: the `ContainerRuntime` port plus `capability: 'containers'`, which is what `luqu.use` registers it by; it is still usable directly as a runtime. The first implementation covers `via: 'cli'` and `via: 'api'`; `via: 'testcontainers'` is a later step and is rejected with an explicit error until then. The CLI adapter that lived in `@luqu/runtime` moved to this package as the `cli` transport (clean cutover, no alias): `@luqu/runtime` keeps the port and `runContainerConformance`.
+`docker()` returns a `ContainerPlugin`: the `ContainerRuntime` port plus `capability: 'containers'`, which is what `tinfra.use` registers it by; it is still usable directly as a runtime. The first implementation covers `via: 'cli'` and `via: 'api'`; `via: 'testcontainers'` is a later step and is rejected with an explicit error until then. The CLI adapter that lived in `@tinfra/runtime` moved to this package as the `cli` transport (clean cutover, no alias): `@tinfra/runtime` keeps the port and `runContainerConformance`.
 
 ## Behavior contract
 
@@ -53,8 +53,8 @@ Identical to the CLI adapter; every adapter must pass `runContainerConformance`.
 
 ## Packaging
 
-- `dependencies`: `@luqu/runtime` (type-only use of the port). `peerDependencies`: `dockerode` and `testcontainers`, both optional through `peerDependenciesMeta`; only the one a `via` needs is loaded. The workspace pins exact versions of `dockerode` and `@types/dockerode` as development dependencies.
-- Registry: package `@luqu/containers` (profile `adapter`, depends on `@luqu/runtime`), modules `@luqu/containers/engines`, `engines/docker`, `engines/docker/cli` and `engines/docker/api` (`effectExecution`), later `resources` for the containerized resources, and `dockerode` added to the allowed external dependencies.
+- `dependencies`: `@tinfra/runtime` (type-only use of the port). `peerDependencies`: `dockerode` and `testcontainers`, both optional through `peerDependenciesMeta`; only the one a `via` needs is loaded. The workspace pins exact versions of `dockerode` and `@types/dockerode` as development dependencies.
+- Registry: package `@tinfra/containers` (profile `adapter`, depends on `@tinfra/runtime`), modules `@tinfra/containers/engines`, `engines/docker`, `engines/docker/cli` and `engines/docker/api` (`effectExecution`), later `resources` for the containerized resources, and `dockerode` added to the allowed external dependencies.
 
 ## Code style
 

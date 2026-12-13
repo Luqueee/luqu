@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Define how a key-value store plugs into Luqu, as a family of adapters beside the relational one: one specification that every driver implements, the operations of the typed client, the lifecycle the core owns, and the strict shape every driver folder has. One driver serves every server that speaks its protocol. Applicable: [ADR 0013](../../../../docs/decisions/0013-infrastructure-importers-and-database-types.md), the `relational-drivers` capability and "Generalize, do not specialize" in `AGENTS.md`.
+Define how a key-value store plugs into Tinfra, as a family of adapters beside the relational one: one specification that every driver implements, the operations of the typed client, the lifecycle the core owns, and the strict shape every driver folder has. One driver serves every server that speaks its protocol. Applicable: [ADR 0013](../../../../docs/decisions/0013-infrastructure-importers-and-database-types.md), the `relational-drivers` capability and "Generalize, do not specialize" in `AGENTS.md`.
 
 ## Requirements
 
 ### Requirement: Implement a key-value driver as a specification
 
-A key-value technology SHALL be supplied as a specification of Promise operations: `connect`, `close`, `get`, `set`, `delete`, `exists`, `scan` and `ttl`. Luqu SHALL validate keys, values and options once, in the client, before any driver call, close each connection once, and run everything that needs lifecycle with Effect inside the core. No Effect type SHALL appear in an exported signature, and `AbortSignal` SHALL only be given to `connect`.
+A key-value technology SHALL be supplied as a specification of Promise operations: `connect`, `close`, `get`, `set`, `delete`, `exists`, `scan` and `ttl`. Tinfra SHALL validate keys, values and options once, in the client, before any driver call, close each connection once, and run everything that needs lifecycle with Effect inside the core. No Effect type SHALL appear in an exported signature, and `AbortSignal` SHALL only be given to `connect`.
 
 #### Scenario: Use a driver that is not Redis
 
@@ -31,7 +31,7 @@ A driver SHALL be named for the protocol or capability it speaks, never for one 
 
 ### Requirement: Offer a typed client on owned resources only
 
-A resource Luqu starts that holds keys SHALL offer `client`, with `get(key)` returning `string | undefined`, `set(key, value, { ttlSeconds? })`, `delete(key)`, `exists(key)` and `count(pattern?)`. The client SHALL offer no command outside that list, no schema and no pipeline, and SHALL be unavailable on borrowed resources such as `external()`.
+A resource Tinfra starts that holds keys SHALL offer `client`, with `get(key)` returning `string | undefined`, `set(key, value, { ttlSeconds? })`, `delete(key)`, `exists(key)` and `count(pattern?)`. The client SHALL offer no command outside that list, no schema and no pipeline, and SHALL be unavailable on borrowed resources such as `external()`.
 
 #### Scenario: Write and read a key with a lifetime
 

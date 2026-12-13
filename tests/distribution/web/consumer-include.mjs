@@ -3,10 +3,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { generateWebModel, writeArtifacts } from 'luqu';
-import { external } from 'luqu';
-import { webClient } from 'luqu';
-import { luqu } from 'luqu';
+import { generateWebModel, writeArtifacts } from 'tinfra';
+import { external } from 'tinfra';
+import { webClient } from 'tinfra';
+import { tinfra } from 'tinfra';
 
 const calls = [];
 const driver = {
@@ -35,16 +35,16 @@ const driver = {
   },
 };
 
-const root = mkdtempSync(join(tmpdir(), 'luqu-web-include-'));
-const previousProject = process.env.LUQU_OUTPUT_PROJECT;
-const previousOutput = process.env.LUQU_OUTPUT_ROOT;
+const root = mkdtempSync(join(tmpdir(), 'tinfra-web-include-'));
+const previousProject = process.env.TINFRA_OUTPUT_PROJECT;
+const previousOutput = process.env.TINFRA_OUTPUT_ROOT;
 try {
   const childRoot = join(root, 'child');
   const nestedRoot = join(childRoot, 'nested');
   for (const [projectRoot, output, path] of [
     [root, 'override', '/parent'],
     [childRoot, 'child-generated', '/child'],
-    [nestedRoot, '.luqu', '/nested'],
+    [nestedRoot, '.tinfra', '/nested'],
   ]) {
     const source = new TextEncoder().encode(
       JSON.stringify({
@@ -68,19 +68,19 @@ try {
     client: webClient({ driver, model: 'site', root: pathToFileURL(`${projectRoot}/`) }),
   });
   const resource = external({ url: 'http://example.test' });
-  const nested = luqu.bind('site', resource, binding(nestedRoot));
+  const nested = tinfra.bind('site', resource, binding(nestedRoot));
   const child = Object.assign(
-    luqu.bind('site', resource, binding(childRoot)).include('nested', nested),
+    tinfra.bind('site', resource, binding(childRoot)).include('nested', nested),
     { output: 'child-generated' },
   );
   const project = Object.assign(
-    luqu.bind('site', resource, binding(root)).include('child', child),
+    tinfra.bind('site', resource, binding(root)).include('child', child),
     {
       output: 'not-selected',
     },
   );
-  process.env.LUQU_OUTPUT_PROJECT = root;
-  process.env.LUQU_OUTPUT_ROOT = 'override';
+  process.env.TINFRA_OUTPUT_PROJECT = root;
+  process.env.TINFRA_OUTPUT_ROOT = 'override';
   const session = await project.session(['site', 'child-site', 'child-nested-site']);
   try {
     const suite = await session.suite(['site', 'child-site', 'child-nested-site']);
@@ -98,16 +98,16 @@ try {
   }
   writeFileSync(join(childRoot, 'web.json'), 'changed');
   await assert.rejects(project.start(['child-site']), /stale/);
-  process.env.LUQU_OUTPUT_PROJECT = childRoot;
+  process.env.TINFRA_OUTPUT_PROJECT = childRoot;
   await assert.rejects(project.start(['site']), /stale/);
-  const unsafeChild = Object.assign(luqu.bind('site', resource, binding(childRoot)), {
+  const unsafeChild = Object.assign(tinfra.bind('site', resource, binding(childRoot)), {
     output: '../override',
   });
-  await assert.rejects(luqu.include('child', unsafeChild).start(['child-site']), /stale/);
+  await assert.rejects(tinfra.include('child', unsafeChild).start(['child-site']), /stale/);
 } finally {
-  if (previousProject === undefined) delete process.env.LUQU_OUTPUT_PROJECT;
-  else process.env.LUQU_OUTPUT_PROJECT = previousProject;
-  if (previousOutput === undefined) delete process.env.LUQU_OUTPUT_ROOT;
-  else process.env.LUQU_OUTPUT_ROOT = previousOutput;
+  if (previousProject === undefined) delete process.env.TINFRA_OUTPUT_PROJECT;
+  else process.env.TINFRA_OUTPUT_PROJECT = previousProject;
+  if (previousOutput === undefined) delete process.env.TINFRA_OUTPUT_ROOT;
+  else process.env.TINFRA_OUTPUT_ROOT = previousOutput;
   rmSync(root, { recursive: true, force: true });
 }

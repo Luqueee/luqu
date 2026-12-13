@@ -6,7 +6,7 @@ import { afterAll, expect, it } from 'vitest';
 import { scratch } from '../scratch';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
-const root = scratch('.luqu-kit-guide-');
+const root = scratch('.tinfra-kit-guide-');
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 it('the setup script of the guide configures and starts a sample project', () => {
@@ -38,7 +38,7 @@ it('the setup script of the guide configures and starts a sample project', () =>
 
   writeFileSync(
     join(root, 'run.ts'),
-    `import lq from './luqu.config';
+    `import lq from './tinfra.config';
 await using env = await lq.start(['greeter']);
 console.log(await (await fetch(env.greeter.url)).text());
 `,

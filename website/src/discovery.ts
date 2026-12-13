@@ -70,13 +70,13 @@ function publishPage(dir: URL, pathname: string) {
 }
 
 export const discovery: AstroIntegration = {
-  name: 'luqu-discovery',
+  name: 'tinfra-discovery',
   hooks: {
     'astro:build:done': ({ dir, pages }) => {
       const routes = pages.map(({ pathname }) => pathname).toSorted();
       const published = routes.map((path) => publishPage(dir, path));
       const home = published[0];
-      if (!home || routes[0] !== '') throw new Error('Missing Luqu home page');
+      if (!home || routes[0] !== '') throw new Error('Missing Tinfra home page');
       const urls = published.map(
         ({ canonical }) => `<url><loc>${canonical.replaceAll('&', '&amp;')}</loc></url>`,
       );
@@ -89,7 +89,7 @@ export const discovery: AstroIntegration = {
         `User-agent: *\nAllow: /\n\nSitemap: ${home.canonical}sitemap.xml\n`,
       );
       const docs = published.filter((page) => page.entry);
-      const summary = `# Luqu\n\n> ${home.description}\n\nLuqu is experimental and not published yet. Run the examples from a repository checkout.`;
+      const summary = `# Tinfra\n\n> ${home.description}\n\nTinfra is experimental and not published yet. Run the examples from a repository checkout.`;
       const index = [
         summary,
         '## Documentation',

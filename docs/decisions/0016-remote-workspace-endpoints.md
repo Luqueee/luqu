@@ -26,36 +26,36 @@ interface WorkspaceEndpoint {
 }
 ```
 
-Luqu accepts it when it parses as a URL and:
+Tinfra accepts it when it parses as a URL and:
 
 - the scheme is `https:`, for any host; or the scheme is `http:` and the host is `127.0.0.1` or `[::1]`;
 - it carries no path other than `/`, no query, no fragment, and no username or password.
 
 Anything else fails the resource with `Workspace returned an invalid endpoint`. The message omits the URL, which may hold a secret. `url` is published as the URL's origin, and the readiness probe appends `readyPath` to it, still without following redirects.
 
-Plain HTTP stays limited to loopback so that no readiness probe or test traffic crosses a network in clear. `localhost` is not accepted: it is a name, not an address, and its resolution is not under Luqu's control. A runtime that forwards a port to the host returns `http://127.0.0.1:<port>`.
+Plain HTTP stays limited to loopback so that no readiness probe or test traffic crosses a network in clear. `localhost` is not accepted: it is a name, not an address, and its resolution is not under Tinfra's control. A runtime that forwards a port to the host returns `http://127.0.0.1:<port>`.
 
 ### `failed` is optional
 
-`WorkspaceInstance.failed` may be omitted by a runtime that cannot detect a later death. Luqu then learns of it only through readiness or the tests that use the workspace. A never-settling promise would claim a guarantee the runtime does not give.
+`WorkspaceInstance.failed` may be omitted by a runtime that cannot detect a later death. Tinfra then learns of it only through readiness or the tests that use the workspace. A never-settling promise would claim a guarantee the runtime does not give.
 
 ### No per-request credentials yet
 
-An endpoint that needs a header on every request is not supported. Doing it means a `headers` output that `luqu/http` clients apply, which changes `luqu` as well as `@luqu/workspaces`. It is deferred until a runtime needs it. E2B's default public URLs need none, so the first runtime is unaffected; restricted URLs and Daytona's preview tokens are out of reach until then.
+An endpoint that needs a header on every request is not supported. Doing it means a `headers` output that `tinfra/http` clients apply, which changes `tinfra` as well as `@tinfra/workspaces`. It is deferred until a runtime needs it. E2B's default public URLs need none, so the first runtime is unaffected; restricted URLs and Daytona's preview tokens are out of reach until then.
 
 ### Topology is documented, not detected
 
-A workspace resource takes no inputs from other resources, so a service in a remote sandbox cannot be pointed at a database Luqu started on the developer's machine. Supported services are self-contained, or reach external infrastructure through the `env` the runtime's spec carries. The documentation says so; Luqu does not try to detect it.
+A workspace resource takes no inputs from other resources, so a service in a remote sandbox cannot be pointed at a database Tinfra started on the developer's machine. Supported services are self-contained, or reach external infrastructure through the `env` the runtime's spec carries. The documentation says so; Tinfra does not try to detect it.
 
 ### Migration
 
-Only the Nestlet runtime changes: it maps the client's `{ host, port }` to `http://127.0.0.1:<port>`. The conformance suite checks the endpoint with the same rules the resource applies, and compares workspaces by `url`. `@luqu/workspaces` is in its first alpha, whose changeset states that APIs may change, so no compatibility shim is kept.
+Only the Nestlet runtime changes: it maps the client's `{ host, port }` to `http://127.0.0.1:<port>`. The conformance suite checks the endpoint with the same rules the resource applies, and compares workspaces by `url`. `@tinfra/workspaces` is in its first alpha, whose changeset states that APIs may change, so no compatibility shim is kept.
 
 ## Second runtime
 
-The port's second implementation is a Docker runtime that lives in the package's tests, over the `docker()` engine of `luqu/resources`. It passes `runWorkspaceRuntimeConformance` against a real Docker engine and serves HTTP from a `busybox` container. It forwards the port to `127.0.0.1`, starts from an image reference instead of a registered OCI layout, and cannot report a later failure, so it leaves `failed` out. The port needed no change for it. It is not exported: a runtime over Docker would duplicate `container()`.
+The port's second implementation is a Docker runtime that lives in the package's tests, over the `docker()` engine of `tinfra/resources`. It passes `runWorkspaceRuntimeConformance` against a real Docker engine and serves HTTP from a `busybox` container. It forwards the port to `127.0.0.1`, starts from an image reference instead of a registered OCI layout, and cannot report a later failure, so it leaves `failed` out. The port needed no change for it. It is not exported: a runtime over Docker would duplicate `container()`.
 
-E2B was the first remote target and was dropped because it is a paid service. The widening above stays: it is what any remote runtime needs, and E2B's documentation was the evidence for it. No remote runtime exists yet, so the `https` path is exercised only by Luqu's own tests. When one is built, it should check three things this ADR left open: how a runtime bounds a sandbox's lifetime, how it removes leftovers after a crash, and whether the provider's URLs need credentials.
+E2B was the first remote target and was dropped because it is a paid service. The widening above stays: it is what any remote runtime needs, and E2B's documentation was the evidence for it. No remote runtime exists yet, so the `https` path is exercised only by Tinfra's own tests. When one is built, it should check three things this ADR left open: how a runtime bounds a sandbox's lifetime, how it removes leftovers after a crash, and whether the provider's URLs need credentials.
 
 ## Alternatives considered
 
@@ -63,7 +63,7 @@ E2B was the first remote target and was dropped because it is a paid service. Th
 - **A second port for remote runtimes.** Rejected: the lifecycle, sharing and cleanup are identical; only the endpoint differs.
 - **Accept plain HTTP to any host.** Rejected: probes and tests would cross a network unencrypted, and later headers would leak.
 - **Keep `failed` required with a promise that never settles.** Rejected: it hides what the runtime cannot do.
-- **Add `headers` now.** Rejected: nothing consumes them yet, and consuming them reaches into `luqu`.
+- **Add `headers` now.** Rejected: nothing consumes them yet, and consuming them reaches into `tinfra`.
 
 ## Out of scope
 

@@ -1,4 +1,4 @@
-import { docker } from 'luqu';
+import { docker } from 'tinfra';
 import { expect, it, vi } from 'vitest';
 import type { WorkspaceRuntime } from '../../src';
 import { runWorkspaceRuntimeConformance } from '../../src';
@@ -25,7 +25,7 @@ const runtime: WorkspaceRuntime<DockerWorkspace> = {
       async acquire({ image, command, port }, { signal }) {
         signal.throwIfAborted();
         const container = await containers.run(
-          { image, command, ports: [port], labels: { 'luqu.test': 'workspaces-reference' } },
+          { image, command, ports: [port], labels: { 'tinfra.test': 'workspaces-reference' } },
           { signal },
         );
         return {

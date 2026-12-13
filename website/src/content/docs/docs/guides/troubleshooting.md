@@ -1,19 +1,19 @@
 ---
 title: Diagnose a failed test run
-description: Diagnose Luqu test failures involving configuration, service startup, HTTP validation, artifact drift, isolation and cleanup.
+description: Diagnose Tinfra test failures involving configuration, service startup, HTTP validation, artifact drift, isolation and cleanup.
 ---
 
 Start from the project directory and narrow the failure to one test:
 
 ```sh
-luqu --verbose test path/to/file.test.ts
+tinfra --verbose test path/to/file.test.ts
 ```
 
 Read the first failure and any cleanup failure separately: a cleanup error can be important without being the cause of the test failure. Redact environment values, request headers and application logs before sharing output.
 
 ## Configuration and runners
 
-- **No outputs or runner context.** Use `luqu test` instead of starting Vitest directly. Default-export the project, import the runner in the test file and match the CLI runner to the adapter.
+- **No outputs or runner context.** Use `tinfra test` instead of starting Vitest directly. Default-export the project, import the runner in the test file and match the CLI runner to the adapter.
 - **A callback cannot see a binding.** Check its `needs`, spelling, the selected project and `--only`. A service reading a database URL does not inject the database into every test.
 - **A cycle prevents startup.** Trace `ref` edges back to the first repeated binding. Move shared inputs into a separate dependency rather than adding a delay.
 
@@ -38,5 +38,5 @@ If a test passes alone but fails in a suite, inspect shared session values, data
 1. Pin the runtime and install from the lockfile. Build the checkout before invoking the local CLI.
 2. Provision only the required tools, such as a browser or a Docker daemon. Use isolated services and test credentials.
 3. Run the applicable `generate`, `compose` or `introspect` command with `--check`, using the same inputs as development.
-4. Run `luqu test` with the intended runner. Preserve failure diagnostics even if cleanup also fails.
+4. Run `tinfra test` with the intended runner. Preserve failure diagnostics even if cleanup also fails.
 5. After an interrupted run, identify orphaned resources before using [clean](/docs/reference/cli/#clean-up). Handle remotely owned containers on their own host.

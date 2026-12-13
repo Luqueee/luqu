@@ -20,6 +20,6 @@
     "types": ["node"],
     "jsx": "react-jsx"
   },
-  "include": ["**/*.ts", "**/*.tsx", ".luqu/routerSite/registry.d.ts"],
+  "include": ["**/*.ts", "**/*.tsx", ".tinfra/routerSite/registry.d.ts"],
   "exclude": ["**/node_modules", "**/dist", "build", ".react-router"]
 }

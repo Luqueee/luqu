@@ -53,8 +53,8 @@ it('rejects a runtime that starts workspaces after cancellation', async () => {
   ]);
 });
 
-it('rejects an endpoint Luqu would refuse to probe', async () => {
+it('rejects an endpoint Tinfra would refuse to probe', async () => {
   expect(await failures(runtime({ remoteHttp: true }))).toContain(
-    'serves an endpoint Luqu accepts and releases the workspace',
+    'serves an endpoint Tinfra accepts and releases the workspace',
   );
 });

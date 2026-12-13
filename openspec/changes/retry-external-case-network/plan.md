@@ -6,4 +6,6 @@ The `externalGrpcHealth` case failed in its `clone` phase on a shared runner whi
 
 - [x] Add a `retry` helper and `executeRetrying` to the external runner, with unit tests.
 - [x] Use it for the dependency install, the commit fetch and the container removal.
-- [ ] Watch the external cases over several CI runs.
+- [x] Watch the external cases over several CI runs.
+
+The `integration` job, which runs the external cases, passed on the pull request run (#167) and on all three attempts of the CI run for the merge commit on `main`.

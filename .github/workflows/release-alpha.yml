@@ -10,6 +10,12 @@ on:
       - 'package.json'
       - 'bun.lock'
   workflow_dispatch:
+    inputs:
+      channel:
+        description: Release channel
+        type: choice
+        options: [alpha, stable]
+        default: alpha
 
 permissions:
   contents: read
@@ -34,12 +40,19 @@ jobs:
           go-version: '1.27.4'
           cache-dependency-path: packages/tinfra/analyzer/go.sum
       - run: bun install --frozen-lockfile
-      - name: Materialize reviewed alpha versions
+      - name: Materialize reviewed versions
         shell: bash
+        env:
+          CHANNEL: ${{ inputs.channel }}
         run: |
-          bun run changeset pre enter alpha
+          if [[ "$CHANNEL" == stable ]]; then
+            expected=0.1.0
+          else
+            expected=0.1.0-alpha.0
+            bun run changeset pre enter alpha
+          fi
           bun run changeset version
-          version=$(jq -er '.version | select(. == "0.1.0-alpha.0")' packages/tinfra/package.json)
+          version=$(jq -er --arg expected "$expected" '.version | select(. == $expected)' packages/tinfra/package.json)
           go_manifest=packages/cli/package.json
           # The platform tarballs are generated, not versioned by Changesets.
           jq --arg version "$version" '
@@ -85,10 +98,10 @@ jobs:
         with:
           node-version: '24.21.0'
       - run: npm install --global --ignore-scripts pnpm@10.17.1
-      - name: Run the README demo against the exact alpha tarballs
+      - name: Run the README demo against the exact tarballs
         run: node tooling/distribution/test/consumer/demo-smoke.ts "$RUNNER_TEMP/alpha"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: tinfra-0.1.0-alpha.0
+          name: tinfra-${{ inputs.channel == 'stable' && '0.1.0' || '0.1.0-alpha.0' }}
           path: ${{ runner.temp }}/alpha/
           if-no-files-found: error

@@ -25,6 +25,8 @@ function packageManifest(source: string): PackageManifest {
 
 const output = resolve(process.argv[2] ?? '');
 const version = (await readFile(join(output, 'VERSION'), 'utf8')).trim();
+// A prerelease is installed from its tag; a stable version is the default `latest`.
+const tag = version.includes('-') ? 'alpha' : 'latest';
 const packages = new Map<
   string,
   {
@@ -66,7 +68,7 @@ const registry = createServer((request, response) => {
     response.end(
       JSON.stringify({
         name,
-        'dist-tags': { alpha: version },
+        'dist-tags': { [tag]: version },
         versions: {
           [version]: {
             ...entry.manifest,
@@ -102,9 +104,9 @@ async function run(
 }
 
 const matrix = [
-  [['npx', '--yes', 'tinfra@alpha', 'create', 'demo'], 'package-lock.json', ['npm', 'test']],
-  [['pnpm', 'dlx', 'tinfra@alpha', 'create', 'demo'], 'pnpm-lock.yaml', ['pnpm', 'test']],
-  [['bunx', 'tinfra@alpha', 'create', 'demo'], 'bun.lock', ['bun', 'run', 'test']],
+  [['npx', '--yes', `tinfra@${tag}`, 'create', 'demo'], 'package-lock.json', ['npm', 'test']],
+  [['pnpm', 'dlx', `tinfra@${tag}`, 'create', 'demo'], 'pnpm-lock.yaml', ['pnpm', 'test']],
+  [['bunx', `tinfra@${tag}`, 'create', 'demo'], 'bun.lock', ['bun', 'run', 'test']],
 ] as const;
 const temporary = await mkdtemp(join(tmpdir(), 'tinfra-alpha-demo-'));
 try {

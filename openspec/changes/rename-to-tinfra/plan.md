@@ -6,4 +6,6 @@ Replace the name Luqu with Tinfra in the packages, import paths, command, config
 
 - [x] Rename identifiers, paths, package scopes, the CLI binary, `TINFRA_*` variables, generated `.tinfra` directories and the OpenSpec schema.
 - [x] Refresh saved observation hashes, API reports and the website social image.
-- [ ] Run the full verification and the browser, distribution and integration CI jobs.
+- [x] Run the full verification and the browser, distribution and integration CI jobs.
+
+After refreshing the saved observation hashes and the alphabetical ordering in tests, `verify:fast` passed locally and the browser, distribution, integration and verify CI jobs passed on #157.

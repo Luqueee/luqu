@@ -96,9 +96,35 @@ it.each(['', '1', 'garbage\n'])('does not retry when the marker holds %j', (cont
   );
 });
 
-it('retries only after the recorded exit status proves the command ended', () => {
-  withFakeDocker('case "$*" in *" cat "*) echo 1; exit 0;; esac\nexit 1', (log) => {
-    expect(() => executeRetrying('id', '/work', ['true'], 5000)).toThrow('Docker command failed');
-    expect(execs(log)).toBe(3);
-  });
+const proven = 'case "$*" in *" cat "*) echo 1; exit 0;; esac\n';
+
+it('retries only after the proof and a restart that kills leftover processes', () => {
+  withFakeDocker(
+    `${proven}case "$*" in *" inspect "*) echo true; exit 0;; *" restart "*) exit 0;; esac\nexit 1`,
+    (log) => {
+      expect(() => executeRetrying('id', '/work', ['true'], 5000)).toThrow('Docker command failed');
+      expect(execs(log)).toBe(3);
+      const lines = readFileSync(log, 'utf8').trim().split('\n');
+      const restarts = lines.filter((line) => line.includes(' restart --signal KILL --time 0 id'));
+      expect(restarts).toHaveLength(2); // none after the last attempt
+      // every restart precedes the next attempt
+      lines.forEach((line, index) => {
+        if (/ exec .*sh -c/.test(` ${line}`) && index > 0)
+          expect(lines.slice(0, index).some((l) => l.includes(' restart '))).toBe(true);
+      });
+    },
+  );
 }, 15_000);
+
+it.each([
+  ['restart fails', 'case "$*" in *" restart "*) exit 1;; esac\nexit 1'],
+  [
+    'container not running after restart',
+    'case "$*" in *" inspect "*) echo false; exit 0;; *" restart "*) exit 0;; esac\nexit 1',
+  ],
+])('does not retry when %s', (_name, script) => {
+  withFakeDocker(`${proven}${script}`, (log) => {
+    expect(() => executeRetrying('id', '/work', ['true'], 5000)).toThrow('Docker command failed');
+    expect(execs(log)).toBe(1);
+  });
+});

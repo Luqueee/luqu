@@ -118,11 +118,29 @@ function ended(id: string, marker: string): boolean {
 }
 
 /**
+ * Kills every process in the container (descendants that outlive their parent, setsid and daemons
+ * included) by restarting it with SIGKILL; the filesystem and the bridge attachment are kept. True
+ * only if the restart succeeded and the container runs again.
+ */
+function isolate(id: string): boolean {
+  try {
+    docker(['restart', '--signal', 'KILL', '--time', '0', id], 60_000);
+    return docker(['inspect', '--format', '{{.State.Running}}', id], 15_000).trim() === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Like `execute`, for commands that reach the network: up to three attempts, each only after proof
- * that the previous one ended. The command runs under a wrapper that records its exit status in a
+ * that the previous one ended and after a restart that kills any process it left behind, so
+ * attempts never overlap. The command runs under a wrapper that records its exit status in a
  * unique file; the client's own exit code or error cannot prove that (a timeout or a transport
  * error can leave the process running), but a recorded status shows the command itself ended.
- * Without it the error is propagated and the container cleanup kills whatever is left.
+ * Without the proof, or if the restart fails, the error is propagated and the container cleanup
+ * kills whatever is left. The restart kills mid-write processes, so locks and partial files can
+ * remain and a later attempt may fail or see that state; it is not repaired. After the last
+ * attempt there is no restart.
  */
 export function executeRetrying(
   id: string,
@@ -131,15 +149,18 @@ export function executeRetrying(
   timeout?: number,
 ): string {
   const wrapper = '"$@"; status=$?; echo $status > "$0"; exit $status';
+  const attempts = 3;
+  let attempt = 0;
   return retry(
-    3,
+    attempts,
     () => {
+      attempt++;
       const marker = `/tmp/.tinfra-exec-${randomUUID()}`;
       try {
         return execute(id, cwd, ['sh', '-c', wrapper, marker, ...command], timeout);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Docker command failed';
-        throw new DockerError(message, ended(id, marker));
+        throw new DockerError(message, ended(id, marker) && (attempt === attempts || isolate(id)));
       }
     },
     undefined,

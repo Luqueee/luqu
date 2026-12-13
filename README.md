@@ -2,18 +2,18 @@
 
 Tinfra is a TypeScript-first toolkit for testing services and infrastructure written in any language. Declare the resources your tests need, run them with Vitest or `node:test`, and use typed clients for supported HTTP, gRPC and web workflows.
 
-> **Status: experimental alpha.** `0.1.0-alpha.0` is published on npm under the `alpha` tag. APIs and platform support may change, and `npm install tinfra` without a tag still resolves to an empty placeholder.
+> **Status: experimental.** `0.1.0` is published on npm. APIs and platform support may change before 1.0.
 
 ## Try the demo
 
 With Node.js 24 and your chosen package manager, run one of these:
 
 ```sh
-npx tinfra@alpha create demo
+npx tinfra create demo
 # or
-pnpm dlx tinfra@alpha create demo
+pnpm dlx tinfra create demo
 # or
-bunx tinfra@alpha create demo
+bunx tinfra create demo
 ```
 
 Tinfra creates `./tinfra-demo`, installs its dependencies and runs an HTTP test with `node:test`. It does not overwrite an existing directory. Docker and a separate CLI installation are not required.
@@ -27,7 +27,7 @@ npm test              # npx / npm
 # bun run test        # bunx
 ```
 
-To try the current source instead of the published alpha, clone this repository and run:
+To try the current source instead of the published release, clone this repository and run:
 
 ```sh
 bun install --frozen-lockfile
@@ -39,12 +39,12 @@ See the [examples catalog](examples/README.md) for the other runnable projects a
 
 ## Add Tinfra to a project
 
-Install the alpha as a development dependency:
+Install Tinfra as a development dependency:
 
 ```sh
-npm install --save-dev tinfra@alpha
-# or: pnpm add --save-dev tinfra@alpha
-# or: bun add --dev tinfra@alpha
+npm install --save-dev tinfra
+# or: pnpm add --save-dev tinfra
+# or: bun add --dev tinfra
 ```
 
 `tinfra` provides the public command. It fetches the matching `@tinfra/cli` on demand using the package manager that launched it; you do not need to install or invoke `@tinfra/cli` yourself. The first download needs registry access.

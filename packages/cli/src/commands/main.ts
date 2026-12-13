@@ -6,9 +6,7 @@ import { discoverWeb } from 'tinfra';
 import { checkProjects, generateProjects } from './generate';
 import { cleanProjects, introspectProject } from './maintenance';
 import { testProjects } from './test';
-
-const usage =
-  'Usage: tinfra [--verbose] <create demo|add <path> [--yes] [--run=local|container]|discover-web|generate [name] [--type web] [--output <path>] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [file...]|introspect <name> [--check]|compose <name> <file>... [--output <path>] [--check]|clean>';
+import { usage, wantsHelp } from './options';
 
 const runners = ['vitest', 'node:test'] as const;
 const runnerFlag = '--runner=';
@@ -147,6 +145,8 @@ function parse(args: readonly string[]) {
     output: outputFlag.value !== undefined,
     generate: generates,
   };
+  const unknown = names.find((name) => name.startsWith('-'));
+  if (unknown !== undefined) throw new Error(`Unknown option ${unknown}\n${usage}`);
   if (!allowed(rule, flags) || names.length < min || names.length > max) throw new Error(usage);
   const files = command === 'test' ? names : names.slice(1);
   return {
@@ -231,6 +231,10 @@ async function dispatch(parsed: Parsed, signal: AbortSignal): Promise<void> {
 }
 
 export async function main(args: readonly string[], signal: AbortSignal): Promise<void> {
+  if (wantsHelp(args)) {
+    process.stdout.write(`${usage}\n`);
+    return;
+  }
   if (args[0] === 'create') return runDemo(args, signal);
   if (args[0] === 'add') return add(args.slice(1));
   if (args[0] === 'discover-web') {

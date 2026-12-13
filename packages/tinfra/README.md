@@ -147,6 +147,11 @@ await channel.send({ requestId, ok: true });
 for await (const request of channel) await channel.send(answer(request));
 ```
 
+A method found in a descriptor registry at runtime has no field types. `grpc.unary<Req, Res>(registry, 'pkg.Service/Method')`
+(and `serverStream`, `clientStream`, `bidiStream`) finds it by its wire name, checks its kind and types it with the request
+and reply you declare, for `bind` and `grpc.handle`. The shapes are your statement, not derived from the descriptor. A field
+that carries JSON in a string stays a `string`: parse it where you read it.
+
 `grpc.serve` plays the other side inside a test: a server on `127.0.0.1` (no TLS, free port unless `port` is given) that
 answers the methods you hand it with `grpc.handle`. It records every call with its metadata and final status, answers
 `UNIMPLEMENTED` to the other methods of the same services, and `await using` closes it.

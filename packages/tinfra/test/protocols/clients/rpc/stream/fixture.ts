@@ -71,7 +71,7 @@ const file = create(FileDescriptorProtoSchema, {
     },
   ],
 });
-const registry = createFileRegistry(create(FileDescriptorSetSchema, { file: [file] }));
+export const registry = createFileRegistry(create(FileDescriptorSetSchema, { file: [file] }));
 const methods = registry.getService('fixture.stream.Counter')?.methods ?? [];
 
 function find(name: string): DescMethod {

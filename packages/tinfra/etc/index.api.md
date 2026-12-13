@@ -983,11 +983,15 @@ export interface GrpcClient extends AsyncDisposable {
     bind<M extends DescMethodBiDiStreaming>(method: M): BidiStreamMethod<MessageInitShape<M['input']>, MessageShape<M['output']>>;
 }
 
-/** Talks to gRPC services (`client`) and plays one inside a test (`serve`, `handle`). */
+/** Talks to gRPC services (`client`), plays one inside a test (`serve`, `handle`) and types methods found at runtime. */
 export declare const grpc: {
     readonly client: typeof client;
     readonly serve: typeof serve;
     readonly handle: typeof handle;
+    readonly unary: typeof unary;
+    readonly serverStream: typeof serverStream;
+    readonly clientStream: typeof clientStream;
+    readonly bidiStream: typeof bidiStream;
 };
 
 /** What a handler knows about the call it answers. */
@@ -4338,6 +4342,38 @@ export interface ClientStreamMethod<I, O> {
 export interface BidiStreamMethod<I, O> {
     open(options?: StreamOptions): BidiStream<I, O>;
 }
+
+/** Anything that finds a service by its full name: a `FileRegistry`, or a registry of generated code. */
+export interface ServiceLookup {
+    getService(typeName: string): DescService | undefined;
+}
+
+/** A message described at runtime whose fields are declared by `T`. */
+type Typed<T extends object> = GenMessage<Message & T>;
+
+/**
+ * Finds a unary method of a descriptor registry and types its messages.
+ *
+ * @param registry - Where the service lives, for example `createFileRegistry(descriptorSet)`.
+ * @param name - `package.Service/Method`, as on the wire.
+ * @returns The method, ready for `client.bind` or `grpc.handle`; `I` and `O` are what you declare of the request and the reply.
+ * @throws If the service or method does not exist, or the method is not unary.
+ * @example
+ * ```ts
+ * const register = grpc.unary<{ name: string }, { accepted: boolean }>(registry, 'pkg.Registry/Register');
+ * const { accepted } = await client.bind(register).call({ name: 'bot' });
+ * ```
+ */
+export declare function unary<I extends object, O extends object>(registry: ServiceLookup, name: string): DescMethodUnary<Typed<I>, Typed<O>>;
+
+/** Like {@link unary}, for a server-streaming method. */
+export declare function serverStream<I extends object, O extends object>(registry: ServiceLookup, name: string): DescMethodServerStreaming<Typed<I>, Typed<O>>;
+
+/** Like {@link unary}, for a client-streaming method. */
+export declare function clientStream<I extends object, O extends object>(registry: ServiceLookup, name: string): DescMethodClientStreaming<Typed<I>, Typed<O>>;
+
+/** Like {@link unary}, for a bidirectional-streaming method. */
+export declare function bidiStream<I extends object, O extends object>(registry: ServiceLookup, name: string): DescMethodBiDiStreaming<Typed<I>, Typed<O>>;
 
 /**
  * Pairs a method with the function that answers it. Pass the handlers to `grpc.serve`.

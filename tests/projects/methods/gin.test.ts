@@ -86,7 +86,7 @@ it('generates typed clients for Gin routes with binding rules and basic auth and
   expect(manifest).toContain('getUser');
   expect(manifest).toContain('deleteUser');
   configure(true);
-  expect(manifest).toContain('"minLength": 3');
+  expect(manifest).toContain('"minLength":3');
   expect(manifest).toContain('"Authorization"');
   execFileSync(
     'node',

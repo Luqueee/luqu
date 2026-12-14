@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { job, logs, port, serviceWith, template } from 'tinfra';
+import { job, logs, mergeContracts, port, serviceWith, template } from 'tinfra';
 
-for (const value of [job, logs, port, serviceWith, template])
+for (const value of [job, logs, mergeContracts, port, serviceWith, template])
   assert.equal(typeof value, 'function');

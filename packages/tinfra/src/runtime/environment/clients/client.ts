@@ -6,6 +6,8 @@ import { isGenerated } from './manifest';
 import type { Generated } from './manifest';
 import { databaseClient } from './database';
 import { httpClient } from './http';
+import { documentsClient } from './documents';
+import type { DocumentOptions } from './documents';
 import { storeClient } from './store';
 
 /** What a binding can add next to the outputs of its resource. */
@@ -15,6 +17,7 @@ export interface ClientOptions {
   readonly credentials?: HttpCredentials;
   readonly schema?: DatabaseSchema;
   readonly store?: true;
+  readonly documents?: DocumentOptions;
   readonly client?: ClientFactory<unknown>;
   readonly clientScope?: 'test';
 }
@@ -51,12 +54,20 @@ function generatedClient(
   };
 }
 
+/** The client a resource gives itself: its key-value store or its documents. */
+function resourceClient(options: ClientOptions): ResourceClientFactory | undefined {
+  if (options.store) return storeClient;
+  return options.documents ? documentsClient(options.documents) : undefined;
+}
+
 /** The client factory of a binding's options, if it asked for one. */
 export function clientOf(options: ClientOptions | undefined): ResourceClientFactory | undefined {
   if (!options) return undefined;
   if (options.client) {
-    if ([options.contract, options.schema, options.store].some(Boolean))
-      throw new TypeError('A client factory cannot be combined with contract, schema or store');
+    if ([options.contract, options.schema, options.store, options.documents].some(Boolean))
+      throw new TypeError(
+        'A client factory cannot be combined with contract, schema, store or documents',
+      );
     const factory = options.client;
     return (outputs, _resource, context) => factory(outputs, context);
   }
@@ -65,6 +76,5 @@ export function clientOf(options: ClientOptions | undefined): ResourceClientFact
   if (isGenerated(options.contract)) return generatedClient(options.contract, options.credentials);
   if (options.contract) return httpClient(options.contract, options.credentials);
   if (options.schema) return databaseClient(options.schema);
-  if (options.store) return storeClient;
-  return undefined;
+  return resourceClient(options);
 }

@@ -29,7 +29,7 @@ export type ModuleRecord = {
   pure?: boolean;
   effectExecution?: boolean;
   /** Of a driver folder: which family of drivers its shape follows; `relational` when omitted. */
-  family?: 'relational' | 'keyvalue';
+  family?: 'relational' | 'keyvalue' | 'document';
 };
 
 export type Registry = {

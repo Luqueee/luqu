@@ -41,4 +41,5 @@ export type FactoryBindingOptions<Client> = BindingOptions & {
   readonly contract?: never;
   readonly schema?: never;
   readonly store?: never;
+  readonly documents?: never;
 };

@@ -20,6 +20,10 @@ const families = {
     files: { required: ['index', 'driver', 'errors'], optional: ['loader'] },
     tests: ['conformance'],
   },
+  document: {
+    files: { required: ['index', 'driver', 'errors'], optional: ['loader'] },
+    tests: ['conformance'],
+  },
 };
 type Family = keyof typeof families;
 

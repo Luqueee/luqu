@@ -97,6 +97,7 @@
         "tinfra/infrastructure/engines/testcontainers/api",
         "tinfra/infrastructure/resources",
         "tinfra/infrastructure/drivers/redis",
+        "tinfra/infrastructure/drivers/mongodb",
         "tinfra/infrastructure/drivers/mysql",
         "tinfra/infrastructure/drivers/postgres",
         "tinfra/runtime/environment",
@@ -1169,6 +1170,7 @@
       "path": "packages/tinfra/src/infrastructure/resources",
       "entryPoints": ["packages/tinfra/src/infrastructure/resources/index.ts"],
       "allowedModules": [
+        "tinfra/infrastructure/drivers/mongodb",
         "tinfra/infrastructure/drivers/mysql",
         "tinfra/infrastructure/drivers/postgres",
         "tinfra/infrastructure/drivers/redis",
@@ -1177,6 +1179,14 @@
         "tinfra/runtime/resources"
       ],
       "pure": true
+    },
+    {
+      "id": "tinfra/infrastructure/drivers/mongodb",
+      "package": "tinfra",
+      "path": "packages/tinfra/src/infrastructure/drivers/mongodb",
+      "entryPoints": ["packages/tinfra/src/infrastructure/drivers/mongodb/index.ts"],
+      "allowedModules": ["tinfra/runtime/databases"],
+      "family": "document"
     },
     {
       "id": "tinfra/infrastructure/drivers/redis",
@@ -1344,6 +1354,7 @@
       "path": "packages/tinfra/src/infrastructure/drivers",
       "entryPoints": ["packages/tinfra/src/infrastructure/drivers/index.ts"],
       "allowedModules": [
+        "tinfra/infrastructure/drivers/mongodb",
         "tinfra/infrastructure/drivers/mysql",
         "tinfra/infrastructure/drivers/postgres",
         "tinfra/infrastructure/drivers/redis"
@@ -1502,6 +1513,7 @@
     "pg",
     "mysql2",
     "ioredis",
+    "mongodb",
     "consola",
     "@nestlet/client"
   ]

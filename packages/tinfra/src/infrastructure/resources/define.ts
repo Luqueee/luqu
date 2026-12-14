@@ -1,7 +1,12 @@
 import { container } from '../../runtime/providers';
-import { keyValueSource, relationalSchemaSource, runMigration } from '../../runtime/databases';
+import {
+  documentSource,
+  keyValueSource,
+  relationalSchemaSource,
+  runMigration,
+} from '../../runtime/databases';
 import type { Address, ContainerOptions, ContainerOutputs, Ready } from '../../runtime/providers';
-import type { KeyValueDriver, RelationalDriver } from '../../runtime/databases';
+import type { DocumentDriver, KeyValueDriver, RelationalDriver } from '../../runtime/databases';
 import type { Input, Isolation, Resource } from '../../runtime/resources';
 
 /**
@@ -71,6 +76,12 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
    * starts offer it, so the client never reaches a borrowed store. Not combined with `relationalDriver`.
    */
   readonly keyValueDriver?: KeyValueDriver;
+  /**
+   * The document technology: lets Tinfra open a typed client of the documents. Only databases a
+   * resource starts offer it, so the client never reaches a borrowed database. Not combined with
+   * the other drivers.
+   */
+  readonly documentDriver?: DocumentDriver;
   /**
    * Gives each test or test file a private copy of the resource, for `bind(..., { isolate })`.
    *
@@ -156,9 +167,12 @@ export function defineContainerResource<Options, const Extra extends string>(
       ...(own.migrate && own.migrateOnStart ? { afterReady: migrateOnReady(own.migrate) } : {}),
     });
     const isolated = spec.isolation ? { ...base, isolation: spec.isolation(own.migrate) } : base;
-    const resource = spec.keyValueDriver
+    const keyed = spec.keyValueDriver
       ? { ...isolated, store: keyValueSource(spec.keyValueDriver) }
       : isolated;
+    const resource = spec.documentDriver
+      ? { ...keyed, documents: documentSource(spec.documentDriver) }
+      : keyed;
     if (!spec.relationalDriver) return resource;
     return {
       ...resource,

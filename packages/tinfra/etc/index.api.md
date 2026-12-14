@@ -80,6 +80,16 @@ export declare const bundleSchemas: (schemas: readonly PortableSchema[]) => Sche
 
 export declare const listKeys: Readonly<Record<string, true>>, mapKeys: Readonly<Record<string, true>>, scalarKeys: Readonly<Record<string, true>>, schemaKeys: Readonly<Record<string, true>>;
 
+/**
+ * The document driver of MongoDB. Loads the `mongodb` library on use.
+ *
+ * @example
+ * ```ts
+ * await using client = await documentClient(mongoDriver, { url: 'mongodb://127.0.0.1:27017' }, { database: 'app' });
+ * ```
+ */
+export declare const mongoDriver: DocumentDriver;
+
 /** MySQL as a {@link RelationalDriver}: connects with `mysql2` and reads `information_schema`. */
 export declare const mysqlDriver: RelationalDriver;
 
@@ -265,6 +275,12 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
      */
     readonly keyValueDriver?: KeyValueDriver;
     /**
+     * The document technology: lets Tinfra open a typed client of the documents. Only databases a
+     * resource starts offer it, so the client never reaches a borrowed database. Not combined with
+     * the other drivers.
+     */
+    readonly documentDriver?: DocumentDriver;
+    /**
      * Gives each test or test file a private copy of the resource, for `bind(..., { isolate })`.
      *
      * @param migrate - The migration command of the build, run once on the template of the session.
@@ -304,6 +320,33 @@ export type ContainerResourceFactory<Options, Extra extends string> = ((options?
  * ```
  */
 export declare function defineContainerResource<Options, const Extra extends string>(spec: ContainerResourceSpec<Options, Extra>): ContainerResourceFactory<Options, Extra>;
+
+/** Options of the MongoDB resource. */
+export interface MongoOptions {
+    /** Root user, created on first start; give it together with `password`. */
+    readonly username?: string;
+    /** Root password; give it together with `username`. */
+    readonly password?: string;
+}
+
+/**
+ * A MongoDB server in a container, ready when the real server answers `ping` (not the temporary
+ * one of the first start).
+ *
+ * Needs the `containers` capability. Nothing is persisted beyond the session.
+ *
+ * @param options - `username` and `password` for the root user, plus the common overrides (`image`,
+ * `port`, `hostPort`, `env`, `command`, `ready`); all optional.
+ * @returns A resource with the outputs `url` (credentials URL-encoded, `authSource=admin`), `host`, `port` and `address`.
+ * @remarks Bind it with `{ documents: { database } }` for a typed `client` of its documents.
+ * @example
+ * ```ts
+ * const lq = tinfra
+ *   .use(docker())
+ *   .bind('mongo', mongo({ username: 'app', password: 's3cret' }), { documents: { database: 'app' } });
+ * ```
+ */
+export declare const mongo: import("../index.js").ContainerResourceFactory<MongoOptions, "url">;
 
 /**
  * A Dragonfly server in a container, ready when it answers `PING`.
@@ -1936,6 +1979,100 @@ export declare function reapOrphans(runtime: ContainerRuntime, options: {
 }): Promise<readonly string[]>;
 
 /**
+ * Opens typed access to a document database through its driver.
+ *
+ * @param driver - The technology of the database.
+ * @param outputs - The outputs of the acquired resource, such as `url`.
+ * @param options - The `database` to use and, optionally, a Standard Schema per collection.
+ * @returns A connected client; disposing it closes the connection.
+ * @throws If the driver cannot connect; the message is the driver's.
+ * @remarks Collections, filters and documents are checked here, before the driver is called.
+ */
+export declare function documentClient<C extends DocumentSchemas>(driver: DocumentDriver, outputs: Readonly<Record<string, string>>, options: {
+    readonly database: string;
+    readonly collections?: C;
+}): Promise<DocumentClient<C>>;
+
+/** What the database under test needs. */
+export interface DocumentConformanceOptions {
+    /** The outputs of the running server, such as `url`. */
+    readonly outputs: Readonly<Record<string, string>>;
+    /** A database the suite may write to; every collection it creates starts with `prefix`. */
+    readonly database: string;
+    /** Start of the collection names the suite uses; the suite does not remove them, so use a throwaway server. */
+    readonly prefix: string;
+}
+
+/** One check of the conformance suite. */
+export interface DocumentConformanceCheck {
+    readonly name: string;
+    /** Rejects when the driver breaks the contract. */
+    run(): Promise<void>;
+}
+
+/**
+ * The checks every {@link DocumentDriver} must pass: insert and read back, a caller's `_id`,
+ * equality filters of every kind, ordering and limit, unknown collections, a connection attempt
+ * that is already cancelled, and a connection that closes twice.
+ *
+ * @param driver - The driver under test.
+ * @param options - A running server, a database and a collection prefix the suite may use.
+ * @returns Checks to run one by one from your test runner; they need the server in `options`.
+ * @example
+ * ```ts
+ * for (const check of runDocumentDriverConformance(driver, { outputs, database: 'conf', prefix: 'tinfra_' }))
+ *   it(check.name, () => check.run());
+ * ```
+ */
+export declare function runDocumentDriverConformance(driver: DocumentDriver, options: DocumentConformanceOptions): readonly DocumentConformanceCheck[];
+
+/** A document as a store holds it; an `_id` that the store generated is given back as a string. */
+export type Document = Readonly<Record<string, unknown>>;
+
+/** The values a filter can compare with equality. */
+export type FilterValue = string | number | boolean | null;
+
+/** Equality on top-level fields; every field must match. */
+export type DocumentFilter = Readonly<Record<string, FilterValue>>;
+
+/** One open connection to a document database; disposing it closes the connection. */
+export interface DocumentConnection extends AsyncDisposable {
+    /** The documents of a collection that match the filter, ordered by `_id`; at most `limit` when given. */
+    find(collection: string, filter: DocumentFilter, limit: number | undefined): Promise<readonly Document[]>;
+    /** How many documents match the filter. */
+    count(collection: string, filter: DocumentFilter): Promise<number>;
+    /** Stores a document, creating the collection when it is new, and returns it as stored. */
+    insert(collection: string, document: Document): Promise<Document>;
+}
+
+/**
+ * How Tinfra talks to one document database. A technology is a value that implements this port;
+ * the client imports no technology, so a driver can live outside this repository.
+ */
+export interface DocumentDriver {
+    /**
+     * Opens a connection to a running server.
+     *
+     * @param outputs - The outputs of the acquired resource, such as `url`.
+     * @param options - The `database` to use and a `signal` that aborts the attempt.
+     * @returns The connection; the caller disposes it.
+     * @throws With a message that never includes the connection URL or credentials.
+     */
+    connect(outputs: Readonly<Record<string, string>>, options: {
+        readonly database: string;
+        readonly signal: AbortSignal;
+    }): Promise<DocumentConnection>;
+}
+
+/**
+ * The {@link DocumentSource} of a resource whose database is reached through `driver`.
+ *
+ * @param driver - The technology of the database.
+ * @returns A source for `Resource.documents`.
+ */
+export declare function documentSource(driver: DocumentDriver): DocumentSource;
+
+/**
  * Opens typed access to a key-value store through its driver.
  *
  * @param driver - The technology of the store.
@@ -2253,6 +2390,68 @@ export interface KeyValueSource {
      * @returns The client; the scope that holds it disposes it.
      */
     client(outputs: Readonly<Record<string, string>>): Promise<KeyValueClient>;
+}
+
+/** Standard Schemas by collection name, to type and validate what a document client reads and inserts. */
+export type DocumentSchemas = Readonly<Record<string, StandardSchemaV1>>;
+
+/**
+ * Typed access to the collections of a document database, for assertions and fixtures. It offers
+ * no update, delete, aggregation or operator: a filter is equality on top-level fields.
+ *
+ * @typeParam C - The Standard Schemas given by collection; their collections are typed and validated, the others are plain {@link Document}s.
+ * @remarks Disposing it (`await using`, or the scope that built it) closes its connection. Only
+ * resources that Tinfra itself starts offer one, so fixtures are never written to a borrowed database.
+ */
+export interface DocumentClient<C extends DocumentSchemas = NoSchemas> extends AsyncDisposable {
+    /**
+     * The first document that matches, by `_id` order.
+     *
+     * @param collection - A non-empty name without `$` or NUL, not starting with `system.`.
+     * @param filter - Equality on top-level fields (string, number, boolean or null).
+     * @returns The document, or `undefined` when none matches.
+     * @throws If the collection or filter is invalid, or a stored document does not match its schema.
+     */
+    get<const K extends string>(collection: K, filter: DocumentFilter): Promise<Output<C, K> | undefined>;
+    /**
+     * The documents that match, ordered by `_id`.
+     *
+     * @param collection - A collection name.
+     * @param filter - Equality on top-level fields; every document when omitted.
+     * @throws If the collection or filter is invalid, or a stored document does not match its schema.
+     */
+    find<const K extends string>(collection: K, filter?: DocumentFilter): Promise<readonly Output<C, K>[]>;
+    /**
+     * How many documents match.
+     *
+     * @param collection - A collection name.
+     * @param filter - Equality on top-level fields; every document when omitted.
+     */
+    count(collection: string, filter?: DocumentFilter): Promise<number>;
+    /**
+     * Stores one document, creating the collection when it is new.
+     *
+     * @param collection - A collection name.
+     * @param document - An object whose fields do not start with `$`; checked against the collection's schema if it has one.
+     * @returns The document as stored, with the `_id` the database generated (as a string) when none was given.
+     * @throws If the document does not match its schema or the database rejects it.
+     */
+    insert<const K extends string>(collection: K, document: Input<C, K>): Promise<Output<C, K>>;
+}
+
+/** How a resource that holds documents offers its {@link DocumentClient}. */
+export interface DocumentSource {
+    /**
+     * Opens access to the running resource; see `Tinfra.bind` with `documents`.
+     *
+     * @param outputs - The outputs of the acquired resource, such as `url`.
+     * @param options - The `database` to use and a Standard Schema per collection.
+     * @returns The client; the scope that holds it disposes it.
+     */
+    client<C extends DocumentSchemas>(outputs: Readonly<Record<string, string>>, options: {
+        readonly database: string;
+        readonly collections?: C;
+    }): Promise<DocumentClient<C>>;
 }
 
 /**
@@ -2960,11 +3159,9 @@ export interface Tinfra<B extends Bindings = NoBindings> extends Running<B>, Tin
     }): Tinfra<B & {
         readonly [K in Name]: ClientBinding<OutputsOf<R>, RelationalClient<S>>;
     }>;
-    /** Declares a key-value store whose `KeyValueClient` the test receives: `{ url, client }`. */
-    bind<const Name extends string, R extends Resource>(name: Name, definition: R | ((handles: Handles<B>) => R), options: BindingOptions & {
-        readonly store: true;
-    }): Tinfra<B & {
-        readonly [K in Name]: ClientBinding<OutputsOf<R>, KeyValueClient>;
+    /** Declares a key-value store (`store: true`) or a document database (`documents: { database, collections? }`) whose typed client the test receives: `{ url, client }`. */
+    bind<const Name extends string, R extends Resource, const O extends BindingOptions & KeyedClient>(name: Name, definition: R | ((handles: Handles<B>) => R), options: O): Tinfra<B & {
+        readonly [K in Name]: ClientBinding<OutputsOf<R>, KeyedClientOf<O>>;
     }>;
     /**
      * Declares a value built in the test process: a database helper, a generated client, a fake clock.
@@ -3766,6 +3963,8 @@ export interface Resource<Outputs extends Record<string, string> = Record<string
     readonly schema?: SchemaSource;
     /** Present on resources that hold keys; read by `Tinfra.bind` with `store`. */
     readonly store?: KeyValueSource;
+    /** Present on resources that hold documents; read by `Tinfra.bind` with `documents`. */
+    readonly documents?: DocumentSource;
     /** Present on resources that can give each test or file a private copy of themselves. */
     readonly isolation?: Isolation;
     /** Set by `bind(..., { isolate })`: the scope that gets its own copy. */
@@ -4557,6 +4756,13 @@ export interface ChannelMessage {
 export interface Subscription extends AsyncIterable<ChannelMessage>, AsyncDisposable {
 }
 
+/** No collection has a schema: the default of {@link DocumentClient}. */
+export type NoSchemas = Readonly<Record<string, never>>;
+
+type Output<C extends DocumentSchemas, K extends string> = K extends keyof C ? [C[K]] extends [never] ? Document : StandardSchemaV1.InferOutput<C[K]> : Document;
+
+type Input<C extends DocumentSchemas, K extends string> = K extends keyof C ? [C[K]] extends [never] ? Document : StandardSchemaV1.InferInput<C[K]> : Document;
+
 type ValueOf<C extends ColumnSchema> = {
     string: string;
     number: number;
@@ -4575,6 +4781,28 @@ type InsertMode<C extends ColumnSchema> = C extends {
 } ? 'optional' : 'required';
 
 type Comparable = 'string' | 'number' | 'boolean' | 'date';
+
+/** What a binding asks for with `documents`: the database, and optionally a schema per collection. */
+export interface DocumentOptions {
+    readonly database: string;
+    readonly collections?: DocumentSchemas;
+}
+
+/** The bindings whose client comes from the resource itself: a key-value store or a document database. */
+export type KeyedClient = {
+    readonly store: true;
+} | {
+    readonly documents: DocumentOptions;
+};
+
+/** The client such options ask for: collections without a schema are plain documents. */
+export type KeyedClientOf<O> = O extends {
+    readonly store: true;
+} ? KeyValueClient : O extends {
+    readonly documents: {
+        readonly collections: infer C extends DocumentSchemas;
+    };
+} ? DocumentClient<C> : DocumentClient;
 
 declare const service: Schema.Struct<{
     readonly definitions: Schema.$Record<Schema.String, Schema.Codec<Schema.Json, Schema.Json, never, never>>;
@@ -4682,6 +4910,7 @@ export type FactoryBindingOptions<Client> = BindingOptions & {
     readonly contract?: never;
     readonly schema?: never;
     readonly store?: never;
+    readonly documents?: never;
 };
 
 export interface TinfraTesting<Description> {

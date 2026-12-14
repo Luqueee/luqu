@@ -1,5 +1,5 @@
 import type { ContainerRuntime } from '../containers';
-import type { KeyValueSource, SchemaSource } from '../databases';
+import type { DocumentSource, KeyValueSource, SchemaSource } from '../databases';
 import type { Handle, Input } from './input';
 
 export type { BindingRef, Handle, Input, Ref, ResourceRef, Template } from './input';
@@ -221,6 +221,8 @@ export interface Resource<
   readonly schema?: SchemaSource;
   /** Present on resources that hold keys; read by `Tinfra.bind` with `store`. */
   readonly store?: KeyValueSource;
+  /** Present on resources that hold documents; read by `Tinfra.bind` with `documents`. */
+  readonly documents?: DocumentSource;
   /** Present on resources that can give each test or file a private copy of themselves. */
   readonly isolation?: Isolation;
   /** Set by `bind(..., { isolate })`: the scope that gets its own copy. */

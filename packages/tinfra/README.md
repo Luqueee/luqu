@@ -157,6 +157,12 @@ subscribers received it, `client.channels('EVENT:*')` lists the channels somebod
 `await using inbox = await client.subscribe(['EVENT:*'])` resolves once the subscription is confirmed, so a message
 published next is not lost; read it once with `for await (const { channel, message } of inbox)`.
 
+`mongo({ username, password })` starts MongoDB, ready when the real server answers `ping`. Bound with
+`{ documents: { database: 'app' } }` the test gets `client.insert / get / find / count` on collections, as a short
+list checked before the driver (equality filters on top-level fields; no operators, update or delete). Pass
+`collections: { bots: botSchema }` (any Standard Schema) to validate inserts and type reads of that collection; the
+other collections are plain documents. A generated `_id` comes back as a string.
+
 `grpc.serve` plays the other side inside a test: a server on `127.0.0.1` (no TLS, free port unless `port` is given) that
 answers the methods you hand it with `grpc.handle`. It records every call with its metadata and final status, answers
 `UNIMPLEMENTED` to the other methods of the same services, and `await using` closes it.

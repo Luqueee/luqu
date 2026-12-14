@@ -1,9 +1,9 @@
-import type { KeyValueClient, RelationalClient, DatabaseSchema } from '../../databases';
+import type { RelationalClient, DatabaseSchema } from '../../databases';
 import type { Importer, Plugin, Resource } from '../../resources';
 import type { HttpClient } from '../../../protocols/clients/http';
 import type { HttpCredentials } from '../../../protocols/clients/http';
 import type { HttpContract } from '../../../protocols/contracts/http';
-import type { Generated } from '../clients';
+import type { Generated, KeyedClient, KeyedClientOf } from '../clients';
 import type {
   Bindings,
   ClientBinding,
@@ -165,12 +165,12 @@ export interface Tinfra<B extends Bindings = NoBindings>
     definition: R | ((handles: Handles<B>) => R),
     options: BindingOptions & { readonly schema: S },
   ): Tinfra<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, RelationalClient<S>> }>;
-  /** Declares a key-value store whose `KeyValueClient` the test receives: `{ url, client }`. */
-  bind<const Name extends string, R extends Resource>(
+  /** Declares a key-value store (`store: true`) or a document database (`documents: { database, collections? }`) whose typed client the test receives: `{ url, client }`. */
+  bind<const Name extends string, R extends Resource, const O extends BindingOptions & KeyedClient>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: BindingOptions & { readonly store: true },
-  ): Tinfra<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, KeyValueClient> }>;
+    options: O,
+  ): Tinfra<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, KeyedClientOf<O>> }>;
   /**
    * Declares a value built in the test process: a database helper, a generated client, a fake clock.
    *

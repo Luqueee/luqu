@@ -6,6 +6,8 @@ export type {
   ContainerResourceSpec,
 } from './define';
 export { checkResourceSpec } from './conformance';
+export { mongo } from './document/mongo';
+export type { MongoOptions } from './document/mongo';
 export { dragonfly } from './key-value/dragonfly';
 export { redis } from './key-value/redis';
 export type { RedisOptions } from './key-value/redis';

@@ -5,6 +5,7 @@ import type {
   DescMethodBiDiStreaming,
   DescMethodClientStreaming,
   DescMethodServerStreaming,
+  DescMethodUnary,
 } from '@bufbuild/protobuf';
 import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import {
@@ -45,6 +46,11 @@ const file = create(FileDescriptorProtoSchema, {
       name: 'Counter',
       method: [
         {
+          name: 'Double',
+          inputType: '.fixture.stream.Number',
+          outputType: '.fixture.stream.Number',
+        },
+        {
           name: 'Count',
           inputType: '.fixture.stream.Number',
           outputType: '.fixture.stream.Number',
@@ -84,6 +90,8 @@ const kinds = {
   client: 'client_streaming',
   bidi: 'bidi_streaming',
 } as const;
+const isUnary = (m: DescMethod): m is DescMethodUnary<NumDesc, NumDesc> =>
+  m.methodKind === kinds.unary;
 const isServer = (m: DescMethod): m is DescMethodServerStreaming<NumDesc, NumDesc> =>
   m.methodKind === kinds.server;
 const isClient = (m: DescMethod): m is DescMethodClientStreaming<NumDesc, NumDesc> =>
@@ -104,6 +112,12 @@ function bidiStreaming(method: DescMethod) {
   return method;
 }
 
+function unary(method: DescMethod) {
+  if (!isUnary(method)) throw new Error('not unary');
+  return method;
+}
+
+export const double = unary(find('Double'));
 export const count = serverStreaming(find('Count'));
 export const sum = clientStreaming(find('Sum'));
 export const echo = bidiStreaming(find('Echo'));

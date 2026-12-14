@@ -1,6 +1,6 @@
 # 0019 — gRPC streaming clients and in-test servers
 
-Status: proposed; accepted when the maintainer approves the PR that introduces it. Builds on ADR 0004 and the `grpc-client` capability. Phase 1 (streaming client) is implemented on `feat/grpc-streaming-client`; phases 2 and 3 are not.
+Status: proposed; accepted when the maintainer approves the PR that introduces it. Builds on ADR 0004 and the `grpc-client` capability. Phase 1 (streaming client) is implemented on `feat/grpc-streaming-client` and phase 2 (`grpc.serve`) on `feat/grpc-serve`; phase 3 is not.
 
 ## Context
 
@@ -41,15 +41,21 @@ const upload = client.bind(sum).open();              // client streaming: send()
 ### A server for a contract
 
 ```ts
-await using fake = await grpc.serve(contract, {
-  Registry: { registerCore: (request, call) => ({ accepted: true, heartbeat_interval_ms: 2000 }) },
-  CoreChannel: { workChannel: async (stream) => { … } },
-});
-fake.address;      // loopback host:port to give to the system under test
-fake.calls;        // every call received, with metadata, for assertions
+await using fake = await grpc.serve([
+  grpc.handle(registerCore, (request, call) => ({ accepted: true, heartbeatIntervalMs: 2000 })),
+  grpc.handle(workChannel, async (requests, stream, call) => {
+    await stream.send({ requestId: '1' });
+    for await (const answer of requests) { … }
+  }),
+]);
+fake.address;                 // `http://127.0.0.1:<port>`: the `baseUrl` of grpc.client or the system under test
+fake.calls;                   // every call received, with metadata and final status, for assertions
+await fake.waitFor((call) => call.method.endsWith('/RegisterCore'));
 ```
 
-An unhandled method answers `UNIMPLEMENTED` and is listed in `calls`, so a test does not pass by silence. The server listens on loopback only and uses no TLS; it is a test double, not a service.
+Handlers are built with `grpc.handle(method, run)`, typed by the kind of the method (unary and client streaming return the reply; server and bidirectional streaming send through a writer). Throw `GrpcStatusError(code, message)` to fail a call; any other error becomes `INTERNAL`. The handler's `call.signal` aborts when the client cancels. Methods of the same service without a handler answer `UNIMPLEMENTED`; services never named are not registered and are not recorded.
+
+A method without handler answers `UNIMPLEMENTED` and is listed in `calls` with `handled: false`, so a test does not pass by silence. The server listens on loopback only and uses no TLS; it is a test double, not a service.
 
 ### One transport copy
 
@@ -62,7 +68,7 @@ TCP clients accept `security: { kind: 'insecure' }` only for loopback addresses,
 ## Phases
 
 1. Streaming kinds, metadata and cancellation on the client, with an in-process `grpc-js` server fixture in tests. **Done:** `src/protocols/clients/rpc/client/stream.ts`, tests in `test/protocols/clients/rpc/stream`.
-2. `grpc.serve`, built on the same fixture.
+2. `grpc.serve` and `grpc.handle`. **Done:** `src/protocols/clients/rpc/server`, tests in `test/protocols/clients/rpc/stream/serve.test.ts`.
 3. Descriptor-driven typing of the payload and a documented place for conventions such as JSON-in-a-string fields (left to the application; Tinfra does not interpret them).
 
 ## Out of scope

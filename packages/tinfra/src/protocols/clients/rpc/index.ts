@@ -1,4 +1,18 @@
-export { grpc, StreamCallError, UnaryCallError } from './client';
+export { grpc } from './grpc';
+export { StreamCallError, UnaryCallError } from './client';
+export { GrpcStatusError } from './server';
+export type {
+  BidiStreamHandler,
+  CallContext,
+  ClientStreamHandler,
+  GrpcServeOptions,
+  GrpcServer,
+  Handler,
+  RecordedCall,
+  ServerStreamHandler,
+  ServerWriter,
+  UnaryHandler,
+} from './server';
 export type {
   ClientSecurity,
   GrpcClient,

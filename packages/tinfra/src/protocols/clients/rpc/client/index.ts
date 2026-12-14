@@ -1,4 +1,6 @@
-export { grpc } from './create';
+export { client } from './create';
+export { fromGrpcMetadata } from './metadata';
+export { serverTransport } from './transport';
 export { StreamCallError, UnaryCallError } from './errors';
 export type {
   ClientSecurity,

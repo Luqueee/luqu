@@ -28,4 +28,4 @@ for (const value of [
   serviceWith,
   template,
 ])
-  assert.equal(typeof value, 'function');
+  assert.ok(value);

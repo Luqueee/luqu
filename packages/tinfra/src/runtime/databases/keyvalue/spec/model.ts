@@ -1,4 +1,4 @@
-import type { SetOptions } from '../driver';
+import type { ChannelMessage, SetOptions } from '../driver';
 
 /**
  * Everything one key-value technology provides. Tinfra validates keys and options, closes each
@@ -35,4 +35,20 @@ export interface KeyValueDriverSpec<Conn> {
   scan(connection: Conn, pattern: string): Promise<readonly string[]>;
   /** The seconds left of a key, or `undefined` with no lifetime or no key. */
   ttl(connection: Conn, key: string): Promise<number | undefined>;
+  /** Publishes a message; the number of subscribers that received it. Omit when the technology has no publish/subscribe. */
+  publish?: (connection: Conn, channel: string, message: string) => Promise<number>;
+  /** The active channels that match a glob pattern. Omit when the technology has no publish/subscribe. */
+  channels?: (connection: Conn, pattern: string) => Promise<readonly string[]>;
+  /**
+   * Subscribes to channels or glob patterns on a connection of its own (a subscriber cannot run
+   * other commands) and calls `onMessage` for each message; resolves once the store confirms.
+   * Omit when the technology has no publish/subscribe.
+   *
+   * @returns `close` releases the subscriber's connection; Tinfra calls it once.
+   */
+  subscribe?: (
+    connection: Conn,
+    channels: readonly string[],
+    onMessage: (message: ChannelMessage) => void,
+  ) => Promise<{ readonly close: () => Promise<void> }>;
 }

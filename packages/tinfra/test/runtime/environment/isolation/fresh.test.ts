@@ -103,6 +103,11 @@ describe('fresh', () => {
             delete: async () => true,
             exists: async () => true,
             count: async () => 0,
+            publish: async () => 0,
+            channels: async () => [],
+            subscribe: async () => {
+              throw new Error('not used');
+            },
             [Symbol.asyncDispose]: async () => void log.push(`close ${url}`),
           };
           return client;

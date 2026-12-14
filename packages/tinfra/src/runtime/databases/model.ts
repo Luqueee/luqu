@@ -1,3 +1,4 @@
+import type { Subscription } from './keyvalue/driver';
 import type { DatabaseSchema, Insert, Key, Row, Where } from './schema';
 
 /**
@@ -126,6 +127,32 @@ export interface KeyValueClient extends AsyncDisposable {
    * @param pattern - `*` and `?` wildcards; every key when omitted.
    */
   count(pattern?: string): Promise<number>;
+  /**
+   * Publishes a message to a channel.
+   *
+   * @param channel - A non-empty string.
+   * @param message - A string.
+   * @returns How many subscribers received it; 0 when nobody listens (the message is not kept).
+   * @throws If the store has no publish/subscribe.
+   */
+  publish(channel: string, message: string): Promise<number>;
+  /**
+   * The channels somebody is subscribed to that match a glob pattern. Subscribing to a pattern
+   * does not create a channel in this list.
+   *
+   * @param pattern - `*` and `?` wildcards; every channel when omitted.
+   * @throws If the store has no publish/subscribe.
+   */
+  channels(pattern?: string): Promise<readonly string[]>;
+  /**
+   * Receives the messages of channels or glob patterns. It resolves once the store confirms the
+   * subscription, so what is published next is delivered; delivery is at most once.
+   *
+   * @param channels - Channel names or patterns (`*`, `?`, `[...]`); at least one.
+   * @returns Messages to read with `for await`, once. `await using` (or disposing the client) ends it.
+   * @throws If the store has no publish/subscribe, or a reader falls 10 000 messages behind.
+   */
+  subscribe(channels: readonly string[]): Promise<Subscription>;
 }
 
 /** How a resource that holds keys offers its {@link KeyValueClient}. */

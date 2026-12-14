@@ -152,6 +152,11 @@ A method found in a descriptor registry at runtime has no field types. `grpc.una
 and reply you declare, for `bind` and `grpc.handle`. The shapes are your statement, not derived from the descriptor. A field
 that carries JSON in a string stays a `string`: parse it where you read it.
 
+A Redis binding with `store: true` also publishes and subscribes: `client.publish(channel, message)` returns how many
+subscribers received it, `client.channels('EVENT:*')` lists the channels somebody listens to, and
+`await using inbox = await client.subscribe(['EVENT:*'])` resolves once the subscription is confirmed, so a message
+published next is not lost; read it once with `for await (const { channel, message } of inbox)`.
+
 `grpc.serve` plays the other side inside a test: a server on `127.0.0.1` (no TLS, free port unless `port` is given) that
 answers the methods you hand it with `grpc.handle`. It records every call with its metadata and final status, answers
 `UNIMPLEMENTED` to the other methods of the same services, and `await using` closes it.

@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, rejects } from 'node:assert/strict';
-import type { KeyValueConnection, KeyValueDriver } from './driver';
+import type { KeyValueConnection, KeyValueDriver, Subscription } from './driver';
 
 /** What the store under test needs. */
 export interface KeyValueConformanceOptions {
@@ -7,6 +7,8 @@ export interface KeyValueConformanceOptions {
   readonly outputs: Readonly<Record<string, string>>;
   /** Every key the suite touches starts with it, and the suite removes them; use one nobody else uses. */
   readonly prefix: string;
+  /** Set to `false` for a technology without publish/subscribe, which skips those checks. Default `true`. */
+  readonly pubsub?: boolean;
 }
 
 /** One check of the conformance suite. */
@@ -96,9 +98,77 @@ function lifetimes(driver: KeyValueDriver, options: KeyValueConformanceOptions) 
   ];
 }
 
+function subscribed(connection: KeyValueConnection, channels: readonly string[]) {
+  if (!connection.subscribe) throw new Error('The driver has no subscribe');
+  return connection.subscribe(channels);
+}
+
+/** The next message of a subscription, failing instead of waiting forever. */
+async function nextMessage(subscription: Subscription) {
+  const iterator = subscription[Symbol.asyncIterator]();
+  return {
+    next: async () => {
+      let timer: NodeJS.Timeout | undefined;
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('No message within 3 s')), 3000);
+      });
+      try {
+        const result = await Promise.race([iterator.next(), timeout]);
+        if (result.done) throw new Error('The subscription ended');
+        return result.value;
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    end: async () => (await iterator.next()).done === true,
+  };
+}
+
+function pubsub(driver: KeyValueDriver, options: KeyValueConformanceOptions) {
+  const channel = (name: string) => `${options.prefix}${name}`;
+  return [
+    check('publishes to nobody and says so', () =>
+      connected(driver, options, async (connection) => {
+        deepStrictEqual(await connection.publish?.(channel('empty'), 'lost'), 0);
+      }),
+    ),
+    check('delivers to a subscription as soon as it resolves, by channel and by pattern', () =>
+      connected(driver, options, async (connection) => {
+        await using subscription = await subscribed(connection, [
+          channel('a'),
+          `${options.prefix}p:*`,
+        ]);
+        const reader = await nextMessage(subscription);
+        deepStrictEqual(await connection.publish?.(channel('a'), 'one'), 1);
+        deepStrictEqual(await connection.publish?.(channel('p:x'), 'two'), 1);
+        deepStrictEqual(await connection.publish?.(channel('other'), 'no'), 0);
+        deepStrictEqual(await reader.next(), { channel: channel('a'), message: 'one' });
+        deepStrictEqual(await reader.next(), { channel: channel('p:x'), message: 'two' });
+      }),
+    ),
+    check('lists the channels somebody is subscribed to', () =>
+      connected(driver, options, async (connection) => {
+        await using subscription = await subscribed(connection, [channel('listed')]);
+        ok(subscription);
+        deepStrictEqual(await connection.channels?.(channel('*')), [channel('listed')]);
+        deepStrictEqual(await connection.channels?.(channel('none*')), []);
+      }),
+    ),
+    check('ends the iteration when the subscription is disposed', () =>
+      connected(driver, options, async (connection) => {
+        const subscription = await subscribed(connection, [channel('end')]);
+        const reader = await nextMessage(subscription);
+        await subscription[Symbol.asyncDispose]();
+        ok(await reader.end());
+        await subscription[Symbol.asyncDispose]();
+      }),
+    ),
+  ];
+}
+
 /**
  * The checks every {@link KeyValueDriver} must pass: values of any shape, missing keys, overwrite,
- * delete, pattern scans, lifetimes, a connection attempt that is already cancelled, and a
+ * delete, pattern scans, lifetimes, publish/subscribe (unless `pubsub: false`), a connection attempt that is already cancelled, and a
  * connection that closes twice.
  *
  * @param driver - The driver under test.
@@ -117,6 +187,7 @@ export function runKeyValueDriverConformance(
   return [
     ...values(driver, options),
     ...lifetimes(driver, options),
+    ...(options.pubsub === false ? [] : pubsub(driver, options)),
     {
       name: 'refuses to connect once cancelled',
       run: () => rejects(driver.connect(options.outputs, { signal: AbortSignal.abort() })),

@@ -14,6 +14,11 @@ function store(order: string[]) {
         delete: async () => true,
         exists: async () => true,
         count: async () => 2,
+        publish: async () => 0,
+        channels: async () => [],
+        subscribe: async () => {
+          throw new Error('not used');
+        },
         [Symbol.asyncDispose]: async () => void order.push('close client'),
       };
       return client;

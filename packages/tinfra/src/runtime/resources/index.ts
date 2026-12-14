@@ -1,5 +1,14 @@
 export { TinfraError } from './errors';
-export { handle, ref, refTarget } from './reference';
+export {
+  dependencyTarget,
+  handle,
+  mapRefs,
+  ref,
+  refsOf,
+  refTarget,
+  repointDependencies,
+  template,
+} from './reference';
 export type {
   AcquireContext,
   ProgressEvent,
@@ -18,7 +27,10 @@ export type {
   Lease,
   Plugin,
   Provider,
+  Dependency,
+  Input,
   Ref,
   Resource,
   ResourceRef,
+  Template,
 } from './model';

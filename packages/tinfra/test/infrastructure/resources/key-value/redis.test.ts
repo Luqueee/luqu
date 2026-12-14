@@ -24,3 +24,14 @@ it('requires the password in the server, the probe and the URL, encoded', async 
   ]);
   expect(new URL(outputs?.url ?? '').password).toBe('p%40ss%2Fw');
 });
+
+it('appends server arguments and keeps the password', async () => {
+  const { spec } = await start(redis, { password: 'pw', args: ['--databases', '32'] });
+  expect(spec?.command).toEqual(['redis-server', '--requirepass', 'pw', '--databases', '32']);
+});
+
+it('runs server arguments without a password', async () => {
+  const { spec, exec } = await start(redis, { args: ['--databases', '32'] });
+  expect(spec?.command).toEqual(['redis-server', '--databases', '32']);
+  expect(exec).toEqual(['redis-cli', '-h', '127.0.0.1', 'ping']);
+});

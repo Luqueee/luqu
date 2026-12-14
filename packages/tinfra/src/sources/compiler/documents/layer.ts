@@ -4,9 +4,9 @@ import { Documents } from './load';
 import { DocumentService } from './service';
 
 export const DocumentLive = Layer.succeed(DocumentService, {
-  open: (roots) =>
+  open: (roots, prepare) =>
     Effect.tryPromise({
-      try: () => Documents.create(roots),
+      try: () => Documents.create(roots, prepare),
       catch: (cause) => new DocumentError(cause),
     }),
 });

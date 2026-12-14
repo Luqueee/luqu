@@ -1,6 +1,7 @@
 import type { KeyValueClient, RelationalClient, DatabaseSchema } from '../../databases';
 import type { Importer, Plugin, Resource } from '../../resources';
 import type { HttpClient } from '../../../protocols/clients/http';
+import type { HttpCredentials } from '../../../protocols/clients/http';
 import type { HttpContract } from '../../../protocols/contracts/http';
 import type { Generated } from '../clients';
 import type {
@@ -111,7 +112,7 @@ export interface Tinfra<B extends Bindings = NoBindings>
   >(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: BindingOptions & { readonly contract: C },
+    options: BindingOptions & { readonly contract: C; readonly credentials?: HttpCredentials },
   ): Tinfra<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, HttpClient<C>> }>;
   /**
    * Declares a service using a generated contract.
@@ -124,7 +125,10 @@ export interface Tinfra<B extends Bindings = NoBindings>
   bind<const Name extends string, R extends Resource<{ readonly url: string }>, Client>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: BindingOptions & { readonly contract: Generated<Client> },
+    options: BindingOptions & {
+      readonly contract: Generated<Client>;
+      readonly credentials?: HttpCredentials;
+    },
   ): Tinfra<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> }>;
   bind<
     const Name extends string,

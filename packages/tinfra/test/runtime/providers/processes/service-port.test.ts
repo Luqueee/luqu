@@ -206,7 +206,7 @@ describe('fixed-port lifecycle', () => {
 describe('a service with no port', () => {
   it('is ready once it has stayed alive, and has no url', async () => {
     await withSession({ worker: worker('setInterval(() => {}, 1000)', 100) }, async (session) => {
-      expect(session.outputs.worker).toEqual({});
+      expect(Object.keys(session.outputs.worker ?? {})).toEqual(['log']);
     });
   });
 

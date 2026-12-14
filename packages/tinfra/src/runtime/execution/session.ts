@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Data, Effect, Result } from 'effect';
 import { plan } from './graph';
-import { TinfraError, refTarget } from '../resources';
+import { TinfraError, mapRefs, refTarget } from '../resources';
 import type { Capabilities, Environment, Fork, Lease, Resource } from '../resources';
 import { acquireContext } from './context';
 import { ResourceError } from './errors';
@@ -21,13 +21,12 @@ class ResourceFailure extends Data.TaggedError('ResourceFailure')<{
 function resolvedInputs(state: State, resource: Resource): Outputs {
   const inputs: Outputs = {};
   for (const [key, value] of Object.entries(resource.inputs)) {
-    if (typeof value === 'string') inputs[key] = value;
-    else {
-      const id = refTarget(value, state.ids, state.environment);
-      const output = id === undefined ? undefined : state.outputs[id]?.[value.output];
+    inputs[key] = mapRefs(value, (reference) => {
+      const id = refTarget(reference, state.ids, state.environment);
+      const output = id === undefined ? undefined : state.outputs[id]?.[reference.output];
       if (output === undefined) throw new Error('Referenced resource output is missing');
-      inputs[key] = output;
-    }
+      return output;
+    });
   }
   return inputs;
 }

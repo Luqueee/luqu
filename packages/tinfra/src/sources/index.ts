@@ -58,4 +58,4 @@ export {
   resolveGoAnalyzer,
 } from './go';
 export { importOpenApi, importDescriptorSet, DescriptorImportError } from './compiler';
-export type { OpenApiImportOptions, DescriptorImportOptions } from './compiler';
+export type { OpenApiIgnorable, OpenApiImportOptions, DescriptorImportOptions } from './compiler';

@@ -38,6 +38,16 @@ export class Schemas {
     if (depth > 100) throw new Error(`${where}: maximum schema nesting exceeded`);
     if (typeof input === 'boolean') return input;
     const object = record(input, where);
+    // JSON Schema 2020-12 (OpenAPI 3.1) lets `$ref` sit next to other keywords: both must hold.
+    if (typeof object.$ref === 'string' && Object.keys(object).length > 1) {
+      const { $ref, ...siblings } = object;
+      return {
+        allOf: [
+          await this.normalize(document, { $ref }, where, depth + 1),
+          await this.normalize(document, siblings, where, depth + 1),
+        ],
+      };
+    }
     const output: Record<string, JsonValue> = {};
     for (const [key, value] of Object.entries(object)) {
       output[key] = await this.normalizeKeyword({ document, object, where, depth }, key, value);

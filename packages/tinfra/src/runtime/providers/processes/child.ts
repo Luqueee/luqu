@@ -1,12 +1,21 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { Effect } from 'effect';
 import type { ProcessConfig } from './model';
+
+/** How the supervised command ended; `code` is `null` when a signal ended it. */
+export interface ExitStatus {
+  readonly code: number | null;
+  readonly signal: string | null;
+}
 
 export interface OwnedChild {
   readonly process: ChildProcess;
   readonly marker: Promise<string>;
   readonly stopped: Promise<Error>;
+  /** Resolves with the exit status of the command (not of its guard) when it ends. */
+  readonly exit: Promise<ExitStatus>;
   readonly closed: Promise<void>;
 }
 
@@ -32,7 +41,7 @@ process.once('message', ({ command, args, env }) => {
   };
   child.once('error', (error) => done({ message: error.message, code: error.code }));
   child.once('exit', (code, signal) =>
-    done({ message: 'Service exited (code ' + code + ', signal ' + signal + ')' }));
+    done({ message: 'Service exited (code ' + code + ', signal ' + signal + ')', exit: { code, signal } }));
 });
 `;
 
@@ -48,7 +57,7 @@ process.once('message', async ({ command, args, env, jobModule, spawnModule }) =
     const report = (message) => { if (process.connected) process.send(message); };
     child.once('error', (error) => report({ message: error.message, code: error.code }));
     child.once('exit', (code, signal) =>
-      report({ message: 'Service exited (code ' + code + ', signal ' + signal + ')' }));
+      report({ message: 'Service exited (code ' + code + ', signal ' + signal + ')', exit: { code, signal } }));
   } catch (error) {
     if (process.connected) process.send({ message: error.message, code: error.code });
   }
@@ -57,7 +66,6 @@ process.once('message', async ({ command, args, env, jobModule, spawnModule }) =
 
 function launch(command: string, args: readonly string[], service: ProcessConfig) {
   const env = { ...process.env, ...service.env };
-  const stderr = service.observe?.output ? 'pipe' : 'inherit';
   const modules = grouped
     ? {}
     : {
@@ -68,12 +76,21 @@ function launch(command: string, args: readonly string[], service: ProcessConfig
     cwd: service.cwd,
     env: { ...process.env, NODE_OPTIONS: undefined },
     detached: grouped,
-    stdio: ['ignore', 'pipe', stderr, 'ipc'],
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   });
   owner.send({ command, args, env, ...modules }, (error) => {
     if (error) owner.emit('error', error);
   });
   return owner;
+}
+
+function exitStatus(report: unknown): ExitStatus | undefined {
+  if (typeof report !== 'object' || report === null || !('exit' in report)) return undefined;
+  const { exit } = report;
+  if (typeof exit !== 'object' || exit === null) return undefined;
+  const code = 'code' in exit && typeof exit.code === 'number' ? exit.code : null;
+  const signal = 'signal' in exit && typeof exit.signal === 'string' ? exit.signal : null;
+  return { code, signal };
 }
 
 function serviceError(report: unknown): Error | undefined {
@@ -99,19 +116,33 @@ export function spawnService(service: ProcessConfig): OwnedChild {
       resolve(new Error(`Service exited (code ${code}, signal ${signal})`)),
     );
   });
+  const exit = new Promise<ExitStatus>((resolve) => {
+    child.on('message', (message) => {
+      const status = exitStatus(message);
+      if (status) resolve(status);
+    });
+    // The guard died first (killed, or it failed to start): there is no status of the command.
+    child.once('exit', () => resolve({ code: null, signal: 'guard' }));
+  });
   const closed = new Promise<void>((resolve) => child.once('close', () => resolve()));
+  // The lines go to the log file and to the observer; without an observer, error output reaches
+  // this process's own, as it did when the child inherited it.
+  const record = (line: string, stream: 'stdout' | 'stderr') => {
+    if (service.log) appendFileSync(service.log, `${line}\n`);
+    if (service.observe?.output) service.observe.output(line);
+    else if (stream === 'stderr') process.stderr.write(`${line}\n`);
+  };
   const marker = new Promise<string>((resolve) => {
     const { stdout } = child;
     if (!stdout) return;
     createInterface({ input: stdout }).on('line', (line) => {
-      service.observe?.output?.(line);
+      record(line, 'stdout');
       if (line.startsWith('TINFRA_READY ')) resolve(line.slice('TINFRA_READY '.length));
     });
   });
-  const output = service.observe?.output;
   const { stderr } = child;
-  if (output && stderr) createInterface({ input: stderr }).on('line', output);
-  return { process: child, marker, stopped, closed };
+  if (stderr) createInterface({ input: stderr }).on('line', (line) => record(line, 'stderr'));
+  return { process: child, marker, stopped, exit, closed };
 }
 
 function missing(error: unknown): boolean {

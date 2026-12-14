@@ -1,5 +1,5 @@
 import type { BuildSpec, ContainerSpec } from '../containers';
-import type { Ref } from '../resources';
+import type { Input } from '../resources';
 import type { Ready } from './readiness';
 
 /** Where a published container port is reachable from the test process. */
@@ -20,11 +20,19 @@ interface ContainerCommon<Extra extends string> {
    */
   readonly hostPort?: number;
   /** Environment of the container; values may be references to other resources. */
-  readonly env?: Readonly<Record<string, string | Ref>>;
+  readonly env?: Readonly<Record<string, Input>>;
   /** Overrides the image command. */
   readonly command?: readonly string[];
   /** Readiness probe; defaults to TCP with a 30 second timeout. */
   readonly ready?: Ready;
+  /**
+   * Work to do once the probe passes and before anything depends on the container: migrations, a
+   * seed. A failure fails the resource, with the container removed.
+   */
+  readonly afterReady?: (
+    outputs: Readonly<Record<string, string>>,
+    context: { readonly signal: AbortSignal },
+  ) => Promise<void>;
   /** Extra outputs derived from the published address, such as a connection URL. */
   readonly expose?: Readonly<Record<Extra, (address: Address) => string>>;
 }

@@ -3,11 +3,15 @@ import { select } from '../../../../src/runtime/execution/graph';
 import { handle, ref } from '../../../../src/runtime/resources';
 import type { Ref, Resource } from '../../../../src/runtime/resources';
 
-function resource(inputs: Record<string, string | Ref> = {}): Resource {
+function resource(
+  inputs: Record<string, string | Ref> = {},
+  dependsOn?: Resource['dependsOn'],
+): Resource {
   return {
     kind: 'test',
     config: {},
     inputs,
+    ...(dependsOn ? { dependsOn } : {}),
     provider: {
       kind: 'test',
       ownership: 'borrowed',
@@ -29,6 +33,13 @@ describe('select', () => {
     expect(Object.keys(select(environment, ['api']))).toEqual(['db', 'cache', 'api']);
     expect(Object.keys(select(environment, ['db']))).toEqual(['db']);
     expect(Object.keys(select(environment, []))).toEqual([]);
+  });
+
+  it('keeps what a selected resource only depends on', () => {
+    const gateway = resource();
+    const greeter = resource({}, [handle('gateway')]);
+    const environment = { gateway, greeter, unrelated: resource() };
+    expect(Object.keys(select(environment, ['greeter']))).toEqual(['gateway', 'greeter']);
   });
 
   it('names the referrer when a binding does not exist', () => {

@@ -214,7 +214,7 @@ export interface ContainerOverrides {
      */
     readonly hostPort?: number;
     /** Extra environment, merged over the technology's; the user's value wins for a repeated key. */
-    readonly env?: Readonly<Record<string, string | Ref>>;
+    readonly env?: Readonly<Record<string, Input>>;
     /** Replaces the command of the image (and any command the technology sets). */
     readonly command?: readonly string[];
     /** Longer or shorter wait for the server to become ready. */
@@ -227,8 +227,10 @@ export interface ContainerOverrides {
 export interface ContainerBuild<Extra extends string> {
     readonly env?: Readonly<Record<string, string>>;
     readonly command?: readonly string[];
-    /** Command run on the host with DATABASE_URL before schema introspection. */
+    /** Command run on the host with DATABASE_URL (and its parts) before schema introspection. */
     readonly migrate?: readonly string[];
+    /** Also run `migrate` once the server is ready, for a service that uses it as it is. */
+    readonly migrateOnStart?: true;
     /** Mandatory: a resource is never handed to a test before it answers. */
     readonly ready: Ready;
     /** One function per extra output, from the published address. */
@@ -358,6 +360,12 @@ export interface MysqlOptions {
     readonly password?: string;
     /** Command applying migrations on the host with the connection URL in `DATABASE_URL`. */
     readonly migrate?: readonly string[];
+    /**
+     * When to run `migrate`: `introspect` (the default) leaves the server empty until introspection or
+     * an isolated copy needs it; `start` also migrates the server itself once it is ready, so a
+     * service that uses it directly finds the schema.
+     */
+    readonly migrateOn?: 'introspect' | 'start';
 }
 
 /**
@@ -365,8 +373,8 @@ export interface MysqlOptions {
  *
  * @remarks Needs the `containers` capability. Data lives and dies with the session. The account
  * is `root`, the only one that may create the databases that `isolate` needs. Migrations run
- * during explicit introspection and on the template of an isolated binding, not when starting the
- * resource.
+ * during explicit introspection and on the template of an isolated binding, and with
+ * `migrateOn: 'start'` on the server itself once it is ready.
  *
  * @param options - Database, root password, migration command and common container overrides.
  * @returns A resource with the outputs `url` (credentials are URL-encoded), `host`, `port` and `address`.
@@ -388,13 +396,20 @@ export interface PostgresOptions {
     readonly password?: string;
     /** Command applying migrations on the host with the connection URL in `DATABASE_URL`. */
     readonly migrate?: readonly string[];
+    /**
+     * When to run `migrate`: `introspect` (the default) leaves the server empty until introspection or
+     * an isolated copy needs it; `start` also migrates the server itself once it is ready, so a
+     * service that uses it directly finds the schema.
+     */
+    readonly migrateOn?: 'introspect' | 'start';
 }
 
 /**
  * A PostgreSQL server in a container, ready when it accepts TCP connections.
  *
  * @remarks Needs the `containers` capability. Data lives and dies with the session. Migrations
- * run only during explicit introspection, not when starting the resource.
+ * run during explicit introspection and on the template of an isolated binding; with
+ * `migrateOn: 'start'` they also run on the server once it is ready.
  *
  * @param options - Database credentials, migration command and common container overrides.
  * @returns A resource with the outputs `url` (credentials are URL-encoded), `host`, `port` and `address`.
@@ -412,6 +427,11 @@ export declare const postgres: import("../index.js").ContainerResourceFactory<Po
 export interface RedisOptions {
     /** Requires this password (`--requirepass`); by default the server is open on 127.0.0.1 for one session. */
     readonly password?: string;
+    /**
+     * Extra server arguments appended after the generated ones (`['--databases', '32']`). Unlike the
+     * `command` override they keep the password; use them for server settings the application needs.
+     */
+    readonly args?: readonly string[];
 }
 
 export interface ConsentNotice {
@@ -824,16 +844,19 @@ export interface HttpClientOptions<TContract extends HttpContract = HttpContract
     readonly baseUrl: string;
     readonly contract?: TContract;
     readonly fetch?: typeof globalThis.fetch;
-    readonly credentials?: {
-        readonly type: 'bearer';
-        readonly token: string;
-    } | {
-        readonly type: 'api-key';
-        readonly name: string;
-        readonly value: string;
-        readonly in: 'header';
-    };
+    readonly credentials?: HttpCredentials;
 }
+
+/** What the client sends to authenticate every request. */
+export type HttpCredentials = {
+    readonly type: 'bearer';
+    readonly token: string;
+} | {
+    readonly type: 'api-key';
+    readonly name: string;
+    readonly value: string;
+    readonly in: 'header';
+};
 
 export interface HttpRequestOptions {
     readonly signal?: AbortSignal;
@@ -2761,6 +2784,7 @@ export interface Tinfra<B extends Bindings = NoBindings> extends Running<B>, Tin
         readonly url: string;
     }>, C extends HttpContract>(name: Name, definition: R | ((handles: Handles<B>) => R), options: BindingOptions & {
         readonly contract: C;
+        readonly credentials?: HttpCredentials;
     }): Tinfra<B & {
         readonly [K in Name]: ClientBinding<OutputsOf<R>, HttpClient<C>>;
     }>;
@@ -2776,6 +2800,7 @@ export interface Tinfra<B extends Bindings = NoBindings> extends Running<B>, Tin
         readonly url: string;
     }>, Client>(name: Name, definition: R | ((handles: Handles<B>) => R), options: BindingOptions & {
         readonly contract: Generated<Client>;
+        readonly credentials?: HttpCredentials;
     }): Tinfra<B & {
         readonly [K in Name]: ClientBinding<OutputsOf<R>, Client>;
     }>;
@@ -3117,6 +3142,31 @@ export declare function external<const O extends Record<string, string>>(outputs
  */
 export declare function relationalIsolation<Conn>(spec: IsolatingSpec<Conn>, command?: readonly string[]): Isolation;
 
+/** What a test can do with the output of a service or a job. */
+export interface ServiceLogs {
+    /** Everything printed so far, on standard output and error, one line per line. */
+    text(): Promise<string>;
+    /** Resolves with the first line that matches, new or already printed; rejects with the tail of the log on timeout. */
+    waitFor(pattern: string | RegExp, options?: {
+        readonly timeoutMs?: number;
+        readonly signal?: AbortSignal;
+    }): Promise<string>;
+}
+
+/**
+ * The log of a bound service or job, from its `log` output.
+ *
+ * @param outputs - What the binding gives the test; only `log` is read.
+ * @returns Readers of that log; the log lives until the session releases the resource.
+ * @example
+ * ```ts
+ * await logs(gateway).waitFor(/Module connected: greeter/);
+ * ```
+ */
+export declare function logs(outputs: {
+    readonly log: string;
+}): ServiceLogs;
+
 /** Readiness for a service that never listens, such as a background worker. */
 export interface StartedReady {
     readonly type: 'started';
@@ -3135,6 +3185,27 @@ export interface ServiceObserver {
     readonly port?: (port: number) => void;
 }
 
+/**
+ * A free loopback port, chosen before anything that needs it starts.
+ *
+ * Use it when a port must be known by something that starts earlier than the process that listens
+ * on it: put `ref(reserved, 'port')` in the `env` of both, and pass the same `ref` as the `port` of
+ * the service. Another process can still take the port before the service binds it; the service
+ * checks it is free right before it starts.
+ *
+ * @returns A resource with the output `port`.
+ * @example
+ * ```ts
+ * tinfra
+ *   .bind('gatewayPort', port())
+ *   .bind('gateway', ({ gatewayPort }) =>
+ *     service({ command: ['./gateway'], port: ref(gatewayPort, 'port'), ready: { type: 'tcp' } }));
+ * ```
+ */
+declare function port(): Resource<{
+    port: string;
+}, undefined>;
+
 export interface ServiceOptions {
     /**
      * Executable and arguments; no shell is involved. Every `{port}` is replaced by a free loopback
@@ -3144,12 +3215,18 @@ export interface ServiceOptions {
     /** Working directory; defaults to the current one. */
     readonly cwd?: string;
     /** Environment of the process; values may be references to other resources, and `{port}` is replaced as in `command`. */
-    readonly env?: Readonly<Record<string, string | Ref>>;
+    readonly env?: Readonly<Record<string, Input>>;
     /**
      * Fixed loopback port (1–65535) for HTTP/TCP readiness. It must be free before the process starts
-     * and cannot be combined with `{port}`. Another process can bind it after the check.
+     * and cannot be combined with `{port}`. Another process can bind it after the check. A `ref` to
+     * the `port` of a {@link port} resource gives the same port to whoever else needs it first.
      */
-    readonly port?: number;
+    readonly port?: number | Ref;
+    /**
+     * Resources that must be ready before this one starts, besides the ones its `env` references.
+     * Use it when the order matters but no value passes between them.
+     */
+    readonly dependsOn?: readonly Dependency[];
     /** Probe the announced or given URL (30 seconds by default), or `started` for a process with no port. */
     readonly ready: PortReady | StartedReady;
     /** Watches the process: its output line by line and the port it was given. */
@@ -3184,13 +3261,86 @@ export interface ServiceOptions {
  */
 export declare function service(options: ServiceOptions & {
     readonly ready: StartedReady;
-}): Resource<Record<string, never>, ProcessConfig>;
+}): Resource<{
+    log: string;
+}, ProcessConfig>;
 
 export declare function service(options: ServiceOptions & {
     readonly ready: PortReady;
 }): Resource<{
     url: string;
+    log: string;
 }, ProcessConfig>;
+
+/** What {@link serviceWith} fixes for every service it creates. */
+export interface ServiceDefaults {
+    readonly cwd?: string;
+    /** Merged under the `env` of each service; the service wins on a clash. */
+    readonly env?: Readonly<Record<string, Input>>;
+    readonly observe?: ServiceObserver;
+    /** Added to the `dependsOn` of each service. */
+    readonly dependsOn?: readonly Dependency[];
+}
+
+/**
+ * A `service` with shared settings, for a project whose services have the same environment or
+ * working directory.
+ *
+ * @param defaults - `cwd`, `env`, `observe` and `dependsOn` to apply to each service.
+ * @returns A function with the signature of {@link service}.
+ * @example
+ * ```ts
+ * const kena = serviceWith({ env: { INFISICAL_URL: ref(infisical, 'url') } });
+ * kena({ command: ['./gateway'], ready: { type: 'tcp' }, port: 4000 });
+ * ```
+ */
+export declare function serviceWith(defaults: ServiceDefaults): {
+    (options: ServiceOptions & {
+        readonly ready: StartedReady;
+    }): Resource<{
+        log: string;
+    }, ProcessConfig>;
+    (options: ServiceOptions & {
+        readonly ready: PortReady;
+    }): Resource<{
+        url: string;
+        log: string;
+    }, ProcessConfig>;
+};
+
+export interface JobOptions {
+    /** Executable and arguments; no shell is involved. */
+    readonly command: readonly string[];
+    /** Working directory; defaults to the current one. */
+    readonly cwd?: string;
+    /** Environment of the command; values may be references to other resources. */
+    readonly env?: Readonly<Record<string, Input>>;
+    /** Resources that must be ready before the command runs, besides the ones its `env` references. */
+    readonly dependsOn?: readonly Dependency[];
+    /** Watches the command's output line by line. */
+    readonly observe?: ServiceObserver;
+}
+
+/**
+ * A command that runs once, to completion, when the session starts it: migrations, a seed, a build.
+ *
+ * It is ready when the command exits 0, so what depends on it (through `ref(job, 'log')` or
+ * `dependsOn`) starts afterwards. Any other end fails the session with the exit status and the end
+ * of the output. The command stops with the session if it is still running.
+ *
+ * @param options - Command, working directory, environment and dependencies.
+ * @returns A resource with the output `log`, the file with the command's output (see {@link logs}).
+ * @example
+ * ```ts
+ * const lq = tinfra
+ *   .bind('db', postgres())
+ *   .bind('migrated', ({ db }) => job({ command: ['./migrate', 'up'], env: { DATABASE_URL: ref(db, 'url') } }))
+ *   .bind('api', ({ migrated }) => service({ command: ['./api'], dependsOn: [migrated], ready: { type: 'tcp' }, port: 8080 }));
+ * ```
+ */
+export declare function job(options: JobOptions): Resource<{
+    log: string;
+}, JobConfig>;
 
 /** A readiness check; HTTP accepts any 2xx unless a status is specified. */
 export type Ready = {
@@ -3225,6 +3375,54 @@ export declare class TinfraError extends Error {
      */
     constructor(code: string, message: string, options?: ErrorOptions);
 }
+
+/** A reference to an output of a resource object (see {@link ref}). */
+export interface ResourceRef<K extends string = string> {
+    readonly resource: {
+        readonly kind: string;
+    };
+    readonly output: K;
+    readonly type: 'tinfra.ref';
+}
+
+/**
+ * A reference to an output of whatever is bound under a name in the environment that is finally
+ * planned, so a scoped redefinition of that name re-points every dependent.
+ */
+export interface BindingRef<K extends string = string> {
+    readonly binding: string;
+    readonly output: K;
+    readonly type: 'tinfra.ref';
+}
+
+/** A dependency on an output of another resource; created with {@link ref}. */
+export type Ref<K extends string = string> = ResourceRef<K> | BindingRef<K>;
+
+/**
+ * A string made of literal text and {@link Ref}s, created with {@link template}. It resolves to
+ * the concatenation once every referenced resource is ready.
+ */
+export interface Template {
+    readonly type: 'tinfra.template';
+    readonly parts: readonly (string | Ref)[];
+}
+
+/** What an input or `env` value can be: a literal, a reference or a template. */
+export type Input = string | Ref | Template;
+
+/**
+ * Typed stand-in for the resource bound under `binding`, created with {@link handle}.
+ *
+ * @typeParam Outputs - The outputs of the bound resource; exists only for the type checker.
+ */
+export interface Handle<Outputs extends Record<string, string> = Record<string, string>> {
+    readonly type: 'tinfra.handle';
+    readonly binding: string;
+    readonly outputs?: Outputs;
+}
+
+/** What a resource can wait for without reading its outputs; see {@link Resource.dependsOn}. */
+export type Dependency = Handle | Resource;
 
 /**
  * Platform services a provider may ask the session for.
@@ -3423,8 +3621,14 @@ export interface Resource<Outputs extends Record<string, string> = Record<string
     readonly kind: string;
     readonly provider: Provider<Config, Outputs>;
     readonly config: Config;
-    /** Values handed to the provider; a {@link Ref} makes this resource depend on another one. */
-    readonly inputs: Readonly<Record<string, string | Ref>>;
+    /** Values handed to the provider; a {@link Ref} (alone or inside a {@link Template}) makes this resource depend on another one. */
+    readonly inputs: Readonly<Record<string, Input>>;
+    /**
+     * Resources that must be ready before this one starts, even though it reads none of their
+     * outputs. A {@link Handle} points at whatever is bound under a name; a resource points at that
+     * exact object.
+     */
+    readonly dependsOn?: readonly Dependency[];
     /** A local generator capability; planning it must not acquire this resource. */
     readonly generator?: GeneratorCapability;
     /** Maximum time in milliseconds for acquisition and readiness; unbounded when omitted. */
@@ -3441,39 +3645,6 @@ export interface Resource<Outputs extends Record<string, string> = Record<string
     readonly fresh?: IsolationScope;
     /** Set by `bind(..., { keep })`: keep the copy of a scope that failed instead of removing it. */
     readonly keep?: 'on-failure';
-}
-
-/** A reference to an output of a resource object (see {@link ref}). */
-export interface ResourceRef<K extends string = string> {
-    readonly resource: {
-        readonly kind: string;
-    };
-    readonly output: K;
-    readonly type: 'tinfra.ref';
-}
-
-/**
- * A reference to an output of whatever is bound under a name in the environment that is finally
- * planned, so a scoped redefinition of that name re-points every dependent.
- */
-export interface BindingRef<K extends string = string> {
-    readonly binding: string;
-    readonly output: K;
-    readonly type: 'tinfra.ref';
-}
-
-/** A dependency on an output of another resource; created with {@link ref}. */
-export type Ref<K extends string = string> = ResourceRef<K> | BindingRef<K>;
-
-/**
- * Typed stand-in for the resource bound under `binding`, created with {@link handle}.
- *
- * @typeParam Outputs - The outputs of the bound resource; exists only for the type checker.
- */
-export interface Handle<Outputs extends Record<string, string> = Record<string, string>> {
-    readonly type: 'tinfra.handle';
-    readonly binding: string;
-    readonly outputs?: Outputs;
 }
 
 /**
@@ -3525,6 +3696,18 @@ export declare function handle<O extends Record<string, string>>(binding: string
  */
 export declare function ref<O extends Record<string, string>, C, K extends keyof NoInfer<O> & string>(target: Resource<O, C> | Handle<O>, output: K): Ref<K>;
 
+/**
+ * Builds a string that embeds references, for values that are more than one output
+ * (`redis://:${password}@${host}`). Interpolate {@link ref}s or plain strings.
+ *
+ * @returns A {@link Template} to use as an `env` value; every referenced resource starts first.
+ * @example
+ * ```ts
+ * service({ command: ['./api'], env: { REDIS_URL: template`redis://${ref(cache, 'host')}:${ref(cache, 'port')}` }, ready: { type: 'started' } });
+ * ```
+ */
+export declare function template(strings: TemplateStringsArray, ...values: readonly (string | Ref)[]): Template;
+
 export declare class DescriptorImportError extends Error {
     readonly _tag = "DescriptorImportError";
     constructor(message: string, cause: unknown);
@@ -3539,8 +3722,29 @@ export declare function importDescriptorSet(path: string, options: DescriptorImp
 
 export declare function importOpenApi(path: string, options: OpenApiImportOptions): Promise<import("../../../index.js").PortableHttpContract>;
 
+/**
+ * Parts of an OpenAPI document that describe more than the wire contract. The importer rejects them
+ * by default; a caller that has decided they do not matter for its client lists them in `ignore`.
+ *
+ * - `extensions`: `x-*` fields, anywhere (names of properties, examples and enum values are kept).
+ * - `security`: `security` requirements and `components.securitySchemes`. The client does not apply
+ *   them: send the credentials as headers.
+ * - `headers`: response `headers` and `components.headers`. Response headers are not typed.
+ */
+export type OpenApiIgnorable = 'extensions' | 'security' | 'headers';
+
 export interface OpenApiImportOptions {
     readonly roots: readonly string[];
+    /**
+     * Parts of the document to drop instead of rejecting (see {@link OpenApiIgnorable}). Anything not
+     * listed still fails with `unsupported field`.
+     */
+    readonly ignore?: readonly OpenApiIgnorable[];
+    /** Raises the size of the slice the importer accepts; defaults are 20 operations and 128 schemas. */
+    readonly limits?: {
+        readonly operations?: number;
+        readonly schemas?: number;
+    };
 }
 
 /** A Compose path or an inline fragment. */
@@ -4342,11 +4546,18 @@ interface ContainerCommon<Extra extends string> {
      */
     readonly hostPort?: number;
     /** Environment of the container; values may be references to other resources. */
-    readonly env?: Readonly<Record<string, string | Ref>>;
+    readonly env?: Readonly<Record<string, Input>>;
     /** Overrides the image command. */
     readonly command?: readonly string[];
     /** Readiness probe; defaults to TCP with a 30 second timeout. */
     readonly ready?: Ready;
+    /**
+     * Work to do once the probe passes and before anything depends on the container: migrations, a
+     * seed. A failure fails the resource, with the container removed.
+     */
+    readonly afterReady?: (outputs: Readonly<Record<string, string>>, context: {
+        readonly signal: AbortSignal;
+    }) => Promise<void>;
     /** Extra outputs derived from the published address, such as a connection URL. */
     readonly expose?: Readonly<Record<Extra, (address: Address) => string>>;
 }
@@ -4365,10 +4576,15 @@ export interface ProcessConfig {
     readonly env?: Readonly<Record<string, string>>;
     /** Fixed loopback port (1–65535) for HTTP/TCP readiness; cannot be combined with `{port}`. */
     readonly port?: number;
+    /** File that receives every line the process prints; set by the provider from the session. */
+    readonly log?: string;
     /** Probe after the process prints `TINFRA_READY <url>`, is given `{port}`, or uses `port`; 30 seconds by default. */
     readonly ready: PortReady | StartedReady;
     readonly observe?: ServiceObserver;
 }
+
+/** How to run a command to completion. */
+export type JobConfig = Omit<ProcessConfig, 'ready' | 'port' | 'log'>;
 
 /** Source resolution and interpolation settings. */
 export interface SourceOptions {

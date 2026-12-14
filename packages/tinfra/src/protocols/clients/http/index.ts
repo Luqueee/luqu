@@ -2,6 +2,7 @@ export {
   createHttpClient,
   type HttpClient,
   type HttpClientOptions,
+  type HttpCredentials,
   type HttpOperationResult,
   type HttpRawResult,
   type HttpRequestOptions,

@@ -288,3 +288,49 @@ A service SHALL accept `ready: { type: 'started' }` for a process that never lis
 
 - **WHEN** the process exits before the settling time has passed
 - **THEN** the service fails naming its exit status
+
+### Requirement: Read a service's output
+
+Every service and job SHALL record the lines it prints on standard output and error in a file owned by the session, expose it as the `log` output, and remove it when the resource is released. `logs(outputs)` SHALL read it for a test.
+
+#### Scenario: Wait for a line
+
+- **WHEN** a test calls `logs(binding).waitFor(pattern)`
+- **THEN** it resolves with the first matching line, whether already printed or printed later, and rejects after the timeout with the end of the log
+
+#### Scenario: Keep the observer and the error output
+
+- **WHEN** a service has an `observe.output` callback
+- **THEN** the callback still receives every line; without one, error output still reaches this process's own
+
+### Requirement: Order resources without passing a value
+
+A service, job or container SHALL accept `dependsOn`, a list of handles or resources that must be ready first. Planning, selection and scoping SHALL treat them as dependencies like references, and reject an unknown target or a loop.
+
+#### Scenario: Wait for a resource whose outputs are not read
+
+- **WHEN** a service lists another binding in `dependsOn`
+- **THEN** that binding is acquired and ready first, and `--only` hosts it together with the service
+
+#### Scenario: Share settings between services
+
+- **WHEN** `serviceWith` fixes `cwd`, `env`, `observe` or `dependsOn`
+- **THEN** every service it creates uses them, merged under the service's own `env` and appended to its own `dependsOn`
+
+### Requirement: Run a command to completion
+
+`job` SHALL run a command once when the session starts it, be ready when it exits 0, fail the session otherwise with the exit status and the end of its output, and let dependents start only after it succeeds.
+
+#### Scenario: A failing job
+
+- **WHEN** a job exits with a non-zero code
+- **THEN** the session fails with that resource's id, and resources that depend on it are not started
+
+### Requirement: Reserve a port before its user starts
+
+`port` SHALL choose a free loopback port as the resource's `port` output. A service SHALL accept `ref(port, 'port')` as its `port` for HTTP or TCP readiness, check it is free before starting, and not receive it as a variable of its own.
+
+#### Scenario: A port needed by an earlier resource
+
+- **WHEN** one resource reads `ref(port, 'port')` and starts before the service that listens on it
+- **THEN** both see the same number and the service listens and is probed on it

@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process';
 import { Effect } from 'effect';
+import { migrationEnv } from '../../databases';
 import { TinfraError } from '../../resources';
 
 /**
- * Runs the migration command with the template's URL in `DATABASE_URL`. Interrupting the program
- * stops the child.
+ * Runs the migration command with the database URL and its parts in the environment (see
+ * {@link migrationEnv}). Interrupting the program stops the child.
  */
 export function migrate(command: readonly string[], url: string) {
   const [program, ...args] = command;
@@ -14,7 +15,7 @@ export function migrate(command: readonly string[], url: string) {
     const child = spawn(program, args, {
       stdio: 'inherit',
       signal: stop.signal,
-      env: { ...process.env, DATABASE_URL: url },
+      env: { ...process.env, ...migrationEnv(url) },
     });
     child.once('error', (error) =>
       resume(Effect.fail(new TinfraError('migration_failed', error.message))),

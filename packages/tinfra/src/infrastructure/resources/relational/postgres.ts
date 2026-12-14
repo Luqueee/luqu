@@ -11,13 +11,20 @@ export interface PostgresOptions {
   readonly password?: string;
   /** Command applying migrations on the host with the connection URL in `DATABASE_URL`. */
   readonly migrate?: readonly string[];
+  /**
+   * When to run `migrate`: `introspect` (the default) leaves the server empty until introspection or
+   * an isolated copy needs it; `start` also migrates the server itself once it is ready, so a
+   * service that uses it directly finds the schema.
+   */
+  readonly migrateOn?: 'introspect' | 'start';
 }
 
 /**
  * A PostgreSQL server in a container, ready when it accepts TCP connections.
  *
  * @remarks Needs the `containers` capability. Data lives and dies with the session. Migrations
- * run only during explicit introspection, not when starting the resource.
+ * run during explicit introspection and on the template of an isolated binding; with
+ * `migrateOn: 'start'` they also run on the server once it is ready.
  *
  * @param options - Database credentials, migration command and common container overrides.
  * @returns A resource with the outputs `url` (credentials are URL-encoded), `host`, `port` and `address`.
@@ -37,11 +44,14 @@ export const postgres = defineContainerResource({
   relationalDriver: postgresDriver,
   isolation: postgresIsolation,
   build: (options: PostgresOptions = {}) => {
+    if (options.migrateOn === 'start' && options.migrate === undefined)
+      throw new Error("migrateOn: 'start' needs a migrate command");
     const { database = 'app', user = 'postgres', password = 'tinfra' } = options;
     const [u, p, d] = [user, password, database].map(encodeURIComponent);
     return {
       env: { POSTGRES_USER: user, POSTGRES_PASSWORD: password, POSTGRES_DB: database },
       ...(options.migrate === undefined ? {} : { migrate: options.migrate }),
+      ...(options.migrateOn === 'start' ? { migrateOnStart: true as const } : {}),
       // -h forces TCP: the temporary server of the image's init phase only listens on a socket.
       ready: {
         type: 'exec',

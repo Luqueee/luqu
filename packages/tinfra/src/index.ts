@@ -32,7 +32,7 @@ export type {
   WebBindingMetadata,
 } from './runtime';
 export type { IntrospectOptions, IntrospectResult } from './runtime';
-export { TinfraError, handle, ref } from './runtime';
+export { TinfraError, handle, ref, template } from './runtime';
 export type {
   AcquireContext,
   ProgressEvent,
@@ -51,9 +51,12 @@ export type {
   Lease,
   Plugin,
   Provider,
+  Dependency,
+  Input,
   Ref,
   Resource,
   ResourceRef,
+  Template,
 } from './runtime';
 export { CycleError, plan, select } from './runtime';
 export { ResourceError, withSession } from './runtime';
@@ -124,8 +127,15 @@ export type {
 export { container, external } from './runtime';
 export type { Address, ContainerOptions, ContainerOutputs, Ready } from './runtime';
 export { relationalIsolation } from './runtime';
-export { service } from './runtime';
-export type { ServiceObserver, ServiceOptions, StartedReady } from './runtime';
+export { job, logs, port, service, serviceWith } from './runtime';
+export type {
+  JobOptions,
+  ServiceDefaults,
+  ServiceLogs,
+  ServiceObserver,
+  ServiceOptions,
+  StartedReady,
+} from './runtime';
 export type { HttpInput, HttpMethod, HttpOperation } from './protocols/contracts';
 export type { PortableHttpContract, PortableHttpOperation } from './protocols/contracts';
 export type { PortableHttpParameter, PortableHttpResponse } from './protocols/contracts';
@@ -161,6 +171,7 @@ export type { Start, Untrusted, Value, WebClientSpec, WorkspaceProject } from '.
 export type { WriteOptions, WriteResult } from './project';
 export { createHttpClient, type HttpClient } from './protocols/clients/http';
 export { type HttpClientOptions, type HttpOperationResult } from './protocols/clients/http';
+export type { HttpCredentials } from './protocols/clients/http';
 export { type HttpRawResult, type HttpRequestOptions } from './protocols/clients/http';
 export { HttpStatusError } from './protocols/clients/http';
 export { HttpResponseParseError } from './protocols/clients/http';
@@ -218,7 +229,7 @@ export { fiberSourceAdapter, fiberSourceImporter, FiberSourceError } from './sou
 export { ginSourceAdapter, ginSourceImporter, GinSourceError } from './sources';
 export { resolveGoAnalyzer } from './sources';
 export { importOpenApi, importDescriptorSet, DescriptorImportError } from './sources';
-export type { OpenApiImportOptions, DescriptorImportOptions } from './sources';
+export type { OpenApiIgnorable, OpenApiImportOptions, DescriptorImportOptions } from './sources';
 export { checkGenerated, generateClient, generateOpenApi } from './artifacts';
 export { generateServiceContract, writeGenerated } from './artifacts';
 export type { GeneratedArtifacts } from './artifacts';

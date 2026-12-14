@@ -1,4 +1,7 @@
-export { service } from './service';
-export type { ServiceOptions } from './service';
-export type { ServiceObserver } from './model';
+export { job, service, serviceWith } from './service';
+export type { JobOptions, ServiceDefaults, ServiceOptions } from './service';
+export { port } from './port';
+export { logs } from './logs';
+export type { ServiceLogs } from './logs';
+export type { JobConfig, ServiceObserver } from './model';
 export type { StartedReady } from './model';

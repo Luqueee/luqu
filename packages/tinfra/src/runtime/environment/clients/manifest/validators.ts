@@ -5,7 +5,7 @@ import type { BodySpec, HeaderSpec, ManifestService } from './schema';
 const schemaId = 'https://tinfra.invalid/project-client';
 
 export function validators(definitions: ManifestService['definitions']) {
-  const ajv = new Ajv2020({ strict: true, allErrors: true });
+  const ajv = new Ajv2020({ strict: true, allErrors: true, validateFormats: false });
   ajv.addSchema({ $id: schemaId, $defs: definitions });
   return (key: string, optional = false): StandardSchemaV1 => {
     if (!/^schema\d+$/.test(key) || !Object.hasOwn(definitions, key))

@@ -59,7 +59,7 @@ export function bundleSchemas(schemas: readonly PortableSchema[]): SchemaBundle 
     }),
   );
   const schema = { $defs: definitions };
-  const ajv = new Ajv2020({ strict: true, allErrors: true });
+  const ajv = new Ajv2020({ strict: true, allErrors: true, validateFormats: false });
   for (const name of names.values()) ajv.compile({ ...schema, $ref: `#/$defs/${name}` });
   return { schema, names };
 }

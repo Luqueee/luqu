@@ -1,4 +1,4 @@
-import { TinfraError } from '../../../resources';
+import { TinfraError, refsOf, repointDependencies } from '../../../resources';
 import { plan, select } from '../../../execution/graph';
 import type { Environment, IsolationScope, Resource } from '../../../resources';
 import { repoint } from '../state';
@@ -40,9 +40,14 @@ function dependencyScope(
   scopes: ReadonlyMap<string, IsolationScope>,
 ): IsolationScope | undefined {
   let scope: IsolationScope | undefined;
-  for (const input of Object.values(resource.inputs)) {
-    if (typeof input === 'string' || !('binding' in input)) continue;
-    const dependency = scopes.get(input.binding);
+  const bindings = [
+    ...Object.values(resource.inputs)
+      .flatMap(refsOf)
+      .flatMap((input) => ('binding' in input ? [input.binding] : [])),
+    ...(resource.dependsOn ?? []).flatMap((item) => ('binding' in item ? [item.binding] : [])),
+  ];
+  for (const binding of bindings) {
+    const dependency = scopes.get(binding);
     if (dependency === 'test') return 'test';
     if (dependency === 'suite') scope = 'suite';
   }
@@ -93,7 +98,11 @@ export function scopedPlan(environment: Environment, roots: readonly string[]): 
   const resources: Environment = Object.fromEntries(
     Object.entries(selected).map(([id, resource]) => [
       id,
-      { ...resource, inputs: repoint(resource.inputs, ids) },
+      {
+        ...resource,
+        inputs: repoint(resource.inputs, ids),
+        ...(resource.dependsOn ? { dependsOn: repointDependencies(resource.dependsOn, ids) } : {}),
+      },
     ]),
   );
   const validation: Environment = Object.fromEntries(

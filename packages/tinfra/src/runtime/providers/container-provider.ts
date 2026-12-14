@@ -40,6 +40,7 @@ function lease(
         },
       );
       if (Result.isFailure(outcome)) throw outcome.failure;
+      await details.options.afterReady?.(outputs, { signal });
     },
     async release({ signal }) {
       await running.remove({ signal });

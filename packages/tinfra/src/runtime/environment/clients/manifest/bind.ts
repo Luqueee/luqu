@@ -1,4 +1,5 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
+import type { HttpCredentials } from '../../../../protocols/clients/http';
 import type { ManifestOperation, ManifestService } from './schema';
 import {
   requestBody,
@@ -73,6 +74,7 @@ function bindOperation(operation: ManifestOperation, resolve: ResolveValidator) 
 export async function bindService(
   baseUrl: string,
   service: ManifestService,
+  credentials?: HttpCredentials,
 ): Promise<ManifestClient> {
   const resolve = validators(service.definitions);
   const contract = Object.fromEntries(
@@ -85,6 +87,7 @@ export async function bindService(
   const client = createHttpClient({
     baseUrl,
     contract,
+    ...(credentials === undefined ? {} : { credentials }),
     fetch: (url, init) => fetch(url, { ...init, redirect: 'error' }),
   });
   return Object.fromEntries(

@@ -1,5 +1,5 @@
-import { TinfraError, refTarget } from '../../resources';
-import type { Environment } from '../../resources';
+import { TinfraError, dependencyTarget, refTarget, refsOf } from '../../resources';
+import type { Environment, Resource } from '../../resources';
 import { CycleError } from './errors';
 
 function checkIsolated(environment: Environment): void {
@@ -17,34 +17,60 @@ function checkIsolated(environment: Environment): void {
   }
 }
 
-function dependencies(environment: Environment): Map<string, string[]> {
-  checkIsolated(environment);
-  const ids = new Map<object, string>(
-    Object.entries(environment).map(([id, resource]) => [resource, id]),
-  );
-  const result = new Map<string, string[]>();
-  for (const [id, resource] of Object.entries(environment)) {
-    const deps: string[] = [];
-    for (const [name, input] of Object.entries(resource.inputs)) {
-      if (typeof input === 'string') continue;
+type Context = {
+  readonly environment: Environment;
+  readonly ids: ReadonlyMap<object, string>;
+};
+
+function checkShared(id: string, verb: string, target: string, environment: Environment): void {
+  const dependency = environment[target];
+  if (dependency?.isolate !== undefined)
+    throw new TinfraError(
+      'isolation_unsupported',
+      `Resource "${id}" ${verb} "${target}", which is isolated per ${dependency.isolate}: a running resource would keep using the shared one while the test uses its private copy`,
+    );
+}
+
+function referenced(id: string, resource: Resource, { environment, ids }: Context): string[] {
+  const targets: string[] = [];
+  for (const [name, value] of Object.entries(resource.inputs)) {
+    for (const input of refsOf(value)) {
       const target = refTarget(input, ids, environment);
       if (target === undefined)
         throw new Error(
           `${id}.inputs.${name} references output "${input.output}" of ${'binding' in input ? `binding "${input.binding}"` : `a "${input.resource.kind}" resource`} that is not in the environment`,
         );
-      const dependency = environment[target];
-      if (!dependency || !dependency.provider.outputs.includes(input.output))
+      if (!environment[target]?.provider.outputs.includes(input.output))
         throw new Error(`Resource ${id} references unknown output ${target}.${input.output}`);
-      if (dependency.isolate !== undefined)
-        throw new TinfraError(
-          'isolation_unsupported',
-          `Resource "${id}" uses "${target}", which is isolated per ${dependency.isolate}: a running resource would keep using the shared one while the test uses its private copy`,
-        );
-      deps.push(target);
+      checkShared(id, 'uses', target, environment);
+      targets.push(target);
     }
-    result.set(id, deps);
   }
-  return result;
+  return targets;
+}
+
+function awaited(id: string, resource: Resource, { environment, ids }: Context): string[] {
+  return (resource.dependsOn ?? []).map((dependency) => {
+    const target = dependencyTarget(dependency, ids, environment);
+    if (target === undefined || !environment[target])
+      throw new Error(`${id}.dependsOn names a resource that is not in the environment`);
+    checkShared(id, 'waits for', target, environment);
+    return target;
+  });
+}
+
+function dependencies(environment: Environment): Map<string, string[]> {
+  checkIsolated(environment);
+  const context: Context = {
+    environment,
+    ids: new Map<object, string>(Object.entries(environment).map(([id, item]) => [item, id])),
+  };
+  return new Map(
+    Object.entries(environment).map(([id, resource]) => [
+      id,
+      [...referenced(id, resource, context), ...awaited(id, resource, context)],
+    ]),
+  );
 }
 
 function checkCycles(deps: Map<string, string[]>): void {

@@ -1,3 +1,4 @@
+import type { HttpCredentials } from '../../../protocols/clients/http';
 import type { HttpContract } from '../../../protocols/contracts/http';
 import type { DatabaseSchema } from '../../databases';
 import type { Resource } from '../../resources';
@@ -10,6 +11,8 @@ import { storeClient } from './store';
 /** What a binding can add next to the outputs of its resource. */
 export interface ClientOptions {
   readonly contract?: HttpContract | Generated<unknown>;
+  /** Authenticates every request of the `contract` client; needs a `contract`. */
+  readonly credentials?: HttpCredentials;
   readonly schema?: DatabaseSchema;
   readonly store?: true;
   readonly client?: ClientFactory<unknown>;
@@ -36,12 +39,15 @@ export type ClientFactory<Client> = (
   },
 ) => Promise<Client>;
 
-function generatedClient(contract: Generated<unknown>): ResourceClientFactory {
+function generatedClient(
+  contract: Generated<unknown>,
+  credentials?: HttpCredentials,
+): ResourceClientFactory {
   return async (outputs) => {
     if (outputs['url'] === undefined) throw new TypeError('A resource with a contract needs a url');
     // Keep the HTTP adapter out of a cold import.
     const { bindService } = await import('./manifest');
-    return bindService(outputs['url'], contract.service);
+    return bindService(outputs['url'], contract.service, credentials);
   };
 }
 
@@ -54,8 +60,10 @@ export function clientOf(options: ClientOptions | undefined): ResourceClientFact
     const factory = options.client;
     return (outputs, _resource, context) => factory(outputs, context);
   }
-  if (isGenerated(options.contract)) return generatedClient(options.contract);
-  if (options.contract) return httpClient(options.contract);
+  if (options.credentials && !options.contract)
+    throw new TypeError('credentials need a contract: they authenticate its client');
+  if (isGenerated(options.contract)) return generatedClient(options.contract, options.credentials);
+  if (options.contract) return httpClient(options.contract, options.credentials);
   if (options.schema) return databaseClient(options.schema);
   if (options.store) return storeClient;
   return undefined;

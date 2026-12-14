@@ -1,3 +1,4 @@
+export { migrationEnv, runMigration } from './migration';
 export { isRow } from './schema';
 export type {
   ColumnSchema,

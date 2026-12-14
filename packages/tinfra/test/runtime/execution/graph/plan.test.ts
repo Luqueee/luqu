@@ -3,11 +3,15 @@ import { CycleError, plan } from '../../../../src/runtime/execution/graph';
 import { TinfraError, handle, ref } from '../../../../src/runtime/resources';
 import type { Ref, Resource } from '../../../../src/runtime/resources';
 
-function resource(inputs: Record<string, string | Ref> = {}): Resource {
+function resource(
+  inputs: Record<string, string | Ref> = {},
+  dependsOn?: Resource['dependsOn'],
+): Resource {
   return {
     kind: 'test',
     config: {},
     inputs,
+    ...(dependsOn ? { dependsOn } : {}),
     provider: {
       kind: 'test',
       ownership: 'borrowed',
@@ -72,5 +76,21 @@ describe('resource graph', () => {
     const a = resource({ url: ref(handle<{ url: string }>('b'), 'url') });
     const b = resource({ url: ref(handle<{ url: string }>('a'), 'url') });
     expect(() => plan({ a, b })).toThrow(CycleError);
+  });
+
+  it('starts what a resource depends on first even when it reads none of its outputs', () => {
+    const gateway = resource();
+    const byObject = resource({}, [gateway]);
+    const byHandle = resource({}, [handle('gateway')]);
+    expect(plan({ byObject, gateway, byHandle })).toEqual([['gateway'], ['byObject', 'byHandle']]);
+  });
+
+  it('rejects a dependency that is not in the environment, and loops through dependencies', () => {
+    expect(() => plan({ api: resource({}, [handle('missing')]) })).toThrow(
+      'api.dependsOn names a resource that is not in the environment',
+    );
+    expect(() => plan({ a: resource({}, [handle('b')]), b: resource({}, [handle('a')]) })).toThrow(
+      CycleError,
+    );
   });
 });

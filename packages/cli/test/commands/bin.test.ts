@@ -217,3 +217,25 @@ it('reports partial generation and skips tests after a write failure', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it('prints the usage and exits 0 for --help or -h, in any position, without starting anything', () => {
+  for (const args of [['--help'], ['test', '--help'], ['-h'], ['generate', '--check', '-h']]) {
+    const result = run(...args);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('Usage: tinfra [--verbose]');
+    expect(result.stderr).toBe('');
+  }
+});
+
+it('refuses an unknown option instead of taking it as a file or a name', () => {
+  for (const args of [
+    ['test', '--bogus'],
+    ['generate', '-x'],
+    ['introspect', '--db'],
+  ]) {
+    const result = run(...args);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`Unknown option ${args.at(-1)}`);
+    expect(result.stderr).toContain('Usage: tinfra [--verbose]');
+  }
+});

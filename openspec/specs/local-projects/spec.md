@@ -136,6 +136,16 @@ The CLI SHALL accept `generate`, `test`, `introspect` and `compose` with their s
 - **WHEN** a command receives an unsupported runner, a misplaced `--check`, a misplaced `--only` or an invalid number of names
 - **THEN** it fails with usage guidance rather than silently selecting another command
 
+#### Scenario: Ask for help
+
+- **WHEN** `--help` or `-h` appears in any position
+- **THEN** the CLI prints the usage on standard output and exits 0 without loading the configuration or starting any resource
+
+#### Scenario: An option that does not exist
+
+- **WHEN** an argument that starts with `-` is neither a known flag nor the value of one
+- **THEN** the CLI fails naming it, with the usage, instead of taking it as a file filter or a name
+
 #### Scenario: Select a binding or runner
 
 - **WHEN** the caller runs `tinfra generate [name]` or `tinfra generate --check [name]`

@@ -1,10 +1,12 @@
 import { create, createFileRegistry, fromBinary, toBinary } from '@bufbuild/protobuf';
 import type {
   DescMethod,
+  Message,
   DescMethodBiDiStreaming,
   DescMethodClientStreaming,
   DescMethodServerStreaming,
 } from '@bufbuild/protobuf';
+import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import {
   FieldDescriptorProto_Label,
   FieldDescriptorProto_Type,
@@ -74,16 +76,31 @@ function find(name: string): DescMethod {
   return found;
 }
 
-function serverStreaming(method: DescMethod): DescMethodServerStreaming {
-  if (method.methodKind !== 'server_streaming') throw new Error('not server streaming');
+type NumDesc = GenMessage<Message<'fixture.stream.Number'> & Num>;
+
+const kinds = {
+  unary: 'unary',
+  server: 'server_streaming',
+  client: 'client_streaming',
+  bidi: 'bidi_streaming',
+} as const;
+const isServer = (m: DescMethod): m is DescMethodServerStreaming<NumDesc, NumDesc> =>
+  m.methodKind === kinds.server;
+const isClient = (m: DescMethod): m is DescMethodClientStreaming<NumDesc, NumDesc> =>
+  m.methodKind === kinds.client;
+const isBidi = (m: DescMethod): m is DescMethodBiDiStreaming<NumDesc, NumDesc> =>
+  m.methodKind === kinds.bidi;
+
+function serverStreaming(method: DescMethod) {
+  if (!isServer(method)) throw new Error('not server streaming');
   return method;
 }
-function clientStreaming(method: DescMethod): DescMethodClientStreaming {
-  if (method.methodKind !== 'client_streaming') throw new Error('not client streaming');
+function clientStreaming(method: DescMethod) {
+  if (!isClient(method)) throw new Error('not client streaming');
   return method;
 }
-function bidiStreaming(method: DescMethod): DescMethodBiDiStreaming {
-  if (method.methodKind !== 'bidi_streaming') throw new Error('not bidirectional');
+function bidiStreaming(method: DescMethod) {
+  if (!isBidi(method)) throw new Error('not bidirectional');
   return method;
 }
 
@@ -91,9 +108,7 @@ export const count = serverStreaming(find('Count'));
 export const sum = clientStreaming(find('Sum'));
 export const echo = bidiStreaming(find('Echo'));
 
-interface Num {
-  value: bigint;
-}
+type Num = { value: bigint };
 
 /** Reads `value` of a decoded `Number` message. */
 function numberOf(message: unknown): Num {

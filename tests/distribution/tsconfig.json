@@ -17,6 +17,6 @@
     "project/api.ts",
     "consumer-resources.ts",
     "consumer-databases.ts",
-    "sandbox/consumer-sandbox.ts"
+    "project/consumer-sandbox.ts"
   ]
 }

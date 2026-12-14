@@ -28,7 +28,7 @@ const consumerTypes = [
   'consumer-gin.ts',
   'consumer-resources.ts',
   'consumer-databases.ts',
-  'sandbox/consumer-sandbox.ts',
+  'project/consumer-sandbox.ts',
 ];
 const consumerScripts = [
   'consumer.mjs',
@@ -38,7 +38,7 @@ const consumerScripts = [
   'project/consumer.mjs',
   'consumer-resources.mjs',
   'consumer-databases.mjs',
-  'sandbox/consumer-sandbox.mjs',
+  'project/consumer-sandbox.mjs',
 ];
 const consumerSources = (names: readonly string[]) =>
   names.map((name) => readFileSync(resolve(root, 'tests/distribution', name), 'utf8')).join('\n');

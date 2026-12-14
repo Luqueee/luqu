@@ -1,4 +1,5 @@
-import type { ChannelMessage, KeyValueConnection, KeyValueDriver } from '../../../../src/runtime';
+import type { ChannelMessage } from '../../../../src/runtime/databases';
+import type { KeyValueConnection, KeyValueDriver } from '../../../../src/runtime';
 import { openSubscription } from '../../../../src/runtime/databases/keyvalue/subscription';
 
 type Entry = { value: string; expiresAt: number | undefined };

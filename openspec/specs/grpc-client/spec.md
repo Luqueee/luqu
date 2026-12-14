@@ -133,3 +133,17 @@ A stream SHALL end quietly, with the status `CANCELLED` in `done`, when the call
 
 - **WHEN** the client cancels a call
 - **THEN** the signal of the handler's call context aborts
+
+### Requirement: Find and type a method of a runtime registry
+
+`grpc.unary`, `grpc.serverStream`, `grpc.clientStream` and `grpc.bidiStream` SHALL find the method named `package.Service/Method` in a registry, require it to be of that kind, and return it typed with the request and reply shapes the caller declares.
+
+#### Scenario: Use the typed method
+
+- **WHEN** a unary method is found with declared shapes
+- **THEN** `client.bind` and `grpc.handle` accept and return those shapes without casts
+
+#### Scenario: A wrong name or kind
+
+- **WHEN** the name lacks `/`, the service or method does not exist, or the kind differs
+- **THEN** the call throws naming the problem and, for a kind mismatch, the actual and the requested kind

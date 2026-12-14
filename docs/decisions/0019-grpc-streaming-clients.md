@@ -1,6 +1,6 @@
 # 0019 — gRPC streaming clients and in-test servers
 
-Status: proposed; accepted when the maintainer approves the PR that introduces it. Builds on ADR 0004 and the `grpc-client` capability. Phase 1 (streaming client) is implemented on `feat/grpc-streaming-client` and phase 2 (`grpc.serve`) on `feat/grpc-serve`; phase 3 is not.
+Status: proposed; accepted when the maintainer approves the PR that introduces it. Builds on ADR 0004 and the `grpc-client` capability. Phase 1 (streaming client) is implemented on `feat/grpc-streaming-client` phase 2 (`grpc.serve`) on `feat/grpc-serve` and phase 3 (typed methods) on `feat/grpc-typed-methods`.
 
 ## Context
 
@@ -69,7 +69,7 @@ TCP clients accept `security: { kind: 'insecure' }` only for loopback addresses,
 
 1. Streaming kinds, metadata and cancellation on the client, with an in-process `grpc-js` server fixture in tests. **Done:** `src/protocols/clients/rpc/client/stream.ts`, tests in `test/protocols/clients/rpc/stream`.
 2. `grpc.serve` and `grpc.handle`. **Done:** `src/protocols/clients/rpc/server`, tests in `test/protocols/clients/rpc/stream/serve.test.ts`.
-3. Descriptor-driven typing of the payload and a documented place for conventions such as JSON-in-a-string fields (left to the application; Tinfra does not interpret them).
+3. Typing of messages found at runtime, and a documented place for conventions such as JSON-in-a-string fields. **Done:** `grpc.unary`, `grpc.serverStream`, `grpc.clientStream` and `grpc.bidiStream` (`src/protocols/clients/rpc/methods.ts`) look a method up by its wire name (`package.Service/Method`) in any registry with `getService`, check its kind and return it typed with the request and reply the caller declares, so `bind(...)` and `grpc.handle(...)` need no casts (`@bufbuild/protobuf`'s `DescMethod` does not narrow by kind). The declared shapes are not checked against the descriptor: they are the caller's statement, like a hand-written client. A field that carries JSON in a string (such as `payload` in Kena's `WorkChannel`) stays a `string`; Tinfra does not interpret it, and the application parses it at the edge.
 
 ## Out of scope
 

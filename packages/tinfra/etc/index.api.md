@@ -983,11 +983,15 @@ export interface GrpcClient extends AsyncDisposable {
     bind<M extends DescMethodBiDiStreaming>(method: M): BidiStreamMethod<MessageInitShape<M['input']>, MessageShape<M['output']>>;
 }
 
-/** Talks to gRPC services (`client`) and plays one inside a test (`serve`, `handle`). */
+/** Talks to gRPC services (`client`), plays one inside a test (`serve`, `handle`) and types methods found at runtime. */
 export declare const grpc: {
     readonly client: typeof client;
     readonly serve: typeof serve;
     readonly handle: typeof handle;
+    readonly unary: typeof unary;
+    readonly serverStream: typeof serverStream;
+    readonly clientStream: typeof clientStream;
+    readonly bidiStream: typeof bidiStream;
 };
 
 /** What a handler knows about the call it answers. */
@@ -4339,6 +4343,38 @@ export interface BidiStreamMethod<I, O> {
     open(options?: StreamOptions): BidiStream<I, O>;
 }
 
+/** Anything that finds a service by its full name: a `FileRegistry`, or a registry of generated code. */
+export interface ServiceLookup {
+    getService(typeName: string): DescService | undefined;
+}
+
+/** A message described at runtime whose fields are declared by `T`. */
+type Typed<T extends object> = GenMessage<Message & T>;
+
+/**
+ * Finds a unary method of a descriptor registry and types its messages.
+ *
+ * @param registry - Where the service lives, for example `createFileRegistry(descriptorSet)`.
+ * @param name - `package.Service/Method`, as on the wire.
+ * @returns The method, ready for `client.bind` or `grpc.handle`; `I` and `O` are what you declare of the request and the reply.
+ * @throws If the service or method does not exist, or the method is not unary.
+ * @example
+ * ```ts
+ * const register = grpc.unary<{ name: string }, { accepted: boolean }>(registry, 'pkg.Registry/Register');
+ * const { accepted } = await client.bind(register).call({ name: 'bot' });
+ * ```
+ */
+export declare function unary<I extends object, O extends object>(registry: ServiceLookup, name: string): DescMethodUnary<Typed<I>, Typed<O>>;
+
+/** Like {@link unary}, for a server-streaming method. */
+export declare function serverStream<I extends object, O extends object>(registry: ServiceLookup, name: string): DescMethodServerStreaming<Typed<I>, Typed<O>>;
+
+/** Like {@link unary}, for a client-streaming method. */
+export declare function clientStream<I extends object, O extends object>(registry: ServiceLookup, name: string): DescMethodClientStreaming<Typed<I>, Typed<O>>;
+
+/** Like {@link unary}, for a bidirectional-streaming method. */
+export declare function bidiStream<I extends object, O extends object>(registry: ServiceLookup, name: string): DescMethodBiDiStreaming<Typed<I>, Typed<O>>;
+
 /**
  * Pairs a method with the function that answers it. Pass the handlers to `grpc.serve`.
  *
@@ -4379,54 +4415,6 @@ export type HandlerFunction = (...args: never[]) => unknown;
  * ```
  */
 export declare function serve(handlers: readonly Handler[], options?: GrpcServeOptions): Promise<GrpcServer>;
-
-/** What a stream call accepts: call metadata, a signal that cancels it, and a deadline for the whole stream. */
-export type StreamOptions = UnaryOptions;
-
-/** How a stream ended; it carries what unary results carry. */
-export interface StreamStatus {
-    readonly status: UnaryStatus;
-    readonly headers: Metadata;
-    readonly trailers: Metadata;
-}
-
-interface StreamCall extends AsyncDisposable {
-    /** Ends the call now. Whatever the transport reports afterwards for it is absorbed, never thrown. */
-    cancel(): void;
-    /** Settles, never rejects, when the call has ended, however it ended. */
-    readonly done: Promise<StreamStatus>;
-}
-
-/** The messages of a server-streaming call; iterate once. A status other than OK throws `StreamCallError`. */
-export interface ServerStream<O> extends StreamCall, AsyncIterable<O> {
-}
-
-/** A client-streaming call: send messages, then `finish()` for the single response. */
-export interface ClientStream<I, O> extends StreamCall {
-    /** Resolves when the transport has accepted the message. */
-    send(message: I): Promise<void>;
-    /** Half-closes the call and resolves with the response, or throws `StreamCallError`. */
-    finish(): Promise<O>;
-}
-
-/** A bidirectional call: `send`, iterate the replies once, and `end()` to half-close. */
-export interface BidiStream<I, O> extends StreamCall, AsyncIterable<O> {
-    send(message: I): Promise<void>;
-    /** Half-closes the sending side and resolves when it has been flushed. */
-    end(): Promise<void>;
-}
-
-export interface ServerStreamMethod<I, O> {
-    open(input: I, options?: StreamOptions): ServerStream<O>;
-}
-
-export interface ClientStreamMethod<I, O> {
-    open(options?: StreamOptions): ClientStream<I, O>;
-}
-
-export interface BidiStreamMethod<I, O> {
-    open(options?: StreamOptions): BidiStream<I, O>;
-}
 
 interface Stamp {
     /** Position in the order the log recorded events, starting at 1. */

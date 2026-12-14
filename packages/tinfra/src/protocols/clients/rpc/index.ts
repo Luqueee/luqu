@@ -1,4 +1,5 @@
 export { grpc } from './grpc';
+export type { ServiceLookup } from './methods';
 export { StreamCallError, UnaryCallError } from './client';
 export { GrpcStatusError } from './server';
 export type {

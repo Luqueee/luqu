@@ -1,6 +1,6 @@
 # 0019 — gRPC streaming clients and in-test servers
 
-Status: proposed; accepted when the maintainer approves the PR that introduces it. Builds on ADR 0004 and the `grpc-client` capability.
+Status: proposed; accepted when the maintainer approves the PR that introduces it. Builds on ADR 0004 and the `grpc-client` capability. Phase 1 (streaming client) is implemented on `feat/grpc-streaming-client`; phases 2 and 3 are not.
 
 ## Context
 
@@ -18,20 +18,25 @@ A second gap is the opposite direction. The most common fake in an integration t
 
 ### Streaming on the existing client
 
-A method of kind `server-streaming`, `client-streaming` or `bidirectional-streaming` is callable. The result is a handle, not a promise:
+The client already binds descriptor methods (`client.bind(method)`); the same call now accepts the three streaming kinds and returns a method with `open()` instead of `call()`/`result()`:
 
 ```ts
-const channel = client.workChannel({ metadata: { 'x-bot-id': botId } });
-channel.send({ request_id, ok: true, payload });   // client or bidirectional
-for await (const message of channel) { … }          // server or bidirectional
-await channel.close();                              // half-close, then wait for the end
-channel.cancel();                                   // abort; never throws afterwards
+const stream = client.bind(echo).open({ metadata: { 'x-bot-id': botId } });  // bidirectional
+await stream.send({ value: 1n });                    // resolves when the transport accepts the message
+for await (const reply of stream) { … }              // iterate once; a status other than OK throws StreamCallError
+await stream.end();                                  // half-close the sending side
+await stream.done;                                   // { status, headers, trailers }; never rejects
+stream.cancel();                                     // or abort `signal`, or `await using`
+
+client.bind(count).open({ value: 3n });              // server streaming: AsyncIterable of replies
+const upload = client.bind(sum).open();              // client streaming: send(), then finish() → the response
 ```
 
 - Messages are typed by the descriptor, as unary calls are.
-- Cancellation after `cancel()` or `close()` is absorbed: a late `CANCELLED` never surfaces as an unhandled error. This is the case that cost the lab an `uncaughtException`.
-- Deadlines and `AbortSignal` apply to the whole stream. Backpressure follows `send()` returning a promise that settles when the transport accepts the message.
-- Call metadata is accepted on every kind, unary included.
+- Cancelling (`cancel()`, an aborted `signal`, or disposing the handle) ends iteration quietly and gives `CANCELLED` in `done`. A late transport error after that never surfaces as an unhandled rejection or uncaught exception; this is the case that cost the sandbox an `uncaughtException`. A client-streaming response that nobody awaits never rejects unhandled either.
+- `timeoutMs` is a deadline for the whole stream (`DEADLINE_EXCEEDED`); `signal` cancels it.
+- `send()` after the call ended is rejected.
+- Metadata is accepted on every kind, unary included.
 
 ### A server for a contract
 
@@ -48,7 +53,7 @@ An unhandled method answers `UNIMPLEMENTED` and is listed in `calls`, so a test 
 
 ### One transport copy
 
-Streaming and serving are implemented against the `@grpc/grpc-js` that `tinfra` depends on. The documentation says a project that also loads generated clients from another package must resolve a single copy, and the client reports the `ChannelCredentials` mismatch with that explanation instead of the raw `TypeError`.
+Streaming and serving are implemented against the optional peer `@grpc/grpc-js`. A project that also loads generated clients from another package must resolve a single copy, or `ChannelCredentials` fails an `instanceof` check. The documentation says so; making the client explain the mismatch instead of passing on the raw `TypeError` is still to do.
 
 ### Transport security
 
@@ -56,7 +61,7 @@ TCP clients accept `security: { kind: 'insecure' }` only for loopback addresses,
 
 ## Phases
 
-1. Client streaming kinds, metadata and cancellation, with an in-process `grpc-js` server fixture in tests.
+1. Streaming kinds, metadata and cancellation on the client, with an in-process `grpc-js` server fixture in tests. **Done:** `src/protocols/clients/rpc/client/stream.ts`, tests in `test/protocols/clients/rpc/stream`.
 2. `grpc.serve`, built on the same fixture.
 3. Descriptor-driven typing of the payload and a documented place for conventions such as JSON-in-a-string fields (left to the application; Tinfra does not interpret them).
 

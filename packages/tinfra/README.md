@@ -130,6 +130,17 @@ not use TLS or fall back to TCP; the service and socket directory permissions
 control local access. Unary calls, deadlines, cancellation and channel
 disposal are unchanged. Unix transport is not supported on Windows.
 
+Streaming methods bind the same way and return a handle instead of a promise. `client.bind(method).open(...)`
+gives an async iterable for a server stream, `send()` and `finish()` (the single response) for a client stream, and
+`send()`, iteration and `end()` for a bidirectional one. `cancel()`, an aborted `signal` or `await using` end the
+call quietly with status `CANCELLED` in `done`; a status other than OK throws `StreamCallError` when the call is read.
+
+```ts
+const channel = client.bind(workChannel).open({ metadata: { 'x-bot-id': [botId] } });
+await channel.send({ requestId, ok: true });
+for await (const request of channel) await channel.send(answer(request));
+```
+
 The command reports with levels (`Starting resources`, `Ready: db, api`, `Wrote ...`), as plain text without a terminal or with `NO_COLOR`; an error prints its message only, and `tinfra --verbose <command>` adds the stack and causes.
 Services start once per session. The server prints `TINFRA_READY http://127.0.0.1:<port>` on
 stdout, or the command or `env` holds `{port}` and Tinfra hands over a free port, in any language

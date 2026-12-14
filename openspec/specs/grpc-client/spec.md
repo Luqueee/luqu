@@ -71,3 +71,41 @@ A Tinfra unary gRPC client SHALL accept an explicitly selected local Unix socket
 
 - **WHEN** the caller aborts a pending unary call over the socket
 - **THEN** the call reports cancellation and the client does not retry the operation
+
+### Requirement: Call streaming methods
+
+The gRPC client SHALL bind server-streaming, client-streaming and bidirectional-streaming methods with the same typed messages, metadata, deadline and `AbortSignal` as unary calls, and return a handle that sends, iterates or finishes the call and exposes its final status through `done`.
+
+#### Scenario: Read a server stream
+
+- **WHEN** a caller opens a server-streaming call and iterates it
+- **THEN** it receives each message in order, iteration ends when the server ends, and `done` reports the final status
+
+#### Scenario: Send a client stream
+
+- **WHEN** a caller sends messages on a client-streaming call and calls `finish()`
+- **THEN** the call is half-closed and `finish()` resolves with the single response, or throws `StreamCallError` with the server's status
+
+#### Scenario: Exchange messages on a bidirectional call
+
+- **WHEN** a caller sends messages, iterates the replies and calls `end()`
+- **THEN** replies arrive while sending continues and iteration ends when the server ends the call
+
+#### Scenario: Fail with a status
+
+- **WHEN** the server ends a stream with a status other than OK
+- **THEN** iteration or `finish()` throws `StreamCallError` carrying that status and its trailers
+
+### Requirement: Absorb the cancellation the caller asked for
+
+A stream SHALL end quietly, with the status `CANCELLED` in `done`, when the caller cancels it, aborts its signal or disposes it, and no late transport error SHALL surface as an unhandled rejection or uncaught exception. A send after the call ended SHALL be rejected, and an expired deadline SHALL end the stream with `DEADLINE_EXCEEDED`.
+
+#### Scenario: Cancel while reading
+
+- **WHEN** a caller cancels a stream while iterating it
+- **THEN** iteration ends without an error and `done` reports `CANCELLED`
+
+#### Scenario: Cancel a call nobody reads
+
+- **WHEN** a streaming call is cancelled before anything reads its response
+- **THEN** no unhandled error is raised

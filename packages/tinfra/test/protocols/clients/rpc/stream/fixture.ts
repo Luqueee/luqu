@@ -90,6 +90,8 @@ const kinds = {
   client: 'client_streaming',
   bidi: 'bidi_streaming',
 } as const;
+const isUnary = (m: DescMethod): m is DescMethodUnary<NumDesc, NumDesc> =>
+  m.methodKind === kinds.unary;
 const isServer = (m: DescMethod): m is DescMethodServerStreaming<NumDesc, NumDesc> =>
   m.methodKind === kinds.server;
 const isClient = (m: DescMethod): m is DescMethodClientStreaming<NumDesc, NumDesc> =>
@@ -110,8 +112,8 @@ function bidiStreaming(method: DescMethod) {
   return method;
 }
 
-function unary(method: DescMethod): DescMethodUnary {
-  if (method.methodKind !== 'unary') throw new Error('not unary');
+function unary(method: DescMethod) {
+  if (!isUnary(method)) throw new Error('not unary');
   return method;
 }
 

@@ -1,10 +1,17 @@
 import type {
+  CallContext,
   Dependency,
+  GrpcServeOptions,
+  GrpcServer,
+  GrpcStatusError,
+  Handler,
   HttpCredentials,
   Input,
   JobOptions,
   OpenApiIgnorable,
   OpenApiSourceOptions,
+  RecordedCall,
+  ServerWriter,
   ServiceDefaults,
   ServiceLogs,
   Template,
@@ -17,12 +24,18 @@ import type {
 } from 'tinfra';
 
 export type SandboxTypes = [
+  CallContext,
   Dependency,
+  GrpcServeOptions,
+  GrpcServer,
+  Handler,
   HttpCredentials,
   Input,
   JobOptions,
   OpenApiIgnorable,
   OpenApiSourceOptions,
+  RecordedCall,
+  ServerWriter<unknown>,
   ServiceDefaults,
   ServiceLogs,
   Template,
@@ -34,4 +47,5 @@ export type SandboxValues = [
   typeof port,
   typeof serviceWith,
   typeof template,
+  GrpcStatusError,
 ];

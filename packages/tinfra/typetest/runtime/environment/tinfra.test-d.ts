@@ -27,7 +27,7 @@ const lq = tinfra
   .value('suiteValue', () => 'shared', { scope: 'suite' });
 
 const env = await lq.start(['api', 'length']);
-expectTypeOf(env.api).toEqualTypeOf<Readonly<{ url: string }>>();
+expectTypeOf(env.api).toEqualTypeOf<Readonly<{ url: string; log: string }>>();
 expectTypeOf(env.length).toEqualTypeOf<number>();
 expectTypeOf(env).not.toHaveProperty('db');
 
@@ -56,7 +56,7 @@ tinfra
 
 const session = await lq.session(['api']);
 const test = await session.test(['api']);
-expectTypeOf(test.values.api).toEqualTypeOf<Readonly<{ url: string }>>();
+expectTypeOf(test.values.api).toEqualTypeOf<Readonly<{ url: string; log: string }>>();
 
 // @ts-expect-error -- a project opens a session directly; suites and tests are opened inside it
 void lq.suite(['api']);

@@ -1,6 +1,6 @@
 # 0018 — OpenAPI as a project source
 
-Status: proposed; accepted when the maintainer approves the PR that introduces it. Builds on ADR 0003, 0005 and 0007.
+Status: proposed; accepted when the maintainer approves the PR that introduces it. Builds on ADR 0003, 0005 and 0007. Implemented on `feat/openapi-source` (source kind, merging, shared schema types).
 
 ## Context
 
@@ -10,7 +10,7 @@ A real use of Tinfra (a sandbox for Kena, a multi-service Discord platform) had 
 
 - **Strict subset.** `security`, response `headers` and `x-*` fields were rejected. ADR 0003 says an unsupported feature is rejected rather than silently ignored, and that stays the default. The sandbox needed an explicit opt-in. This was added as `ignore: ['security', 'headers', 'extensions']`, together with `format` as an annotation, `$ref` with sibling keywords as `allOf`, and explicit `limits` for the fixed 20 operations / 128 schemas slice.
 - **One contract per binding.** `api-db` is split in domains (`bots`, `globalconfig`, `botsguilds`, `greeterbirthdays`, …). A binding takes one contract, so the script merges the imported contracts by hand, keeping schema ids (they carry the document path, so they do not collide).
-- **Size.** The generated client holds one TypeScript `namespace` per operation with its own copy of every schema it reaches. With four domains (about 30 operations) the file is 650 KB; one domain is 138 KB. `tinfra generate` refuses artifacts over 128 KiB, so this client could only be written by a script.
+- **Size.** The generated client held one TypeScript `namespace` per operation with its own copy of every schema it reaches, and an indented JSON manifest with every description. With four domains (33 operations) the file was 698 KB; one domain was 138 KB.
 
 The result worked: a test created a bot, a guild config and a birthday through the typed client, and the compiler caught a wrong status (`200`, not `201`). It is worth making that path a first-class one.
 
@@ -42,7 +42,12 @@ tinfra.bind('apiDb', service(...), {
 
 ### Generated size
 
-The generator emits each schema once, in a shared `Schemas` namespace, and operations alias the ones they use. It does not change the manifest or the wire behavior. A target is a client for the four domains under 150 KB; the 128 KiB limit then applies per generated file, and a binding may split output by domain if it still does not fit.
+Implemented without changing the manifest's validation or the wire behavior:
+
+- The schemas of a service are emitted once, in a shared `Schemas` interface; each operation declares only its inputs and responses as members that point at it (`Schemas["schema12"]`).
+- The runtime manifest drops the keywords that only describe (`description`, `title`, `examples`, `deprecated`), keeping validation keywords and property names that look like them, and writes one definition or operation per line. The types keep the documentation for the editor.
+
+For the four `api-db` domains (33 operations) the file went from 698 KB to 273 KB, 107 KB of which are types and 132 KB the manifest. The project contract path has no size limit of its own; the 128 KiB limit belongs to the per-operation client generator.
 
 ## Out of scope
 
@@ -50,8 +55,9 @@ OpenAPI 3.0 (still rejected), non-JSON bodies, cookie parameters, remote referen
 
 ## Risks
 
+- The 273 KB file is still large for review. A further step would share the manifest definitions with the types (one source of truth) or split a service by document; neither is needed to use the source.
 - `ignore` makes a document import that does not describe everything the service does. The option is per source and named, so a review of `tinfra.config.ts` shows what was set aside.
-- A shared `Schemas` namespace changes the shape of generated files: it needs an API candidate and a migration note for committed contracts.
+- The shared `Schemas` interface changes the shape of generated files: contracts committed by projects change on the next `generate`, though not what they accept or return.
 - Merging documents hides name clashes between domains unless schema ids stay document-qualified, as today.
 
 ## Alternatives considered

@@ -317,3 +317,41 @@ This requirement is implemented. The fresh-publication protocol SHALL NOT be rep
 
 - **WHEN** generation updates a previously owned output directory
 - **THEN** Tinfra applies the existing ownership and drift protections without claiming that the whole update is an atomic transaction
+
+### Requirement: Generate a project contract from OpenAPI documents
+
+A binding SHALL accept `source: { kind: 'openapi', files, roots?, ignore?, limits? }`, and `tinfra generate` SHALL import each file as an OpenAPI document under the roots, join them into one contract, and write and check `.tinfra/<name>/contract.ts` like any discovered source.
+
+#### Scenario: Several documents, one binding
+
+- **WHEN** a source lists several files that reference a common document
+- **THEN** their operations and schemas make one contract, and a shared schema or document counts once
+
+#### Scenario: A name or content clash
+
+- **WHEN** two documents define the same operation id, or one schema id with different content
+- **THEN** generation fails naming both documents
+
+#### Scenario: Stale after a referenced document changes
+
+- **WHEN** a document under the roots that the files reference changes
+- **THEN** `generate --check` reports the contract as stale
+
+#### Scenario: Reject what the source does not ignore
+
+- **WHEN** a document carries `security`, response headers or `x-*` and the source does not list them in `ignore`
+- **THEN** generation fails naming the file and the unsupported field
+
+### Requirement: Emit service schemas once
+
+A generated service contract SHALL declare each schema once, in a shared interface that its operations reference, and SHALL keep in its runtime manifest only the keywords that validate.
+
+#### Scenario: Many operations, one schema
+
+- **WHEN** several operations use the same schema
+- **THEN** its type appears once in the generated file and each operation points at it
+
+#### Scenario: Descriptions stay in the types
+
+- **WHEN** a schema has a description
+- **THEN** the generated types keep it and the manifest does not, while a property named `description` stays in the manifest

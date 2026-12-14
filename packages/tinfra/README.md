@@ -77,6 +77,12 @@ returns only the configured command, effective working directory, fixed port,
 and explicit driver when that metadata is safe to use; it never returns service
 environment values or resolves resource references.
 
+A service described by OpenAPI documents can be a source too. `source: { kind: 'openapi', files: [...], roots: [...] }`
+joins the documents into one contract that `tinfra generate` writes and `generate --check` compares. The importer rejects
+what it cannot represent; list `ignore: ['security', 'headers', 'extensions']` to drop those parts on purpose (send the
+credentials with `credentials` on `bind`), and `limits` to raise the 20 operations / 128 schemas slice per document.
+`mergeContracts` joins portable contracts programmatically.
+
 Use `lq.test(vitest)` from `tinfra/vitest` to declare tests, then run `tinfra test`; pass file paths or name filters (`tinfra test checkout.test.ts`) to run only those. `tinfra test --only=api` hosts only `api` and what it depends on; a test that needs another resource fails with `missing_resource`.
 
 To omit `needs`, opt in with `lq.testing({ inferNeeds: true })` in `tinfra.config.ts`. Declare `const test = lq.test(vitest)` (or use `nodeTest`) in the test file and destructure the bindings in the inline callback: `test('creates an order', async ({ checkout, sql }) => { … })`. Tinfra hosts the inferred dependencies unless `--only` overrides the selection. Use explicit `needs` for callbacks that cannot be analyzed statically.

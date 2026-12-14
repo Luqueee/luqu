@@ -4,14 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { descriptorAdapter } from '../../src/project/generation/descriptor';
-import { prepareBinding } from '../../src/project/generation/prepare';
+import { descriptorAdapter } from '../../../src/project/generation/adapters';
+import { prepareBinding } from '../../../src/project/generation/prepare';
 
 it('generates descriptor clients deterministically and protects owned files', async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'tinfra-client-'));
   try {
     const fixture = new URL(
-      '../sources/compiler/fixtures/descriptors/complete.pb',
+      '../../sources/compiler/fixtures/descriptors/complete.pb',
       import.meta.url,
     );
     await mkdir(join(cwd, 'node_modules'));
@@ -101,7 +101,7 @@ void probe;
 }, 30_000);
 
 it('generates clients when the descriptor set lists an importing file before its dependency', async () => {
-  const cwd = fileURLToPath(new URL('./fixtures/', import.meta.url));
+  const cwd = fileURLToPath(new URL('../fixtures/', import.meta.url));
   const plan = await descriptorAdapter.plan(
     { path: 'complete-reordered.pb', methods: ['fixture.Tree.Get'] },
     { cwd, signal: new AbortController().signal },

@@ -5,13 +5,14 @@ export { parseRoutePattern } from './route';
 export type { RoutePattern } from './route';
 export { httpMethods, validateSelections } from './selection';
 export type { DiscoveryMethod, OperationSelection } from './selection';
-export { sha256, treeDigest } from './fingerprint';
+export { sha256, sourcePackageIdentity, treeDigest } from './fingerprint';
 export type {
   ExpressSourceOptions,
   FastifySourceOptions,
   FiberSourceOptions,
   GinSourceOptions,
   GoSourceOptions,
+  OpenApiSourceOptions,
 } from './sources';
 export { resolveWebDiscovery } from './adapter';
 export type {

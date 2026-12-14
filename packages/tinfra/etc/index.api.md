@@ -1517,6 +1517,19 @@ export type HttpContract = Readonly<Record<string, HttpOperation>>;
 
 export declare function defineHttpContract<const TContract extends HttpContract>(contract: TContract): TContract;
 
+/**
+ * Joins the contracts of several documents into the contract of one service.
+ *
+ * Sources and schemas are identified by id (document-qualified), so the same document or schema
+ * reached from two contracts counts once; a different content under the same id is an error. An
+ * operation id used twice names both documents.
+ *
+ * @param contracts - Contracts to join, in order; at least one.
+ * @returns A contract with every source, schema and operation.
+ * @throws If `contracts` is empty, an id carries different content, or an operation id repeats.
+ */
+export declare function mergeContracts(contracts: readonly PortableHttpContract[]): PortableHttpContract;
+
 export interface PortableHttpParameter {
     readonly name: string;
     readonly in: 'path' | 'query' | 'header';
@@ -2483,6 +2496,7 @@ export interface TinfraSources {
     readonly fastify: FastifySourceOptions;
     readonly fiber: FiberSourceOptions;
     readonly gin: GinSourceOptions;
+    readonly openapi: OpenApiSourceOptions;
     readonly descriptor: {
         readonly path: string;
         readonly methods?: readonly string[];
@@ -4032,6 +4046,24 @@ export interface GoSourceOptions {
 export type FiberSourceOptions = GoSourceOptions;
 
 export type GinSourceOptions = GoSourceOptions;
+
+/**
+ * The `source` of a binding whose contract is described by OpenAPI documents: `files` are
+ * imported, one contract each, and joined into the contract of the binding.
+ */
+export interface OpenApiSourceOptions {
+    /** The documents of the service, relative to the configuration directory; at least one. */
+    readonly files: readonly string[];
+    /** Directories the documents and their references may live in; defaults to the configuration directory. */
+    readonly roots?: readonly string[];
+    /** Parts of the documents to drop instead of rejecting; see `OpenApiIgnorable`. */
+    readonly ignore?: readonly ('extensions' | 'security' | 'headers')[];
+    /** Raises the slice limit of each document; defaults are 20 operations and 128 schemas. */
+    readonly limits?: {
+        readonly operations?: number;
+        readonly schemas?: number;
+    };
+}
 
 export declare class ExpressSourceError extends Error {
     readonly code: string;

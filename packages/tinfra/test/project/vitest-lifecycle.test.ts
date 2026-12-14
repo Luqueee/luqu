@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { tinfra } from '../../src/runtime/environment';
@@ -184,3 +184,49 @@ it('preserves both runner and host cleanup failures', async () => {
     await rm(cwd, { recursive: true, force: true });
   }
 }, 20_000);
+
+it('applies the vitest.config of the project, so its include keeps other test files out', async () => {
+  const cwd = await mkdtemp(resolve('.tinfra-vitest-config-'));
+  try {
+    await mkdir(join(cwd, 'mine'));
+    await mkdir(join(cwd, 'nested'));
+    await writeFile(
+      join(cwd, 'vitest.config.mjs'),
+      "export default { test: { include: ['mine/**/*.test.mjs'] } };",
+    );
+    const test = (marker: string) => `
+      import { it } from 'vitest';
+      import { writeFileSync } from 'node:fs';
+      it('ran', () => writeFileSync(${JSON.stringify(join(cwd, marker))}, 'x'));
+    `;
+    await writeFile(join(cwd, 'mine/a.test.mjs'), test('mine-ran'));
+    await writeFile(join(cwd, 'nested/b.test.mjs'), test('nested-ran'));
+    const project = tinfra.bind('db', {
+      kind: 'probe',
+      config: {},
+      inputs: {},
+      provider: {
+        kind: 'probe',
+        ownership: 'owned',
+        outputs: ['url'],
+        acquire: async () => ({
+          outputs: { url: 'db' },
+          ready: async () => {},
+          release: async () => {},
+        }),
+      },
+    });
+    await runTinfra(project, {
+      cwd,
+      runner: 'vitest',
+      files: [],
+      only: ['db'],
+      signal: new AbortController().signal,
+      outputRoot: join(cwd, '.tinfra'),
+    });
+    expect(existsSync(join(cwd, 'mine-ran'))).toBe(true);
+    expect(existsSync(join(cwd, 'nested-ran'))).toBe(false);
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
+  }
+});

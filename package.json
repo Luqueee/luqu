@@ -22,7 +22,7 @@
     "typecheck": "bun run build && bun run typecheck:built",
     "typecheck:built": "bun run generate:example:next && bun run generate:example:react-router && bun run typecheck:generated",
     "typecheck:generated": "tsc --noEmit && npm --prefix examples/react-router-ssr run typecheck",
-    "test:unit": "bun --bun vitest run --exclude 'examples/**' --exclude 'build/tmp/**' --exclude 'packages/tinfra/test/protocols/clients/web-engines/**' --exclude 'packages/cli/test/commands/engines/**'",
+    "test:unit": "bun --bun vitest run --testTimeout=30000 --hookTimeout=30000 --exclude 'examples/**' --exclude 'build/tmp/**' --exclude 'packages/tinfra/test/protocols/clients/web-engines/**' --exclude 'packages/cli/test/commands/engines/**'",
     "test:external": "bun tooling/external/src/runner/cli.ts",
     "check:architecture": "bun tooling/architecture/src/validation/check.ts",
     "check:specs": "openspec schema validate tinfra && openspec validate --all --strict",

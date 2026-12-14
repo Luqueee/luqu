@@ -334,3 +334,17 @@ A service, job or container SHALL accept `dependsOn`, a list of handles or resou
 
 - **WHEN** one resource reads `ref(port, 'port')` and starts before the service that listens on it
 - **THEN** both see the same number and the service listens and is probed on it
+
+### Requirement: Apply the project's Vitest configuration
+
+When the project directory has a `vitest.config.*`, `tinfra test` with the Vitest runner SHALL load it, so its `include`, timeouts and plugins apply, while Tinfra's own settings (root, resource outputs, dependency inference) take precedence. A `vite.config.*` SHALL NOT be read as test configuration.
+
+#### Scenario: Keep other test files out
+
+- **WHEN** the project has a `vitest.config.*` whose `include` lists some directories and a nested project has other test files
+- **THEN** only the included files run
+
+#### Scenario: No configuration file
+
+- **WHEN** the project has no `vitest.config.*`
+- **THEN** Vitest runs with its defaults, as before

@@ -95,11 +95,28 @@ registerHooks({
 });
 `;
 
+const vitestConfigs = ['ts', 'mts', 'cts', 'js', 'mjs', 'cjs'].map((ext) => `vitest.config.${ext}`);
+
+/**
+ * The `vitest.config.*` of the project, so its `include`, timeouts and plugins apply to `tinfra test`.
+ * Only that file: a `vite.config.*` belongs to the application and is not read as test configuration.
+ */
+export async function vitestConfig(cwd: string): Promise<string | false> {
+  for (const name of vitestConfigs) {
+    const file = resolve(cwd, name);
+    if ((await stat(file, { throwIfNoEntry: false }))?.isFile()) return file;
+  }
+  return false;
+}
+
 export async function planVitest(cwd: string, filters: readonly string[]) {
   // Vitest is an optional peer, needed only when this runner is selected.
   const { createVitest } = await import('vitest/node');
-  const config = { root: cwd, run: true, config: false } as const;
-  const runner = await createVitest('test', config);
+  const runner = await createVitest('test', {
+    root: cwd,
+    run: true,
+    config: await vitestConfig(cwd),
+  });
   const files = await withCleanup(
     () => runner.globTestSpecifications([...filters]),
     () => runner.close(),
@@ -147,6 +164,7 @@ export async function runVitest(
   child.send({
     vitest,
     cwd,
+    config: await vitestConfig(cwd),
     filters,
     outputs,
     outputRoot,
@@ -199,7 +217,7 @@ process.on('message', async (message) => {
     const { createVitest } = await import(message.vitest);
     const changes = message.changes ? new Map(message.changes) : undefined;
     runner = await createVitest('test', {
-      root: message.cwd, run: true, config: false,
+      root: message.cwd, run: true, config: message.config,
       provide: { tinfraOutputs: message.outputs },
       env: { TINFRA_OUTPUT_ROOT: message.outputRoot, TINFRA_OUTPUT_PROJECT: message.cwd },
     }, changes ? { plugins: [{

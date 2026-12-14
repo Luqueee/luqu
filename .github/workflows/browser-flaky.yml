@@ -1,0 +1,61 @@
+name: Capture browser flaky
+
+# Repeats the Puppeteer/Playwright redirect conformance test until it fails and keeps the
+# observed events (the test helper prints them when the wait times out). Manual only.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Maximum number of repetitions
+        default: '60'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.21.0'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.2'
+      - run: bun install --frozen-lockfile
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-core-1.58.2-chromium
+      - run: bunx playwright-core install --with-deps chromium
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.6.0'
+      - run: echo "PUPPETEER_EXECUTABLE_PATH=$(node -e "import('playwright-core').then(({chromium}) => process.stdout.write(chromium.executablePath()))")" >> "$GITHUB_ENV"
+      - run: |
+          sandbox="$(dirname "$PUPPETEER_EXECUTABLE_PATH")/chrome_sandbox"
+          sudo chown root:root "$sandbox"
+          sudo chmod 4755 "$sandbox"
+          echo "CHROME_DEVEL_SANDBOX=$sandbox" >> "$GITHUB_ENV"
+      - name: Repeat the redirect test until it fails
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: |
+          mkdir -p capture
+          for i in $(seq 1 "$RUNS"); do
+            if ! bun --bun vitest run packages/tinfra/test/protocols/clients/web-engines/playwright.test.ts \
+              -t "correlates redirect responses" > "capture/run-$i.log" 2>&1; then
+              echo "failed on run $i of $RUNS"
+              exit 1
+            fi
+          done
+          echo "no failure in $RUNS runs"
+      - name: Keep the logs of the runs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-flaky-capture
+          path: capture
+          retention-days: 14

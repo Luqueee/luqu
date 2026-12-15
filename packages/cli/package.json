@@ -34,7 +34,7 @@
     }
   },
   "optionalDependencies": {
-    "@tinfra/discovery-go-darwin-arm64": "0.0.0",
-    "@tinfra/discovery-go-linux-x64": "0.0.0"
+    "@tinfra/discovery-go-darwin-arm64": "0.1.0",
+    "@tinfra/discovery-go-linux-x64": "0.1.0"
   }
 }

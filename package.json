@@ -9,6 +9,7 @@
   ],
   "type": "module",
   "scripts": {
+    "version-packages": "changeset version && bun tooling/distribution/src/build/pin-platform.ts && bun install --lockfile-only",
     "build": "bun tooling/distribution/src/build/build.ts",
     "build:clean": "bun tooling/distribution/src/build/build.ts --clean",
     "pack:go-analyzers": "bun tooling/distribution/src/build/pack-go-analyzers.ts",

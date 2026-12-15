@@ -10,6 +10,7 @@ export type {
   Handles,
   Host,
   Names,
+  NoBindings,
   Tinfra,
   ClientBinding,
   TinfraRegister,
@@ -115,6 +116,7 @@ export type {
   ServiceLogs,
   ServiceObserver,
   ServiceOptions,
+  SocketReady,
   StartedReady,
 } from './runtime';
 export type { HttpInput, HttpMethod, HttpOperation } from './protocols/contracts';

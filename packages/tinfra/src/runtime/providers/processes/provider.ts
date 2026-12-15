@@ -9,7 +9,10 @@ import { checkPort, fillPort, freePort, wantsPort } from './port';
 import { waitForReady, waitStarted } from './readiness';
 
 /** Runs an effect that may fail and rethrows its failure, or the abort reason when `signal` fired. */
-async function settle<A>(program: Effect.Effect<A, unknown>, signal: AbortSignal): Promise<A> {
+export async function settle<A>(
+  program: Effect.Effect<A, unknown>,
+  signal: AbortSignal,
+): Promise<A> {
   const outcome = await Effect.runPromise(Effect.result(program), { signal }).catch(
     (error: unknown) => {
       if (signal.aborted) throw signal.reason;
@@ -58,7 +61,7 @@ async function resolvePort(
 }
 
 /** Resolves and checks the port before spawning. */
-async function launch(
+export async function launch(
   config: ProcessConfig,
   allInputs: Readonly<Record<string, string>>,
   signal: AbortSignal,
@@ -78,7 +81,7 @@ async function launch(
   return { port, child: spawnService({ ...config, command, env }) };
 }
 
-function lease<O extends { readonly log: string }>(
+export function lease<O extends { readonly log: string }>(
   child: OwnedChild,
   outputs: O,
   ready: (signal: AbortSignal) => Promise<void>,
@@ -106,7 +109,8 @@ export const processProvider: Provider<ProcessConfig, { url: string; log: string
     const outputs = { url: '', log };
     return lease(child, outputs, async (signal) => {
       const { ready } = config;
-      if (ready.type === 'started') throw new Error('A service with a port needs a probe');
+      if (ready.type === 'started' || ready.type === 'socket')
+        throw new Error('A service with a port needs a port probe');
       outputs.url = await settle(waitForReady(child, ready, { name: context.id, port }), signal);
     });
   },

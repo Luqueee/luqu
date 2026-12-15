@@ -35,6 +35,7 @@ import type {
   TinfraTest,
   TinfraTestOptions,
   Names,
+  NoBindings,
   ResourceBinding,
   Row,
   Runner,
@@ -110,6 +111,7 @@ import type {
   ServiceOptions,
   Session,
   SessionOptions,
+  SocketReady,
   StartedReady,
 } from 'tinfra';
 
@@ -163,8 +165,8 @@ export type RuntimeExports = [
   typeof service,
   [typeof imageTag, typeof buildFailure, BuildSpec, BuildOptions, ProgressEvent],
   [AcquireContext, Address, BindingRef, Capabilities, ContainerOptions, ContainerOutputs],
-  [Handle, ResourceRef],
-  [ServiceOptions & { readonly ready: StartedReady }, ServiceObserver],
+  [Handle, ResourceRef, NoBindings],
+  [ServiceOptions & { readonly ready: StartedReady }, ServiceObserver, SocketReady],
   ContainerConformanceCheck,
   ContainerConformanceOptions,
   ContainerSpec,

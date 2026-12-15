@@ -10,6 +10,7 @@ export type {
   TinfraTest,
   TinfraTestOptions,
   Names,
+  NoBindings,
   ResourceBinding,
   Runner,
   RunnerTest,

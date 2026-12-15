@@ -1,0 +1,1 @@
+export { socketProvider } from './provider';

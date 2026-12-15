@@ -4,4 +4,4 @@ export { port } from './port';
 export { logs } from './logs';
 export type { ServiceLogs } from './logs';
 export type { JobConfig, ServiceObserver } from './model';
-export type { StartedReady } from './model';
+export type { SocketReady, StartedReady } from './model';

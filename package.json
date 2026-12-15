@@ -9,6 +9,7 @@
   ],
   "type": "module",
   "scripts": {
+    "version-packages": "bun tooling/distribution/src/build/release-version.ts",
     "build": "bun tooling/distribution/src/build/build.ts",
     "build:clean": "bun tooling/distribution/src/build/build.ts --clean",
     "pack:go-analyzers": "bun tooling/distribution/src/build/pack-go-analyzers.ts",

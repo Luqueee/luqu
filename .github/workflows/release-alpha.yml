@@ -40,35 +40,34 @@ jobs:
           go-version: '1.27.4'
           cache-dependency-path: packages/tinfra/analyzer/go.sum
       - run: bun install --frozen-lockfile
-      - name: Materialize reviewed versions
+      - name: Materialize the release version
+        id: release
         shell: bash
         env:
-          CHANNEL: ${{ inputs.channel }}
+          CHANNEL: ${{ inputs.channel || 'stable' }}
+          EVENT: ${{ github.event_name }}
         run: |
+          # Pull requests build the committed version, as stable does. Stable releases the version committed in the repository, which a pull request
+          # reviewed (`bun run version-packages`). Alpha derives a prerelease from the pending
+          # changesets without committing anything.
           if [[ "$CHANNEL" == stable ]]; then
-            expected=0.1.0
+            pattern='^[0-9]+\.[0-9]+\.[0-9]+$'
           else
-            expected=0.1.0-alpha.0
+            pattern='^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$'
             bun run changeset pre enter alpha
+            bun run changeset version
           fi
-          bun run changeset version
-          version=$(jq -er --arg expected "$expected" '.version | select(. == $expected)' packages/tinfra/package.json)
-          go_manifest=packages/cli/package.json
-          # The platform tarballs are generated, not versioned by Changesets.
-          jq --arg version "$version" '
-            .optionalDependencies["@tinfra/discovery-go-linux-x64"] = $version |
-            .optionalDependencies["@tinfra/discovery-go-darwin-arm64"] = $version
-          ' "$go_manifest" > "$RUNNER_TEMP/go-package.json"
-          mv "$RUNNER_TEMP/go-package.json" "$go_manifest"
-          jq --arg version "$version" '
-            .peerDependencies["@tinfra/discovery-go-linux-x64"] = $version |
-            .peerDependencies["@tinfra/discovery-go-darwin-arm64"] = $version
-          ' packages/tinfra/package.json > "$RUNNER_TEMP/tinfra-package.json"
-          mv "$RUNNER_TEMP/tinfra-package.json" packages/tinfra/package.json
+          version=$(jq -er --arg pattern "$pattern" '.version | select(test($pattern))' packages/tinfra/package.json)
+          if [[ "$EVENT" == workflow_dispatch ]] && npm view "tinfra@$version" version >/dev/null 2>&1; then
+            echo "tinfra@$version is already published; bump the version first" >&2
+            exit 1
+          fi
+          bun tooling/distribution/src/build/release-version.ts pin
           # Bun pack resolves workspace:* against its lockfile.
           bun install --ignore-scripts
           mkdir "$RUNNER_TEMP/alpha"
           printf '%s\n' "$version" > "$RUNNER_TEMP/alpha/VERSION"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Test and retain exact tarballs
         run: bun run test:distribution "$RUNNER_TEMP/alpha"
       - name: Verify the release package set and pins
@@ -91,7 +90,7 @@ jobs:
               .name'
           done > "$RUNNER_TEMP/actual-packages"
           diff -u <(sort "$RUNNER_TEMP/expected-packages") <(sort "$RUNNER_TEMP/actual-packages")
-          cp packages/tinfra/CHANGELOG.md "$out/CHANGELOG.md"
+          cp CHANGELOG.md "$out/CHANGELOG.md"
           printf '%s\n' "$GITHUB_SHA" > "$out/SOURCE_COMMIT"
           (cd "$out" && sha256sum -- *.tgz > SHA256SUMS && sha256sum --check SHA256SUMS)
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -102,6 +101,6 @@ jobs:
         run: node tooling/distribution/test/consumer/demo-smoke.ts "$RUNNER_TEMP/alpha"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: tinfra-${{ inputs.channel == 'stable' && '0.1.0' || '0.1.0-alpha.0' }}
+          name: tinfra-${{ steps.release.outputs.version }}
           path: ${{ runner.temp }}/alpha/
           if-no-files-found: error

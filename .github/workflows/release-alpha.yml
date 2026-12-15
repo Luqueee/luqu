@@ -90,7 +90,7 @@ jobs:
               .name'
           done > "$RUNNER_TEMP/actual-packages"
           diff -u <(sort "$RUNNER_TEMP/expected-packages") <(sort "$RUNNER_TEMP/actual-packages")
-          cp packages/tinfra/CHANGELOG.md "$out/CHANGELOG.md"
+          cp CHANGELOG.md "$out/CHANGELOG.md"
           printf '%s\n' "$GITHUB_SHA" > "$out/SOURCE_COMMIT"
           (cd "$out" && sha256sum -- *.tgz > SHA256SUMS && sha256sum --check SHA256SUMS)
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

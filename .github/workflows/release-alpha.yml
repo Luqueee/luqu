@@ -62,7 +62,7 @@ jobs:
             echo "tinfra@$version is already published; bump the version first" >&2
             exit 1
           fi
-          bun tooling/distribution/src/build/pin-platform.ts
+          bun tooling/distribution/src/build/release-version.ts pin
           # Bun pack resolves workspace:* against its lockfile.
           bun install --ignore-scripts
           mkdir "$RUNNER_TEMP/alpha"

@@ -2966,6 +2966,11 @@ export type Selected<B extends Bindings, N extends string, S extends ScopeKind =
     readonly [K in N & keyof B]: ValueOf<B[K], S>;
 };
 
+/** The bindings of a project that has bound nothing yet. */
+export type NoBindings = {
+    readonly [none]: never;
+};
+
 /**
  * One open level of a run. Closing it releases what it opened, in reverse order.
  *
@@ -3500,6 +3505,17 @@ export interface StartedReady {
     readonly settleMs?: number;
 }
 
+/**
+ * Readiness for a service that listens on a Unix domain socket: ready when a connection to `path`
+ * succeeds. `{dir}` in `path` is the private directory of this run, so the path is free to choose.
+ */
+export interface SocketReady {
+    readonly type: 'socket';
+    readonly path: string;
+    /** How long to wait for the socket; defaults to 30 seconds. */
+    readonly timeoutMs?: number;
+}
+
 /** What a caller can watch of a service while it starts; callbacks must not throw. */
 export interface ServiceObserver {
     /**
@@ -3553,8 +3569,17 @@ export interface ServiceOptions {
      * Use it when the order matters but no value passes between them.
      */
     readonly dependsOn?: readonly Dependency[];
-    /** Probe the announced or given URL (30 seconds by default), or `started` for a process with no port. */
-    readonly ready: PortReady | StartedReady;
+    /**
+     * Files written before the process starts, into a private directory that `{dir}` stands for in
+     * `command`, `env`, the contents and the socket path, and that is removed when the process stops.
+     * Names are relative to it; the files are readable by the owner only. Needs `ready: { type: 'socket' }`.
+     */
+    readonly files?: Readonly<Record<string, string>>;
+    /**
+     * Probe the announced or given URL (30 seconds by default), `started` for a process with no port,
+     * or `socket` for one that listens on a Unix domain socket.
+     */
+    readonly ready: PortReady | StartedReady | SocketReady;
     /** Watches the process: its output line by line and the port it was given. */
     readonly observe?: ServiceObserver;
 }
@@ -3569,7 +3594,7 @@ export interface ServiceOptions {
  * or `url`. A free-port check cannot reserve the port until the process binds it.
  *
  * @param options - Command, working directory, environment and readiness.
- * @returns A resource with the output `url`, or none with `started`. Put references in `env` to
+ * @returns A resource with the output `url`, `socket` with `socket`, or `log` only with `started`. Put references in `env` to
  * start after other resources.
  * @example
  * ```ts
@@ -3588,6 +3613,13 @@ export interface ServiceOptions {
 export declare function service(options: ServiceOptions & {
     readonly ready: StartedReady;
 }): Resource<{
+    log: string;
+}, ProcessConfig>;
+
+export declare function service(options: ServiceOptions & {
+    readonly ready: SocketReady;
+}): Resource<{
+    socket: string;
     log: string;
 }, ProcessConfig>;
 
@@ -3624,6 +3656,12 @@ export declare function serviceWith(defaults: ServiceDefaults): {
     (options: ServiceOptions & {
         readonly ready: StartedReady;
     }): Resource<{
+        log: string;
+    }, ProcessConfig>;
+    (options: ServiceOptions & {
+        readonly ready: SocketReady;
+    }): Resource<{
+        socket: string;
         log: string;
     }, ProcessConfig>;
     (options: ServiceOptions & {
@@ -4866,11 +4904,6 @@ export type Overrides<B extends Bindings> = {
 
 declare const none: unique symbol;
 
-/** The bindings of a project that has bound nothing yet. */
-export type NoBindings = {
-    readonly [none]: never;
-};
-
 type SourceOptions = {
     readonly source?: ServiceSource;
     readonly openapi?: never;
@@ -5085,12 +5118,14 @@ export interface ProcessConfig {
     /** Executable and arguments; no shell is involved. */
     readonly command: readonly string[];
     readonly env?: Readonly<Record<string, string>>;
+    /** Files written into the private `{dir}` before the process starts; see `ServiceOptions.files`. */
+    readonly files?: Readonly<Record<string, string>>;
     /** Fixed loopback port (1–65535) for HTTP/TCP readiness; cannot be combined with `{port}`. */
     readonly port?: number;
     /** File that receives every line the process prints; set by the provider from the session. */
     readonly log?: string;
     /** Probe after the process prints `TINFRA_READY <url>`, is given `{port}`, or uses `port`; 30 seconds by default. */
-    readonly ready: PortReady | StartedReady;
+    readonly ready: PortReady | StartedReady | SocketReady;
     readonly observe?: ServiceObserver;
 }
 

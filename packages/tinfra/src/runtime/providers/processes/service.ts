@@ -1,6 +1,14 @@
 import type { Dependency, Input, Ref, Resource } from '../../resources';
-import type { JobConfig, PortReady, ProcessConfig, ServiceObserver, StartedReady } from './model';
+import type {
+  JobConfig,
+  PortReady,
+  ProcessConfig,
+  ServiceObserver,
+  SocketReady,
+  StartedReady,
+} from './model';
 import { jobProvider, portInput, processProvider, startedProvider } from './provider';
+import { socketProvider } from './socket';
 
 export interface ServiceOptions {
   /**
@@ -23,8 +31,17 @@ export interface ServiceOptions {
    * Use it when the order matters but no value passes between them.
    */
   readonly dependsOn?: readonly Dependency[];
-  /** Probe the announced or given URL (30 seconds by default), or `started` for a process with no port. */
-  readonly ready: PortReady | StartedReady;
+  /**
+   * Files written before the process starts, into a private directory that `{dir}` stands for in
+   * `command`, `env`, the contents and the socket path, and that is removed when the process stops.
+   * Names are relative to it; the files are readable by the owner only. Needs `ready: { type: 'socket' }`.
+   */
+  readonly files?: Readonly<Record<string, string>>;
+  /**
+   * Probe the announced or given URL (30 seconds by default), `started` for a process with no port,
+   * or `socket` for one that listens on a Unix domain socket.
+   */
+  readonly ready: PortReady | StartedReady | SocketReady;
   /** Watches the process: its output line by line and the port it was given. */
   readonly observe?: ServiceObserver;
 }
@@ -39,7 +56,7 @@ export interface ServiceOptions {
  * or `url`. A free-port check cannot reserve the port until the process binds it.
  *
  * @param options - Command, working directory, environment and readiness.
- * @returns A resource with the output `url`, or none with `started`. Put references in `env` to
+ * @returns A resource with the output `url`, `socket` with `socket`, or `log` only with `started`. Put references in `env` to
  * start after other resources.
  * @example
  * ```ts
@@ -59,17 +76,25 @@ export function service(
   options: ServiceOptions & { readonly ready: StartedReady },
 ): Resource<{ log: string }, ProcessConfig>;
 export function service(
+  options: ServiceOptions & { readonly ready: SocketReady },
+): Resource<{ socket: string; log: string }, ProcessConfig>;
+export function service(
   options: ServiceOptions & { readonly ready: PortReady },
 ): Resource<{ url: string; log: string }, ProcessConfig>;
 export function service(options: ServiceOptions) {
+  return build(options);
+}
+
+function build(options: ServiceOptions) {
   const config: ProcessConfig = {
     cwd: options.cwd ?? process.cwd(),
     command: options.command,
     ready: options.ready,
+    ...(options.files ? { files: options.files } : {}),
     ...(typeof options.port === 'number' ? { port: options.port } : {}),
     ...(options.observe ? { observe: options.observe } : {}),
   };
-  const provider = options.ready.type === 'started' ? startedProvider : processProvider;
+  const provider = providerFor(options);
   const reserved = options.port !== undefined && typeof options.port !== 'number';
   return {
     kind: 'process',
@@ -78,6 +103,15 @@ export function service(options: ServiceOptions) {
     inputs: { ...options.env, ...(reserved ? { [portInput]: options.port } : {}) },
     ...(options.dependsOn ? { dependsOn: options.dependsOn } : {}),
   };
+}
+
+/** The provider of the readiness a service declares; `files` only make sense with a socket. */
+function providerFor(options: ServiceOptions) {
+  const { type } = options.ready;
+  if (options.files && type !== 'socket')
+    throw new Error("`files` needs `ready: { type: 'socket' }`");
+  if (type === 'started') return startedProvider;
+  return type === 'socket' ? socketProvider : processProvider;
 }
 
 /** What {@link serviceWith} fixes for every service it creates. */
@@ -107,6 +141,9 @@ export function serviceWith(defaults: ServiceDefaults) {
     options: ServiceOptions & { readonly ready: StartedReady },
   ): Resource<{ log: string }, ProcessConfig>;
   function configured(
+    options: ServiceOptions & { readonly ready: SocketReady },
+  ): Resource<{ socket: string; log: string }, ProcessConfig>;
+  function configured(
     options: ServiceOptions & { readonly ready: PortReady },
   ): Resource<{ url: string; log: string }, ProcessConfig>;
   function configured(options: ServiceOptions) {
@@ -121,9 +158,7 @@ export function serviceWith(defaults: ServiceDefaults) {
         ? { dependsOn: [...(defaults.dependsOn ?? []), ...(options.dependsOn ?? [])] }
         : {}),
     };
-    return merged.ready.type === 'started'
-      ? service({ ...merged, ready: merged.ready })
-      : service({ ...merged, ready: merged.ready });
+    return build(merged);
   }
   return configured;
 }

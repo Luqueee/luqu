@@ -1,6 +1,6 @@
 {
   "name": "tinfra",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Experimental integration-testing toolkit for TypeScript: test real services, contracts and infrastructure.",
   "homepage": "https://tinfra.luqueee.dev",
   "bugs": {

@@ -1,0 +1,16 @@
+syntax = "proto3";
+package fixture.streaming;
+message Ping {
+  string request_id = 1;
+  uint64 sequence = 2;
+}
+message Pong {
+  string request_id = 1;
+  int32 grpc_status = 2;
+}
+service Channel {
+  rpc Unary(Ping) returns (Pong);
+  rpc Watch(Ping) returns (stream Pong);
+  rpc Upload(stream Ping) returns (Pong);
+  rpc Work(stream Ping) returns (stream Pong);
+}

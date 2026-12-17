@@ -10,11 +10,8 @@ function methodBindings(
 ): string {
   const methods: string[] = [];
   for (const method of service.methods) {
-    if (method.kind !== 'unary')
-      throw new Error(`${method.fullName}: unsupported ${method.kind} method`);
     const found = descriptor.methods.find((item) => item.name === method.name);
-    if (!found || found.methodKind !== 'unary')
-      throw new Error(`Missing unary descriptor ${method.fullName}`);
+    if (!found) throw new Error(`Missing descriptor ${method.fullName}`);
     methods.push(
       `${JSON.stringify(found.localName)}: transport.bind(${alias}.method[${JSON.stringify(found.localName)}])`,
     );
@@ -53,7 +50,7 @@ export function bindings(
       `${JSON.stringify(service.name)}: { ${methodBindings(service, descriptor, alias)} }`,
     );
   }
-  if (!services.length) throw new Error('No selected unary methods');
+  if (!services.length) throw new Error('No selected methods');
   return [
     "import { grpc, type GrpcClientOptions } from 'tinfra';",
     ...imports,

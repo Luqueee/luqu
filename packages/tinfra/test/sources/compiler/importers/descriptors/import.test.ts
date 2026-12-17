@@ -102,16 +102,26 @@ it('imports wire semantics and provenance deterministically', async () => {
   });
 });
 
-it('rejects missing imports and selected streams with actionable errors', async () => {
+it('rejects missing imports and unknown selected methods with actionable errors', async () => {
   await expect(importDescriptorSet(join(root, 'missing.pb'), { roots: [root] })).rejects.toThrow(
     'missing dependency shared.proto',
   );
   await expect(
-    importDescriptorSet(complete, { roots: [root], methods: ['fixture.Tree.Watch'] }),
-  ).rejects.toThrow('fixture.Tree.Watch: unsupported server-streaming');
-  await expect(
     importDescriptorSet(complete, { roots: [root], methods: ['fixture.Tree.Absent'] }),
   ).rejects.toThrow('Unknown selected method');
+});
+
+it('accepts selected streaming methods and records their kinds', async () => {
+  const contract = await importDescriptorSet(join(root, 'streaming.pb'), {
+    roots: [root],
+    methods: ['fixture.streaming.Channel.Watch', 'fixture.streaming.Channel.Work'],
+  });
+  expect(contract.services[0]?.methods.map((m) => [m.name, m.kind])).toEqual([
+    ['Unary', 'unary'],
+    ['Upload', 'client-streaming'],
+    ['Watch', 'server-streaming'],
+    ['Work', 'bidirectional-streaming'],
+  ]);
 });
 
 it('rejects unsupported field types and missing message descriptors', async () => {

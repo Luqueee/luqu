@@ -65,7 +65,6 @@ function validateSelection(
   for (const name of selected) {
     const method = methods.find((item) => item.fullName === name);
     if (!method) throw new Error(`Unknown selected method: ${name}`);
-    if (method.kind !== 'unary') throw new Error(`${name}: unsupported ${method.kind} method`);
   }
 }
 

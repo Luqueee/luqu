@@ -110,7 +110,7 @@ Run `npm run test:integration`. This example expects the service to return HTTP 
 ## What you can use
 
 - **Projects and resources:** declare local processes, containers, Compose services, databases and caches; Tinfra manages their configured lifecycles.
-- **Clients and contracts:** send raw HTTP requests, define contracts manually, or generate supported contracts and typed clients from sources. Unary gRPC and browser clients are also available.
+- **Clients and contracts:** send raw HTTP requests, define contracts manually, or generate supported contracts and typed clients from sources. Unary and streaming gRPC clients and browser clients are also available.
 - **Tests:** select resources with `needs`, run with Vitest or `node:test`, and use the same project operations programmatically.
 - **Web discovery:** inspect supported routes statically or opt in to consent-based browser observation. Observation is not a substitute for reviewing the resulting evidence.
 

@@ -29,6 +29,27 @@ it('prints an error as one message on standard error, as plain text without a te
   expect(result.stderr).not.toMatch(/\n\s+at /);
 });
 
+it('prints the cause chain without the stack, and --verbose keeps its own format', () => {
+  writeFileSync(
+    join(dir, 'tinfra.config.ts'),
+    "throw new Error('Config failed', { cause: new Error('connect ECONNREFUSED 127.0.0.1:5432') });\n",
+  );
+  try {
+    const plain = run('introspect', 'db');
+    expect(plain.status).toBe(1);
+    expect(plain.stderr).toBe(
+      '[error] Config failed\n  caused by: connect ECONNREFUSED 127.0.0.1:5432\n',
+    );
+    const verbose = run('introspect', 'db', '--verbose');
+    expect(verbose.status).toBe(1);
+    expect(verbose.stderr).not.toContain('caused by:');
+    expect(verbose.stderr).toContain('[cause]: connect ECONNREFUSED 127.0.0.1:5432');
+    expect(verbose.stderr).toMatch(/\n\s+at /);
+  } finally {
+    rmSync(join(dir, 'tinfra.config.ts'), { force: true });
+  }
+}, 30_000);
+
 it('adds the stack with --verbose, in any position', () => {
   // The usage error is created by this CLI's own code, so its frames are always present. A
   // bundler error from `introspect` can arrive with an empty stack under Bun.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { LogLevels } from 'consola';
-import { log } from '../report';
+import { describeError, log } from '../report';
 import { main } from './main';
 
 const controller = new AbortController();
@@ -17,8 +17,8 @@ try {
     controller.signal,
   );
 } catch (error) {
-  // The stack and causes only help whoever develops Tinfra or a plugin: they come with --verbose.
-  log.error(verbose || !(error instanceof Error) ? error : error.message);
+  // Stacks only help whoever develops Tinfra or a plugin: they come with --verbose; the causes always show.
+  log.error(verbose || !(error instanceof Error) ? error : describeError(error));
   process.exitCode = controller.signal.aborted ? 130 : 1;
 } finally {
   process.off('SIGINT', interrupt);

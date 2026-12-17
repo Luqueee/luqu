@@ -11,7 +11,7 @@ const driver = defineKeyValueDriver({
   delete: async () => false,
   exists: async () => false,
   scan: async () => [],
-  ttl: async () => undefined,
+  ttl: async () => -2,
 });
 const base = {
   name: 'probe',

@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { KeyValueClient } from '../model';
+import type { KeyValueClient } from './model';
 import { attempt, refuse, settle } from '../relational/open';
 import type { KeyValueConnection, Subscription } from './driver';
 

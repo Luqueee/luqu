@@ -14,8 +14,6 @@ export type {
   DocumentClient,
   DocumentSchemas,
   DocumentSource,
-  KeyValueClient,
-  KeyValueSource,
   RelationalClient,
   SchemaSource,
 } from './model';
@@ -30,6 +28,7 @@ export type {
   DocumentFilter,
   FilterValue,
 } from './documents/driver';
+export type { KeyValueClient, KeyValueSource } from './keyvalue/model';
 export { keyValueClient } from './keyvalue/client';
 export { runKeyValueDriverConformance } from './keyvalue/conformance';
 export { keyValueSource } from './keyvalue/source';

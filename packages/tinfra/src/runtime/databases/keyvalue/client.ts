@@ -1,5 +1,5 @@
 import { Effect, Exit, Scope } from 'effect';
-import type { KeyValueClient } from '../model';
+import type { KeyValueClient } from './model';
 import type { Subscription } from './driver';
 import { pubsubCommands } from './pubsub';
 import type { DatabaseFailure } from '../relational/errors';
@@ -19,13 +19,47 @@ const checkTtl = (ttl: unknown) =>
     ? Effect.void
     : refuse('ttlSeconds must be a whole number of at least 1');
 
+const defaultKeysLimit = 1000;
+const checkLimit = (limit: unknown) =>
+  typeof limit === 'number' && Number.isInteger(limit) && limit >= 1
+    ? Effect.void
+    : refuse('limit must be a whole number of at least 1');
+const checkDatabase = (database: unknown) =>
+  typeof database === 'number' && Number.isInteger(database) && database >= 0
+    ? Effect.void
+    : refuse('A database must be a whole number of at least 0');
+
 type Connection = Awaited<ReturnType<KeyValueDriver['connect']>>;
+
+/** The commands that read keys without their values. */
+function lookups(connection: Connection): Pick<KeyValueClient, 'keys' | 'ttl'> {
+  return {
+    keys: (pattern = '*', options = {}) =>
+      settle(
+        Effect.gen(function* () {
+          const { limit = defaultKeysLimit } = options;
+          yield* checkPattern(pattern);
+          yield* checkLimit(limit);
+          return yield* attempt(() => connection.scan(pattern, limit));
+        }),
+      ),
+    // The driver reports the server's -1 (no lifetime) and -2 (no key); the client owns the meaning.
+    ttl: (key) =>
+      settle(
+        Effect.gen(function* () {
+          yield* checkKey(key);
+          const left = yield* attempt(() => connection.ttl(key));
+          return left === -2 ? undefined : left === -1 ? null : left;
+        }),
+      ),
+  };
+}
 
 /** The commands of the client over one connection; every argument is checked before the driver. */
 function commands(
   connection: Connection,
   subscriptions: Set<Subscription>,
-): Omit<KeyValueClient, typeof Symbol.asyncDispose> {
+): Omit<KeyValueClient, typeof Symbol.asyncDispose | 'database'> {
   return {
     get: (key) =>
       settle(
@@ -58,6 +92,7 @@ function commands(
         }),
       ),
     ...pubsubCommands(connection, subscriptions),
+    ...lookups(connection),
     count: (pattern = '*') =>
       settle(
         Effect.gen(function* () {
@@ -75,11 +110,21 @@ function commands(
  * @param outputs - The outputs of the acquired resource, such as `url`.
  * @returns A connected client; disposing it closes the connection.
  * @throws If the driver cannot connect; the message is the driver's.
- * @remarks Keys, values, patterns and lifetimes are checked here, before the driver is called.
+ * @remarks Keys, values, patterns, limits, database numbers and lifetimes are checked here, before
+ * the driver is called.
  */
-export async function keyValueClient(
+export function keyValueClient(
   driver: KeyValueDriver,
   outputs: Readonly<Record<string, string>>,
+): Promise<KeyValueClient> {
+  return connectClient(driver, outputs);
+}
+
+/** One client over its own connection; with `database`, that connection acts on that logical database. */
+async function connectClient(
+  driver: KeyValueDriver,
+  outputs: Readonly<Record<string, string>>,
+  database?: number,
 ): Promise<KeyValueClient> {
   const scope = Effect.runSync(Scope.make());
   const failures: DatabaseFailure[] = [];
@@ -91,11 +136,31 @@ export async function keyValueClient(
   );
   let disposed = false;
   const subscriptions = new Set<Subscription>();
+  const derived = new Set<KeyValueClient>();
+  if (database !== undefined) {
+    try {
+      await settle(
+        connection.select
+          ? attempt(() => connection.select?.(database) ?? Promise.resolve())
+          : refuse('This store has no numbered databases'),
+      );
+    } catch (error) {
+      await settle(Scope.close(scope, Exit.void));
+      throw error;
+    }
+  }
   return {
     ...commands(connection, subscriptions),
+    database: async (next) => {
+      await settle(checkDatabase(next));
+      const client = await connectClient(driver, outputs, next);
+      derived.add(client);
+      return client;
+    },
     async [Symbol.asyncDispose]() {
       if (disposed) return;
       disposed = true;
+      for (const client of derived) await client[Symbol.asyncDispose]();
       for (const subscription of subscriptions) await subscription[Symbol.asyncDispose]();
       await settle(Scope.close(scope, Exit.void));
       const [failure] = failures;

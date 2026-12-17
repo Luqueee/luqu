@@ -14,6 +14,9 @@ function store(order: string[]) {
         delete: async () => true,
         exists: async () => true,
         count: async () => 2,
+        keys: async () => [],
+        ttl: async () => null,
+        database: async () => client,
         publish: async () => 0,
         channels: async () => [],
         subscribe: async () => {

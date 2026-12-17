@@ -1,4 +1,4 @@
-import type { KeyValueSource } from '../model';
+import type { KeyValueSource } from './model';
 import { keyValueClient } from './client';
 import type { KeyValueDriver } from './driver';
 

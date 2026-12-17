@@ -63,7 +63,7 @@ it('builds a driver from a spec and closes the native connection once', async ()
     delete: async () => true,
     exists: async () => true,
     scan: async () => ['k'],
-    ttl: async () => undefined,
+    ttl: async () => -2,
   };
   const connection = await defineKeyValueDriver(spec).connect(
     {},
@@ -117,7 +117,7 @@ it('says so when the store has no publish/subscribe', async () => {
     delete: async () => false,
     exists: async () => false,
     scan: async () => [],
-    ttl: async () => undefined,
+    ttl: async () => -2,
   };
   await using client = await keyValueClient(defineKeyValueDriver(spec), {});
   await expect(client.publish('c', 'm')).rejects.toThrow('does not support publish/subscribe');
@@ -144,4 +144,76 @@ it('fails a reader that falls too far behind instead of growing without bound', 
   await using inbox = await client.subscribe(['c']);
   for (let index = 0; index < 10_001; index += 1) await client.publish('c', String(index));
   await expect(inbox[Symbol.asyncIterator]().next()).rejects.toThrow('buffer exceeded');
+});
+
+it('lists keys by pattern up to a limit, and reports the lifetime of a key', async () => {
+  const { driver } = memoryKeyValueDriver();
+  await using client = await keyValueClient(driver, {});
+  for (const name of ['a:1', 'a:2', 'a:3', 'b:1']) await client.set(name, 'x');
+  await client.set('t', 'x', { ttlSeconds: 60 });
+  expect((await client.keys('a:*')).toSorted()).toEqual(['a:1', 'a:2', 'a:3']);
+  expect(await client.keys('a:*', { limit: 2 })).toHaveLength(2);
+  expect(await client.keys('none*')).toEqual([]);
+  expect(await client.keys()).toHaveLength(5);
+  const left = await client.ttl('t');
+  expect(left).toBeGreaterThan(0);
+  expect(left).toBeLessThanOrEqual(60);
+  expect(await client.ttl('a:1')).toBeNull();
+  expect(await client.ttl('missing')).toBeUndefined();
+});
+
+it('rejects an invalid pattern, limit, ttl key or database before the driver is called', async () => {
+  const { driver, log } = memoryKeyValueDriver();
+  await using typed = await keyValueClient(driver, {});
+  const client: {
+    keys(pattern?: unknown, options?: unknown): Promise<unknown>;
+    ttl(key: unknown): Promise<unknown>;
+    database(database: unknown): Promise<unknown>;
+  } = typed;
+  await expect(client.keys(1)).rejects.toThrow('pattern');
+  for (const limit of [0, -1, 1.5, Number.NaN, '5'])
+    await expect(client.keys('*', { limit })).rejects.toThrow('limit');
+  await expect(client.ttl('')).rejects.toThrow('non-empty string');
+  for (const database of [-1, 1.5, Number.NaN, '1', undefined])
+    await expect(client.database(database)).rejects.toThrow('database must be a whole number');
+  expect(log.connects).toBe(1);
+});
+
+it('reads several logical databases at once and closes them with the client', async () => {
+  const { driver, log } = memoryKeyValueDriver();
+  const client = await keyValueClient(driver, {});
+  const one = await client.database(1);
+  const two = await client.database(2);
+  await client.set('k', 'zero');
+  await one.set('k', 'one');
+  await two.set('k', 'two', { ttlSeconds: 30 });
+  expect([await client.get('k'), await one.get('k'), await two.get('k')]).toEqual([
+    'zero',
+    'one',
+    'two',
+  ]);
+  expect(await one.ttl('k')).toBeNull();
+  expect(await two.ttl('k')).toBeGreaterThan(0);
+  expect(await client.keys('*')).toEqual(['k']);
+  expect(await (await one.database(0)).get('k')).toBe('zero');
+  await one[Symbol.asyncDispose]();
+  await client[Symbol.asyncDispose]();
+  await client[Symbol.asyncDispose]();
+  expect(log.connects).toBe(4);
+  expect(log.closes).toBe(4);
+});
+
+it('refuses a database number the store rejects, and leaves no connection open', async () => {
+  const { driver, log } = memoryKeyValueDriver();
+  await using client = await keyValueClient(driver, {});
+  await expect(client.database(9)).rejects.toThrow('out of range');
+  expect(log.connects).toBe(2);
+  expect(log.closes).toBe(1);
+});
+
+it('refuses a database on a store without numbered databases', async () => {
+  const { driver, log } = memoryKeyValueDriver(undefined, false);
+  await using client = await keyValueClient(driver, {});
+  await expect(client.database(1)).rejects.toThrow('This store has no numbered databases');
+  expect(log.closes).toBe(1);
 });

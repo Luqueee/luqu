@@ -44,38 +44,61 @@ function memoryBus(): Required<Pick<KeyValueConnection, 'publish' | 'channels' |
   };
 }
 
-/** A driver over a Map: the second implementation that proves the key-value port. */
-export function memoryKeyValueDriver(store = new Map<string, Entry>()) {
+/** The database one connection acts on: 0 until it selects another, 0..8 existing. */
+function view(store: Map<string, Entry>, databases: Map<number, Map<string, Entry>>) {
+  let selected = store;
+  const current = () => selected;
+  return {
+    current,
+    live: (key: string) => {
+      const entry = selected.get(key);
+      if (entry?.expiresAt !== undefined && entry.expiresAt <= Date.now()) selected.delete(key);
+      return selected.get(key);
+    },
+    select: async (database: number) => {
+      if (database > 8) throw new Error('ERR DB index is out of range');
+      selected =
+        databases.get(database) ?? databases.set(database, new Map()).get(database) ?? store;
+    },
+  };
+}
+
+/**
+ * A driver over Maps: the second implementation that proves the key-value port. `store` is
+ * database 0; `numbered: false` makes a store without numbered databases, and 0..8 exist otherwise.
+ */
+export function memoryKeyValueDriver(store = new Map<string, Entry>(), numbered = true) {
   const bus = memoryBus();
   const log = { connects: 0, closes: 0, failWith: undefined as Error | undefined };
-  const live = (key: string) => {
-    const entry = store.get(key);
-    if (entry?.expiresAt !== undefined && entry.expiresAt <= Date.now()) store.delete(key);
-    return store.get(key);
-  };
+  const databases = new Map<number, Map<string, Entry>>([[0, store]]);
   const driver: KeyValueDriver = {
     async connect(_outputs, { signal }) {
       signal.throwIfAborted();
       if (log.failWith) throw log.failWith;
       log.connects += 1;
       let open = true;
+      const { live, current, select } = view(store, databases);
       const connection: KeyValueConnection = {
+        ...(numbered && { select }),
         get: async (key) => live(key)?.value,
         async set(key, value, { ttlSeconds }) {
-          store.set(key, {
+          current().set(key, {
             value,
             expiresAt: ttlSeconds === undefined ? undefined : Date.now() + ttlSeconds * 1000,
           });
         },
-        delete: async (key) => live(key) !== undefined && store.delete(key),
+        delete: async (key) => live(key) !== undefined && current().delete(key),
         exists: async (key) => live(key) !== undefined,
-        scan: async (pattern) =>
-          [...store.keys()].filter((key) => live(key) !== undefined && glob(pattern).test(key)),
+        scan: async (pattern, limit) =>
+          [...current().keys()]
+            .filter((key) => live(key) !== undefined && glob(pattern).test(key))
+            .slice(0, limit),
         ...bus,
         async ttl(key) {
           const entry = live(key);
-          return entry?.expiresAt === undefined
-            ? undefined
+          if (!entry) return -2;
+          return entry.expiresAt === undefined
+            ? -1
             : Math.max(1, Math.ceil((entry.expiresAt - Date.now()) / 1000));
         },
         async [Symbol.asyncDispose]() {

@@ -2083,7 +2083,8 @@ export declare function documentSource(driver: DocumentDriver): DocumentSource;
  * @param outputs - The outputs of the acquired resource, such as `url`.
  * @returns A connected client; disposing it closes the connection.
  * @throws If the driver cannot connect; the message is the driver's.
- * @remarks Keys, values, patterns and lifetimes are checked here, before the driver is called.
+ * @remarks Keys, values, patterns, limits, database numbers and lifetimes are checked here, before
+ * the driver is called.
  */
 export declare function keyValueClient(driver: KeyValueDriver, outputs: Readonly<Record<string, string>>): Promise<KeyValueClient>;
 
@@ -2095,6 +2096,8 @@ export interface KeyValueConformanceOptions {
     readonly prefix: string;
     /** Set to `false` for a technology without publish/subscribe, which skips those checks. Default `true`. */
     readonly pubsub?: boolean;
+    /** Set to `false` for a technology without numbered databases, which skips those checks. Default `true`. */
+    readonly databases?: boolean;
 }
 
 /** One check of the conformance suite. */
@@ -2106,7 +2109,8 @@ export interface KeyValueConformanceCheck {
 
 /**
  * The checks every {@link KeyValueDriver} must pass: values of any shape, missing keys, overwrite,
- * delete, pattern scans, lifetimes, publish/subscribe (unless `pubsub: false`), a connection attempt that is already cancelled, and a
+ * delete, pattern scans, lifetimes, numbered databases (unless `databases: false`),
+ * publish/subscribe (unless `pubsub: false`), a connection attempt that is already cancelled, and a
  * connection that closes twice.
  *
  * @param driver - The driver under test.
@@ -2136,10 +2140,17 @@ export interface KeyValueConnection extends AsyncDisposable {
     delete(key: string): Promise<boolean>;
     /** Whether a key exists. */
     exists(key: string): Promise<boolean>;
-    /** Every key that matches a glob pattern (`*` and `?`). */
-    scan(pattern: string): Promise<readonly string[]>;
-    /** The seconds left of a key, or `undefined` when it has no lifetime or does not exist. */
-    ttl(key: string): Promise<number | undefined>;
+    /** The keys that match a glob pattern (`*` and `?`): every one, or the first `limit` when given. */
+    scan(pattern: string, limit?: number): Promise<readonly string[]>;
+    /** The seconds left of a key; `-1` when it exists without a lifetime and `-2` when it does not exist. */
+    ttl(key: string): Promise<number>;
+    /**
+     * Makes the commands of this connection act on numbered logical database `database`. Absent when
+     * the store has no numbered databases.
+     *
+     * @throws If the store refuses the number; the message never includes the URL or credentials.
+     */
+    select?(database: number): Promise<void>;
     /** Publishes a message; resolves with how many subscribers received it. Absent when the store has no publish/subscribe. */
     publish?(channel: string, message: string): Promise<number>;
     /** The active channels that match a glob pattern. Absent when the store has no publish/subscribe. */
@@ -2167,6 +2178,116 @@ export interface KeyValueDriver {
     connect(outputs: Readonly<Record<string, string>>, options: {
         readonly signal: AbortSignal;
     }): Promise<KeyValueConnection>;
+}
+
+/**
+ * Typed access to the keys of a key-value store, for assertions and fixtures. It offers no command
+ * outside this list, no schema and no pipeline.
+ *
+ * @remarks Disposing it (`await using`, or the scope that built it) closes its connection. Only
+ * resources that Tinfra itself starts offer one, so a borrowed store is never written.
+ */
+export interface KeyValueClient extends AsyncDisposable {
+    /**
+     * The value of a key.
+     *
+     * @param key - A non-empty string.
+     * @returns The value, or `undefined` when there is none.
+     */
+    get(key: string): Promise<string | undefined>;
+    /**
+     * Stores a value, replacing any previous one and its lifetime.
+     *
+     * @param key - A non-empty string.
+     * @param value - A string.
+     * @param options - `ttlSeconds` makes the key expire; a whole number of at least 1.
+     */
+    set(key: string, value: string, options?: {
+        readonly ttlSeconds?: number;
+    }): Promise<void>;
+    /**
+     * Removes a key.
+     *
+     * @param key - A non-empty string.
+     * @returns `true` when the key existed.
+     */
+    delete(key: string): Promise<boolean>;
+    /**
+     * Whether a key exists.
+     *
+     * @param key - A non-empty string.
+     */
+    exists(key: string): Promise<boolean>;
+    /**
+     * How many keys match a glob pattern.
+     *
+     * @param pattern - `*` and `?` wildcards; every key when omitted.
+     */
+    count(pattern?: string): Promise<number>;
+    /**
+     * The keys that match a glob pattern, at most `limit` of them (in the store's own order).
+     *
+     * @param pattern - `*` and `?` wildcards; every key when omitted.
+     * @param options - `limit` caps how many keys are returned and read; a whole number of at least 1, 1000 by default.
+     * @returns At most `limit` keys; use a narrower pattern or a higher `limit` to see more.
+     */
+    keys(pattern?: string, options?: {
+        readonly limit?: number;
+    }): Promise<readonly string[]>;
+    /**
+     * The time left before a key expires.
+     *
+     * @param key - A non-empty string.
+     * @returns The seconds left; `null` when the key exists and never expires; `undefined` when the key does not exist.
+     */
+    ttl(key: string): Promise<number | null | undefined>;
+    /**
+     * A client for one of the numbered logical databases of the same store, such as Redis `SELECT`.
+     * The commands of the returned client act on that database; this client keeps its own.
+     *
+     * @param database - A whole number of at least 0; the store decides which ones exist.
+     * @returns A client with its own connection. Disposing it closes that connection; disposing this
+     * client closes it too, so one `await using` covers all of them.
+     * @throws If the number is invalid, the store refuses it, or the store has no numbered databases.
+     */
+    database(database: number): Promise<KeyValueClient>;
+    /**
+     * Publishes a message to a channel.
+     *
+     * @param channel - A non-empty string.
+     * @param message - A string.
+     * @returns How many subscribers received it; 0 when nobody listens (the message is not kept).
+     * @throws If the store has no publish/subscribe.
+     */
+    publish(channel: string, message: string): Promise<number>;
+    /**
+     * The channels somebody is subscribed to that match a glob pattern. Subscribing to a pattern
+     * does not create a channel in this list.
+     *
+     * @param pattern - `*` and `?` wildcards; every channel when omitted.
+     * @throws If the store has no publish/subscribe.
+     */
+    channels(pattern?: string): Promise<readonly string[]>;
+    /**
+     * Receives the messages of channels or glob patterns. It resolves once the store confirms the
+     * subscription, so what is published next is delivered; delivery is at most once.
+     *
+     * @param channels - Channel names or patterns (`*`, `?`, `[...]`); at least one.
+     * @returns Messages to read with `for await`, once. `await using` (or disposing the client) ends it.
+     * @throws If the store has no publish/subscribe, or a reader falls 10 000 messages behind.
+     */
+    subscribe(channels: readonly string[]): Promise<Subscription>;
+}
+
+/** How a resource that holds keys offers its {@link KeyValueClient}. */
+export interface KeyValueSource {
+    /**
+     * Opens access to the running resource; see `Tinfra.bind` with `store`.
+     *
+     * @param outputs - The outputs of the acquired resource, such as `url`.
+     * @returns The client; the scope that holds it disposes it.
+     */
+    client(outputs: Readonly<Record<string, string>>): Promise<KeyValueClient>;
 }
 
 /**
@@ -2216,10 +2337,12 @@ export interface KeyValueDriverSpec<Conn> {
     delete(connection: Conn, key: string): Promise<boolean>;
     /** Whether a key exists. */
     exists(connection: Conn, key: string): Promise<boolean>;
-    /** Every key matching a glob pattern. */
-    scan(connection: Conn, pattern: string): Promise<readonly string[]>;
-    /** The seconds left of a key, or `undefined` with no lifetime or no key. */
-    ttl(connection: Conn, key: string): Promise<number | undefined>;
+    /** The keys matching a glob pattern: every one, or the first `limit` when given. */
+    scan(connection: Conn, pattern: string, limit?: number): Promise<readonly string[]>;
+    /** The seconds left of a key; `-1` when it has no lifetime and `-2` when it does not exist. */
+    ttl(connection: Conn, key: string): Promise<number>;
+    /** Switches the connection to a numbered logical database. Omit when the technology has none. */
+    select?: (connection: Conn, database: number) => Promise<void>;
     /** Publishes a message; the number of subscribers that received it. Omit when the technology has no publish/subscribe. */
     publish?: (connection: Conn, channel: string, message: string) => Promise<number>;
     /** The active channels that match a glob pattern. Omit when the technology has no publish/subscribe. */
@@ -2311,89 +2434,6 @@ export interface SchemaSource {
      * @returns The client; the scope that holds it disposes it.
      */
     client?<S extends DatabaseSchema>(outputs: Readonly<Record<string, string>>, schema: S): Promise<RelationalClient<S>>;
-}
-
-/**
- * Typed access to the keys of a key-value store, for assertions and fixtures. It offers no command
- * outside this list, no schema and no pipeline.
- *
- * @remarks Disposing it (`await using`, or the scope that built it) closes its connection. Only
- * resources that Tinfra itself starts offer one, so a borrowed store is never written.
- */
-export interface KeyValueClient extends AsyncDisposable {
-    /**
-     * The value of a key.
-     *
-     * @param key - A non-empty string.
-     * @returns The value, or `undefined` when there is none.
-     */
-    get(key: string): Promise<string | undefined>;
-    /**
-     * Stores a value, replacing any previous one and its lifetime.
-     *
-     * @param key - A non-empty string.
-     * @param value - A string.
-     * @param options - `ttlSeconds` makes the key expire; a whole number of at least 1.
-     */
-    set(key: string, value: string, options?: {
-        readonly ttlSeconds?: number;
-    }): Promise<void>;
-    /**
-     * Removes a key.
-     *
-     * @param key - A non-empty string.
-     * @returns `true` when the key existed.
-     */
-    delete(key: string): Promise<boolean>;
-    /**
-     * Whether a key exists.
-     *
-     * @param key - A non-empty string.
-     */
-    exists(key: string): Promise<boolean>;
-    /**
-     * How many keys match a glob pattern.
-     *
-     * @param pattern - `*` and `?` wildcards; every key when omitted.
-     */
-    count(pattern?: string): Promise<number>;
-    /**
-     * Publishes a message to a channel.
-     *
-     * @param channel - A non-empty string.
-     * @param message - A string.
-     * @returns How many subscribers received it; 0 when nobody listens (the message is not kept).
-     * @throws If the store has no publish/subscribe.
-     */
-    publish(channel: string, message: string): Promise<number>;
-    /**
-     * The channels somebody is subscribed to that match a glob pattern. Subscribing to a pattern
-     * does not create a channel in this list.
-     *
-     * @param pattern - `*` and `?` wildcards; every channel when omitted.
-     * @throws If the store has no publish/subscribe.
-     */
-    channels(pattern?: string): Promise<readonly string[]>;
-    /**
-     * Receives the messages of channels or glob patterns. It resolves once the store confirms the
-     * subscription, so what is published next is delivered; delivery is at most once.
-     *
-     * @param channels - Channel names or patterns (`*`, `?`, `[...]`); at least one.
-     * @returns Messages to read with `for await`, once. `await using` (or disposing the client) ends it.
-     * @throws If the store has no publish/subscribe, or a reader falls 10 000 messages behind.
-     */
-    subscribe(channels: readonly string[]): Promise<Subscription>;
-}
-
-/** How a resource that holds keys offers its {@link KeyValueClient}. */
-export interface KeyValueSource {
-    /**
-     * Opens access to the running resource; see `Tinfra.bind` with `store`.
-     *
-     * @param outputs - The outputs of the acquired resource, such as `url`.
-     * @returns The client; the scope that holds it disposes it.
-     */
-    client(outputs: Readonly<Record<string, string>>): Promise<KeyValueClient>;
 }
 
 /** Standard Schemas by collection name, to type and validate what a document client reads and inserts. */

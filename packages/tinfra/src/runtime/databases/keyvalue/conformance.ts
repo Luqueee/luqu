@@ -9,6 +9,8 @@ export interface KeyValueConformanceOptions {
   readonly prefix: string;
   /** Set to `false` for a technology without publish/subscribe, which skips those checks. Default `true`. */
   readonly pubsub?: boolean;
+  /** Set to `false` for a technology without numbered databases, which skips those checks. Default `true`. */
+  readonly databases?: boolean;
 }
 
 /** One check of the conformance suite. */
@@ -73,19 +75,26 @@ function values(driver: KeyValueDriver, options: KeyValueConformanceOptions) {
         deepStrictEqual(await connection.scan(key('none:*')), []);
       }),
     ),
+    check('stops a scan at its limit', () =>
+      connected(driver, options, async (connection, key) => {
+        for (const name of ['1', '2', '3', '4']) await connection.set(key(`l:${name}`), 'x', {});
+        deepStrictEqual((await connection.scan(key('l:*'), 2)).length, 2);
+        deepStrictEqual((await connection.scan(key('l:*'), 10)).length, 4);
+      }),
+    ),
   ];
 }
 
 function lifetimes(driver: KeyValueDriver, options: KeyValueConformanceOptions) {
   return [
-    check('reports the lifetime of a key, and none for a key without one', () =>
+    check('reports the lifetime of a key, -1 without one and -2 without the key', () =>
       connected(driver, options, async (connection, key) => {
         await connection.set(key('a'), '1', { ttlSeconds: 100 });
         const left = await connection.ttl(key('a'));
-        ok(left !== undefined && left >= 1 && left <= 100, `Unexpected ttl ${String(left)}`);
+        ok(left >= 1 && left <= 100, `Unexpected ttl ${String(left)}`);
         await connection.set(key('a'), '1', {});
-        deepStrictEqual(await connection.ttl(key('a')), undefined);
-        deepStrictEqual(await connection.ttl(key('missing')), undefined);
+        deepStrictEqual(await connection.ttl(key('a')), -1);
+        deepStrictEqual(await connection.ttl(key('missing')), -2);
       }),
     ),
     check('expires a key after its lifetime', () =>
@@ -93,6 +102,28 @@ function lifetimes(driver: KeyValueDriver, options: KeyValueConformanceOptions) 
         await connection.set(key('a'), '1', { ttlSeconds: 1 });
         await wait(1500);
         deepStrictEqual(await connection.get(key('a')), undefined);
+      }),
+    ),
+  ];
+}
+
+function numbered(driver: KeyValueDriver, options: KeyValueConformanceOptions) {
+  return [
+    check('keeps the keys of each numbered database apart', () =>
+      connected(driver, options, async (connection, key) => {
+        await using other = await driver.connect(options.outputs, {
+          signal: new AbortController().signal,
+        });
+        if (!other.select) throw new Error('The driver has no select');
+        await other.select(1);
+        try {
+          await other.set(key('db'), 'one', {});
+          deepStrictEqual(await connection.get(key('db')), undefined);
+          deepStrictEqual(await other.get(key('db')), 'one');
+          await rejects(other.select(1_000_000));
+        } finally {
+          await other.delete(key('db'));
+        }
       }),
     ),
   ];
@@ -168,7 +199,8 @@ function pubsub(driver: KeyValueDriver, options: KeyValueConformanceOptions) {
 
 /**
  * The checks every {@link KeyValueDriver} must pass: values of any shape, missing keys, overwrite,
- * delete, pattern scans, lifetimes, publish/subscribe (unless `pubsub: false`), a connection attempt that is already cancelled, and a
+ * delete, pattern scans, lifetimes, numbered databases (unless `databases: false`),
+ * publish/subscribe (unless `pubsub: false`), a connection attempt that is already cancelled, and a
  * connection that closes twice.
  *
  * @param driver - The driver under test.
@@ -187,6 +219,7 @@ export function runKeyValueDriverConformance(
   return [
     ...values(driver, options),
     ...lifetimes(driver, options),
+    ...(options.databases === false ? [] : numbered(driver, options)),
     ...(options.pubsub === false ? [] : pubsub(driver, options)),
     {
       name: 'refuses to connect once cancelled',

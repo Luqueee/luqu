@@ -68,3 +68,43 @@ assert.equal(runWorkspaceRuntimeConformance(workspaceRuntime, { spec: 'spec' }).
 assert.equal(nestlet({ socketPath: '/run/nestlet.sock' }).kind, 'nestlet');
 assert.equal(sshDocker('lab').kind, 'ssh-docker');
 assert.throws(() => sshDocker('-oProxyCommand=x'), /Invalid SSH host/);
+
+// The client lists keys, reads lifetimes and selects logical databases through any driver.
+/** @type {Map<string, { value: string; ttl: number }>[]} */
+const databases = [
+  new Map(/** @type {[string, { value: string; ttl: number }][]} */ ([])),
+  new Map(/** @type {[string, { value: string; ttl: number }][]} */ ([])),
+];
+const keyValueDriver = defineKeyValueDriver({
+  name: 'consumer',
+  connect: async () => ({ database: 0 }),
+  close: async () => {},
+  get: async (c, key) => databases[c.database].get(key)?.value,
+  set: async (c, key, value, { ttlSeconds }) => {
+    databases[c.database].set(key, { value, ttl: ttlSeconds ?? -1 });
+  },
+  delete: async (c, key) => databases[c.database].delete(key),
+  exists: async (c, key) => databases[c.database].has(key),
+  scan: async (c, pattern, limit) =>
+    [...databases[c.database].keys()]
+      .filter((key) => key.startsWith(pattern.replace('*', '')))
+      .slice(0, limit),
+  ttl: async (c, key) => databases[c.database].get(key)?.ttl ?? -2,
+  select: async (c, database) => {
+    if (!databases[database]) throw new Error('ERR DB index is out of range');
+    c.database = database;
+  },
+});
+{
+  await using client = await keyValueClient(keyValueDriver, {});
+  await using other = await client.database(1);
+  await client.set('a:1', 'x', { ttlSeconds: 30 });
+  await other.set('a:2', 'y');
+  assert.deepEqual(await client.keys('a:*'), ['a:1']);
+  assert.deepEqual(await other.keys('a:*', { limit: 1 }), ['a:2']);
+  assert.equal(await client.ttl('a:1'), 30);
+  assert.equal(await other.ttl('a:2'), null);
+  assert.equal(await client.ttl('missing'), undefined);
+  await assert.rejects(client.database(2), /out of range/);
+  await assert.rejects(client.keys('a:*', { limit: 0 }), /limit/);
+}

@@ -2,7 +2,7 @@ import type { WebBindingMetadata, TestOptions } from 'tinfra';
 import { terminal } from '../add';
 
 export const usage =
-  'Usage: tinfra [--verbose] <create demo|add <path> [--yes] [--run=local|container]|discover-web|generate [name] [--type web] [--output <path>] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [file...]|introspect <name> [--check]|compose <name> <file>... [--output <path>] [--check]|clean>';
+  'Usage: tinfra [--verbose] <create demo|add <path> [--yes] [--run=local|container]|discover-web|generate [name] [--type web] [--output <path>] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [--logs <dir> [--keep-logs <n>]] [file...]|introspect <name> [--check]|compose <name> <file>... [--output <path>] [--check]|clean>';
 
 /** Whether the user asked for help: `--help` or `-h` anywhere. Nothing is started for it. */
 export const wantsHelp = (args: readonly string[]) =>
@@ -37,4 +37,38 @@ export function askWebConsent(
       'Type "yes" to allow; anything else declines.',
     ].join('\n'),
   ).then((answer) => answer.trim() === 'yes');
+}
+
+const defaultKeep = 10;
+
+export function valueFlag(rest: readonly string[], name: string) {
+  const indexes = rest.flatMap((argument, index) =>
+    argument === name || argument.startsWith(`${name}=`) ? [index] : [],
+  );
+  if (indexes.length > 1) throw new Error(usage);
+  const index = indexes[0];
+  if (index === undefined) return { value: undefined, consumed: new Set<number>() };
+  const argument = rest[index] ?? '';
+  const equals = argument.indexOf('=');
+  const value = equals >= 0 ? argument.slice(equals + 1) : rest[index + 1];
+  if (value === undefined || value === '' || value.startsWith('--')) throw new Error(usage);
+  return {
+    value,
+    consumed: new Set(equals >= 0 ? [index] : [index, index + 1]),
+  };
+}
+
+/** `--logs <dir>` with `--keep-logs <n>`, which is only valid next to it. */
+export function logsOf(rest: readonly string[]) {
+  const dir = valueFlag(rest, '--logs');
+  const keep = valueFlag(rest, '--keep-logs');
+  if (keep.value !== undefined && (dir.value === undefined || !/^[1-9]\d*$/.test(keep.value)))
+    throw new Error(usage);
+  return {
+    value:
+      dir.value === undefined
+        ? undefined
+        : { dir: dir.value, keep: Number(keep.value ?? defaultKeep) },
+    consumed: new Set([...dir.consumed, ...keep.consumed]),
+  };
 }

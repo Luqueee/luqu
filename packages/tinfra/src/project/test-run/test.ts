@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { resolve } from 'node:path';
 import type {
   Bindings,
   Tinfra,
@@ -8,7 +9,21 @@ import type {
 } from '../../runtime/environment';
 import { checkSources, context, generateSources } from '../generation';
 import type { CommandOptions } from '../config/options';
+import { keepLogs } from './logs';
 import { planNodeTests, planVitest, runVitest, withCleanup } from './test-plan';
+
+type KeepLogs = NonNullable<CommandOptions['logs']>;
+
+/** Releases the resources, after keeping their logs when asked to. */
+function closeHost(host: Host, options: { readonly cwd: string; readonly logs?: KeepLogs }) {
+  const { logs, cwd } = options;
+  return withCleanup(
+    async () => {
+      if (logs) await keepLogs(host.outputs, { ...logs, dir: resolve(cwd, logs.dir) });
+    },
+    () => host.close(),
+  );
+}
 
 /** Runs `node --test` in `cwd`; each file reads the outputs of the resources from `TINFRA_OUTPUTS`. */
 export function runNodeTest(
@@ -102,7 +117,7 @@ async function inferred(
         async () => {
           await withCleanup(
             () => options.onWaitForKept?.(host, signal) ?? Promise.resolve(),
-            () => host.close(),
+            () => closeHost(host, options),
           );
         },
       );
@@ -131,6 +146,7 @@ export async function runTinfra(
     readonly onReady?: (outputs: SessionOutputs) => void;
     readonly onWaitForKept?: (host: Pick<Host, 'kept'>, signal: AbortSignal) => Promise<void>;
     readonly onOutput?: CommandOptions['onOutput'];
+    readonly logs?: KeepLogs;
   },
 ): Promise<void> {
   if (tinfra.testing().inferNeeds) return inferred(tinfra, options);
@@ -156,7 +172,7 @@ export async function runTinfra(
     async () => {
       await withCleanup(
         () => options.onWaitForKept?.(host, options.signal) ?? Promise.resolve(),
-        () => host.close(),
+        () => closeHost(host, options),
       );
     },
   );

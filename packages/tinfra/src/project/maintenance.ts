@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { context } from './generation';
-import type { CommandOptions } from './config/options';
+import type { CommandOptions, MissingBinary } from './config/options';
 
 /**
  * Reads the schema of a database binding of a `tinfra` project and writes `.tinfra/<name>/schema.ts`
@@ -30,4 +30,17 @@ export async function cleanProjects(options: CommandOptions = {}): Promise<reado
   const { tinfra, signal } = await context(options);
   const removed = await tinfra.clean({ signal });
   return removed;
+}
+
+/**
+ * Looks for the executables that the services declare with `requires` (`tinfra doctor`) without
+ * starting anything; `only` limits it to those bindings and what they need.
+ *
+ * @returns The ones that are missing.
+ */
+export async function doctorProjects(
+  options: CommandOptions = {},
+): Promise<readonly MissingBinary[]> {
+  const { tinfra } = await context(options);
+  return tinfra.missingBinaries(options.only);
 }

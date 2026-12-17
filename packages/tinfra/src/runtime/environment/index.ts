@@ -1,4 +1,5 @@
 export { tinfra } from './tinfra';
+export type { MissingBinary } from '../resources';
 export type {
   Bindings,
   ClientBinding,

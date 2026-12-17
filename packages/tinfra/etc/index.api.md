@@ -541,6 +541,8 @@ export type SelectionOptions = Pick<CommandOptions, 'cwd' | 'project' | 'signal'
 
 export type CleanupOptions = SelectionOptions;
 
+export type DoctorOptions = Pick<CommandOptions, 'cwd' | 'project' | 'only' | 'signal'>;
+
 export type IntrospectionOptions = SelectionOptions & {
     readonly name: string;
     readonly check: boolean;
@@ -561,6 +563,8 @@ export declare function checkProjects(options?: GenerationOptions): Promise<read
 export declare function testProjects(options?: TestOptions): Promise<void>;
 
 export declare function cleanProjects(options?: CleanupOptions): Promise<readonly string[]>;
+
+export declare function doctorProjects(options?: DoctorOptions): Promise<readonly MissingBinary[]>;
 
 export declare function introspectProject(options: IntrospectionOptions): Promise<string>;
 
@@ -3570,6 +3574,14 @@ export interface ServiceOptions {
      */
     readonly dependsOn?: readonly Dependency[];
     /**
+     * Executables the process needs on the host. Before any resource of the session starts, each one
+     * is looked up in the `PATH` the process gets (its `env.PATH` when that is a literal string, else
+     * this process's) and every missing one is reported at once, with its `hint`, as a
+     * `TinfraError` with code `missing_binary`. A `bin` with a path separator is checked as a path.
+     * `tinfra doctor` runs only this check. On Windows `PATHEXT` is honoured.
+     */
+    readonly requires?: readonly Requirement[];
+    /**
      * Files written before the process starts, into a private directory that `{dir}` stands for in
      * `command`, `env`, the contents and the socket path, and that is removed when the process stops.
      * Names are relative to it; the files are readable by the owner only. Needs `ready: { type: 'socket' }`.
@@ -3727,7 +3739,7 @@ export type Ready = {
  * @remarks Codes include `resource_failed`, `dependency_cycle`, `timeout`, `unknown_binding`,
  * `name_taken`, `scope_violation`, `invalid_binding`, `capability_registered`,
  * `missing_resource`, `missing_schema`, `migration_failed`, `missing_output`, and
- * `isolation_unsupported`.
+ * `isolation_unsupported`, and `missing_binary`.
  */
 export declare class TinfraError extends Error {
     readonly code: string;
@@ -3981,6 +3993,14 @@ export interface GeneratorCapability {
  * @typeParam Outputs - The outputs dependents can reference.
  * @typeParam Config - The provider-specific configuration.
  */
+/** A host executable that a resource needs. */
+export interface Requirement {
+    /** Executable name looked up in `PATH`, or a path when it contains a path separator. */
+    readonly bin: string;
+    /** What to do when it is missing, shown next to the name. */
+    readonly hint?: string;
+}
+
 export interface Resource<Outputs extends Record<string, string> = Record<string, string>, Config = unknown> {
     readonly kind: string;
     readonly provider: Provider<Config, Outputs>;
@@ -3997,6 +4017,8 @@ export interface Resource<Outputs extends Record<string, string> = Record<string
     readonly generator?: GeneratorCapability;
     /** Maximum time in milliseconds for acquisition and readiness; unbounded when omitted. */
     readonly timeoutMs?: number;
+    /** The host executables it needs that are missing; checked before any resource of a session starts. */
+    readonly missing?: () => readonly Requirement[];
     /** Present on resources that hold structured data; read by `Tinfra.introspect`. */
     readonly schema?: SchemaSource;
     /** Present on resources that hold keys; read by `Tinfra.bind` with `store`. */
@@ -4073,6 +4095,14 @@ export declare function ref<O extends Record<string, string>, C, K extends keyof
  * ```
  */
 export declare function template(strings: TemplateStringsArray, ...values: readonly (string | Ref)[]): Template;
+
+/** A host executable that a binding declared with `requires` and that was not found. */
+export interface MissingBinary {
+    /** The binding that needs it. */
+    readonly binding: string;
+    readonly bin: string;
+    readonly hint?: string;
+}
 
 export declare class DescriptorImportError extends Error {
     readonly _tag = "DescriptorImportError";
@@ -4940,6 +4970,11 @@ export interface TinfraInspection {
      * resource factories or exposing environment values.
      */
     webBinding(name: string): WebBindingMetadata | undefined;
+    /**
+     * Returns the executables declared with `requires` that are not on the `PATH` of the services of
+     * `names` (every binding by default) and of what they need, without starting anything.
+     */
+    missingBinaries(names?: readonly string[]): readonly MissingBinary[];
 }
 
 export type FactoryBindingOptions<Client> = BindingOptions & {

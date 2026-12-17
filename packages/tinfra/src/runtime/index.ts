@@ -55,6 +55,8 @@ export type {
   Dependency,
   Input,
   Ref,
+  MissingBinary,
+  Requirement,
   Resource,
   ResourceRef,
   Template,

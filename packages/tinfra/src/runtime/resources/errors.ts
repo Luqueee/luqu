@@ -4,7 +4,7 @@
  * @remarks Codes include `resource_failed`, `dependency_cycle`, `timeout`, `unknown_binding`,
  * `name_taken`, `scope_violation`, `invalid_binding`, `capability_registered`,
  * `missing_resource`, `missing_schema`, `migration_failed`, `missing_output`, and
- * `isolation_unsupported`.
+ * `isolation_unsupported`, and `missing_binary`.
  */
 export class TinfraError extends Error {
   /**

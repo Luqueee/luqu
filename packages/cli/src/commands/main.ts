@@ -4,7 +4,7 @@ import { log } from '../report';
 import { composeInfra } from './compose';
 import { discoverWeb } from 'tinfra';
 import { checkProjects, generateProjects } from './generate';
-import { cleanProjects, introspectProject } from './maintenance';
+import { cleanProjects, doctorProjects, introspectProject } from './maintenance';
 import { testProjects } from './test';
 import { logsOf, usage, valueFlag, wantsHelp } from './options';
 
@@ -52,6 +52,16 @@ const accepts = {
     generate: false,
     logs: false,
     names: [2, Infinity],
+  },
+  doctor: {
+    check: false,
+    runner: false,
+    only: true,
+    type: false,
+    output: false,
+    generate: false,
+    logs: false,
+    names: [0, 0],
   },
   clean: {
     check: false,
@@ -220,6 +230,7 @@ async function dispatch(parsed: Parsed, signal: AbortSignal): Promise<void> {
       ...(output === undefined ? {} : { output }),
     });
   if (command === 'introspect') return introspectProject({ signal, name: project ?? '', check });
+  if (command === 'doctor') return doctorProjects(runOptions(parsed, signal));
   if (command === 'test') return testProjects(runOptions(parsed, signal));
   return generate(runOptions(parsed, signal), check);
 }

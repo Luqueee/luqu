@@ -14,7 +14,7 @@ cd examples/http
 tinfra test users.test.ts
 ```
 
-Run project commands from the directory containing `tinfra.config.ts`. Only use trusted projects: loading configuration executes code. Use `tinfra --verbose test` for extra error detail. In the syntax below, brackets indicate optional arguments, not literal characters.
+Run project commands from the directory containing `tinfra.config.ts`. Only use trusted projects: loading configuration executes code. An error prints its message and its causes, one `caused by:` line each; use `tinfra --verbose test` to add the stack. In the syntax below, brackets indicate optional arguments, not literal characters.
 
 ## Start a project
 

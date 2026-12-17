@@ -239,3 +239,17 @@ it('refuses an unknown option instead of taking it as a file or a name', () => {
     expect(result.stderr).toContain('Usage: tinfra [--verbose]');
   }
 });
+
+it('refuses --keep-logs without --logs, a bad count, and --logs outside test', () => {
+  for (const args of [
+    ['test', '--keep-logs', '3'],
+    ['test', '--logs', 'out', '--keep-logs', '0'],
+    ['test', '--logs', 'out', '--keep-logs=x'],
+    ['test', '--logs'],
+    ['clean', '--logs', 'out'],
+  ]) {
+    const result = run(...args);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Usage: tinfra [--verbose]');
+  }
+});

@@ -13,6 +13,7 @@ export type TestOptions = GenerationOptions &
     | 'runner'
     | 'files'
     | 'only'
+    | 'logs'
     | 'onProgress'
     | 'onStart'
     | 'onReady'

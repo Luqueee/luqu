@@ -535,7 +535,7 @@ export declare function compose<S extends Services = Services>(files: ComposeInp
 
 export type GenerationOptions = Pick<CommandOptions, 'cwd' | 'project' | 'type' | 'output' | 'generate' | 'signal' | 'onWebConsent'>;
 
-export type TestOptions = GenerationOptions & Pick<CommandOptions, 'runner' | 'files' | 'only' | 'onProgress' | 'onStart' | 'onReady' | 'onWaitForKept' | 'onWarning' | 'onOutput'>;
+export type TestOptions = GenerationOptions & Pick<CommandOptions, 'runner' | 'files' | 'only' | 'logs' | 'onProgress' | 'onStart' | 'onReady' | 'onWaitForKept' | 'onWarning' | 'onOutput'>;
 
 export type SelectionOptions = Pick<CommandOptions, 'cwd' | 'project' | 'signal'>;
 
@@ -4519,6 +4519,11 @@ export interface CommandOptions {
     readonly files?: readonly string[];
     readonly only?: readonly string[];
     readonly signal?: AbortSignal;
+    /** Keeps the service logs of the session in `dir/<run id>/` and the newest `keep` runs (default 10). */
+    readonly logs?: {
+        readonly dir: string;
+        readonly keep?: number;
+    };
     readonly onWebConsent?: (name: string, metadata: WebBindingMetadata, notice: ConsentNotice) => Promise<boolean>;
     readonly onProgress?: StartOptions['onProgress'];
     readonly onStart?: () => void;

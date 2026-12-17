@@ -27,6 +27,8 @@ export interface CommandOptions {
   readonly files?: readonly string[];
   readonly only?: readonly string[];
   readonly signal?: AbortSignal;
+  /** Keeps the service logs of the session in `dir/<run id>/` and the newest `keep` runs (default 10). */
+  readonly logs?: { readonly dir: string; readonly keep?: number };
   readonly onWebConsent?: (
     name: string,
     metadata: WebBindingMetadata,

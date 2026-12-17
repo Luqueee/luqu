@@ -6,7 +6,7 @@ import { discoverWeb } from 'tinfra';
 import { checkProjects, generateProjects } from './generate';
 import { cleanProjects, introspectProject } from './maintenance';
 import { testProjects } from './test';
-import { usage, wantsHelp } from './options';
+import { logsOf, usage, valueFlag, wantsHelp } from './options';
 
 const runners = ['vitest', 'node:test'] as const;
 const runnerFlag = '--runner=';
@@ -20,6 +20,7 @@ const accepts = {
     type: true,
     output: true,
     generate: false,
+    logs: false,
     names: [0, 1],
   },
   test: {
@@ -29,6 +30,7 @@ const accepts = {
     type: true,
     output: true,
     generate: true,
+    logs: true,
     names: [0, Infinity],
   },
   introspect: {
@@ -38,6 +40,7 @@ const accepts = {
     type: false,
     output: false,
     generate: false,
+    logs: false,
     names: [1, 1],
   },
   compose: {
@@ -47,6 +50,7 @@ const accepts = {
     type: false,
     output: true,
     generate: false,
+    logs: false,
     names: [2, Infinity],
   },
   clean: {
@@ -56,6 +60,7 @@ const accepts = {
     type: false,
     output: false,
     generate: false,
+    logs: false,
     names: [0, 0],
   },
 } as const;
@@ -78,23 +83,6 @@ function onlyOf(rest: readonly string[]) {
   return only;
 }
 
-function valueFlag(rest: readonly string[], name: string) {
-  const indexes = rest.flatMap((argument, index) =>
-    argument === name || argument.startsWith(`${name}=`) ? [index] : [],
-  );
-  if (indexes.length > 1) throw new Error(usage);
-  const index = indexes[0];
-  if (index === undefined) return { value: undefined, consumed: new Set<number>() };
-  const argument = rest[index] ?? '';
-  const equals = argument.indexOf('=');
-  const value = equals >= 0 ? argument.slice(equals + 1) : rest[index + 1];
-  if (value === undefined || value === '' || value.startsWith('--')) throw new Error(usage);
-  return {
-    value,
-    consumed: new Set(equals >= 0 ? [index] : [index, index + 1]),
-  };
-}
-
 function allowed(
   rule: (typeof accepts)[keyof typeof accepts],
   flags: {
@@ -104,6 +92,7 @@ function allowed(
     readonly type: boolean;
     readonly output: boolean;
     readonly generate: number;
+    readonly logs: boolean;
   },
 ): boolean {
   const flagLimits = [
@@ -113,6 +102,7 @@ function allowed(
     [Number(flags.type), rule.type],
     [Number(flags.output), rule.output],
     [flags.generate, rule.generate],
+    [Number(flags.logs), rule.logs],
   ] as const;
   return flagLimits.every(([count, supported]) => count <= Number(supported));
 }
@@ -125,9 +115,10 @@ function parse(args: readonly string[]) {
   const only = onlyOf(rest);
   const typeFlag = valueFlag(rest, '--type');
   const outputFlag = valueFlag(rest, '--output');
+  const logs = logsOf(rest);
   const generates = rest.filter((arg) => arg === '--generate').length;
   const checks = rest.filter((arg) => arg === '--check').length;
-  const consumed = new Set([...typeFlag.consumed, ...outputFlag.consumed]);
+  const consumed = new Set([...typeFlag.consumed, ...outputFlag.consumed, ...logs.consumed]);
   const names = rest.filter(
     (arg, index) =>
       !consumed.has(index) &&
@@ -144,6 +135,7 @@ function parse(args: readonly string[]) {
     type: typeFlag.value !== undefined,
     output: outputFlag.value !== undefined,
     generate: generates,
+    logs: logs.value !== undefined,
   };
   const unknown = names.find((name) => name.startsWith('-'));
   if (unknown !== undefined) throw new Error(`Unknown option ${unknown}\n${usage}`);
@@ -158,6 +150,7 @@ function parse(args: readonly string[]) {
     type: typeFlag.value,
     output: outputFlag.value,
     generate: generates > 0,
+    logs: logs.value,
     files,
   };
 }
@@ -199,11 +192,12 @@ async function runDemo(args: readonly string[], signal: AbortSignal): Promise<vo
 type Parsed = ReturnType<typeof parse>;
 
 function runOptions(parsed: Parsed, signal: AbortSignal) {
-  const { files, generate: generateSources, only, output, project, runner, type } = parsed;
+  const { files, generate: generateSources, logs, only, output, project, runner, type } = parsed;
   return {
     signal,
     files,
     ...(only === undefined ? {} : { only }),
+    ...(logs === undefined ? {} : { logs }),
     ...(project === undefined ? {} : { project }),
     ...(runner === undefined ? {} : { runner }),
     ...(type === undefined ? {} : { type }),

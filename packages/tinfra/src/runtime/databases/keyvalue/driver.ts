@@ -27,10 +27,17 @@ export interface KeyValueConnection extends AsyncDisposable {
   delete(key: string): Promise<boolean>;
   /** Whether a key exists. */
   exists(key: string): Promise<boolean>;
-  /** Every key that matches a glob pattern (`*` and `?`). */
-  scan(pattern: string): Promise<readonly string[]>;
-  /** The seconds left of a key, or `undefined` when it has no lifetime or does not exist. */
-  ttl(key: string): Promise<number | undefined>;
+  /** The keys that match a glob pattern (`*` and `?`): every one, or the first `limit` when given. */
+  scan(pattern: string, limit?: number): Promise<readonly string[]>;
+  /** The seconds left of a key; `-1` when it exists without a lifetime and `-2` when it does not exist. */
+  ttl(key: string): Promise<number>;
+  /**
+   * Makes the commands of this connection act on numbered logical database `database`. Absent when
+   * the store has no numbered databases.
+   *
+   * @throws If the store refuses the number; the message never includes the URL or credentials.
+   */
+  select?(database: number): Promise<void>;
   /** Publishes a message; resolves with how many subscribers received it. Absent when the store has no publish/subscribe. */
   publish?(channel: string, message: string): Promise<number>;
   /** The active channels that match a glob pattern. Absent when the store has no publish/subscribe. */

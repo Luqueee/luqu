@@ -31,10 +31,12 @@ export interface KeyValueDriverSpec<Conn> {
   delete(connection: Conn, key: string): Promise<boolean>;
   /** Whether a key exists. */
   exists(connection: Conn, key: string): Promise<boolean>;
-  /** Every key matching a glob pattern. */
-  scan(connection: Conn, pattern: string): Promise<readonly string[]>;
-  /** The seconds left of a key, or `undefined` with no lifetime or no key. */
-  ttl(connection: Conn, key: string): Promise<number | undefined>;
+  /** The keys matching a glob pattern: every one, or the first `limit` when given. */
+  scan(connection: Conn, pattern: string, limit?: number): Promise<readonly string[]>;
+  /** The seconds left of a key; `-1` when it has no lifetime and `-2` when it does not exist. */
+  ttl(connection: Conn, key: string): Promise<number>;
+  /** Switches the connection to a numbered logical database. Omit when the technology has none. */
+  select?: (connection: Conn, database: number) => Promise<void>;
   /** Publishes a message; the number of subscribers that received it. Omit when the technology has no publish/subscribe. */
   publish?: (connection: Conn, channel: string, message: string) => Promise<number>;
   /** The active channels that match a glob pattern. Omit when the technology has no publish/subscribe. */

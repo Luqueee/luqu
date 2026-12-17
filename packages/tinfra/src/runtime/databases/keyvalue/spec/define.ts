@@ -28,6 +28,7 @@ function pubsub<Conn>(
  * @returns A driver whose connections delegate to the spec and close once.
  */
 export function defineKeyValueDriver<Conn>(spec: KeyValueDriverSpec<Conn>): KeyValueDriver {
+  const { select } = spec;
   return {
     async connect(outputs, options) {
       const native = await spec.connect(outputs, options);
@@ -37,8 +38,9 @@ export function defineKeyValueDriver<Conn>(spec: KeyValueDriverSpec<Conn>): KeyV
         set: (key, value, set) => spec.set(native, key, value, set),
         delete: (key) => spec.delete(native, key),
         exists: (key) => spec.exists(native, key),
-        scan: (pattern) => spec.scan(native, pattern),
+        scan: (pattern, limit) => spec.scan(native, pattern, limit),
         ttl: (key) => spec.ttl(native, key),
+        ...(select && { select: (database: number) => select(native, database) }),
         ...pubsub(spec, native),
         async [Symbol.asyncDispose]() {
           if (closed) return;

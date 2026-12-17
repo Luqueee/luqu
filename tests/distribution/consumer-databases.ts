@@ -74,6 +74,18 @@ export type KeyValueExports = [
   [KeyValueDriver, KeyValueDriverSpec<null>, KeyValueSource, SetOptions],
 ];
 export const facadeKeyValue: Same<FacadeKeyValueClient, KeyValueClient> = true;
+export type KeyValueInspection = [
+  Same<
+    Parameters<KeyValueClient['keys']>,
+    [pattern?: string, options?: { readonly limit?: number }]
+  >,
+  Same<ReturnType<KeyValueClient['keys']>, Promise<readonly string[]>>,
+  Same<ReturnType<KeyValueClient['ttl']>, Promise<number | null | undefined>>,
+  Same<ReturnType<KeyValueClient['database']>, Promise<KeyValueClient>>,
+  Same<Awaited<ReturnType<KeyValueConnection['ttl']>>, number>,
+  Same<Parameters<NonNullable<KeyValueConnection['select']>>, [database: number]>,
+  Same<NonNullable<KeyValueConformanceOptions['databases']>, boolean>,
+];
 export type RedisExports = [
   typeof redisDriver,
   typeof redis,

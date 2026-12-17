@@ -60,6 +60,21 @@ describe.each(servers)('$name against a real server', ({ image, args }) => {
     expect(await client.count('tinfra:client:*')).toBe(1);
   });
 
+  it('lists keys, reports lifetimes and reads two logical databases through the typed client', async () => {
+    await using client = await keyValueClient(redisDriver, outputs);
+    await using second = await client.database(2);
+    await client.set('tinfra:db:a', '1', { ttlSeconds: 60 });
+    await second.set('tinfra:db:b', '2');
+    expect(await client.keys('tinfra:db:*')).toEqual(['tinfra:db:a']);
+    expect(await second.keys('tinfra:db:*')).toEqual(['tinfra:db:b']);
+    expect(await client.ttl('tinfra:db:a')).toBeGreaterThan(0);
+    expect(await second.ttl('tinfra:db:b')).toBeNull();
+    expect(await second.ttl('tinfra:db:a')).toBeUndefined();
+    await expect(client.database(1_000_000)).rejects.toThrow();
+    await client.delete('tinfra:db:a');
+    await second.delete('tinfra:db:b');
+  });
+
   it('fails to connect without leaking the URL', async () => {
     const error = await redisDriver
       .connect({ url: 'redis://:s3cret@127.0.0.1:1' }, { signal: new AbortController().signal })

@@ -27,16 +27,17 @@ async function connect(outputs: Readonly<Record<string, string>>, signal: AbortS
   }
 }
 
-/** `SCAN` may repeat a key between pages, so the keys are collected in a set. */
-async function scan(client: Redis, pattern: string): Promise<readonly string[]> {
+/** `SCAN` may repeat a key between pages, so the keys are collected in a set; it stops at `limit`. */
+async function scan(client: Redis, pattern: string, limit?: number): Promise<readonly string[]> {
   const keys = new Set<string>();
   let cursor = '0';
   do {
     const [next, page] = await client.scan(cursor, 'MATCH', pattern, 'COUNT', 1000);
     cursor = next;
     for (const key of page) keys.add(key);
+    if (limit !== undefined && keys.size >= limit) break;
   } while (cursor !== '0');
-  return [...keys];
+  return limit === undefined ? [...keys] : [...keys].slice(0, limit);
 }
 
 /** Whether a name is a glob pattern rather than a channel. */
@@ -100,9 +101,9 @@ export const redisDriver = defineKeyValueDriver<Redis>({
   publish: (client, channel, message) => client.publish(channel, message),
   channels: async (client, pattern) => (await client.pubsub('CHANNELS', pattern)).map(String),
   subscribe,
-  // -1 means no expiry and -2 no key: neither has a lifetime.
-  ttl: async (client, key) => {
-    const left = await client.ttl(key);
-    return left < 0 ? undefined : left;
+  // The reply already is the contract: -1 means no expiry and -2 no key.
+  ttl: (client, key) => client.ttl(key),
+  select: async (client, database) => {
+    await client.select(database);
   },
 });

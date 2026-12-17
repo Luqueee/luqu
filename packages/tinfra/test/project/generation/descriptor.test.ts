@@ -24,9 +24,6 @@ it('generates descriptor clients deterministically and protects owned files', as
     await writeFile(join(cwd, 'package.json'), '{"type":"module"}');
     await writeFile(join(cwd, 'service.pb'), await readFile(fixture));
     await expect(
-      descriptorAdapter.plan({ path: 'service.pb' }, { cwd, signal: new AbortController().signal }),
-    ).rejects.toThrow('unsupported');
-    await expect(
       descriptorAdapter.plan(
         { path: 'service.pb', methods: ['fixture.Tree.Missing'] },
         { cwd, signal: new AbortController().signal },

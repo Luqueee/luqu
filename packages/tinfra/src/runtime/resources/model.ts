@@ -198,6 +198,14 @@ export interface GeneratorCapability {
  * @typeParam Outputs - The outputs dependents can reference.
  * @typeParam Config - The provider-specific configuration.
  */
+/** A host executable that a resource needs. */
+export interface Requirement {
+  /** Executable name looked up in `PATH`, or a path when it contains a path separator. */
+  readonly bin: string;
+  /** What to do when it is missing, shown next to the name. */
+  readonly hint?: string;
+}
+
 export interface Resource<
   Outputs extends Record<string, string> = Record<string, string>,
   Config = unknown,
@@ -217,6 +225,8 @@ export interface Resource<
   readonly generator?: GeneratorCapability;
   /** Maximum time in milliseconds for acquisition and readiness; unbounded when omitted. */
   readonly timeoutMs?: number;
+  /** The host executables it needs that are missing; checked before any resource of a session starts. */
+  readonly missing?: () => readonly Requirement[];
   /** Present on resources that hold structured data; read by `Tinfra.introspect`. */
   readonly schema?: SchemaSource;
   /** Present on resources that hold keys; read by `Tinfra.bind` with `store`. */

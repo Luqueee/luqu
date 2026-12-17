@@ -1,5 +1,6 @@
 import { select } from '../../../execution/graph';
 import { withSession } from '../../../execution';
+import { missingBinaries, requireBinaries } from '../../../resources';
 import type { Capabilities, Environment } from '../../../resources';
 import type { Session, SessionOptions } from '../../../execution';
 import { Effect, Exit, Scope } from 'effect';
@@ -41,7 +42,13 @@ export async function acquire(
   const wanted = select(environment, roots);
   if (Object.keys(wanted).length === 0)
     return { outputs: {}, kept: async () => [], release: async () => {} };
+  requireBinaries(missingBinaries(wanted));
   return runAcquire(wanted, options);
+}
+
+/** The declared executables missing for what starting `roots` of `environment` would start. */
+export function missingIn(environment: Environment, roots: readonly string[]) {
+  return missingBinaries(select(environment, roots));
 }
 
 export async function runAcquire(wanted: Environment, options: AcquireOptions): Promise<Acquired> {

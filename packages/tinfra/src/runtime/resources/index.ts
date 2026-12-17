@@ -1,4 +1,6 @@
 export { TinfraError } from './errors';
+export { missingBinaries, requireBinaries } from './requirements';
+export type { MissingBinary } from './requirements';
 export {
   dependencyTarget,
   handle,
@@ -27,6 +29,7 @@ export type {
   Lease,
   Plugin,
   Provider,
+  Requirement,
   Dependency,
   Input,
   Ref,

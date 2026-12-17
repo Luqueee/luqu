@@ -1,1 +1,7 @@
-export type { CheckedProject, CommandOptions, ConsentNotice, GeneratedProject } from './model';
+export type {
+  CheckedProject,
+  CommandOptions,
+  ConsentNotice,
+  GeneratedProject,
+  MissingBinary,
+} from './model';

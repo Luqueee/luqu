@@ -55,6 +55,8 @@ export type {
   Dependency,
   Input,
   Ref,
+  MissingBinary,
+  Requirement,
   Resource,
   ResourceRef,
   Template,
@@ -136,11 +138,11 @@ export { assembleHttpContract, ContractAssemblyError } from './protocols/contrac
 export { validateHttpOperations } from './protocols/contracts';
 export type { DiscoveredSchema, DiscoveredParameter } from './protocols/contracts';
 export type { DiscoveredOperation, HttpOperationRules } from './protocols/contracts';
-export { checkProjects, cleanProjects, composeInfra, discoverWeb } from './project';
+export { checkProjects, cleanProjects, composeInfra, discoverWeb, doctorProjects } from './project';
 export { generateProjects, introspectProject, testProjects } from './project';
 export type { CheckedProject, CleanupOptions, ComposeOptions, ConsentNotice } from './project';
 export type { GeneratedProject, GenerationOptions, IntrospectionOptions } from './project';
-export type { SelectionOptions, TestOptions } from './project';
+export type { DoctorOptions, SelectionOptions, TestOptions } from './project';
 export { ComposeError, compose, renderInfra } from './project';
 export type { ComposeDiagnostic, ComposeImporter, ComposeInput } from './project';
 export type { ComposeSourceOptions, Services } from './project';

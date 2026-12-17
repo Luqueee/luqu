@@ -1,4 +1,4 @@
-import type { GeneratorCapability, IsolationScope } from '../../resources';
+import type { GeneratorCapability, IsolationScope, MissingBinary } from '../../resources';
 import type { ServiceSource } from '../config';
 import type { ClientFactory } from '../clients';
 
@@ -33,6 +33,11 @@ export interface TinfraInspection {
    * resource factories or exposing environment values.
    */
   webBinding(name: string): WebBindingMetadata | undefined;
+  /**
+   * Returns the executables declared with `requires` that are not on the `PATH` of the services of
+   * `names` (every binding by default) and of what they need, without starting anything.
+   */
+  missingBinaries(names?: readonly string[]): readonly MissingBinary[];
 }
 
 export type FactoryBindingOptions<Client> = BindingOptions & {

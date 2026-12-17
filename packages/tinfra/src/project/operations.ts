@@ -1,6 +1,11 @@
 import type { WebContract } from '../protocols/contracts/web';
 import type { WebDiscoveryResult } from '../sources/core';
-import type { CheckedProject, CommandOptions, GeneratedProject } from './config/options';
+import type {
+  CheckedProject,
+  CommandOptions,
+  GeneratedProject,
+  MissingBinary,
+} from './config/options';
 
 export type { CheckedProject, ConsentNotice, GeneratedProject } from './config/options';
 export type GenerationOptions = Pick<
@@ -23,6 +28,7 @@ export type TestOptions = GenerationOptions &
   >;
 export type SelectionOptions = Pick<CommandOptions, 'cwd' | 'project' | 'signal'>;
 export type CleanupOptions = SelectionOptions;
+export type DoctorOptions = Pick<CommandOptions, 'cwd' | 'project' | 'only' | 'signal'>;
 export type IntrospectionOptions = SelectionOptions & {
   readonly name: string;
   readonly check: boolean;
@@ -52,6 +58,11 @@ export async function testProjects(options: TestOptions = {}): Promise<void> {
 }
 export async function cleanProjects(options: CleanupOptions = {}): Promise<readonly string[]> {
   return (await import('./maintenance')).cleanProjects(options);
+}
+export async function doctorProjects(
+  options: DoctorOptions = {},
+): Promise<readonly MissingBinary[]> {
+  return (await import('./maintenance')).doctorProjects(options);
 }
 export async function introspectProject(options: IntrospectionOptions): Promise<string> {
   return (await import('./maintenance')).introspectProject(options);

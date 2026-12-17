@@ -3,8 +3,8 @@ import type { HttpContract } from '../../protocols/contracts/http';
 import { TinfraError } from '../resources';
 import { reapOrphans } from '../containers';
 import type { RelationalClient, DatabaseSchema } from '../databases';
-import type { GeneratorCapability, Importer, Plugin, Resource } from '../resources';
-import { hostState, onDemand, openSession, sessionState, startScopes } from './core';
+import type { GeneratorCapability, Importer, MissingBinary, Plugin, Resource } from '../resources';
+import { hostState, missingFor, onDemand, openSession, sessionState, startScopes } from './core';
 import { nested, plain } from './scope-object';
 import type { ClientOptions, Generated, KeyedClient, KeyedClientOf } from './clients';
 import {
@@ -129,6 +129,10 @@ class Root<B extends Bindings> implements Tinfra<B> {
   }
   webBinding(name: string): WebBindingMetadata | undefined {
     return webBinding(this.#state, name);
+  }
+
+  missingBinaries(names?: readonly string[]): readonly MissingBinary[] {
+    return missingFor(this.#state, names);
   }
 
   value<

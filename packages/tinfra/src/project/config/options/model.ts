@@ -1,9 +1,12 @@
 import type {
   Host,
+  MissingBinary,
   SessionOutputs,
   StartOptions,
   WebBindingMetadata,
 } from '../../../runtime/environment';
+
+export type { MissingBinary };
 
 export interface ConsentNotice {
   readonly target: string;

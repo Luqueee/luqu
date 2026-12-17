@@ -1,4 +1,5 @@
-import type { Dependency, Input, Ref, Resource } from '../../resources';
+import { lacking } from '..';
+import type { Dependency, Input, Ref, Requirement, Resource } from '../../resources';
 import type {
   JobConfig,
   PortReady,
@@ -31,6 +32,14 @@ export interface ServiceOptions {
    * Use it when the order matters but no value passes between them.
    */
   readonly dependsOn?: readonly Dependency[];
+  /**
+   * Executables the process needs on the host. Before any resource of the session starts, each one
+   * is looked up in the `PATH` the process gets (its `env.PATH` when that is a literal string, else
+   * this process's) and every missing one is reported at once, with its `hint`, as a
+   * `TinfraError` with code `missing_binary`. A `bin` with a path separator is checked as a path.
+   * `tinfra doctor` runs only this check. On Windows `PATHEXT` is honoured.
+   */
+  readonly requires?: readonly Requirement[];
   /**
    * Files written before the process starts, into a private directory that `{dir}` stands for in
    * `command`, `env`, the contents and the socket path, and that is removed when the process stops.
@@ -102,6 +111,9 @@ function build(options: ServiceOptions) {
     config,
     inputs: { ...options.env, ...(reserved ? { [portInput]: options.port } : {}) },
     ...(options.dependsOn ? { dependsOn: options.dependsOn } : {}),
+    ...(options.requires
+      ? { missing: () => lacking(options.requires ?? [], config.cwd, options.env) }
+      : {}),
   };
 }
 

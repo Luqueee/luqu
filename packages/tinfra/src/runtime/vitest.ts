@@ -38,3 +38,6 @@ export const vitest: Runner<TestOptions> = {
   afterAll: (fn) => afterAll(fn),
   outputs: () => inject('tinfraOutputs'),
 };
+
+export { sweep } from './sweep';
+export type { Sweep, SweepOptions, SweepStep } from './sweep';

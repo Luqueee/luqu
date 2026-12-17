@@ -130,6 +130,11 @@ The compiler SHALL import a local Protobuf FileDescriptorSet, including its tran
 - **WHEN** a local descriptor set contains a supported unary service method and its message dependencies
 - **THEN** the resulting contract preserves the method identity and request and response message structure
 
+#### Scenario: Import streaming methods
+
+- **WHEN** a local descriptor set contains server-streaming, client-streaming or bidirectional-streaming methods, whether or not they are selected
+- **THEN** the resulting contract records each method with its streaming kind and its request and response message structure
+
 #### Scenario: Preserve supported wire semantics
 
 - **WHEN** a descriptor contains supported field numbers, message references, scalar types, presence, oneof or enum values
@@ -137,7 +142,7 @@ The compiler SHALL import a local Protobuf FileDescriptorSet, including its tran
 
 #### Scenario: Reject an unsupported selected method
 
-- **WHEN** generation selects a streaming method or an unsupported message feature
+- **WHEN** generation selects an unknown method or a method with an unsupported message feature
 - **THEN** it fails with a diagnostic identifying the affected method or field rather than emitting a misleading client
 
 #### Scenario: Detect a missing imported descriptor
@@ -145,14 +150,24 @@ The compiler SHALL import a local Protobuf FileDescriptorSet, including its tran
 - **WHEN** a referenced file or message descriptor is absent
 - **THEN** import fails with an actionable diagnostic and does not start a service
 
-### Requirement: Generate reproducible unary gRPC bindings
+### Requirement: Generate reproducible gRPC bindings
 
-The generator SHALL produce typed unary client bindings and compatible codecs from supported portable contracts. Identical descriptor bytes, pinned tool versions and options SHALL yield deterministic artifacts. Generation and drift checking SHALL use the owned-artifact protections of the existing artifact manager, and check mode SHALL NOT mutate files or start services.
+The generator SHALL produce typed client bindings for unary, server-streaming, client-streaming and bidirectional-streaming methods, and compatible codecs, from supported portable contracts. Identical descriptor bytes, pinned tool versions and options SHALL yield deterministic artifacts. Generation and drift checking SHALL use the owned-artifact protections of the existing artifact manager, and check mode SHALL NOT mutate files or start services.
 
 #### Scenario: Preserve numeric and presence semantics
 
 - **WHEN** a supported descriptor contains 64-bit integers, optional scalar fields or a oneof
 - **THEN** generated types and codecs preserve their values and distinguish the presence cases defined by Protobuf without lossy JavaScript number conversion
+
+#### Scenario: Bind each method kind
+
+- **WHEN** a descriptor set contains unary and streaming methods
+- **THEN** each generated binding is the runtime client's `bind` of the descriptor method, so a unary method exposes `call()` and a streaming method exposes `open()`, both typed by the descriptor
+
+#### Scenario: Generate streaming bindings
+
+- **WHEN** a descriptor set contains a bidirectional-streaming method
+- **THEN** generation succeeds and the generated client binds that method so `open()` returns the stream handle with message types derived from the descriptor
 
 #### Scenario: Detect drift without writing
 

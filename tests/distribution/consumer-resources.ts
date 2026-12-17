@@ -113,6 +113,8 @@ import type {
   SessionOptions,
   SocketReady,
   StartedReady,
+  MissingBinary,
+  Requirement,
 } from 'tinfra';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
@@ -253,4 +255,6 @@ export type VitestExports = [
   TinfraTestOptions<['db'], { timeout?: number }>,
   Runner<{ timeout?: number }>,
   RunnerTest<{ timeout?: number }>,
+  MissingBinary,
+  Requirement,
 ];

@@ -79,8 +79,8 @@ func TestTypedJSONHandler(t *testing.T) {
 	if aliasProps["count"].(map[string]any)["type"] != "integer" {
 		t.Fatalf("raw JSON alias schema: %#v", aliasProps["count"])
 	}
-	if _, err := fiber.Analyze(context.Background(), root, []gosource.Selection{{ID: "run", Method: "PUT", Path: "/run"}}); err == nil || !strings.Contains(err.Error(), "indirect route form supports only POST") {
-		t.Fatalf("expected indirect PUT rejection, got %v", err)
+	if _, err := fiber.Analyze(context.Background(), root, []gosource.Selection{{ID: "run", Method: "PUT", Path: "/run"}}); err == nil || !strings.Contains(err.Error(), "expected one static route, found 0") {
+		t.Fatalf("expected unregistered indirect PUT rejection, got %v", err)
 	}
 	direct := strings.Replace(files["main.go"], `func main() {app:=buildApp(); _=app}`, `func main() {app:=fiber.New(); h:=&handler{}; app.Put("/run/:id",h.run)}`, 1)
 	if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(direct), 0o644); err != nil {

@@ -6,16 +6,33 @@
 
 ````text
 /** What Nestlet needs to start one workspace: image, command, guest port and environment. */
-export type NestletWorkspace = WorkspaceOptions;
+export interface NestletWorkspace {
+    /** Image of the host's `images` configuration the machine boots. */
+    readonly imageId: string;
+    /** Command and arguments of the workload; the image's default command runs when omitted. */
+    readonly argv?: readonly string[];
+    /** Port the service listens on inside the machine; the host forwards it to its loopback. */
+    readonly guestTcpPort: number;
+    /** Environment variables of the workload; they travel in the request, so they are not secret. */
+    readonly env?: Readonly<Record<string, string>>;
+}
+
+/** The host cannot start a workspace: it lacks a capability the forwarded port needs. */
+export declare class NestletCapabilityError extends Error {
+    readonly capability: 'nat' | 'tcp_forward';
+    constructor(capability: 'nat' | 'tcp_forward');
+}
 
 /**
- * Runs workspaces in Nestlet microVMs, through its TypeScript client.
+ * Runs workspaces in Nestlet microVMs, as machines of its TypeScript client.
  *
- * Install `@nestlet/client` 0.1.1 next to Tinfra; it is loaded only when a workspace starts.
+ * Install `nestlet` 0.3.0 next to Tinfra; it is loaded only when a workspace starts. The host
+ * must serve machines (its `system` configuration) and offer the `nat` and `tcp_forward`
+ * capabilities; otherwise starting a workspace fails with {@link NestletCapabilityError}.
  *
  * @param source - A Nestlet host to launch or the socket of one that is already running, or
- * the path of a JSON file holding the host's `executable`, `assets` and `images`; the file is
- * read when the first workspace starts, not when the project loads.
+ * the path of a JSON file holding the host's `executable`, `assets`, `backend`, `images` and
+ * `system`; the file is read when the first workspace starts, not when the project loads.
  * @returns A runtime for {@link workspaces}.
  */
 export declare function nestlet(source: NestletClientOptions | string): WorkspaceRuntime<NestletWorkspace>;

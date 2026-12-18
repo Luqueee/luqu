@@ -71,7 +71,7 @@ function verifyCompanions(
     [
       '--input-type=module',
       '-e',
-      "import { nestlet } from '@tinfra/workspaces'; const connect = nestlet({ socketPath: '/run/nestlet.sock' }).connect(); await connect.then(() => { throw new Error('connected without the client'); }, (error) => { if (!String(error?.message).includes('Missing optional dependency \"@nestlet/client\"')) throw error; });",
+      "import { nestlet } from '@tinfra/workspaces'; const connect = nestlet({ socketPath: '/run/nestlet.sock' }).connect(); await connect.then(() => { throw new Error('connected without the client'); }, (error) => { if (!String(error?.message).includes('Missing optional dependency \"nestlet\"')) throw error; });",
     ],
     { cwd: isolated, stdio: 'inherit' },
   );

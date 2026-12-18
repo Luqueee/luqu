@@ -15,7 +15,7 @@ export default tinfra.bind(
 
 Tinfra opens one connection per session, shares it between that session's workspaces, publishes `url` only after `readyPath` answers 2xx, and releases everything when the session ends. Loading or planning a project starts nothing.
 
-`nestlet(source)` is the bundled runtime. It needs the optional peer `@nestlet/client` 0.1.1, loaded when a workspace starts. `source` is the path of a JSON file with the host's `executable`, `assets` and `images`, read when the first workspace starts, or the client options themselves (`{ host }` to launch one, `{ socketPath }` for a running one).
+`nestlet(source)` is the bundled runtime. Each workspace is a Nestlet machine booted from a configured image, with NAT and a forwarded guest TCP port; the host needs the `nat` and `tcp_forward` capabilities, otherwise acquisition fails with `NestletCapabilityError`. It needs the optional peer `nestlet` 0.3.0, loaded when a workspace starts. `source` is the path of a JSON file with the host's `executable`, `assets`, `backend`, `images` and `system` (with `nat` enabled), read when the first workspace starts, or the client options themselves (`{ host }` to launch one, `{ socketPath }` for a running one).
 
 `sshDocker(host, options?)` runs the service as a container on the Docker engine of a machine you reach over SSH, and forwards its port to a free local one through an SSH tunnel, so the URL is plain loopback and nothing is exposed on a network. It needs only the `ssh` command with key-based access that works without prompts, and `docker` for the user on the host. `host` is whatever `ssh` takes, so aliases, users and jump hosts from your SSH configuration apply:
 

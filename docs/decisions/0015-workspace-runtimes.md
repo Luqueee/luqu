@@ -64,7 +64,7 @@ export default tinfra.bind(
 
 `nestlet(source)` takes the client options (`{ host }` to launch a host, `{ socketPath }` for a running one) or the path of a JSON file with the host's `executable`, `assets` and `images`. The file is read when the first workspace starts, not when the project loads. Tinfra checks only that the file looks like a host description; the client validates every asset and image path when the host starts.
 
-`@nestlet/client` is an optional peer, pinned to the exact version the adapter was tested with (0.1.1), and is imported when a workspace starts. Without it, acquisition fails with `Missing optional dependency "@nestlet/client"`. It never falls back to a local process or Docker.
+`nestlet` is an optional peer, pinned to the exact version the adapter was tested with (0.2.0), and is imported when a workspace starts. Each workspace is a machine of its machine API (NAT plus a forwarded guest port), alive while the client is open; the earlier lease API of `@nestlet/client` 0.1.1 was replaced on 2026-12-18 with the owner's approval. Without it, acquisition fails with `Missing optional dependency "nestlet"`. It never falls back to a local process or Docker.
 
 ### Conformance
 
@@ -95,7 +95,7 @@ Inside, `runtime` is a registered module with execution permission for Effect, u
 ## Risks
 
 - **One real runtime.** The conformance suite passes on a fake and on Nestlet. Until a second technology uses the port unchanged, it is unproven. A change in the port would break external runtimes.
-- **Exact pin on a 0.1 client.** Any client release needs a new adapter version. The peer being optional means a missing or wrong client surfaces at the first workspace, not at install.
+- **Exact pin on a 0.x client.** Any client release needs a new adapter version. The peer being optional means a missing or wrong client surfaces at the first workspace, not at install.
 - **Loopback only.** A runtime that cannot forward a port to `127.0.0.1` cannot be used without widening `WorkspaceEndpoint`.
 - **Profile mismatch.** `@tinfra/workspaces` is registered as `cli` only because of the dependency policy; any change to profiles or to where the port types live affects it.
 - **Hand-written cleanup.** The release and close ordering is covered by unit tests with injected failures, but host crashes and a real uncertain release were not exercised.

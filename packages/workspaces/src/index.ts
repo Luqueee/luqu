@@ -1,4 +1,4 @@
-export { nestlet } from './nestlet';
+export { NestletCapabilityError, nestlet } from './nestlet';
 export type { NestletWorkspace } from './nestlet';
 export { sshDocker } from './ssh-docker';
 export type { SshDockerOptions, SshDockerWorkspace } from './ssh-docker';

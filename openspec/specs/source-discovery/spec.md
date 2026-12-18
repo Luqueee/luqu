@@ -1,6 +1,6 @@
 ## Purpose
 
-Describe static discovery of supported framework operations and the source adapter interface. Evidence: `packages/discovery/core/README.md`, `packages/discovery/ts/README.md`, `packages/discovery/go/README.md`, `packages/tinfra/README.md` and `tests/projects/methods/`.
+Describe static discovery of supported framework operations and the source adapter interface. Evidence: `packages/tinfra/README.md` and `tests/projects/methods/`.
 
 ## Requirements
 
@@ -60,7 +60,7 @@ Discovery SHALL select explicit operation IDs, methods and paths and report unsu
 - **WHEN** a selected Fiber or Gin route uses the supported static subset
 - **THEN** the helper analyzes the source into the portable HTTP model; a cache miss requires Go 1.25
 
-Evidence: [ADR 0007](../../../docs/decisions/0007-fastify-source-adapter.md), [ADR 0008](../../../docs/decisions/0008-shared-discovery-core.md), [ADR 0009](../../../docs/decisions/0009-go-source-architecture.md), [TypeScript adapter documentation](../../../packages/discovery/ts/README.md), [Go adapter documentation](../../../packages/discovery/go/README.md). Static analysis is limited to the supported subsets and does not establish application behavior beyond them.
+Evidence: [ADR 0007](../../../docs/decisions/0007-fastify-source-adapter.md), [ADR 0008](../../../docs/decisions/0008-shared-discovery-core.md), [ADR 0009](../../../docs/decisions/0009-go-source-architecture.md), [adapter documentation](../../../packages/tinfra/README.md). Static analysis is limited to the supported subsets and does not establish application behavior beyond them.
 
 ### Requirement: Discover web capabilities with explicit provenance
 

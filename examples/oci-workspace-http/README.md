@@ -8,13 +8,14 @@ Use [Nestlet `c6be347`](https://github.com/Luqueee/nestlet/tree/c6be3476f6090038
 
 Run `bash crates/nestlet-runtime/tests/fixtures/oci/build.sh "$fixture/oci"` from Nestlet, with `fixture` an existing absolute output directory and `oci` a new subdirectory. Verify `SHA256SUMS` from `oci/layout`. For the local run, extract `workload` from the first layer blob into `$fixture` (`tar -xf "$fixture/oci/layout/blobs/sha256/<layer-digest>" -C "$fixture" workload`; the manifest referenced by `index.json` lists that digest). Port 8080 must be free on Linux for this run.
 
-For KVM only, `@nestlet/client` 0.1.1 is an optional peer of `@tinfra/workspaces`; this repository already installs it. In your own project run `npm install @nestlet/client@0.1.1`.
+For KVM only, `nestlet` 0.3.0 is an optional peer of `@tinfra/workspaces`; this repository already installs it. In your own project run `npm install nestlet@0.3.0`. The host must serve machines (`system`) with NAT enabled and offer the `tcp_forward` capability.
 
 Create an input JSON file with absolute paths:
 
 ```json
 {
   "executable": "/fixtures/nestlet-host",
+  "backend": { "kind": "qemu" },
   "assets": {
     "kernel": "/fixtures/bzImage",
     "initramfs": "/fixtures/initramfs.cpio.gz",
@@ -24,6 +25,11 @@ Create an input JSON file with absolute paths:
   },
   "images": {
     "http": "/fixtures/oci/layout"
+  },
+  "system": {
+    "store": "/fixtures/store",
+    "firmware": { "code": "/fixtures/OVMF_CODE.fd", "varsTemplate": "/fixtures/OVMF_VARS.fd" },
+    "nat": true
   }
 }
 ```

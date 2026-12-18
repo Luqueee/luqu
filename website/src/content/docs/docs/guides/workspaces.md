@@ -7,13 +7,14 @@ Use `@tinfra/workspaces` when a test needs an HTTP service running in a Nestlet 
 
 ## Nestlet
 
-Install the optional peer `@nestlet/client@0.1.1`. Prepare a compatible Nestlet host, kernel, initramfs, boot image, blank disk, writable cache directory and OCI image layout. The [complete Nestlet example](https://github.com/Luqueee/tinfra/tree/main/examples/oci-workspace-http) describes the matching fixture build and KVM prerequisites. KVM mode requires Linux x86-64, usable `/dev/kvm`, QEMU, `qemu-img` and `mkfs.ext4`.
+Install the optional peer `nestlet@0.3.0`. Each workspace runs as a Nestlet machine with NAT and a forwarded guest TCP port, so the host must serve machines (`system` configuration with `nat` enabled) and offer the `tcp_forward` capability; otherwise starting a workspace fails with `NestletCapabilityError`. The host file or options take `executable`, `assets`, `backend`, `images` and `system`. Prepare a compatible Nestlet host, kernel, initramfs, boot image, blank disk, writable cache directory and OCI image layout. The [complete Nestlet example](https://github.com/Luqueee/tinfra/tree/main/examples/oci-workspace-http) describes the matching fixture build and KVM prerequisites. KVM mode requires Linux x86-64, usable `/dev/kvm`, QEMU, `qemu-img` and `mkfs.ext4`.
 
 Create a trusted JSON input with absolute paths:
 
 ```json
 {
   "executable": "/fixtures/nestlet-host",
+  "backend": { "kind": "qemu" },
   "assets": {
     "kernel": "/fixtures/bzImage",
     "initramfs": "/fixtures/initramfs.cpio.gz",
@@ -21,7 +22,12 @@ Create a trusted JSON input with absolute paths:
     "blankDisk": "/fixtures/blank.qcow2",
     "cacheDir": "/fixtures/cache"
   },
-  "images": { "http": "/fixtures/oci/layout" }
+  "images": { "http": "/fixtures/oci/layout" },
+  "system": {
+    "store": "/fixtures/store",
+    "firmware": { "code": "/fixtures/OVMF_CODE.fd", "varsTemplate": "/fixtures/OVMF_VARS.fd" },
+    "nat": true
+  }
 }
 ```
 

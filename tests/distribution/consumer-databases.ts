@@ -1,4 +1,5 @@
 import type {
+  NestletCapabilityError,
   NestletWorkspace,
   SshDockerOptions,
   SshDockerWorkspace,
@@ -127,6 +128,7 @@ export const insertShape: Same<
 
 export type WorkspaceExports = [
   Same<ReturnType<typeof nestlet>, WorkspaceRuntime<NestletWorkspace>>,
+  Same<InstanceType<typeof NestletCapabilityError>['capability'], 'nat' | 'tcp_forward'>,
   Same<ReturnType<typeof sshDocker>, WorkspaceRuntime<SshDockerWorkspace>>,
   Same<Parameters<typeof sshDocker>[1], SshDockerOptions | undefined>,
   Same<ReturnType<typeof workspaces<number>>, WorkspaceFactory<number>>,

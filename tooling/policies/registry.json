@@ -1515,6 +1515,6 @@
     "ioredis",
     "mongodb",
     "consola",
-    "@nestlet/client"
+    "nestlet"
   ]
 }

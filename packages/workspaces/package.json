@@ -28,13 +28,13 @@
     "tinfra": "workspace:*"
   },
   "devDependencies": {
-    "@nestlet/client": "0.1.1"
+    "nestlet": "0.3.0"
   },
   "peerDependencies": {
-    "@nestlet/client": "0.1.1"
+    "nestlet": "0.3.0"
   },
   "peerDependenciesMeta": {
-    "@nestlet/client": {
+    "nestlet": {
       "optional": true
     }
   }

@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import { nestlet, runWorkspaceRuntimeConformance, sshDocker, workspaces } from '@tinfra/workspaces';
+import {
+  NestletCapabilityError,
+  nestlet,
+  runWorkspaceRuntimeConformance,
+  sshDocker,
+  workspaces,
+} from '@tinfra/workspaces';
 import { dragonfly, mysql, redis, valkey } from 'tinfra';
 import {
   mysqlDriver,
@@ -66,6 +72,7 @@ assert.equal(workspace.config.readyPath, '/health');
 assert.equal(runWorkspaceRuntimeConformance(workspaceRuntime, { spec: 'spec' }).length, 4);
 // The optional client is loaded only when a workspace starts.
 assert.equal(nestlet({ socketPath: '/run/nestlet.sock' }).kind, 'nestlet');
+assert.equal(new NestletCapabilityError('nat').capability, 'nat');
 assert.equal(sshDocker('lab').kind, 'ssh-docker');
 assert.throws(() => sshDocker('-oProxyCommand=x'), /Invalid SSH host/);
 

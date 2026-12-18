@@ -31,7 +31,17 @@ it('rejects a file that is not JSON', async () => {
 
 it('opens a lazy client from a host file without launching the host', async () => {
   const path = await file(
-    JSON.stringify({ executable: '/bin/host', assets: {}, images: { http: '/oci' } }),
+    JSON.stringify({
+      executable: '/bin/host',
+      assets: {},
+      backend: { kind: 'qemu' },
+      images: { http: '/oci' },
+      system: {
+        store: '/store',
+        firmware: { code: '/code.fd', varsTemplate: '/vars.fd' },
+        nat: true,
+      },
+    }),
   );
   const connection = await nestlet(path).connect();
   await connection.close();

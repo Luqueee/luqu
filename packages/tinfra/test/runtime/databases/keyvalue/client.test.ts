@@ -152,7 +152,9 @@ it('lists keys by pattern up to a limit, and reports the lifetime of a key', asy
   for (const name of ['a:1', 'a:2', 'a:3', 'b:1']) await client.set(name, 'x');
   await client.set('t', 'x', { ttlSeconds: 60 });
   expect((await client.keys('a:*')).toSorted()).toEqual(['a:1', 'a:2', 'a:3']);
-  expect(await client.keys('a:*', { limit: 2 })).toHaveLength(2);
+  expect(await client.keys('a:*', { limit: 3 })).toHaveLength(3);
+  expect(await client.keys('a:*', { limit: 2, partial: true })).toHaveLength(2);
+  await expect(client.keys('a:*', { limit: 2 })).rejects.toMatchObject({ code: 'keys_truncated' });
   expect(await client.keys('none*')).toEqual([]);
   expect(await client.keys()).toHaveLength(5);
   const left = await client.ttl('t');
@@ -173,6 +175,7 @@ it('rejects an invalid pattern, limit, ttl key or database before the driver is 
   await expect(client.keys(1)).rejects.toThrow('pattern');
   for (const limit of [0, -1, 1.5, Number.NaN, '5'])
     await expect(client.keys('*', { limit })).rejects.toThrow('limit');
+  await expect(client.keys('*', { partial: 'yes' })).rejects.toThrow('partial');
   await expect(client.ttl('')).rejects.toThrow('non-empty string');
   for (const database of [-1, 1.5, Number.NaN, '1', undefined])
     await expect(client.database(database)).rejects.toThrow('database must be a whole number');

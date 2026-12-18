@@ -24,6 +24,8 @@ const checkLimit = (limit: unknown) =>
   typeof limit === 'number' && Number.isInteger(limit) && limit >= 1
     ? Effect.void
     : refuse('limit must be a whole number of at least 1');
+const checkPartial = (partial: unknown) =>
+  typeof partial === 'boolean' ? Effect.void : refuse('partial must be a boolean');
 const checkDatabase = (database: unknown) =>
   typeof database === 'number' && Number.isInteger(database) && database >= 0
     ? Effect.void
@@ -34,15 +36,26 @@ type Connection = Awaited<ReturnType<KeyValueDriver['connect']>>;
 /** The commands that read keys without their values. */
 function lookups(connection: Connection): Pick<KeyValueClient, 'keys' | 'ttl'> {
   return {
-    keys: (pattern = '*', options = {}) =>
-      settle(
+    keys: async (pattern = '*', options = {}) => {
+      const { limit = defaultKeysLimit, partial = false } = options;
+      // One key more than `limit` is read, only to know whether the result was cut.
+      const found = await settle(
         Effect.gen(function* () {
-          const { limit = defaultKeysLimit } = options;
           yield* checkPattern(pattern);
           yield* checkLimit(limit);
-          return yield* attempt(() => connection.scan(pattern, limit));
+          yield* checkPartial(partial);
+          return yield* attempt(() => connection.scan(pattern, limit + 1));
         }),
-      ),
+      );
+      if (found.length <= limit) return found;
+      if (partial) return found.slice(0, limit);
+      throw Object.assign(
+        new Error(
+          `More than ${limit} keys match '${pattern}'; narrow the pattern, raise limit or pass partial: true`,
+        ),
+        { code: 'keys_truncated' },
+      );
+    },
     // The driver reports the server's -1 (no lifetime) and -2 (no key); the client owns the meaning.
     ttl: (key) =>
       settle(

@@ -230,3 +230,73 @@ it('applies the vitest.config of the project, so its include keeps other test fi
     await rm(cwd, { recursive: true, force: true });
   }
 });
+
+function expectProject(events: string[]) {
+  return tinfra.bind(
+    'sim',
+    {
+      kind: 'probe',
+      config: {},
+      inputs: {},
+      provider: {
+        kind: 'probe',
+        ownership: 'owned',
+        outputs: ['url'],
+        acquire: async () => ({
+          outputs: { url: 'sim' },
+          ready: async () => {},
+          release: async () => void events.push('release'),
+        }),
+      },
+    },
+    {
+      expect: {
+        used: async () => {
+          events.push('check');
+          return false;
+        },
+        reason: 'nothing reached it',
+      },
+    },
+  );
+}
+
+async function runExpect(test: string, events: string[]) {
+  const cwd = await mkdtemp(resolve('.tinfra-expect-used-'));
+  const previousExitCode = process.exitCode;
+  try {
+    await writeFile(join(cwd, 'a.test.mjs'), `import { it } from 'vitest'; ${test}`);
+    return await runTinfra(expectProject(events), {
+      cwd,
+      runner: 'vitest',
+      files: ['a.test.mjs'],
+      only: ['sim'],
+      signal: new AbortController().signal,
+      outputRoot: join(cwd, '.tinfra'),
+    }).catch((error: unknown) => error);
+  } finally {
+    process.exitCode = previousExitCode;
+    await rm(cwd, { recursive: true, force: true });
+  }
+}
+
+it('fails a passing run whose expected binding was not used, before releasing it', async () => {
+  const events: string[] = [];
+  const result = await runExpect("it('passes', () => {});", events);
+  expect(result).toEqual(
+    expect.objectContaining({
+      code: 'expectation_failed',
+      message:
+        'Binding "sim" was expected to be used during the session, but it was not: nothing reached it',
+    }),
+  );
+  expect(events).toEqual(['check', 'release']);
+}, 20_000);
+
+it('reports the failed test and does not check an expectation after it', async () => {
+  const events: string[] = [];
+  const result = await runExpect("it('fails', () => { throw new Error('test failed'); });", events);
+  expect(result).toEqual(expect.objectContaining({ message: 'Vitest test run failed' }));
+  expect(result).not.toBeInstanceOf(AggregateError);
+  expect(events).toEqual(['release']);
+}, 20_000);

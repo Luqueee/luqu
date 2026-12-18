@@ -23,6 +23,7 @@ export interface ResourceEntry {
   /** A new instance of the resource per scope of this kind; see `Resource.fresh`. */
   readonly fresh?: IsolationScope;
   readonly keep?: 'on-failure';
+  readonly expect?: NonNullable<Resource['expect']>;
   readonly source?: ServiceSource;
   readonly openapi?: string;
 }

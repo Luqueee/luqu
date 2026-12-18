@@ -131,7 +131,7 @@ export interface StartOptions {
 
 /** What `Scope.close` accepts. */
 export interface CloseOptions {
-  /** The code that used the scope failed: bindings declared with `keep: 'on-failure'` keep their data. */
+  /** The code that used the scope failed: bindings declared with `keep: 'on-failure'` keep their data and `expect` checks are skipped. */
   readonly failed?: boolean;
   /** What to call the failed test in the report of what was kept. */
   readonly name?: string;
@@ -141,8 +141,11 @@ export interface CloseOptions {
 export interface Host extends AsyncDisposable {
   /** Shared outputs and deferred binding names, to pass unchanged as `StartOptions.outputs`. */
   readonly outputs: SessionOutputs;
-  /** Releases the resources, in reverse order. Calling it again returns the same result. */
-  close(): Promise<void>;
+  /**
+   * Checks the `expect` of the resources, releases them in reverse order, and throws what failed.
+   * `failed: true` skips the checks: the run already failed. Calling it again returns the same result.
+   */
+  close(options?: CloseOptions): Promise<void>;
   /** Describes the isolated copies that still exist, such as the ones kept after a failed test. */
   kept(): Promise<readonly string[]>;
 }

@@ -125,6 +125,28 @@ export default tinfra.use(docker()).pipe(withDb).pipe(withCache);
 
 `pipe(fn)` calls `fn` once, synchronously, with the same immutable project and returns what `fn` returns. Each step is type-checked against the previous one, as in `withCache(withDb(tinfra.use(docker())))`.
 
+### Fail the run when a simulator was not used
+
+When a project replaces a dependency with a simulator and redirects a service to it, a redirect that silently stops working lets the run pass against the real dependency or against nothing. Declare with `expect` that the binding must have been used:
+
+```ts
+import { service, tinfra } from 'tinfra';
+
+export default tinfra.bind(
+  'discord',
+  service({ command: ['node', 'simulator.js'], ready: { type: 'http', path: '/health' } }),
+  {
+    expect: {
+      // The simulator counts what it receives; any resource can be asked in its own way.
+      used: async ({ url }) => (await (await fetch(`${url}/requests`)).json()).length > 0,
+      reason: 'the Core never reached the simulator',
+    },
+  },
+);
+```
+
+`used` receives the outputs of the resource and returns whether it was used. Tinfra calls it once, after the tests and before releasing the resource, and only if that binding was started in the run. If it returns `false` or throws, `tinfra test` exits with a non-zero code and prints `Binding "discord" was expected to be used during the session, but it was not: the Core never reached the simulator`; a thrown error is shown as its cause. When a test already failed, only that failure is reported and the check is skipped. Outputs are never printed. `expect` cannot be combined with `isolate`, `fresh` or a dependency on one of them. With `start()` or `session()` the check runs when the scope closes; `session.close({ failed: true })` skips it.
+
 ## What you can use
 
 - **Projects and resources:** declare local processes, containers, Compose services, databases and caches; Tinfra manages their configured lifecycles.

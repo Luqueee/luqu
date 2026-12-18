@@ -5,12 +5,14 @@ import type { Capabilities, Environment } from '../../../resources';
 import type { Session, SessionOptions } from '../../../execution';
 import { Effect, Exit, Scope } from 'effect';
 import { attempt, run } from '../lifetime';
-import type { SessionOutputs } from '../../types';
+import type { CloseOptions, SessionOutputs } from '../../types';
+import { closeChecked } from './expect';
 
 export interface Acquired {
   readonly outputs: SessionOutputs;
   readonly kept: () => Promise<readonly string[]>;
-  release(): Promise<void>;
+  /** Checks `expect` (unless `failed`), releases everything, then throws what failed. */
+  release(options?: CloseOptions): Promise<void>;
 }
 
 export function deferred<T>() {
@@ -92,11 +94,11 @@ export async function runAcquire(wanted: Environment, options: AcquireOptions): 
     return {
       outputs: session.outputs,
       kept: () => session.kept(),
-      release: () =>
-        (closed ??= (async () => {
+      release: (closing?: CloseOptions) =>
+        (closed ??= closeChecked(wanted, session.outputs, closing?.failed === true, async () => {
           await Effect.runPromise(Scope.close(scope, Exit.void));
           if (releaseFailed) throw releaseError;
-        })()),
+        })),
     };
   });
   return run(program, options.signal);

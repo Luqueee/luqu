@@ -26,7 +26,7 @@ function extend(state: State, current: Snapshot, names: readonly string[], lifet
     const acquired = yield* own(
       lifetime,
       attempt(() => acquire(available, pending, { capabilities: state.capabilities })),
-      (owned) => owned.release(),
+      (owned) => owned.release(lifetime.failed),
     );
     const fresh = newOutputs(acquired.outputs, current.outputs);
     const opened = yield* withClients(state, plan.resources, fresh, lifetime);

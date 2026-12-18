@@ -241,6 +241,11 @@ export interface Resource<
   readonly fresh?: IsolationScope;
   /** Set by `bind(..., { keep })`: keep the copy of a scope that failed instead of removing it. */
   readonly keep?: 'on-failure';
+  /** Set by `bind(..., { expect })`: a check, after the tests, that the resource was used. */
+  readonly expect?: {
+    readonly used: (outputs: Readonly<Record<string, string>>) => boolean | Promise<boolean>;
+    readonly reason?: string;
+  };
 }
 
 /**

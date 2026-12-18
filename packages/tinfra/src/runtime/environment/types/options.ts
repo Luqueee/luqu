@@ -1,4 +1,4 @@
-import type { GeneratorCapability, IsolationScope, MissingBinary } from '../../resources';
+import type { GeneratorCapability, IsolationScope, MissingBinary, Resource } from '../../resources';
 import type { ServiceSource } from '../config';
 import type { ClientFactory } from '../clients';
 
@@ -6,13 +6,36 @@ type SourceOptions =
   | { readonly source?: ServiceSource; readonly openapi?: never }
   | { readonly source: ServiceSource; readonly openapi?: string };
 
-/** What a binding can set next to its definition: a source, a deadline, isolation, a fresh instance per scope and keeping. */
-export type BindingOptions = SourceOptions & {
-  readonly timeoutMs?: number;
-  readonly isolate?: IsolationScope;
-  readonly fresh?: IsolationScope;
-  readonly keep?: 'on-failure';
-};
+/**
+ * What a binding can set next to its definition: a source, a deadline, isolation, a fresh instance per scope, keeping and an expectation of use.
+ *
+ * `expect` declares that the resource must have been used during the session, for projects that
+ * redirect a service to a simulator and want a silent redirect failure to fail the run. `used`
+ * receives the outputs of the resource and returns whether it was used (a throw counts as not
+ * verified); `reason` is added to the failure message. It runs once, after the tests and before
+ * the resource is released, and only for a resource that was started in that session. It is
+ * skipped when the session already failed, and it cannot be combined with `isolate`, `fresh` or a
+ * dependency on one of them. With `tinfra test` it runs once at the end of the run; with `start`,
+ * `session` or `use()` outside `tinfra test` it runs when that scope closes. Tinfra never
+ * prints the outputs.
+ *
+ * @example
+ * ```ts
+ * tinfra.bind('discord', service({ command: ['node', 'sim.js'], ready: { type: 'http', path: '/health' } }), {
+ *   expect: {
+ *     used: async ({ url }) => (await (await fetch(`${url}/requests`)).json()).length > 0,
+ *     reason: 'the Core never reached the simulator',
+ *   },
+ * });
+ * ```
+ */
+export type BindingOptions = SourceOptions &
+  Pick<Resource, 'expect'> & {
+    readonly timeoutMs?: number;
+    readonly isolate?: IsolationScope;
+    readonly fresh?: IsolationScope;
+    readonly keep?: 'on-failure';
+  };
 export type WebBindingMetadata = {
   readonly command: readonly string[];
   readonly cwd: string;

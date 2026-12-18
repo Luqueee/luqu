@@ -3,7 +3,7 @@ import type { Entry, ResourceEntry, State } from './entries';
 
 export type Settings = Pick<
   ResourceEntry,
-  'timeoutMs' | 'isolate' | 'fresh' | 'keep' | 'source' | 'openapi'
+  'timeoutMs' | 'isolate' | 'fresh' | 'keep' | 'expect' | 'source' | 'openapi'
 >;
 
 export function checkSource(options?: Settings) {
@@ -21,15 +21,22 @@ export function checkSource(options?: Settings) {
     );
 }
 
-export type OwnSettings = Pick<Settings, 'timeoutMs' | 'isolate' | 'fresh' | 'keep'>;
+export type OwnSettings = Pick<Settings, 'timeoutMs' | 'isolate' | 'fresh' | 'keep' | 'expect'>;
+
+function scopeSettings(options?: Settings): Pick<Settings, 'isolate' | 'fresh' | 'keep'> {
+  return {
+    ...(options?.isolate === undefined ? {} : { isolate: options.isolate }),
+    ...(options?.fresh === undefined ? {} : { fresh: options.fresh }),
+    ...(options?.keep === undefined ? {} : { keep: options.keep }),
+  };
+}
 
 /** What the resource itself carries: the part of the binding options the runtime reads. */
 export function ownSettings(options?: Settings): OwnSettings {
   return {
     ...(options?.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
-    ...(options?.isolate === undefined ? {} : { isolate: options.isolate }),
-    ...(options?.fresh === undefined ? {} : { fresh: options.fresh }),
-    ...(options?.keep === undefined ? {} : { keep: options.keep }),
+    ...(options?.expect === undefined ? {} : { expect: options.expect }),
+    ...scopeSettings(options),
   };
 }
 

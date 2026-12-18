@@ -68,6 +68,14 @@ function checkScoped(id: string, resource: Resource, scope: IsolationScope): voi
     );
 }
 
+function checkExpect(id: string, resource: Resource, scope: IsolationScope | undefined): void {
+  if (resource.expect !== undefined && scope !== undefined)
+    throw new TinfraError(
+      'isolation_unsupported',
+      `Resource "${id}" cannot expect to be used: it changes per ${scope}, and the check runs once per session`,
+    );
+}
+
 function deferredResources(
   resources: Environment,
   levels: readonly (readonly string[])[],
@@ -85,6 +93,7 @@ function deferredResources(
       deferred.set(id, scope);
     }
     const effective = resource.isolate === 'test' ? 'test' : (scope ?? resource.isolate);
+    checkExpect(id, resource, effective);
     if (effective !== undefined) scopes.set(id, effective);
   }
   return deferred;

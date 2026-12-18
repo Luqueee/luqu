@@ -3021,8 +3021,11 @@ export interface StartOptions {
 export interface Host extends AsyncDisposable {
     /** Shared outputs and deferred binding names, to pass unchanged as `StartOptions.outputs`. */
     readonly outputs: SessionOutputs;
-    /** Releases the resources, in reverse order. Calling it again returns the same result. */
-    close(): Promise<void>;
+    /**
+     * Checks the `expect` of the resources, releases them in reverse order, and throws what failed.
+     * `failed: true` skips the checks: the run already failed. Calling it again returns the same result.
+     */
+    close(options?: CloseOptions): Promise<void>;
     /** Describes the isolated copies that still exist, such as the ones kept after a failed test. */
     kept(): Promise<readonly string[]>;
 }
@@ -3818,7 +3821,7 @@ export type Ready = {
  * @remarks Codes include `resource_failed`, `dependency_cycle`, `timeout`, `unknown_binding`,
  * `name_taken`, `scope_violation`, `invalid_binding`, `capability_registered`,
  * `missing_resource`, `missing_schema`, `migration_failed`, `missing_output`, and
- * `isolation_unsupported`, and `missing_binary`.
+ * `isolation_unsupported`, `missing_binary` and `expectation_failed`.
  */
 export declare class TinfraError extends Error {
     readonly code: string;
@@ -4112,6 +4115,11 @@ export interface Resource<Outputs extends Record<string, string> = Record<string
     readonly fresh?: IsolationScope;
     /** Set by `bind(..., { keep })`: keep the copy of a scope that failed instead of removing it. */
     readonly keep?: 'on-failure';
+    /** Set by `bind(..., { expect })`: a check, after the tests, that the resource was used. */
+    readonly expect?: {
+        readonly used: (outputs: Readonly<Record<string, string>>) => boolean | Promise<boolean>;
+        readonly reason?: string;
+    };
 }
 
 /**
@@ -5011,7 +5019,7 @@ export type OutputsOf<R> = R extends Resource<infer O> ? O : never;
 
 /** What `Scope.close` accepts. */
 export interface CloseOptions {
-    /** The code that used the scope failed: bindings declared with `keep: 'on-failure'` keep their data. */
+    /** The code that used the scope failed: bindings declared with `keep: 'on-failure'` keep their data and `expect` checks are skipped. */
     readonly failed?: boolean;
     /** What to call the failed test in the report of what was kept. */
     readonly name?: string;
@@ -5032,8 +5040,31 @@ type SourceOptions = {
     readonly openapi?: string;
 };
 
-/** What a binding can set next to its definition: a source, a deadline, isolation, a fresh instance per scope and keeping. */
-export type BindingOptions = SourceOptions & {
+/**
+ * What a binding can set next to its definition: a source, a deadline, isolation, a fresh instance per scope, keeping and an expectation of use.
+ *
+ * `expect` declares that the resource must have been used during the session, for projects that
+ * redirect a service to a simulator and want a silent redirect failure to fail the run. `used`
+ * receives the outputs of the resource and returns whether it was used (a throw, or no answer
+ * within 30 s, counts as not verified); `reason` is added to the failure message. It runs once,
+ * after the tests and before the resource is released, and only for a resource that was started
+ * in that session. It is
+ * skipped when the session already failed, and it cannot be combined with `isolate`, `fresh` or a
+ * dependency on one of them. With `tinfra test` it runs once at the end of the run; with `start`,
+ * `session` or `use()` outside `tinfra test` it runs when that scope closes. Tinfra never
+ * prints the outputs.
+ *
+ * @example
+ * ```ts
+ * tinfra.bind('discord', service({ command: ['node', 'sim.js'], ready: { type: 'http', path: '/health' } }), {
+ *   expect: {
+ *     used: async ({ url }) => (await (await fetch(`${url}/requests`)).json()).length > 0,
+ *     reason: 'the Core never reached the simulator',
+ *   },
+ * });
+ * ```
+ */
+export type BindingOptions = SourceOptions & Pick<Resource, 'expect'> & {
     readonly timeoutMs?: number;
     readonly isolate?: IsolationScope;
     readonly fresh?: IsolationScope;

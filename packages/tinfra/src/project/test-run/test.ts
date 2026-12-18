@@ -12,13 +12,17 @@ import { keepLogs, withLogs, type KeepSettings } from './logs';
 import { planNodeTests, planVitest, runVitest, withCleanup } from './test-plan';
 
 /** Releases the resources, after keeping their logs when asked to. */
-function closeHost(host: Host, options: { readonly cwd: string; readonly logs?: KeepSettings }) {
+function closeHost(
+  host: Host,
+  options: { readonly cwd: string; readonly logs?: KeepSettings },
+  failed: boolean,
+) {
   const { logs } = options;
   return withCleanup(
     async () => {
       if (logs) await keepLogs(host.outputs, logs);
     },
-    () => host.close(),
+    () => host.close({ failed }),
   );
 }
 
@@ -111,10 +115,10 @@ async function inferred(
             });
           else await plan.run(host.outputs, outputRoot, signal, options.onOutput);
         },
-        async () => {
+        async (failed) => {
           await withCleanup(
             () => options.onWaitForKept?.(host, signal) ?? Promise.resolve(),
-            () => closeHost(host, options),
+            () => closeHost(host, options, failed),
           );
         },
       );
@@ -166,10 +170,10 @@ export async function runTinfra(
         ...(options.onOutput ? { onOutput: options.onOutput } : {}),
       });
     },
-    async () => {
+    async (failed) => {
       await withCleanup(
         () => options.onWaitForKept?.(host, options.signal) ?? Promise.resolve(),
-        () => closeHost(host, options),
+        () => closeHost(host, options, failed),
       );
     },
   );

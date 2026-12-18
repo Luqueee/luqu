@@ -50,7 +50,7 @@ export async function openSession(
                 ...(options.onProgress ? { onProgress: options.onProgress } : {}),
               }),
         ),
-        (value) => value.release(),
+        (value) => value.release(lifetime.failed),
       );
       const outputs = acquired.outputs;
       const all = yield* withClients(state, plan.resources, outputs, lifetime);

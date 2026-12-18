@@ -1,7 +1,7 @@
 import { acquire, missingIn, scopedPlan } from '../hosting';
 import { closure, environment } from '../state';
 import type { State } from '../state';
-import type { Host, StartOptions } from '../../types';
+import type { CloseOptions, Host, StartOptions } from '../../types';
 import { checkValueScopes } from './scoped-resources';
 
 function hostPlan(state: State, names: readonly string[] | undefined) {
@@ -34,7 +34,7 @@ export async function hostState(
     ...(options.onProgress ? { onProgress: options.onProgress } : {}),
   });
   let closed: Promise<void> | undefined;
-  const close = () => (closed ??= acquired.release());
+  const close = (closing?: CloseOptions) => (closed ??= acquired.release(closing));
   // Empty records authorize the worker to start these bindings in a shorter scope.
   const outputs =
     plan.deferred.size === 0

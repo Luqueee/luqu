@@ -1,46 +1,6 @@
 import type { BrowserContext, Page, Request, Response } from 'playwright-core';
 import type { RawWebEvent, ResourceKind } from '../../web/observation';
-
-class Events implements AsyncIterable<RawWebEvent> {
-  private readonly queue: RawWebEvent[] = [];
-  private readonly waiting: {
-    resolve: (value: IteratorResult<RawWebEvent>) => void;
-    reject: (error: unknown) => void;
-  }[] = [];
-  private ended = false;
-  private failure: { error: unknown } | undefined;
-
-  push(event: RawWebEvent): void {
-    if (this.ended) return;
-    const next = this.waiting.shift();
-    if (next) next.resolve({ value: event, done: false });
-    else this.queue.push(event);
-  }
-
-  end(): void {
-    this.ended = true;
-    for (const next of this.waiting.splice(0)) next.resolve({ value: undefined, done: true });
-  }
-
-  fail(error: unknown): void {
-    if (this.ended) return;
-    this.ended = true;
-    this.failure = { error };
-    for (const next of this.waiting.splice(0)) next.reject(error);
-  }
-
-  [Symbol.asyncIterator](): AsyncIterator<RawWebEvent> {
-    return {
-      next: () => {
-        const value = this.queue.shift();
-        if (value) return Promise.resolve({ value, done: false });
-        if (this.failure) return Promise.reject(this.failure.error);
-        if (this.ended) return Promise.resolve({ value: undefined, done: true });
-        return new Promise((resolve, reject) => this.waiting.push({ resolve, reject }));
-      },
-    };
-  }
-}
+import { Events } from '../lifecycle';
 
 class Reporter {
   readonly events = new Events();

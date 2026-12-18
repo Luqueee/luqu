@@ -31,7 +31,8 @@ async function expectProtectedContract(file: string) {
   expect((await lstat(file)).isSymbolicLink()).toBe(true);
 }
 
-it('generates and checks source-backed bindings', { timeout: 15_000 }, async () => {
+// ~3 s idle, but it generates and checks real projects: on a loaded CI runner it went past its old 15 s (PRs #197, #205).
+it('generates and checks source-backed bindings', { timeout: 30_000 }, async () => {
   cwd = await mkdtemp(join(tmpdir(), 'tinfra-generated-'));
   await writeFile(join(cwd, 'package.json'), '{"type":"module"}');
   const entry = resolve('packages/tinfra/src/index.ts');

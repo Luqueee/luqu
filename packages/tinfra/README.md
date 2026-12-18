@@ -192,3 +192,13 @@ Third-party frameworks can attach an `adapters` array to the default export with
 discover and fingerprint a source; augment `TinfraSources` to type its kind.
 Built-in kinds cannot be overridden. Fiber and Gin analysis on a cache miss
 requires Go 1.25, even with a prebuilt helper.
+
+The Fiber analyzer follows the app returned by a function called from `main` (`root` must be
+the `main` package, such as `cmd/server`) through calls that pass it to functions of the same
+module, for `GET`, `POST`, `PUT`, `PATCH` and `DELETE`. A handler may be a declared function or
+method, or a call such as `handlers.NewList(deps)` to a factory returning `fiber.Handler` whose
+body declares types and then returns a `func(c fiber.Ctx) error`; the factory arguments are
+ignored. Middleware before the handler must be a declared factory whose returned closure reads
+`Authorization` and ends with `c.Next()`. A registration may sit inside `if x != nil { ... }`
+without `else`; any other `if`, loop or `switch` around it is rejected as ambiguous, as are
+dynamic paths, groups and handlers that pass the Fiber context to other functions.

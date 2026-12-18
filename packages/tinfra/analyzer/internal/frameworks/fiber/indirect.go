@@ -42,11 +42,6 @@ type boundExpr struct {
 
 // indirectRoutes sigue únicamente el app devuelto y rechaza registros ambiguos.
 func (a *analyzer) indirectRoutes(constructor *ast.CallExpr, selected []gosource.Selection) map[string][]route {
-	for _, selection := range selected {
-		if selection.Method != "" && selection.Method != "POST" {
-			a.Fail(constructor, "ROUTE", "indirect route form supports only POST")
-		}
-	}
 	owner, fn := a.routeFunction(constructor)
 	if owner == nil || fn.Body == nil {
 		a.Fail(constructor, "ROUTER", "cannot resolve app constructor")
@@ -74,9 +69,12 @@ func (a *analyzer) indirectRoutes(constructor *ast.CallExpr, selected []gosource
 	if !created {
 		owner.Fail(fn, "ROUTER", "constructor must return its locally created Fiber app")
 	}
+	// Solo importan los registros del método seleccionado; otros métodos no pueden colisionar.
 	wanted := map[string]bool{}
+	methods := map[string]bool{}
 	for _, s := range selected {
-		wanted[gosource.RouteKey(s.Path)] = true
+		methods[selectedMethod(s)] = true
+		wanted[selectedMethod(s)+" "+gosource.RouteKey(s.Path)] = true
 	}
 	type candidate struct {
 		owner    *analyzer
@@ -119,6 +117,9 @@ func (a *analyzer) indirectRoutes(constructor *ast.CallExpr, selected []gosource
 		})
 		var controls []ast.Node
 		ast.Inspect(f.Body, func(n ast.Node) bool {
+			if g, ok := n.(*ast.IfStmt); ok && cur.nilGuard(g) {
+				return true
+			}
 			switch n.(type) {
 			case *ast.IfStmt, *ast.ForStmt, *ast.RangeStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt, *ast.SelectStmt:
 				controls = append(controls, n)
@@ -169,7 +170,7 @@ func (a *analyzer) indirectRoutes(constructor *ast.CallExpr, selected []gosource
 			if !ok {
 				return true
 			}
-			if sel, ok := cur.method(call, "Post"); ok {
+			if sel, verb, ok := cur.registration(call); ok && methods[verb] {
 				id, ok := sel.X.(*ast.Ident)
 				if !ok || !tracked[cur.Object(id)] {
 					return true
@@ -182,7 +183,11 @@ func (a *analyzer) indirectRoutes(constructor *ast.CallExpr, selected []gosource
 					cur.Fail(call, "ROUTE", "route path must be literal")
 				}
 				if !gosource.ValidRoute(path) {
-					for key := range wanted {
+					for wantedKey := range wanted {
+						verbKey, key, _ := strings.Cut(wantedKey, " ")
+						if verbKey != verb {
+							continue
+						}
 						prefix := gosource.RouteKey(path)
 						if i := strings.IndexAny(prefix, ":*+?"); i >= 0 {
 							prefix = prefix[:i]
@@ -194,7 +199,7 @@ func (a *analyzer) indirectRoutes(constructor *ast.CallExpr, selected []gosource
 					}
 					return true
 				}
-				key := gosource.RouteKey(path)
+				key := verb + " " + gosource.RouteKey(path)
 				if !wanted[key] {
 					return true
 				}
@@ -219,7 +224,7 @@ func (a *analyzer) indirectRoutes(constructor *ast.CallExpr, selected []gosource
 			if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
 				if id, ok := sel.X.(*ast.Ident); ok && tracked[cur.Object(id)] {
 					switch sel.Sel.Name {
-					case "Use", "Server", "Get", "Head", "Delete", "Put", "Patch", "Options":
+					case "Use", "Server", "Get", "Post", "Head", "Delete", "Put", "Patch", "Options":
 					case "GetRoutes":
 						if _, ok := cur.method(call, "GetRoutes"); !ok {
 							cur.Fail(call, "ROUTER", "unsupported operation on tracked app")
@@ -289,17 +294,22 @@ func (a *analyzer) indirectRoutes(constructor *ast.CallExpr, selected []gosource
 	}
 	visit(owner, fn, map[types.Object]bool{returned: true}, map[types.Object]boundExpr{}, false)
 	for _, s := range selected {
-		candidates := matches[gosource.RouteKey(s.Path)]
+		verb := selectedMethod(s)
+		candidates := matches[verb+" "+gosource.RouteKey(s.Path)]
 		if len(candidates) > 1 {
 			r := candidates[0]
-			r.owner.Fail(r.call, "ROUTE", "multiple static POST registrations")
+			r.owner.Fail(r.call, "ROUTE", "multiple static "+verb+" registrations")
 		}
 		if len(candidates) == 0 {
 			continue
 		}
 		r := candidates[0]
 		call, cur := r.call, r.owner
-		handlerOwner, handler := cur.resolveHandler(call.Args[len(call.Args)-1])
+		last := call.Args[len(call.Args)-1]
+		handlerOwner, handler := cur.resolveHandler(last)
+		if handler == nil {
+			handlerOwner, handler = cur.handlerFactory(last)
+		}
 		if handler == nil || handler.Body == nil {
 			cur.Fail(call, "ROUTE", "cannot resolve declared route handler")
 		}
@@ -308,7 +318,7 @@ func (a *analyzer) indirectRoutes(constructor *ast.CallExpr, selected []gosource
 			headers = append(headers, cur.middlewareHeader(m, r.bindings)...)
 		}
 		path, _ := gosource.Literal(call.Args[0])
-		out["POST "+gosource.RouteKey(s.Path)] = append(out["POST "+gosource.RouteKey(s.Path)], route{call: call, path: path, handler: handler, owner: handlerOwner, routeOwner: cur, headers: headers})
+		out[verb+" "+gosource.RouteKey(s.Path)] = append(out[verb+" "+gosource.RouteKey(s.Path)], route{call: call, path: path, handler: handler, owner: handlerOwner, routeOwner: cur, headers: headers})
 	}
 	return out
 }

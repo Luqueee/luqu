@@ -25,10 +25,10 @@ Run project commands from the directory containing `tinfra.config.ts`. Only use 
 ## Test
 
 ```text
-tinfra test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [--logs <dir> [--keep-logs <n>]] [file...]
+tinfra test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [--logs <dir> [--keep-logs <n>] [--redact <NAME>,...]] [file...]
 ```
 
-The default runner is Vitest. Use `--runner=node:test` with the Node adapter. File arguments select tests; `--only=api,db` selects resource bindings. `--generate` requests generation before running. `--logs <dir>` copies each service log to `<dir>/<run id>/<service>.log` when the run ends, passed or failed, and keeps the newest `--keep-logs` runs (default 10); logs are not redacted and may contain secrets. Use `--type web` and `--output` with a web generation workflow, not to choose a test report format. Live observation can execute application code: read the consent notice first.
+The default runner is Vitest. Use `--runner=node:test` with the Node adapter. File arguments select tests; `--only=api,db` selects resource bindings. `--generate` requests generation before running. `--logs <dir>` copies each service log to `<dir>/<run id>/<service>.log`, and what the test runner printed (stdout and stderr, without colors) to `<dir>/<run id>/test.log`, when the run ends, passed or failed, and keeps the newest `--keep-logs` runs (default 10); the console output does not change. `--redact <NAME>,...` replaces the values of those environment variables by `<NAME>` in every file written; values shorter than 8 characters are skipped with a warning, and only the literal value is found, not an encoded form. Without `--redact` logs are not redacted and may contain secrets. Use `--type web` and `--output` with a web generation workflow, not to choose a test report format. Live observation can execute application code: read the consent notice first.
 
 ## Check required executables
 

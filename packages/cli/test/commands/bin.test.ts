@@ -274,3 +274,16 @@ it('refuses --keep-logs without --logs, a bad count, and --logs outside test', (
     expect(result.stderr).toContain('Usage: tinfra [--verbose]');
   }
 });
+
+it('refuses --redact without --logs and a name that is not an environment variable', () => {
+  for (const args of [
+    ['test', '--redact', 'TOKEN'],
+    ['test', '--logs', 'out', '--redact', 'A,,B'],
+    ['test', '--logs', 'out', '--redact=1BAD'],
+    ['test', '--logs', 'out', '--redact'],
+  ]) {
+    const result = run(...args);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Usage: tinfra [--verbose]');
+  }
+});

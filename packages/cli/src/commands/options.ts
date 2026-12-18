@@ -2,7 +2,7 @@ import type { WebBindingMetadata, TestOptions } from 'tinfra';
 import { terminal } from '../add';
 
 export const usage =
-  'Usage: tinfra [--verbose] <create demo|add <path> [--yes] [--run=local|container]|discover-web|generate [name] [--type web] [--output <path>] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [--logs <dir> [--keep-logs <n>]] [file...]|doctor [--only=<binding>,...]|introspect <name> [--check]|compose <name> <file>... [--output <path>] [--check]|clean>';
+  'Usage: tinfra [--verbose] <create demo|add <path> [--yes] [--run=local|container]|discover-web|generate [name] [--type web] [--output <path>] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [--generate] [--type web] [--output <path>] [--logs <dir> [--keep-logs <n>] [--redact <NAME>,...]] [file...]|doctor [--only=<binding>,...]|introspect <name> [--check]|compose <name> <file>... [--output <path>] [--check]|clean>';
 
 /** Whether the user asked for help: `--help` or `-h` anywhere. Nothing is started for it. */
 export const wantsHelp = (args: readonly string[]) =>
@@ -58,17 +58,33 @@ export function valueFlag(rest: readonly string[], name: string) {
   };
 }
 
-/** `--logs <dir>` with `--keep-logs <n>`, which is only valid next to it. */
+const envName = /^[A-Za-z_]\w*$/;
+
+/** The names of `--redact <NAME>,...`; each must be an environment variable name. */
+function redactNames(rest: readonly string[]) {
+  const redact = valueFlag(rest, '--redact');
+  const names = redact.value?.split(',');
+  if (names?.some((name) => !envName.test(name))) throw new Error(usage);
+  return { names, consumed: redact.consumed };
+}
+
+/** `--logs <dir>` with `--keep-logs <n>` and `--redact <NAME>,...`, which are only valid next to it. */
 export function logsOf(rest: readonly string[]) {
   const dir = valueFlag(rest, '--logs');
   const keep = valueFlag(rest, '--keep-logs');
-  if (keep.value !== undefined && (dir.value === undefined || !/^[1-9]\d*$/.test(keep.value)))
+  const redact = redactNames(rest);
+  const nextToLogs = dir.value !== undefined || (keep.value === undefined && !redact.names);
+  if (!nextToLogs || (keep.value !== undefined && !/^[1-9]\d*$/.test(keep.value)))
     throw new Error(usage);
   return {
     value:
       dir.value === undefined
         ? undefined
-        : { dir: dir.value, keep: Number(keep.value ?? defaultKeep) },
-    consumed: new Set([...dir.consumed, ...keep.consumed]),
+        : {
+            dir: dir.value,
+            keep: Number(keep.value ?? defaultKeep),
+            ...(redact.names ? { redact: redact.names } : {}),
+          },
+    consumed: new Set([...dir.consumed, ...keep.consumed, ...redact.consumed]),
   };
 }

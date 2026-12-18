@@ -10,4 +10,4 @@ The logs of a `tinfra test` session live in a temporary directory that is remove
 
 ## Open questions
 
-- Logs are copied verbatim and may contain secrets. Should a later change redact them?
+- Logs are copied verbatim unless `--redact` is given (change `redact-test-logs`).

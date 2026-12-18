@@ -14,6 +14,13 @@ let dir = '';
 beforeAll(async () => void (dir = await mkdtemp(join(tmpdir(), 'tinfra-group-'))));
 afterAll(() => rm(dir, { recursive: true, force: true }));
 
+it('refuses a working directory that does not exist, naming it', () => {
+  const missing = join(dir, 'not-built');
+  expect(() =>
+    spawnService({ cwd: missing, command: [process.execPath, '-e', ''], ready: { type: 'tcp' } }),
+  ).toThrow(`Service working directory does not exist: ${missing}`);
+});
+
 const alive = (pid: number) => {
   try {
     process.kill(pid, 0);

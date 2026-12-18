@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { Effect } from 'effect';
 import type { ProcessConfig } from './model';
@@ -105,9 +105,14 @@ function serviceError(report: unknown): Error | undefined {
 export function spawnService(service: ProcessConfig): OwnedChild {
   const [command, ...args] = service.command;
   if (!command) throw new Error('Service command must contain an executable');
+  // Node reports a missing cwd as `spawn <node> ENOENT`, which points at the wrong path.
+  if (service.cwd !== undefined && !existsSync(service.cwd))
+    throw new Error(`Service working directory does not exist: ${service.cwd}`);
   const child = launch(command, args, service);
   const stopped = new Promise<Error>((resolve) => {
-    child.once('error', (error) => resolve(error));
+    // `on`, not `once`: a failed start also fails the launch message (EPIPE), and a second
+    // 'error' without a listener would crash the whole process.
+    child.on('error', (error) => resolve(error));
     child.on('message', (message) => {
       const error = serviceError(message);
       if (error) resolve(error);

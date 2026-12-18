@@ -69,8 +69,9 @@ export interface KeyValueClient extends AsyncDisposable {
    * The commands of the returned client act on that database; this client keeps its own.
    *
    * @param database - A whole number of at least 0; the store decides which ones exist.
-   * @returns A client with its own connection. Disposing it closes that connection; disposing this
-   * client closes it too, so one `await using` covers all of them.
+   * @returns A client with its own connection, the same one for every call with the same number
+   * while it is open. Disposing it closes that connection (the next call opens a new one);
+   * disposing this client closes it too, so one `await using` covers all of them.
    * @throws If the number is invalid, the store refuses it, or the store has no numbered databases.
    */
   database(database: number): Promise<KeyValueClient>;

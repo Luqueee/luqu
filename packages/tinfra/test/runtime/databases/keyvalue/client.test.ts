@@ -206,6 +206,27 @@ it('reads several logical databases at once and closes them with the client', as
   expect(log.closes).toBe(4);
 });
 
+it('opens one connection per database number and closes them all with the client', async () => {
+  const { driver, log } = memoryKeyValueDriver();
+  const client = await keyValueClient(driver, {});
+  const [a, b] = await Promise.all([client.database(1), client.database(1)]);
+  const c = await client.database(1);
+  const other = await client.database(2);
+  expect(a).toBe(b);
+  expect(a).toBe(c);
+  expect(other).not.toBe(a);
+  expect(log.connects).toBe(3);
+  // A client the caller disposed is replaced by a fresh connection on the next call.
+  await a[Symbol.asyncDispose]();
+  expect(log.closes).toBe(1);
+  const again = await client.database(1);
+  expect(again).not.toBe(a);
+  await again.set('k', 'v');
+  expect(log.connects).toBe(4);
+  await client[Symbol.asyncDispose]();
+  expect(log.closes).toBe(4);
+});
+
 it('refuses a database number the store rejects, and leaves no connection open', async () => {
   const { driver, log } = memoryKeyValueDriver();
   await using client = await keyValueClient(driver, {});

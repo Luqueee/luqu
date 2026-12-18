@@ -133,11 +133,26 @@ export function keyValueClient(
   return connectClient(driver, outputs);
 }
 
+/** Makes the connection act on `database`; on failure it closes the scope so no connection stays open. */
+async function selectDatabase(connection: Connection, scope: Scope.Closeable, database: number) {
+  try {
+    await settle(
+      connection.select
+        ? attempt(() => connection.select?.(database) ?? Promise.resolve())
+        : refuse('This store has no numbered databases'),
+    );
+  } catch (error) {
+    await settle(Scope.close(scope, Exit.void));
+    throw error;
+  }
+}
+
 /** One client over its own connection; with `database`, that connection acts on that logical database. */
 async function connectClient(
   driver: KeyValueDriver,
   outputs: Readonly<Record<string, string>>,
   database?: number,
+  released?: () => void,
 ): Promise<KeyValueClient> {
   const scope = Effect.runSync(Scope.make());
   const failures: DatabaseFailure[] = [];
@@ -149,31 +164,30 @@ async function connectClient(
   );
   let disposed = false;
   const subscriptions = new Set<Subscription>();
-  const derived = new Set<KeyValueClient>();
-  if (database !== undefined) {
-    try {
-      await settle(
-        connection.select
-          ? attempt(() => connection.select?.(database) ?? Promise.resolve())
-          : refuse('This store has no numbered databases'),
-      );
-    } catch (error) {
-      await settle(Scope.close(scope, Exit.void));
-      throw error;
-    }
-  }
+  // One client per database number while it is open: repeated `database(n)` calls share a connection.
+  const derived = new Map<number, Promise<KeyValueClient>>();
+  if (database !== undefined) await selectDatabase(connection, scope, database);
   return {
     ...commands(connection, subscriptions),
     database: async (next) => {
       await settle(checkDatabase(next));
-      const client = await connectClient(driver, outputs, next);
-      derived.add(client);
+      let client = derived.get(next);
+      if (!client) {
+        client = connectClient(driver, outputs, next, () => derived.delete(next));
+        derived.set(next, client);
+        client.catch(() => derived.delete(next));
+      }
       return client;
     },
     async [Symbol.asyncDispose]() {
       if (disposed) return;
       disposed = true;
-      for (const client of derived) await client[Symbol.asyncDispose]();
+      released?.();
+      for (const client of derived.values())
+        await client.then(
+          (child) => child[Symbol.asyncDispose](),
+          () => undefined,
+        );
       for (const subscription of subscriptions) await subscription[Symbol.asyncDispose]();
       await settle(Scope.close(scope, Exit.void));
       const [failure] = failures;

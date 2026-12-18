@@ -241,4 +241,11 @@ export interface Tinfra<B extends Bindings = NoBindings>
    * ```
    */
   with(overrides: Overrides<B>, options?: { readonly plugins?: readonly Plugin[] }): Tinfra<B>;
+  /**
+   * Passes this description to `fn` and returns its result, so helpers that each add bindings read in
+   * application order. Each step is checked against the previous result, like `step2(step1(lq))`.
+   * `fn` runs once, synchronously, with this same instance; nothing is copied or changed. `R` is free.
+   * @example tinfra.use(docker()).pipe(withDb).pipe(withApi)
+   */
+  pipe<R>(fn: (self: this) => R): R;
 }

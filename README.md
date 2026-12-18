@@ -107,6 +107,24 @@ test('the API responds', { needs: ['api'] }, async ({ api }) => {
 
 Run `npm run test:integration`. This example expects the service to return HTTP 200 at `/`; it does not generate a contract. For a typed HTTP client, see the [manual contract example](examples/http/README.md).
 
+### Compose helpers with `pipe`
+
+When a project is assembled from helper functions that each add bindings, `pipe` lists them in the order they apply instead of nesting them inside out:
+
+```ts
+import { docker, external, tinfra } from 'tinfra';
+import type { Bindings, Tinfra } from 'tinfra';
+
+const withDb = <B extends Bindings>(t: Tinfra<B>) =>
+  t.bind('db', external({ url: process.env.DATABASE_URL ?? '' }));
+const withCache = <B extends Bindings>(t: Tinfra<B>) =>
+  t.bind('cache', external({ url: process.env.REDIS_URL ?? '' }));
+
+export default tinfra.use(docker()).pipe(withDb).pipe(withCache);
+```
+
+`pipe(fn)` calls `fn` once, synchronously, with the same immutable project and returns what `fn` returns. Each step is type-checked against the previous one, as in `withCache(withDb(tinfra.use(docker())))`.
+
 ## What you can use
 
 - **Projects and resources:** declare local processes, containers, Compose services, databases and caches; Tinfra manages their configured lifecycles.

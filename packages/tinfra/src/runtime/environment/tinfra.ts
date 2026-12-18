@@ -186,6 +186,10 @@ class Root<B extends Bindings> implements Tinfra<B> {
     return inheritOutput(this, new Root<B>({ ...this.#state, entries, capabilities }));
   }
 
+  pipe<R>(fn: (self: this) => R): R {
+    return fn(this);
+  }
+
   testing(): { readonly inferNeeds: boolean };
   testing(options: { readonly inferNeeds: boolean }): Root<B>;
   testing(options?: { readonly inferNeeds: boolean }) {

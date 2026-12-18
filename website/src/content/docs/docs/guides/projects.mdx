@@ -29,6 +29,24 @@ Run `bun run example:object` at the checkout root. Despite the database URL, thi
 3. Declare the names each callback uses in `needs`. A dependency needed to start a service is not automatically a property of the callback.
 4. Use a value for an in-process object and provide `dispose` when it owns a resource. Run the scope tests together: the second sees the same admin ID and a different scratch path. Do not rely on a session value being a singleton across worker processes. The `db` binding is borrowed: Tinfra passes its URL along but does not start or stop it.
 
+## Compose helpers with `pipe`
+
+When a project is assembled from helper functions that each add bindings, `pipe` lists them in the order they apply instead of nesting them inside out:
+
+```ts
+import { docker, external, tinfra } from 'tinfra';
+import type { Bindings, Tinfra } from 'tinfra';
+
+const withDb = <B extends Bindings>(t: Tinfra<B>) =>
+  t.bind('db', external({ url: process.env.DATABASE_URL ?? '' }));
+const withCache = <B extends Bindings>(t: Tinfra<B>) =>
+  t.bind('cache', external({ url: process.env.REDIS_URL ?? '' }));
+
+export default tinfra.use(docker()).pipe(withDb).pipe(withCache);
+```
+
+`pipe(fn)` calls `fn` once, synchronously, with the same immutable project and returns whatever `fn` returns; it changes nothing itself. Each step is type-checked against the result of the previous one, so a helper that needs a binding the earlier steps did not add is a compile error, and the final project exposes every binding the steps added.
+
 ## Use Node's test runner
 
 Run `bun run example:node-test` from the root. The CLI starts the environment and passes outputs to the test processes. `nodeTest` binds the callbacks to Node. Match the adapter to the launcher: `tinfra test --runner=node:test`. The example's `#project` alias comes from its own `package.json`; use your config's relative import in a project without that alias.

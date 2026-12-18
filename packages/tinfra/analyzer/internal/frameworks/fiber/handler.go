@@ -149,10 +149,10 @@ func (a *analyzer) binding(g *ast.IfStmt, s *handlerState, method string) ast.No
 		a.Fail(g, "BODY", "binding guard cannot have an else")
 	}
 	assign, ok := g.Init.(*ast.AssignStmt)
-	if !ok || assign.Tok != token.DEFINE || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+	if !ok || assign.Tok != token.DEFINE || len(assign.Lhs) < 1 || len(assign.Lhs) > 2 || len(assign.Rhs) != 1 {
 		a.Fail(g, "BODY", "expected binding error assignment")
 	}
-	errID, ok := assign.Lhs[0].(*ast.Ident)
+	errID, ok := assign.Lhs[len(assign.Lhs)-1].(*ast.Ident)
 	if !ok {
 		a.Fail(g, "BODY", "expected error variable")
 	}
@@ -172,19 +172,7 @@ func (a *analyzer) binding(g *ast.IfStmt, s *handlerState, method string) ast.No
 	if !ok {
 		a.Fail(g, "BODY", "expected Bind().JSON")
 	}
-	sel, ok := a.method(call, method)
-	if !ok || len(call.Args) != 1 {
-		a.Fail(g, "BODY", "expected Fiber Bind().JSON")
-	}
-	bind, ok := sel.X.(*ast.CallExpr)
-	if !ok {
-		a.Fail(g, "BODY", "expected Fiber Bind()")
-	}
-	bs, ok := a.method(bind, "Bind")
-	if !ok || len(bind.Args) != 0 || !a.isContext(bs.X, s) {
-		a.Fail(g, "BODY", "expected context Bind()")
-	}
-	addr, ok := call.Args[0].(*ast.UnaryExpr)
+	addr, ok := a.bindTarget(g, call, assign, method, s).(*ast.UnaryExpr)
 	if !ok || addr.Op != token.AND {
 		a.Fail(g, "BODY", "expected address of local body")
 	}

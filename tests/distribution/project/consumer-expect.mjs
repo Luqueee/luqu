@@ -30,3 +30,24 @@ await assert.rejects(
       'Binding "sim" was expected to be used during the session, but it was not: nothing reached it',
 );
 assert.deepEqual(calls, ['http://sim']);
+
+// The deadline of the check is configurable and its value is validated before anything starts.
+const slow = tinfra.bind('slow', external({ url: 'http://slow' }), {
+  expect: { used: () => new Promise(() => {}), timeoutMs: 50 },
+});
+await assert.rejects(
+  () => slow.host(['slow']).then((started) => started.close()),
+  (error) =>
+    error.code === 'expectation_failed' &&
+    error.cause.message === 'The check did not settle within 50 ms',
+);
+await assert.rejects(
+  () =>
+    tinfra
+      .bind('bad', external({ url: 'u' }), { expect: { used: () => true, timeoutMs: 0 } })
+      .host(['bad']),
+  (error) =>
+    error.code === 'invalid_binding' &&
+    error.message ===
+      'Binding "bad": expect.timeoutMs must be a positive integer number of milliseconds up to 2147483647, got 0',
+);

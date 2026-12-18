@@ -1,7 +1,9 @@
 import { external, ref } from '../../../src';
 import type { Resource } from '../../../src';
+import type { Runner } from '../../../src/runtime/environment';
 import { describe, expect, it, vi } from 'vitest';
 import { tinfra } from '../../../src/runtime/environment';
+import { TinfraError } from '../../../src';
 
 /** An owned resource that records its lifecycle in `log`. */
 function owned(log: string[], name: string): Resource<{ url: string }> {
@@ -35,7 +37,10 @@ function project(log: string[]) {
       ...external({ seen: '' }),
       inputs: { DB: ref(db, 'url') },
     }))
-    .value('users', ({ db }) => ({ via: db.url }), { scope: 'test', needs: ['db'] });
+    .value('users', ({ db }) => ({ via: db.url }), {
+      scope: 'test',
+      needs: ['db'],
+    });
 }
 
 describe('host and attach', () => {
@@ -62,7 +67,9 @@ describe('host and attach', () => {
     const workerLog: string[] = [];
     const worker = project(workerLog);
     {
-      await using env = await worker.start(['users', 'db'], { outputs: host.outputs });
+      await using env = await worker.start(['users', 'db'], {
+        outputs: host.outputs,
+      });
       expect(env.users.via).toBe('url:db');
       expect(env.db.url).toBe('url:db');
     }
@@ -115,7 +122,9 @@ describe('bind expect.used deadline', () => {
     try {
       const log: string[] = [];
       const host = await tinfra
-        .bind('sim', owned(log, 'sim'), { expect: { used: () => new Promise<boolean>(() => {}) } })
+        .bind('sim', owned(log, 'sim'), {
+          expect: { used: () => new Promise<boolean>(() => {}) },
+        })
         .host();
       const closing = host.close().catch((error: unknown) => error);
       await vi.advanceTimersByTimeAsync(30_000);
@@ -128,6 +137,83 @@ describe('bind expect.used deadline', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+const never = () => new Promise<boolean>(() => {});
+const slow = () => new Promise<boolean>((done) => setTimeout(() => done(true), 40_000));
+
+describe('bind expect.timeoutMs', () => {
+  it('fails a probe slower than the declared deadline and says that deadline', async () => {
+    vi.useFakeTimers();
+    try {
+      const host = await tinfra
+        .bind('sim', owned([], 'sim'), {
+          expect: { used: never, timeoutMs: 1000 },
+        })
+        .host();
+      const closing = host.close().catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(999);
+      let settled = false;
+      void closing.then(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const failure = await closing;
+      if (!(failure instanceof Error) || !(failure.cause instanceof Error))
+        throw new Error('Expected an error with a cause');
+      expect(failure.cause.message).toBe('The check did not settle within 1000 ms');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets a probe use the whole declared deadline, longer than the default', async () => {
+    vi.useFakeTimers();
+    try {
+      const host = await tinfra
+        .bind('sim', owned([], 'sim'), {
+          expect: { used: slow, timeoutMs: 60_000 },
+        })
+        .host();
+      const closing = host.close();
+      await vi.advanceTimersByTimeAsync(40_000);
+      await closing;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31])(
+    'refuses a deadline of %s before anything starts, naming the binding',
+    async (timeoutMs) => {
+      const log: string[] = [];
+      const bound = tinfra.bind('sim', owned(log, 'sim'), {
+        expect: { used: async () => true, timeoutMs },
+      });
+      const failure = await bound.host().catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(TinfraError);
+      expect(failure).toMatchObject({
+        code: 'invalid_binding',
+        message: `Binding "sim": expect.timeoutMs must be a positive integer number of milliseconds up to 2147483647, got ${timeoutMs}`,
+      });
+      expect(log).toEqual([]);
+    },
+  );
+});
+
+describe('bind expect.used in workers', () => {
+  it('never runs the check in a process that attaches to the outputs of a host', async () => {
+    const log: string[] = [];
+    const lq = tinfra.bind('sim', owned(log, 'sim'), {
+      expect: usedBy(log, 'sim', true),
+    });
+    const host = await lq.host();
+    const session = await lq.session(['sim'], { outputs: host.outputs });
+    await session.close();
+    expect(log).toEqual(['acquire sim']);
+    await host.close();
+    expect(log).toEqual(['acquire sim', 'check sim url:sim', 'release sim']);
   });
 });
 
@@ -146,7 +232,10 @@ describe('bind expect.used', () => {
     const log: string[] = [];
     const host = await tinfra
       .bind('sim', owned(log, 'sim'), {
-        expect: { ...usedBy(log, 'sim', false), reason: 'the Core never reached it' },
+        expect: {
+          ...usedBy(log, 'sim', false),
+          reason: 'the Core never reached it',
+        },
       })
       .host();
     const failure = await host.close().catch((error: unknown) => error);
@@ -213,7 +302,9 @@ describe('bind expect.used', () => {
 
   it('checks when a start() scope is disposed and when a session closes', async () => {
     const log: string[] = [];
-    const lq = tinfra.bind('sim', owned(log, 'sim'), { expect: usedBy(log, 'sim', false) });
+    const lq = tinfra.bind('sim', owned(log, 'sim'), {
+      expect: usedBy(log, 'sim', false),
+    });
     const started = await lq.start(['sim']);
     await expect(started[Symbol.asyncDispose]()).rejects.toThrow(/Binding "sim" was expected/);
     const session = await lq.session(['sim']);
@@ -228,5 +319,58 @@ describe('bind expect.used', () => {
       expect: usedBy(log, 'sim', true),
     });
     await expect(lq.host()).rejects.toThrow(/cannot expect to be used: it changes per test/);
+  });
+});
+
+/** A runner with no host outputs, so `use()` starts the bindings itself, per test. */
+function standalone() {
+  const tests: (() => unknown)[] = [];
+  const runner: Runner = {
+    test: Object.assign((_name: string, _options: object, fn: () => unknown) => tests.push(fn), {
+      skip: () => {},
+      only: () => {},
+    }),
+    afterAll: () => {},
+    outputs: () => undefined,
+  };
+  return { runner, tests };
+}
+
+describe('bind expect.used outside tinfra test', () => {
+  it.each([
+    { answer: true, outcome: 'passes' },
+    { answer: false, outcome: 'fails' },
+  ])('$outcome when the use() scope closes and the probe answers $answer', async ({ answer }) => {
+    const log: string[] = [];
+    const { runner, tests } = standalone();
+    const lq = tinfra.bind('sim', owned(log, 'sim'), {
+      expect: usedBy(log, 'sim', answer),
+    });
+    lq.test(runner)('t', async ({ use }) => {
+      await use('sim');
+      log.push('body');
+    });
+    const outcome = tests[0]?.();
+    if (answer) await outcome;
+    else
+      await expect(outcome).rejects.toMatchObject({
+        errors: [{ code: 'expectation_failed' }],
+      });
+    expect(log).toEqual(['acquire sim', 'body', 'check sim url:sim', 'release sim']);
+  });
+
+  it('skips a binding the test never asked for', async () => {
+    const log: string[] = [];
+    const { runner, tests } = standalone();
+    const lq = tinfra
+      .bind('sim', owned(log, 'sim'), { expect: usedBy(log, 'sim', true) })
+      .bind('other', owned(log, 'other'), {
+        expect: usedBy(log, 'other', false),
+      });
+    lq.test(runner)('t', async ({ use }) => {
+      await use('sim');
+    });
+    await tests[0]?.();
+    expect(log).toEqual(['acquire sim', 'check sim url:sim', 'release sim']);
   });
 });

@@ -10,6 +10,11 @@ Projects replace a dependency with a simulator and redirect a service to it (Ken
 - [x] `tinfra test` tells `Host.close` whether the run failed.
 - [x] Delta spec for `environment-lifecycle`, README, projects guide, API report.
 
+## Phase 1b — Follow-ups
+
+- [x] `expect.timeoutMs` (positive integer, default 30 000) replaces the fixed deadline; validated when the session is planned, named by binding, and the failure says the actual deadline.
+- [x] Tests: the Vitest worker path (one check per run, never in a worker), standalone `use()` (passing, failing, unstarted), deadline and its validation. Distribution consumer covers `timeoutMs`.
+
 ## Phase 2 — Proof
 
 - [x] Unit tests (`test/runtime/environment/expect.test.ts`, `test/project/expect-used.test.ts`): order, skipped when not started, message with binding and reason, throwing probe with cause, several bindings, `failed` skips, `start`/`session`, per-scope refusal, and `runTinfra` with Vitest for a passing and a failing run.
@@ -28,7 +33,7 @@ Projects replace a dependency with a simulator and redirect a service to it (Ken
 
 ## Open questions
 
-- A probe that has not settled after 30 s counts as not verified, so a hung probe cannot block teardown. The deadline is fixed; a `timeoutMs` inside `expect` could make it configurable if a project needs a slower check.
 - A test that requests bindings with `use()` outside `tinfra test` starts them per test, so `expect` is checked at the end of each such test; a project that wants one answer for the whole run should use `tinfra test`.
+- **Launcher and CLI version skew.** The `tinfra` launcher runs `@tinfra/cli@<version of the tinfra package that holds the launcher>` (`launch.ts`, `manifestVersion`), and the published CLI depends on that exact `tinfra` version, so a released pair cannot skew. A checkout or link whose `package.json` still says a published version (today `0.2.0`, published before this feature) gets the published CLI, which calls `host.close()` without `failed` (checked in the `tinfra@0.2.0` tarball): a failing run then also reports the unused binding as `Execution and cleanup failed`. Not changed here because the fix is a decision about unreleased checkouts, not the launcher: a pin cannot tell them apart. Options: run the sibling `packages/cli` build when the launcher lives in a workspace checkout, or bump the version of `main` right after each release.
 - Programmatic `await using` cannot pass `failed`: if the body throws and the check also fails, the language reports a `SuppressedError` with the original as `suppressed`. Calling `scope.close({ failed: true })` from `session()` skips the check.
 - Outputs are strings only; a probe that needs the typed client builds it from `url` itself.

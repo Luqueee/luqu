@@ -147,6 +147,58 @@ async function selectDatabase(connection: Connection, scope: Scope.Closeable, da
   }
 }
 
+/** A derived client and how many `database(n)` handles still hold it. */
+interface Shared {
+  readonly client: Promise<KeyValueClient>;
+  holders: number;
+}
+
+/** One caller's handle on a shared derived client: disposing it closes the connection only if no one else holds it. */
+function holder(client: KeyValueClient, shared: Shared): KeyValueClient {
+  let released = false;
+  return {
+    ...client,
+    async [Symbol.asyncDispose]() {
+      if (released) return;
+      released = true;
+      shared.holders -= 1;
+      if (shared.holders === 0) await client[Symbol.asyncDispose]();
+    },
+  };
+}
+
+/**
+ * The `database(n)` clients of one client: one connection per number while anyone holds it. Each
+ * call gets its own handle, and the connection closes when the last handle is disposed.
+ */
+function derivedDatabases(driver: KeyValueDriver, outputs: Readonly<Record<string, string>>) {
+  const derived = new Map<number, Shared>();
+  return {
+    open: async (next: number): Promise<KeyValueClient> => {
+      await settle(checkDatabase(next));
+      let shared = derived.get(next);
+      if (!shared) {
+        const opened: Shared = {
+          client: connectClient(driver, outputs, next, () => derived.delete(next)),
+          holders: 0,
+        };
+        derived.set(next, opened);
+        opened.client.catch(() => derived.delete(next));
+        shared = opened;
+      }
+      shared.holders += 1;
+      return holder(await shared.client, shared);
+    },
+    async closeAll() {
+      for (const { client } of derived.values())
+        await client.then(
+          (child) => child[Symbol.asyncDispose](),
+          () => undefined,
+        );
+    },
+  };
+}
+
 /** One client over its own connection; with `database`, that connection acts on that logical database. */
 async function connectClient(
   driver: KeyValueDriver,
@@ -164,30 +216,16 @@ async function connectClient(
   );
   let disposed = false;
   const subscriptions = new Set<Subscription>();
-  // One client per database number while it is open: repeated `database(n)` calls share a connection.
-  const derived = new Map<number, Promise<KeyValueClient>>();
+  const derived = derivedDatabases(driver, outputs);
   if (database !== undefined) await selectDatabase(connection, scope, database);
   return {
     ...commands(connection, subscriptions),
-    database: async (next) => {
-      await settle(checkDatabase(next));
-      let client = derived.get(next);
-      if (!client) {
-        client = connectClient(driver, outputs, next, () => derived.delete(next));
-        derived.set(next, client);
-        client.catch(() => derived.delete(next));
-      }
-      return client;
-    },
+    database: derived.open,
     async [Symbol.asyncDispose]() {
       if (disposed) return;
       disposed = true;
       released?.();
-      for (const client of derived.values())
-        await client.then(
-          (child) => child[Symbol.asyncDispose](),
-          () => undefined,
-        );
+      await derived.closeAll();
       for (const subscription of subscriptions) await subscription[Symbol.asyncDispose]();
       await settle(Scope.close(scope, Exit.void));
       const [failure] = failures;

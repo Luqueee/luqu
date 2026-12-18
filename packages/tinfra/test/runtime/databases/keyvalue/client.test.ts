@@ -211,16 +211,21 @@ it('opens one connection per database number and closes them all with the client
   const client = await keyValueClient(driver, {});
   const [a, b] = await Promise.all([client.database(1), client.database(1)]);
   const c = await client.database(1);
-  const other = await client.database(2);
-  expect(a).toBe(b);
-  expect(a).toBe(c);
-  expect(other).not.toBe(a);
+  await client.database(2);
+  // Three callers of database 1, one of database 2: the client, database 1 and database 2.
   expect(log.connects).toBe(3);
-  // A client the caller disposed is replaced by a fresh connection on the next call.
+  // One caller releasing its handle does not close the connection the others still use.
   await a[Symbol.asyncDispose]();
+  await a[Symbol.asyncDispose]();
+  expect(log.closes).toBe(0);
+  await b.set('k', 'v');
+  expect(await c.get('k')).toBe('v');
+  // The last holder closes it, and the next call opens a fresh connection.
+  await b[Symbol.asyncDispose]();
+  expect(log.closes).toBe(0);
+  await c[Symbol.asyncDispose]();
   expect(log.closes).toBe(1);
   const again = await client.database(1);
-  expect(again).not.toBe(a);
   await again.set('k', 'v');
   expect(log.connects).toBe(4);
   await client[Symbol.asyncDispose]();

@@ -67,7 +67,7 @@ export default tinfra.bind(
 );
 ```
 
-`used` receives the outputs of the resource and returns whether it was used. Tinfra calls it once, after the tests and before releasing the resource, and only if that binding was started in the run. If it returns `false` or throws, `tinfra test` exits with a non-zero code and prints `Binding "discord" was expected to be used during the session, but it was not: the Core never reached the simulator`; a thrown error is shown as its cause. When a test already failed, only that failure is reported and the check is skipped. Outputs are never printed. `expect` cannot be combined with `isolate`, `fresh` or a dependency on one of them. With `start()` or `session()` the check runs when the scope closes; `session.close({ failed: true })` skips it.
+`used` receives the outputs of the resource and returns whether it was used. Tinfra calls it once, after the tests and before releasing the resource, and only if that binding was started in the run. If it returns `false` or throws, `tinfra test` exits with a non-zero code and prints `Binding "discord" was expected to be used during the session, but it was not: the Core never reached the simulator`; a thrown error is shown as its cause. When a test already failed, only that failure is reported and the check is skipped. Outputs are never printed. `expect` cannot be combined with `isolate`, `fresh` or a dependency on one of them. With `start()` or `session()` the check runs when the scope closes; `session.close({ failed: true })` skips it. A check that has not settled within `expect.timeoutMs` (a positive integer in milliseconds, 30 000 by default) counts as not verified, so a hung probe cannot block the release.
 
 ## Use Node's test runner
 

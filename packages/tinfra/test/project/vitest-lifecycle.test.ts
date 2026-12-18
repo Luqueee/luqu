@@ -300,3 +300,79 @@ it('reports the failed test and does not check an expectation after it', async (
   expect(result).not.toBeInstanceOf(AggregateError);
   expect(events).toEqual(['release']);
 }, 20_000);
+
+const probe = `{
+  kind: 'probe', config: {}, inputs: {},
+  provider: { kind: 'probe', ownership: 'owned', outputs: ['url'], acquire: WORKER_ACQUIRE },
+}`;
+
+it('checks expect once in the host, never in the Vitest workers that attach to its outputs', async () => {
+  const cwd = await mkdtemp(resolve('.tinfra-expect-workers-'));
+  const previousExitCode = process.exitCode;
+  const events: string[] = [];
+  try {
+    const record = (file: string) => `appendFileSync(${JSON.stringify(join(cwd, file))}, 'x\\n')`;
+    // Workers load the published entry points and declare the same binding with their own `used`.
+    await writeFile(
+      join(cwd, 'project.mjs'),
+      `import { appendFileSync } from 'node:fs';
+import { tinfra } from 'tinfra';
+       export default tinfra.bind('sim', ${probe.replace('WORKER_ACQUIRE', `async () => { ${record('worker-acquired')}; throw new Error('a worker must not acquire'); }`)},
+         { expect: { used: async () => { ${record('worker-checked')}; return true; } } });`,
+    );
+    await writeFile(
+      join(cwd, 'test.mjs'),
+      `import { vitest } from 'tinfra/vitest';
+       import project from './project.mjs';
+       export const test = project.test(vitest);`,
+    );
+    for (const name of ['a', 'b', 'c'])
+      await writeFile(
+        join(cwd, `${name}.test.mjs`),
+        `import { appendFileSync } from 'node:fs';
+import { test } from './test.mjs';
+         test('uses sim', { needs: ['sim'] }, ({ sim }) => { ${record('uses')}; if (sim.url !== 'host-url') throw new Error(sim.url); });`,
+      );
+    const host = tinfra.bind(
+      'sim',
+      {
+        kind: 'probe',
+        config: {},
+        inputs: {},
+        provider: {
+          kind: 'probe',
+          ownership: 'owned',
+          outputs: ['url'],
+          acquire: async () => ({
+            outputs: { url: 'host-url' },
+            ready: async () => {},
+            release: async () => void events.push('release'),
+          }),
+        },
+      },
+      {
+        expect: {
+          used: async (outputs) => {
+            events.push(`check ${outputs['url']}`);
+            return true;
+          },
+        },
+      },
+    );
+    await runTinfra(host, {
+      cwd,
+      runner: 'vitest',
+      files: [],
+      only: ['sim'],
+      signal: new AbortController().signal,
+      outputRoot: join(cwd, '.tinfra'),
+    });
+    expect((await readFile(join(cwd, 'uses'), 'utf8')).trim().split('\n')).toHaveLength(3);
+    expect(events).toEqual(['check host-url', 'release']);
+    expect(existsSync(join(cwd, 'worker-checked'))).toBe(false);
+    expect(existsSync(join(cwd, 'worker-acquired'))).toBe(false);
+  } finally {
+    process.exitCode = previousExitCode;
+    await rm(cwd, { recursive: true, force: true });
+  }
+}, 60_000);

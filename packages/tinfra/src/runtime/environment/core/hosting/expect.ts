@@ -3,9 +3,9 @@ import type { Environment } from '../../../resources';
 import type { SessionOutputs } from '../../types';
 
 /** A probe that never settles would block teardown; past this it counts as not verified. */
-const expectTimeoutMs = 30_000;
+const defaultExpectTimeoutMs = 30_000;
 
-async function settled<T>(work: () => T | Promise<T>): Promise<T> {
+async function settled<T>(work: () => T | Promise<T>, expectTimeoutMs: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(
@@ -25,7 +25,8 @@ async function verify(name: string, resource: Environment[string], outputs: Sess
   if (!expect) return undefined;
   const why = expect.reason === undefined ? '' : `: ${expect.reason}`;
   try {
-    if (await settled(() => expect.used(outputs[name] ?? {}))) return undefined;
+    const deadline = expect.timeoutMs ?? defaultExpectTimeoutMs;
+    if (await settled(() => expect.used(outputs[name] ?? {}), deadline)) return undefined;
   } catch (cause) {
     return new TinfraError(
       'expectation_failed',

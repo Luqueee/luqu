@@ -4119,6 +4119,8 @@ export interface Resource<Outputs extends Record<string, string> = Record<string
     readonly expect?: {
         readonly used: (outputs: Readonly<Record<string, string>>) => boolean | Promise<boolean>;
         readonly reason?: string;
+        /** How long `used` may take, in milliseconds. Defaults to 30 000. */
+        readonly timeoutMs?: number;
     };
 }
 
@@ -5046,7 +5048,7 @@ type SourceOptions = {
  * `expect` declares that the resource must have been used during the session, for projects that
  * redirect a service to a simulator and want a silent redirect failure to fail the run. `used`
  * receives the outputs of the resource and returns whether it was used (a throw, or no answer
- * within 30 s, counts as not verified); `reason` is added to the failure message. It runs once,
+ * within `expect.timeoutMs`, 30 000 ms by default, counts as not verified); `reason` is added to the failure message. It runs once,
  * after the tests and before the resource is released, and only for a resource that was started
  * in that session. It is
  * skipped when the session already failed, and it cannot be combined with `isolate`, `fresh` or a

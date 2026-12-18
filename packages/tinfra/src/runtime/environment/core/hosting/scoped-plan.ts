@@ -69,6 +69,12 @@ function checkScoped(id: string, resource: Resource, scope: IsolationScope): voi
 }
 
 function checkExpect(id: string, resource: Resource, scope: IsolationScope | undefined): void {
+  const timeoutMs = resource.expect?.timeoutMs;
+  if (timeoutMs !== undefined && !(Number.isInteger(timeoutMs) && timeoutMs > 0))
+    throw new TinfraError(
+      'invalid_binding',
+      `Binding "${id}": expect.timeoutMs must be a positive integer number of milliseconds, got ${String(timeoutMs)}`,
+    );
   if (resource.expect !== undefined && scope !== undefined)
     throw new TinfraError(
       'isolation_unsupported',

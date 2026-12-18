@@ -245,6 +245,8 @@ export interface Resource<
   readonly expect?: {
     readonly used: (outputs: Readonly<Record<string, string>>) => boolean | Promise<boolean>;
     readonly reason?: string;
+    /** How long `used` may take, in milliseconds. Defaults to 30 000. */
+    readonly timeoutMs?: number;
   };
 }
 

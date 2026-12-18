@@ -2,7 +2,7 @@
 
 ### Requirement: Fail a session when a binding that had to be used was not
 
-`Tinfra.bind` SHALL accept `expect: { used, reason? }` for any resource kind; `used` receives the outputs of the resource and answers whether it was used. Tinfra SHALL evaluate it once per session, after the code that uses the session finishes and before the resource is released, only for a binding started in that session, and SHALL release every resource even when a check fails.
+`Tinfra.bind` SHALL accept `expect: { used, reason?, timeoutMs? }` for any resource kind; `used` receives the outputs of the resource and answers whether it was used. Tinfra SHALL evaluate it once per session, after the code that uses the session finishes and before the resource is released, only for a binding started in that session, and SHALL release every resource even when a check fails.
 
 #### Scenario: The simulator was used
 
@@ -35,13 +35,27 @@ A `used` that returns `false` or rejects SHALL fail with a `TinfraError` coded `
 
 #### Scenario: A probe never settles
 
-- **WHEN** `expect.used` has not settled after 30 seconds
-- **THEN** the session fails with `expectation_failed`, its cause says the check did not settle, and the resources are still released
+- **WHEN** `expect.used` has not settled after its deadline, 30 seconds unless `expect.timeoutMs` says otherwise
+- **THEN** the session fails with `expectation_failed`, its cause says the check did not settle within that deadline in milliseconds, and the resources are still released
+
+#### Scenario: A slower deadline
+
+- **WHEN** `expect.timeoutMs` is `60000` and `expect.used` answers after 40 seconds
+- **THEN** the answer counts and the session ends as it would for any other answer
 
 #### Scenario: A test already failed
 
 - **WHEN** a test fails and a binding with `expect` was not used
 - **THEN** only the test failure is reported and `expect.used` is not called
+
+### Requirement: Validate the deadline of a check before starting
+
+`expect.timeoutMs`, when present, SHALL be a positive integer number of milliseconds. Planning the session SHALL fail with a `TinfraError` coded `invalid_binding` that names the binding when it is not, before any resource is started.
+
+#### Scenario: An invalid deadline
+
+- **WHEN** `expect.timeoutMs` is `0`, negative, fractional, `NaN` or infinite
+- **THEN** starting the session fails with `invalid_binding` naming the binding, and nothing was started
 
 ### Requirement: Check expectations where the resources are released
 
@@ -51,6 +65,16 @@ The check SHALL run once at the end of `tinfra test`, whatever the runner, and w
 
 - **WHEN** `expect` is set on a binding with `fresh: 'test'`
 - **THEN** starting it fails with `isolation_unsupported`
+
+#### Scenario: A worker attaches to a host
+
+- **WHEN** test workers attach to the outputs of a host with `session(names, { outputs })`
+- **THEN** they never call `expect.used`; only the host calls it, once, when it closes
+
+#### Scenario: A standalone `use()`
+
+- **WHEN** a test outside `tinfra test` requests a binding with `use()` and its scope closes
+- **THEN** the check runs once at that point for the bindings the test requested and not for the others
 
 #### Scenario: Programmatic session
 

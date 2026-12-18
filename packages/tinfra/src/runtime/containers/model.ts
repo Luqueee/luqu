@@ -16,8 +16,28 @@ export interface ContainerSpec {
   readonly hostPorts?: Readonly<Record<number, number>>;
   /** Overrides the image command. */
   readonly command?: readonly string[];
-  /** Paths of the host to mount, keyed by host path, with the path each gets inside the container. */
+  /**
+   * Paths of the host to mount, keyed by absolute host path, with the absolute path each gets inside
+   * the container; a path ending in `:ro` is mounted read-only. A host path that does not exist is
+   * the caller's to reject: engines differ on whether they create it.
+   */
   readonly binds?: Readonly<Record<string, string>>;
+  /**
+   * Container paths backed by an anonymous volume, created with the container and deleted with it.
+   * They give a path writable storage that is neither the image layer nor a host path.
+   */
+  readonly volumes?: readonly string[];
+  /**
+   * `host` shares the network namespace of the host: nothing is published, `ports` must be empty
+   * and the container listens on the host's own ports. Absent, the container has its own network.
+   */
+  readonly network?: 'host';
+  /** Linux capabilities to add, by name without the `CAP_` prefix, such as `SYS_ADMIN`. */
+  readonly capAdd?: readonly string[];
+  /** Linux capabilities to drop, such as `ALL`; applied before `capAdd`. */
+  readonly capDrop?: readonly string[];
+  /** Seconds the container gets to stop after SIGTERM before it is killed. */
+  readonly stopTimeout?: number;
   /** Removes the container as soon as it exits, which is what lets a short-lived helper leave nothing behind. */
   readonly autoRemove?: boolean;
   /** Labels set on the container; they let leftovers be found and removed later. */
@@ -29,9 +49,14 @@ export interface ContainerSpec {
  *
  * @param spec - Container ports and requested host ports.
  * @returns Nothing when the mappings are valid.
- * @throws If a host port is invalid or its container port is not published.
+ * @throws If a host port is invalid or its container port is not published, or ports are published
+ * on the host network, which publishes nothing.
  */
 export function validateHostPorts(spec: ContainerSpec): void {
+  if (spec.network === 'host' && spec.ports.length > 0)
+    throw new Error(
+      'Ports cannot be published on the host network: the container listens on the host',
+    );
   for (const [port, host] of Object.entries(spec.hostPorts ?? {})) {
     if (!spec.ports.includes(Number(port)) || String(Number(port)) !== port)
       throw new Error(`Host port ${host} refers to unpublished container port ${port}`);

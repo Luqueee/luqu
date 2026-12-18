@@ -4,6 +4,7 @@ import { currentOwner, formatOwner, ownerLabel } from '../containers';
 import type { ContainerRuntime, ContainerSpec, RunningContainer } from '../containers';
 import type { AcquireContext, Lease, Provider } from '../resources';
 import type { Address, ContainerOptions } from './container-options';
+import { resolveBinds } from './container-host-options';
 import { httpReady, tcpOpen, waitUntil } from './readiness';
 import type { Ready } from './readiness';
 
@@ -49,6 +50,11 @@ function lease(
   return result;
 }
 
+/** The host port to reach `port` on: its own on the host network, the published one otherwise. */
+function listeningPort(running: RunningContainer, options: ContainerOptions, port: number) {
+  return options.network === 'host' ? port : running.ports[port];
+}
+
 function published(
   running: RunningContainer,
   options: ContainerOptions,
@@ -56,7 +62,7 @@ function published(
 ): Lease<Record<string, string>> {
   const { image } = details;
   const { port, expose } = options;
-  const mapped = port === undefined ? undefined : running.ports[port];
+  const mapped = port === undefined ? undefined : listeningPort(running, options, port);
   if (port !== undefined && mapped === undefined)
     throw new Error(`Container ${image} did not publish port ${port}`);
   const address = mapped === undefined ? undefined : { host: running.host, port: mapped };
@@ -137,6 +143,22 @@ async function imageOf(
   return { image, pull: 'never' };
 }
 
+/** The sandbox options of the spec: network, mounts, capabilities and stop time, when given. */
+function hostSpec(
+  options: ContainerOptions,
+  binds: ContainerSpec['binds'],
+): Partial<ContainerSpec> {
+  const { network, volumes, capAdd, capDrop, stopTimeout } = options;
+  return {
+    ...(network === undefined ? {} : { network }),
+    ...(binds === undefined ? {} : { binds }),
+    ...(volumes === undefined ? {} : { volumes }),
+    ...(capAdd === undefined ? {} : { capAdd }),
+    ...(capDrop === undefined ? {} : { capDrop }),
+    ...(stopTimeout === undefined ? {} : { stopTimeout }),
+  };
+}
+
 /** What to run: the image to start with the options' port and command, the inputs and the labels. */
 function specOf(
   options: ContainerOptions,
@@ -145,14 +167,16 @@ function specOf(
     readonly pull?: ContainerSpec['pull'];
     readonly env: Readonly<Record<string, string>>;
     readonly labels: Readonly<Record<string, string>>;
+    readonly binds: ContainerSpec['binds'];
   },
 ): ContainerSpec {
-  const { port, hostPort, command } = options;
+  const { port, hostPort, command, network } = options;
   return {
     image: run.image,
     ...(run.pull === undefined ? {} : { pull: run.pull }),
     env: run.env,
-    ports: port === undefined ? [] : [port],
+    ports: port === undefined || network === 'host' ? [] : [port],
+    ...hostSpec(options, run.binds),
     ...(port !== undefined && hostPort !== undefined ? { hostPorts: { [port]: hostPort } } : {}),
     ...(command ? { command } : {}),
     labels: run.labels,
@@ -173,6 +197,7 @@ export function provider(
         throw new Error(
           'No container platform is available: pass capabilities.containers (for example docker() from tinfra)',
         );
+      const binds = await resolveBinds(options.binds);
       const built = await imageOf(runtime, options, context);
       const labels = {
         'tinfra.session': context.session,
@@ -181,7 +206,7 @@ export function provider(
       };
       const program = startContainer(
         runtime,
-        specOf(options, { ...built, env: inputs, labels }),
+        specOf(options, { ...built, env: inputs, labels, binds }),
         options,
         context.signal,
       );

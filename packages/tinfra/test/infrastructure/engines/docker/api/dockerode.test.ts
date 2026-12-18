@@ -91,7 +91,7 @@ it('maps Docker options, demultiplexes output, and filters labels', async () => 
     docker.remove.mockRejectedValue({ statusCode });
     await container.remove({ signal });
   }
-  expect(docker.remove).toHaveBeenCalledWith({ force: true });
+  expect(docker.remove).toHaveBeenCalledWith({ force: true, v: true });
 });
 
 it('binds pinned and random ports and rejects invalid mappings', async () => {
@@ -157,6 +157,40 @@ it('destroys an in-flight pull stream on abort', async () => {
   ).rejects.toBe(reason);
   expect(stream.destroyed).toBe(true);
   expect(docker.create).not.toHaveBeenCalled();
+});
+
+it('maps the host network, capabilities, anonymous volumes and stop timeout', async () => {
+  const signal = new AbortController().signal;
+  await createApiRuntime().run(
+    {
+      image: 'image',
+      labels: {},
+      ports: [],
+      network: 'host',
+      capDrop: ['ALL'],
+      capAdd: ['SYS_ADMIN', 'SYS_CHROOT'],
+      volumes: ['/data'],
+      stopTimeout: 30,
+      binds: { '/etc/a.conf': '/etc/b.conf:ro' },
+    },
+    { signal },
+  );
+  expect(docker.create.mock.calls[0]?.[0]).toMatchObject({
+    Volumes: { '/data': {} },
+    StopTimeout: 30,
+    HostConfig: {
+      NetworkMode: 'host',
+      CapDrop: ['ALL'],
+      CapAdd: ['SYS_ADMIN', 'SYS_CHROOT'],
+      Binds: ['/etc/a.conf:/etc/b.conf:ro'],
+    },
+  });
+  await expect(
+    createApiRuntime().run(
+      { image: 'image', labels: {}, ports: [80], network: 'host' },
+      { signal },
+    ),
+  ).rejects.toThrow('host network');
 });
 
 it('mounts the host paths it is given and nothing otherwise', async () => {

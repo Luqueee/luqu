@@ -13,6 +13,19 @@ function status(error: unknown, code: number): boolean {
   );
 }
 
+function hostConfig(spec: ContainerSpec, bindings: object) {
+  return {
+    PortBindings: bindings,
+    ...(spec.autoRemove ? { AutoRemove: true } : {}),
+    ...(spec.binds === undefined
+      ? {}
+      : { Binds: Object.entries(spec.binds).map(([source, target]) => `${source}:${target}`) }),
+    ...(spec.network === undefined ? {} : { NetworkMode: spec.network }),
+    ...(spec.capAdd === undefined ? {} : { CapAdd: [...spec.capAdd] }),
+    ...(spec.capDrop === undefined ? {} : { CapDrop: [...spec.capDrop] }),
+  };
+}
+
 function options(spec: ContainerSpec, name: string) {
   const exposed: Record<string, object> = {};
   const bindings: Record<string, { HostIp: string; HostPort: string }[]> = {};
@@ -28,13 +41,11 @@ function options(spec: ContainerSpec, name: string) {
     Env: Object.entries(spec.env ?? {}).map(([key, value]) => `${key}=${value}`),
     ...(spec.command === undefined ? {} : { Cmd: [...spec.command] }),
     ExposedPorts: exposed,
-    HostConfig: {
-      PortBindings: bindings,
-      ...(spec.autoRemove ? { AutoRemove: true } : {}),
-      ...(spec.binds === undefined
-        ? {}
-        : { Binds: Object.entries(spec.binds).map(([source, target]) => `${source}:${target}`) }),
-    },
+    ...(spec.volumes === undefined
+      ? {}
+      : { Volumes: Object.fromEntries(spec.volumes.map((path) => [path, {}])) }),
+    ...(spec.stopTimeout === undefined ? {} : { StopTimeout: spec.stopTimeout }),
+    HostConfig: hostConfig(spec, bindings),
   };
 }
 
@@ -138,7 +149,7 @@ export function adapt(docker: Dockerode): DockerClient {
     },
     async remove(id) {
       try {
-        await docker.getContainer(id).remove({ force: true });
+        await docker.getContainer(id).remove({ force: true, v: true });
       } catch (error) {
         if (!status(error, 404) && !status(error, 409)) throw error;
       }

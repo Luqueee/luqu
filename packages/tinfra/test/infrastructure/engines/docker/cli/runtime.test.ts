@@ -85,8 +85,8 @@ describe('Docker CLI runtime', () => {
       ['port', 'container-id', '80/tcp'],
       ['exec', 'container-id', 'false'],
       ['logs', 'container-id'],
-      ['rm', '-f', 'container-id'],
-      ['rm', '-f', 'container-id'],
+      ['rm', '-f', '-v', 'container-id'],
+      ['rm', '-f', '-v', 'container-id'],
     ]);
     await expect(runtime.listByLabel({ key: 'owner', value: 'a b' })).rejects.toThrow(
       'daemon unavailable',
@@ -141,7 +141,54 @@ describe('Docker CLI runtime', () => {
     controller.abort(reason);
     await expect(pending).rejects.toBe(reason);
     const calls = await fake.calls();
-    expect(calls[1]).toEqual(['rm', '-f', calls[0]?.[4]]);
+    expect(calls[1]).toEqual(['rm', '-f', '-v', calls[0]?.[4]]);
+  });
+});
+
+describe('Docker CLI runtime host options', () => {
+  it('passes the network, capabilities, anonymous volumes, stop timeout and read-only binds', async () => {
+    const fake = await fakeDocker();
+    const runtime = createCliRuntime({ binary: fake.binary });
+    await runtime.run(
+      {
+        image: 'image',
+        labels: {},
+        ports: [],
+        network: 'host',
+        capDrop: ['ALL'],
+        capAdd: ['SYS_ADMIN'],
+        volumes: ['/data'],
+        stopTimeout: 30,
+        binds: { '/etc/a.conf': '/etc/b.conf:ro' },
+      },
+      { signal: new AbortController().signal },
+    );
+    const [run] = await fake.calls();
+    expect(run?.slice(5)).toEqual([
+      '-v',
+      '/etc/a.conf:/etc/b.conf:ro',
+      '-v',
+      '/data',
+      '--network=host',
+      '--cap-drop',
+      'ALL',
+      '--cap-add',
+      'SYS_ADMIN',
+      '--stop-timeout',
+      '30',
+      'image',
+    ]);
+  });
+
+  it('refuses ports on the host network without calling Docker', async () => {
+    const fake = await fakeDocker();
+    const runtime = createCliRuntime({ binary: fake.binary });
+    await expect(
+      runtime.run(
+        { image: 'image', labels: {}, ports: [80], network: 'host' },
+        { signal: new AbortController().signal },
+      ),
+    ).rejects.toThrow('host network');
   });
 });
 

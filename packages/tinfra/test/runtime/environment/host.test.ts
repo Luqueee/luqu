@@ -1,6 +1,6 @@
 import { external, ref } from '../../../src';
 import type { Resource } from '../../../src';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { tinfra } from '../../../src/runtime/environment';
 
 /** An owned resource that records its lifecycle in `log`. */
@@ -108,6 +108,28 @@ function usedBy(log: string[], name: string, answer: boolean | Error) {
     },
   };
 }
+
+describe('bind expect.used deadline', () => {
+  it('fails a probe that never settles once the deadline passes, and still releases', async () => {
+    vi.useFakeTimers();
+    try {
+      const log: string[] = [];
+      const host = await tinfra
+        .bind('sim', owned(log, 'sim'), { expect: { used: () => new Promise<boolean>(() => {}) } })
+        .host();
+      const closing = host.close().catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(30_000);
+      const failure = await closing;
+      if (!(failure instanceof Error) || !(failure.cause instanceof Error))
+        throw new Error('Expected an error with a cause');
+      expect(failure.message).toBe('Could not check that binding "sim" was used');
+      expect(failure.cause.message).toBe('The check did not settle within 30000 ms');
+      expect(log.at(-1)).toBe('release sim');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
 
 describe('bind expect.used', () => {
   it('checks after the tests and before the resource is released', async () => {

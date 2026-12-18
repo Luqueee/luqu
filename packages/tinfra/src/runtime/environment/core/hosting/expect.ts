@@ -2,12 +2,30 @@ import { TinfraError } from '../../../resources';
 import type { Environment } from '../../../resources';
 import type { SessionOutputs } from '../../types';
 
+/** A probe that never settles would block teardown; past this it counts as not verified. */
+const expectTimeoutMs = 30_000;
+
+async function settled<T>(work: () => T | Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`The check did not settle within ${expectTimeoutMs} ms`)),
+      expectTimeoutMs,
+    );
+  });
+  try {
+    return await Promise.race([Promise.resolve().then(work), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function verify(name: string, resource: Environment[string], outputs: SessionOutputs) {
   const expect = resource.expect;
   if (!expect) return undefined;
   const why = expect.reason === undefined ? '' : `: ${expect.reason}`;
   try {
-    if (await expect.used(outputs[name] ?? {})) return undefined;
+    if (await settled(() => expect.used(outputs[name] ?? {}))) return undefined;
   } catch (cause) {
     return new TinfraError(
       'expectation_failed',

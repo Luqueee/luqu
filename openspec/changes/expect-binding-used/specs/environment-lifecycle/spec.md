@@ -33,6 +33,11 @@ A `used` that returns `false` or rejects SHALL fail with a `TinfraError` coded `
 - **WHEN** `expect.used` throws
 - **THEN** the session fails with `expectation_failed` and the thrown error is its cause
 
+#### Scenario: A probe never settles
+
+- **WHEN** `expect.used` has not settled after 30 seconds
+- **THEN** the session fails with `expectation_failed`, its cause says the check did not settle, and the resources are still released
+
 #### Scenario: A test already failed
 
 - **WHEN** a test fails and a binding with `expect` was not used

@@ -28,7 +28,7 @@ Projects replace a dependency with a simulator and redirect a service to it (Ken
 
 ## Open questions
 
-- A probe that never settles blocks teardown of the session. Probes take their own timeouts (`AbortSignal.timeout`) for now; a `timeoutMs` inside `expect` could bound it later.
+- A probe that has not settled after 30 s counts as not verified, so a hung probe cannot block teardown. The deadline is fixed; a `timeoutMs` inside `expect` could make it configurable if a project needs a slower check.
 - A test that requests bindings with `use()` outside `tinfra test` starts them per test, so `expect` is checked at the end of each such test; a project that wants one answer for the whole run should use `tinfra test`.
 - Programmatic `await using` cannot pass `failed`: if the body throws and the check also fails, the language reports a `SuppressedError` with the original as `suppressed`. Calling `scope.close({ failed: true })` from `session()` skips the check.
 - Outputs are strings only; a probe that needs the typed client builds it from `url` itself.

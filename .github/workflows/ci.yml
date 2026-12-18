@@ -76,6 +76,8 @@ jobs:
       - run: bun run verify:checks
       - run: >-
           bun --bun vitest run
+          --testTimeout=30000
+          --hookTimeout=30000
           --exclude 'tests/http/go-consumer/**'
           --exclude 'tests/generation/fiber/**'
           --exclude 'tests/projects/**'

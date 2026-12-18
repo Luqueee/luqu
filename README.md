@@ -184,6 +184,14 @@ bun install --frozen-lockfile
 bun run verify:fast
 ```
 
+Before the first `verify:fast` on a machine, prepare what CI prepares in its own steps; without them the checks fail for reasons unrelated to your change:
+
+- **Go 1.27.4**, as in CI. The Go analyzers and `bun run test:distribution` build with `GOTOOLCHAIN=local`, so an older Go fails with `go.mod requires go >= 1.27.0` instead of downloading a newer one.
+- **The React Router example's `node_modules`**: `bun tooling/distribution/src/consumer/prepare-example.ts "$NODE" "$(dirname "$NODE")/../lib/node_modules/npm/bin/npm-cli.js"`, where `NODE` is the absolute path of the real `node` binary. With a version manager, `command -v node` returns its shim; use the manager's own lookup, such as `mise which node`.
+- **The documentation site**: `cd website && bun install --frozen-lockfile && bun run build`. The lint of generated files reads its TypeScript configuration and built types.
+
+`bun run typecheck` generates the examples' models before type checking them; a bare `tsc --noEmit` before that reports errors under `examples/` because those generated files do not exist yet.
+
 `verify:fast` runs the repository's build, formatting, architecture, OpenSpec, API, lint, type and test checks. Public API changes require maintainer review; the check fails until approved baselines are updated. See the [foundation decision](docs/decisions/0001-engineering-foundation.md) and [Phase 0 plan](docs/decisions/0002-phase-zero-plan.md) for the accepted foundation and repository protection deviation.
 
 For behavior changes, use the project-local OpenSpec skills: explore the change,

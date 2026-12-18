@@ -1,0 +1,24 @@
+import type { ContainerOptions, ContainerSpec } from 'tinfra';
+
+export const hostOptions: ContainerOptions = {
+  image: 'nginx:stable-alpine',
+  network: 'host',
+  port: 80,
+  binds: { './proxy.conf': '/etc/nginx/templates/default.conf.template:ro' },
+  volumes: ['/data'],
+  capDrop: ['ALL'],
+  capAdd: ['SYS_ADMIN'],
+  stopTimeout: 30,
+};
+
+export const hostSpec: ContainerSpec = {
+  image: 'x',
+  labels: {},
+  ports: [],
+  network: 'host',
+  binds: { '/a': '/b:ro' },
+  volumes: ['/data'],
+  capAdd: ['SYS_CHROOT'],
+  capDrop: ['ALL'],
+  stopTimeout: 30,
+};

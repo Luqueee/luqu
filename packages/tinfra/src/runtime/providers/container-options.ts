@@ -11,14 +11,47 @@ export interface Address {
 interface ContainerCommon<Extra extends string> {
   /** Image pull policy for `image`; defaults to `missing`. Not allowed with `build`. */
   readonly pull?: ContainerSpec['pull'];
-  /** Container port to publish on 127.0.0.1; it becomes the `port` and `address` outputs. */
+  /**
+   * Container port to publish on 127.0.0.1; it becomes the `port` and `address` outputs. With
+   * `network: 'host'` nothing is published: it is the port the container listens on at 127.0.0.1.
+   */
   readonly port?: number;
   /**
    * Host port for `port`; requires `port` to be set.
    *
-   * @remarks Pinned ports collide when sessions run together; random ports avoid this.
+   * @remarks Pinned ports collide when sessions run together; random ports avoid this. Not
+   * allowed with `network: 'host'`, where `port` is already the host's.
    */
   readonly hostPort?: number;
+  /**
+   * `host` runs the container in the network namespace of the host, for a process that must reach
+   * a listener on the host's 127.0.0.1 or listen on a fixed host port. Absent, the container has
+   * its own network and `port` is published on a random host port.
+   *
+   * @remarks Only on a Linux Docker engine, where the host is the machine; Docker Desktop's host
+   * is a virtual machine. The container shares every host port, so concurrent sessions collide on
+   * any fixed port it listens on.
+   */
+  readonly network?: 'host';
+  /**
+   * Host files or directories to mount, keyed by host path, with the container path each gets;
+   * a container path ending in `:ro` mounts read-only. Both must be absolute, except that a
+   * relative host path is resolved against the working directory. A host path that does not
+   * exist fails the resource before the container is created: Docker would create it as a
+   * root-owned directory.
+   */
+  readonly binds?: Readonly<Record<string, string>>;
+  /**
+   * Container paths that get an anonymous volume: writable storage that lives and dies with the
+   * container, for an image that declares a data directory the project does not want to keep.
+   */
+  readonly volumes?: readonly string[];
+  /** Linux capabilities to add, by name without `CAP_` (`SYS_ADMIN`). */
+  readonly capAdd?: readonly string[];
+  /** Linux capabilities to drop (`ALL`); applied before `capAdd`, so `ALL` plus a few is a whitelist. */
+  readonly capDrop?: readonly string[];
+  /** Seconds the container gets to stop after SIGTERM before it is killed; an integer from 0. */
+  readonly stopTimeout?: number;
   /** Environment of the container; values may be references to other resources. */
   readonly env?: Readonly<Record<string, Input>>;
   /** Overrides the image command. */

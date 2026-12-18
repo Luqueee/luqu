@@ -15,7 +15,7 @@ export interface CliRuntimeOptions {
 }
 
 async function remove(binary: string, id: string, signal?: AbortSignal): Promise<void> {
-  const result = await command(binary, ['rm', '-f', id], signal);
+  const result = await command(binary, ['rm', '-f', '-v', id], signal);
   if (result.code !== 0 && !result.stderr.includes('No such container')) {
     throw new Error(result.stderr || `Docker exited with code ${result.code}`);
   }
@@ -25,6 +25,15 @@ function flags(flag: string, entries: Record<string, string> | undefined, join: 
   return Object.entries(entries ?? {}).flatMap(([key, value]) => [flag, `${key}${join}${value}`]);
 }
 
+function sandboxArguments(spec: ContainerSpec): string[] {
+  const args = (spec.volumes ?? []).flatMap((path) => ['-v', path]);
+  if (spec.network) args.push(`--network=${spec.network}`);
+  for (const capability of spec.capDrop ?? []) args.push('--cap-drop', capability);
+  for (const capability of spec.capAdd ?? []) args.push('--cap-add', capability);
+  if (spec.stopTimeout !== undefined) args.push('--stop-timeout', String(spec.stopTimeout));
+  return args;
+}
+
 function runArguments(spec: ContainerSpec, name: string): string[] {
   const args = ['run', '-d', `--pull=${spec.pull ?? 'missing'}`, '--name', name];
   if (spec.autoRemove) args.push('--rm');
@@ -32,6 +41,7 @@ function runArguments(spec: ContainerSpec, name: string): string[] {
   for (const port of spec.ports)
     args.push('-p', `127.0.0.1:${spec.hostPorts?.[port] ?? ''}:${port}`);
   args.push(...flags('-e', spec.env, '='), ...flags('-v', spec.binds, ':'));
+  args.push(...sandboxArguments(spec));
   args.push(spec.image, ...(spec.command ?? []));
   return args;
 }

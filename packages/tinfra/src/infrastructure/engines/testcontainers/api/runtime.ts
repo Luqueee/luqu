@@ -9,7 +9,7 @@ import type {
 } from '../../../../runtime/containers';
 import { imageTag, validateHostPorts } from '../../../../runtime/containers';
 import { buildWithClient } from '../../build';
-import type { StartedTestContainer } from 'testcontainers';
+import type { GenericContainer, StartedTestContainer } from 'testcontainers';
 import type { TestcontainersLibrary } from './model';
 import { loopbackContainer } from './adapter';
 import { demux } from './streams';
@@ -97,6 +97,21 @@ function running(
   };
 }
 
+/** Mounts, network and capabilities: the options of `ContainerSpec` that only shape the sandbox. */
+function mountAndRestrict(container: GenericContainer, spec: ContainerSpec): void {
+  if (spec.binds)
+    container.withBindMounts(
+      Object.entries(spec.binds).map(([source, target]) => ({
+        source,
+        target: target.replace(/:ro$/, ''),
+        mode: target.endsWith(':ro') ? ('ro' as const) : ('rw' as const),
+      })),
+    );
+  if (spec.network) container.withNetworkMode(spec.network);
+  if (spec.capAdd) container.withAddedCapabilities(...spec.capAdd);
+  if (spec.capDrop) container.withDroppedCapabilities(...spec.capDrop);
+}
+
 async function start(
   lib: TestcontainersLibrary,
   spec: ContainerSpec,
@@ -109,7 +124,7 @@ async function start(
     const host = spec.hostPorts?.[container];
     return host === undefined ? container : { container, host };
   });
-  const container = loopbackContainer(lib, spec.image)
+  const container = loopbackContainer(lib, spec)
     .withLabels({ ...spec.labels, [run]: '1' })
     .withEnvironment({ ...spec.env })
     .withExposedPorts(...ports);
@@ -122,10 +137,7 @@ async function start(
   );
   if (spec.command) container.withCommand([...spec.command]);
   if (spec.autoRemove) container.withAutoRemove(true);
-  if (spec.binds)
-    container.withBindMounts(
-      Object.entries(spec.binds).map(([source, target]) => ({ source, target })),
-    );
+  mountAndRestrict(container, spec);
   const starting = container.start();
   try {
     return running(lib, await raced(starting, signal), spec, run);

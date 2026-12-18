@@ -28,6 +28,7 @@ const consumerTypes = [
   'consumer-gin.ts',
   'consumer-resources.ts',
   'consumer-databases.ts',
+  'project/consumer-container-options.ts',
   'project/consumer-sweep.ts',
   'project/consumer-sandbox.ts',
 ];
@@ -39,6 +40,7 @@ const consumerScripts = [
   'project/consumer.mjs',
   'consumer-resources.mjs',
   'consumer-databases.mjs',
+  'project/consumer-container-options.mjs',
   'project/consumer-sweep.mjs',
   'project/consumer-sandbox.mjs',
 ];

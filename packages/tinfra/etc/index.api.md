@@ -1872,8 +1872,28 @@ export interface ContainerSpec {
     readonly hostPorts?: Readonly<Record<number, number>>;
     /** Overrides the image command. */
     readonly command?: readonly string[];
-    /** Paths of the host to mount, keyed by host path, with the path each gets inside the container. */
+    /**
+     * Paths of the host to mount, keyed by absolute host path, with the absolute path each gets inside
+     * the container; a path ending in `:ro` is mounted read-only. A host path that does not exist is
+     * the caller's to reject: engines differ on whether they create it.
+     */
     readonly binds?: Readonly<Record<string, string>>;
+    /**
+     * Container paths backed by an anonymous volume, created with the container and deleted with it.
+     * They give a path writable storage that is neither the image layer nor a host path.
+     */
+    readonly volumes?: readonly string[];
+    /**
+     * `host` shares the network namespace of the host: nothing is published, `ports` must be empty
+     * and the container listens on the host's own ports. Absent, the container has its own network.
+     */
+    readonly network?: 'host';
+    /** Linux capabilities to add, by name without the `CAP_` prefix, such as `SYS_ADMIN`. */
+    readonly capAdd?: readonly string[];
+    /** Linux capabilities to drop, such as `ALL`; applied before `capAdd`. */
+    readonly capDrop?: readonly string[];
+    /** Seconds the container gets to stop after SIGTERM before it is killed. */
+    readonly stopTimeout?: number;
     /** Removes the container as soon as it exits, which is what lets a short-lived helper leave nothing behind. */
     readonly autoRemove?: boolean;
     /** Labels set on the container; they let leftovers be found and removed later. */
@@ -1885,7 +1905,8 @@ export interface ContainerSpec {
  *
  * @param spec - Container ports and requested host ports.
  * @returns Nothing when the mappings are valid.
- * @throws If a host port is invalid or its container port is not published.
+ * @throws If a host port is invalid or its container port is not published, or ports are published
+ * on the host network, which publishes nothing.
  */
 export declare function validateHostPorts(spec: ContainerSpec): void;
 
@@ -3469,9 +3490,12 @@ export type ContainerOutputs<Extra extends string = string> = {
  * @typeParam Extra - Names of the extra outputs declared in `expose`.
  * @param options - Image or Dockerfile build, published port, environment, readiness and derived outputs.
  * @returns A resource with the outputs `host`, `port`, `address` and one per `expose` key.
- * @throws If an `expose` key is reserved, `hostPort` is set without `port`, or not exactly one of
- * `image` and `build` is given.
+ * @throws If an `expose` key is reserved, `hostPort` is set without `port` or with
+ * `network: 'host'`, not exactly one of `image` and `build` is given, or `binds`, `volumes`,
+ * `capAdd`, `capDrop` or `stopTimeout` hold an invalid value (a relative container path, an
+ * unknown capability name, a negative timeout, the same path twice).
  * @remarks Pinned host ports collide across concurrent sessions; the default random port does not.
+ * With `network: 'host'` the default readiness probe is TCP on 127.0.0.1 at `port`.
  * @example
  * ```ts
  * const redis = container({
@@ -3482,6 +3506,13 @@ export type ContainerOutputs<Extra extends string = string> = {
  * });
  * // The project's own application, built from its Dockerfile:
  * container({ build: { context: '.' }, port: 3000, ready: { type: 'http', path: '/health' } });
+ * // A proxy that must reach a listener on the host, on a fixed host port:
+ * container({
+ *   image: 'nginx:stable-alpine',
+ *   network: 'host',
+ *   port: 80,
+ *   binds: { './proxy.conf': '/etc/nginx/templates/default.conf.template:ro' },
+ * });
  * ```
  */
 export declare function container<const Extra extends string = never>(options: ContainerOptions<Extra>): Resource<ContainerOutputs<Extra>>;
@@ -5161,14 +5192,47 @@ export interface Running<B extends Bindings> {
 interface ContainerCommon<Extra extends string> {
     /** Image pull policy for `image`; defaults to `missing`. Not allowed with `build`. */
     readonly pull?: ContainerSpec['pull'];
-    /** Container port to publish on 127.0.0.1; it becomes the `port` and `address` outputs. */
+    /**
+     * Container port to publish on 127.0.0.1; it becomes the `port` and `address` outputs. With
+     * `network: 'host'` nothing is published: it is the port the container listens on at 127.0.0.1.
+     */
     readonly port?: number;
     /**
      * Host port for `port`; requires `port` to be set.
      *
-     * @remarks Pinned ports collide when sessions run together; random ports avoid this.
+     * @remarks Pinned ports collide when sessions run together; random ports avoid this. Not
+     * allowed with `network: 'host'`, where `port` is already the host's.
      */
     readonly hostPort?: number;
+    /**
+     * `host` runs the container in the network namespace of the host, for a process that must reach
+     * a listener on the host's 127.0.0.1 or listen on a fixed host port. Absent, the container has
+     * its own network and `port` is published on a random host port.
+     *
+     * @remarks Only on a Linux Docker engine, where the host is the machine; Docker Desktop's host
+     * is a virtual machine. The container shares every host port, so concurrent sessions collide on
+     * any fixed port it listens on.
+     */
+    readonly network?: 'host';
+    /**
+     * Host files or directories to mount, keyed by host path, with the container path each gets;
+     * a container path ending in `:ro` mounts read-only. Both must be absolute, except that a
+     * relative host path is resolved against the working directory. A host path that does not
+     * exist fails the resource before the container is created: Docker would create it as a
+     * root-owned directory.
+     */
+    readonly binds?: Readonly<Record<string, string>>;
+    /**
+     * Container paths that get an anonymous volume: writable storage that lives and dies with the
+     * container, for an image that declares a data directory the project does not want to keep.
+     */
+    readonly volumes?: readonly string[];
+    /** Linux capabilities to add, by name without `CAP_` (`SYS_ADMIN`). */
+    readonly capAdd?: readonly string[];
+    /** Linux capabilities to drop (`ALL`); applied before `capAdd`, so `ALL` plus a few is a whitelist. */
+    readonly capDrop?: readonly string[];
+    /** Seconds the container gets to stop after SIGTERM before it is killed; an integer from 0. */
+    readonly stopTimeout?: number;
     /** Environment of the container; values may be references to other resources. */
     readonly env?: Readonly<Record<string, Input>>;
     /** Overrides the image command. */

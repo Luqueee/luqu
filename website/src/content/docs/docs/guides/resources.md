@@ -58,6 +58,24 @@ export default tinfra.use(docker()).bind(
 
 Alternatively specify `build: { context: '.', dockerfile: 'Dockerfile', target: 'runtime', args: {} }` instead of `image`. Outputs include `host`, `port`, `address`, and any `expose` outputs. Published ports are random by default; a fixed `hostPort` can collide between sessions. Common built-in resource overrides include `image`, `pull`, `port`, `hostPort`, `env`, `command`, and `ready.timeoutMs`.
 
+A container that must reach the host or listen on a fixed host port takes `network: 'host'`. Nothing is published then: `port` is the port the container listens on at `127.0.0.1`, so `host`, `port`, `address`, `expose` and the readiness probes keep working, and `hostPort` is rejected. It needs a Linux Docker engine (on Docker Desktop the host is a virtual machine), and concurrent sessions collide on any fixed port the container listens on.
+
+```ts
+container({
+  image: 'nginx:stable-alpine',
+  network: 'host',
+  port: 80,
+  env: { PROXY_PORT: '18081' },
+  binds: { './proxy.conf': '/etc/nginx/templates/default.conf.template:ro' },
+  capDrop: ['ALL'],
+  capAdd: ['NET_BIND_SERVICE'],
+  volumes: ['/var/cache/nginx'],
+  stopTimeout: 30,
+});
+```
+
+`binds` maps host files or directories to absolute container paths, with `:ro` for read-only; a relative host path is resolved against the working directory and a host path that does not exist fails before the container is created. `volumes` gives container paths an anonymous volume that is deleted with the container. `capAdd` and `capDrop` take capability names without `CAP_` (`SYS_ADMIN`, `ALL`); `stopTimeout` is the seconds between SIGTERM and kill. A container that runs once and exits is not a resource with outputs; keep it as a `job()`.
+
 `docker()` uses the Docker CLI by default. `docker({ via: 'api', connection: { socketPath: '/var/run/docker.sock' } })` uses the Engine API; without a connection it honors `DOCKER_HOST` or the default socket. `testcontainers()` is another container engine, loaded when first used and requiring the Testcontainers package. Docker's default reaper removes its containers if the process dies; `docker({ reaper: false })` disables crash cleanup when the socket cannot be mounted. Clean exits still release containers. See the [container example](https://github.com/Luqueee/tinfra/tree/main/examples/containers).
 
 ## Existing infrastructure and values

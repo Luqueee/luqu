@@ -1,4 +1,5 @@
 import type { GenericContainer, WaitStrategy } from 'testcontainers';
+import type { ContainerSpec } from '../../../../runtime/containers';
 import type { TestcontainersLibrary } from './model';
 
 /** Tinfra waits for readiness itself, so the library must not wait for ports that may never listen. */
@@ -15,8 +16,18 @@ const noWait: WaitStrategy = {
  * `withExposedPorts` of the library sets `HostPort` and no `HostIp`, which Docker reads as every
  * interface; a test database would then be reachable from the network.
  */
-export function loopbackContainer(lib: TestcontainersLibrary, image: string): GenericContainer {
+export function loopbackContainer(
+  lib: TestcontainersLibrary,
+  spec: Pick<ContainerSpec, 'image' | 'volumes' | 'stopTimeout'>,
+): GenericContainer {
   class Loopback extends lib.GenericContainer {
+    constructor() {
+      super(spec.image);
+      // The library has no setter for these; they go in the create request, as `docker run` does.
+      if (spec.volumes)
+        this.createOpts.Volumes = Object.fromEntries(spec.volumes.map((path) => [path, {}]));
+      if (spec.stopTimeout !== undefined) this.createOpts.StopTimeout = spec.stopTimeout;
+    }
     override withExposedPorts(...ports: Parameters<GenericContainer['withExposedPorts']>): this {
       super.withExposedPorts(...ports);
       // shortcut: relies on protected GenericContainer members, pinned to testcontainers 12.2.2; re-verify on upgrade.
@@ -36,5 +47,5 @@ export function loopbackContainer(lib: TestcontainersLibrary, image: string): Ge
       return this;
     }
   }
-  return new Loopback(image).withWaitStrategy(noWait);
+  return new Loopback().withWaitStrategy(noWait);
 }

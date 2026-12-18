@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   env: {},
   labels: {},
   command: new Array<string>(),
+  options: {} as Record<string, unknown>,
   started: false,
   removed: false,
   fail: false,
@@ -15,6 +16,23 @@ const state = vi.hoisted(() => ({
 vi.mock('testcontainers', () => {
   class GenericContainer {
     protected hostConfig: { PortBindings: object } = { PortBindings: {} };
+    protected createOpts: object = {};
+    withBindMounts(mounts: unknown) {
+      state.options.mounts = mounts;
+      return this;
+    }
+    withNetworkMode(mode: string) {
+      state.options.network = mode;
+      return this;
+    }
+    withAddedCapabilities(...names: string[]) {
+      state.options.capAdd = names;
+      return this;
+    }
+    withDroppedCapabilities(...names: string[]) {
+      state.options.capDrop = names;
+      return this;
+    }
     withEnvironment(env: object) {
       state.env = env;
       return this;
@@ -78,6 +96,7 @@ const spec = {
 };
 
 beforeEach(() => {
+  state.options = {};
   state.started = false;
   state.removed = false;
   state.fail = false;
@@ -95,6 +114,39 @@ it('binds random and pinned ports on loopback and passes configuration', async (
   expect(state.labels).toMatchObject(spec.labels);
   expect(state.command).toEqual(spec.command);
   expect(await container.logs()).toBe('ok');
+});
+
+it('maps read-only binds, the host network and capabilities', async () => {
+  await runtime.run(
+    {
+      image: 'image',
+      labels: {},
+      ports: [],
+      network: 'host',
+      binds: { '/etc/a.conf': '/etc/b.conf:ro', '/srv': '/data' },
+      capDrop: ['ALL'],
+      capAdd: ['SYS_ADMIN'],
+    },
+    { signal: new AbortController().signal },
+  );
+  expect(state.options).toEqual({
+    network: 'host',
+    mounts: [
+      { source: '/etc/a.conf', target: '/etc/b.conf', mode: 'ro' },
+      { source: '/srv', target: '/data', mode: 'rw' },
+    ],
+    capDrop: ['ALL'],
+    capAdd: ['SYS_ADMIN'],
+  });
+});
+
+it('refuses ports on the host network', async () => {
+  await expect(
+    runtime.run(
+      { image: 'image', labels: {}, ports: [80], network: 'host' },
+      { signal: new AbortController().signal },
+    ),
+  ).rejects.toThrow('host network');
 });
 
 it('cleans up after abort during start', async () => {

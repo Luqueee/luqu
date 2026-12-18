@@ -1842,7 +1842,8 @@ export declare function buildFailure(tag: string, output: string, cause?: unknow
 
 /**
  * The checks every {@link ContainerRuntime} must pass: labels, random and pinned ports, exec,
- * idempotent removal and leaving nothing behind when a run is aborted.
+ * idempotent removal, leaving nothing behind when a run is aborted, binds, anonymous volumes,
+ * capabilities and the host network. `stopTimeout` is not checked: removal kills at once.
  *
  * @param runtime - The runtime under test.
  * @param options - The image to run.

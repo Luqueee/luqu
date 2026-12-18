@@ -1,0 +1,197 @@
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { connect, createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import type {
+  ContainerConformanceCheck,
+  ContainerRuntime,
+  ContainerSpec,
+  RunningContainer,
+} from './model';
+
+export function abortCheck(runtime: ContainerRuntime, image: string): ContainerConformanceCheck {
+  return {
+    name: 'aborted run leaves no labeled container',
+    async run() {
+      const label = { key: 'tinfra.conformance', value: randomUUID() };
+      const controller = new AbortController();
+      const pending = runtime.run(
+        { image, labels: { [label.key]: label.value }, ports: [], command: ['sleep', '60'] },
+        { signal: controller.signal },
+      );
+      controller.abort(new Error('conformance abort'));
+      let succeeded = false;
+      try {
+        const container = await pending;
+        succeeded = true;
+        await container.remove({ signal: new AbortController().signal });
+      } catch {
+        /* expected cancellation */
+      }
+      if (succeeded) throw new Error('Aborted run resolved');
+      if ((await runtime.listByLabel(label)).length !== 0)
+        throw new Error('Aborted run leaked a labeled container');
+    },
+  };
+}
+
+export function neverPullCheck(runtime: ContainerRuntime): ContainerConformanceCheck {
+  return {
+    name: 'never pull rejects missing image',
+    async run() {
+      const image = `tinfra-missing:${randomUUID()}`;
+      let error: unknown;
+      try {
+        const container = await runtime.run(
+          { image, pull: 'never', ports: [], labels: {} },
+          { signal: new AbortController().signal },
+        );
+        await container.remove({ signal: new AbortController().signal });
+      } catch (cause) {
+        error = cause;
+      }
+      if (!(error instanceof Error) || !error.message.includes(image))
+        throw new Error(`Expected missing image ${image} in error`);
+    },
+  };
+}
+
+async function withRunning(
+  runtime: ContainerRuntime,
+  spec: ContainerSpec,
+  use: (container: RunningContainer, signal: AbortSignal) => Promise<void>,
+): Promise<void> {
+  const signal = new AbortController().signal;
+  const container = await runtime.run(spec, { signal });
+  try {
+    await use(container, signal);
+  } finally {
+    await container.remove({ signal });
+  }
+}
+
+/** A cap-less, volume-less container that stays up; each option under test is added to it. */
+function sleeping(image: string, options: Partial<ContainerSpec>): ContainerSpec {
+  return { image, labels: {}, ports: [], command: ['sleep', '60'], ...options };
+}
+
+function expectedCapabilities(effective: string): boolean {
+  // NET_BIND_SERVICE is bit 10: the only capability left after dropping ALL and adding it.
+  return /^CapEff:\s*0*400$/m.test(effective);
+}
+
+/**
+ * Observes `binds`, `volumes`, `capDrop` and `capAdd` from inside the container, because a runtime
+ * that ignores them still starts the container. `stopTimeout` is not observable here: removal
+ * kills at once, so only an inspection of the platform can tell.
+ */
+export function hostOptionsCheck(runtime: ContainerRuntime, image: string) {
+  return {
+    name: 'binds, anonymous volumes and capabilities',
+    async run() {
+      const dir = await mkdtemp(join(tmpdir(), 'tinfra-conformance-'));
+      try {
+        const content = randomUUID();
+        const seed = join(dir, 'seed');
+        await writeFile(seed, content);
+        const spec = sleeping(image, {
+          binds: { [seed]: '/mnt/seed:ro' },
+          volumes: ['/vol'],
+          capDrop: ['ALL'],
+          capAdd: ['NET_BIND_SERVICE'],
+        });
+        await withRunning(runtime, spec, async (container, signal) => {
+          const run = (command: string[]) => container.exec(command, { signal });
+          if ((await run(['cat', '/mnt/seed'])).stdout !== content)
+            throw new Error('A bind did not show the host file');
+          if ((await run(['sh', '-c', 'echo changed > /mnt/seed'])).exitCode === 0)
+            throw new Error('A bind ending in :ro was writable');
+          if ((await run(['cat', '/mnt/seed'])).stdout !== content)
+            throw new Error('A bind ending in :ro was changed');
+          if ((await run(['grep', ' /vol ', '/proc/mounts'])).exitCode !== 0)
+            throw new Error('An anonymous volume was not mounted');
+          const effective = (await run(['grep', 'CapEff', '/proc/self/status'])).stdout;
+          if (!expectedCapabilities(effective))
+            throw new Error(`Expected only NET_BIND_SERVICE, got ${effective.trim()}`);
+        });
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    },
+  } satisfies ContainerConformanceCheck;
+}
+
+function freeHostPort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      if (address === null || typeof address === 'string') return reject(new Error('No port'));
+      server.close(() => resolve(address.port));
+    });
+  });
+}
+
+function connects(host: string, port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ host, port, timeout: 1000 });
+    const done = (answered: boolean) => {
+      socket.destroy();
+      resolve(answered);
+    };
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
+    socket.once('timeout', () => done(false));
+  });
+}
+
+async function listensWithin(host: string, port: number, ms: number): Promise<boolean> {
+  for (const deadline = Date.now() + ms; Date.now() < deadline; await sleep(100))
+    if (await connects(host, port)) return true;
+  return false;
+}
+
+/** A runtime must refuse ports on the host network before it creates anything. */
+async function rejectsPublishedPorts(runtime: ContainerRuntime, image: string): Promise<void> {
+  const label = { key: 'tinfra.conformance', value: randomUUID() };
+  const signal = new AbortController().signal;
+  const spec = sleeping(image, {
+    network: 'host',
+    ports: [8080],
+    labels: { [label.key]: label.value },
+  });
+  try {
+    await (await runtime.run(spec, { signal })).remove({ signal });
+  } catch {
+    if ((await runtime.listByLabel(label)).length !== 0)
+      throw new Error('Refusing ports on the host network left a container');
+    return;
+  }
+  throw new Error('Ports on the host network were accepted');
+}
+
+/** The host network is observed from outside: a server in the container answers on a host port. */
+export function hostNetworkCheck(runtime: ContainerRuntime, image: string) {
+  return {
+    name: 'host network',
+    async run() {
+      await rejectsPublishedPorts(runtime, image);
+      const port = await freeHostPort();
+      const spec = sleeping(image, {
+        network: 'host',
+        command: ['httpd', '-f', '-p', String(port)],
+      });
+      await withRunning(runtime, spec, async (container) => {
+        if (Object.keys(container.ports).length !== 0)
+          throw new Error('The host network published ports');
+        if (!(await listensWithin(container.host, port, 10_000)))
+          throw new Error(
+            `Nothing answered on host port ${port}: the container was not on the host network`,
+          );
+      });
+    },
+  } satisfies ContainerConformanceCheck;
+}

@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { connect, createServer, type Server } from 'node:net';
 import { Effect, Result, Schedule } from 'effect';
 import { buildCheck } from './conformance-build';
-import { abortCheck, neverPullCheck } from './conformance-failures';
+import {
+  abortCheck,
+  hostNetworkCheck,
+  hostOptionsCheck,
+  neverPullCheck,
+} from './conformance-checks';
 import type {
   ContainerConformanceCheck,
   ContainerConformanceOptions,
@@ -219,7 +224,8 @@ function pinnedCheck(runtime: ContainerRuntime, image: string): ContainerConform
 
 /**
  * The checks every {@link ContainerRuntime} must pass: labels, random and pinned ports, exec,
- * idempotent removal and leaving nothing behind when a run is aborted.
+ * idempotent removal, leaving nothing behind when a run is aborted, binds, anonymous volumes,
+ * capabilities and the host network. `stopTimeout` is not checked: removal kills at once.
  *
  * @param runtime - The runtime under test.
  * @param options - The image to run.
@@ -241,5 +247,7 @@ export function runContainerConformance(
     pinnedCheck(runtime, image),
     neverPullCheck(runtime),
     buildCheck(runtime, image),
+    hostOptionsCheck(runtime, image),
+    hostNetworkCheck(runtime, image),
   ];
 }

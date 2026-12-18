@@ -50,7 +50,7 @@ A `used` that returns `false` or rejects SHALL fail with a `TinfraError` coded `
 
 ### Requirement: Validate the deadline of a check before starting
 
-`expect.timeoutMs`, when present, SHALL be a positive integer number of milliseconds. Planning the session SHALL fail with a `TinfraError` coded `invalid_binding` that names the binding when it is not, before any resource is started.
+`expect.timeoutMs`, when present, SHALL be a positive integer number of milliseconds no larger than 2147483647 (the longest delay a Node timer supports). Planning the session SHALL fail with a `TinfraError` coded `invalid_binding` that names the binding when it is not, before any resource is started.
 
 #### Scenario: An invalid deadline
 

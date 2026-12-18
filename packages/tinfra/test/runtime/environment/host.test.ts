@@ -184,7 +184,7 @@ describe('bind expect.timeoutMs', () => {
     }
   });
 
-  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31])(
     'refuses a deadline of %s before anything starts, naming the binding',
     async (timeoutMs) => {
       const log: string[] = [];
@@ -195,7 +195,7 @@ describe('bind expect.timeoutMs', () => {
       expect(failure).toBeInstanceOf(TinfraError);
       expect(failure).toMatchObject({
         code: 'invalid_binding',
-        message: `Binding "sim": expect.timeoutMs must be a positive integer number of milliseconds, got ${timeoutMs}`,
+        message: `Binding "sim": expect.timeoutMs must be a positive integer number of milliseconds up to 2147483647, got ${timeoutMs}`,
       });
       expect(log).toEqual([]);
     },

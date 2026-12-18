@@ -49,5 +49,5 @@ await assert.rejects(
   (error) =>
     error.code === 'invalid_binding' &&
     error.message ===
-      'Binding "bad": expect.timeoutMs must be a positive integer number of milliseconds, got 0',
+      'Binding "bad": expect.timeoutMs must be a positive integer number of milliseconds up to 2147483647, got 0',
 );

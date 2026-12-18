@@ -25,5 +25,5 @@ A service such as `api-music` builds its app in `buildApp`, calls `routers.Regis
 
 - A route inside `if deps != nil` exists only when that dependency is wired. The contract describes it as present. Is that acceptable, or should the nil guard require a flag on the source operation?
 - Should middleware be accepted when it is any `fiber.Handler` value, without proving the `Authorization` read? That would drop the header from the contract; the current rule keeps it.
-- Should context-passing helpers (`ParseJSONBody`, `sendJSON`) be modelled? It needs a public way to declare them or an analyzer rule for helpers that only forward the context; neither is in scope.
+- Answered in `follow-fiber-context-helpers`: helpers that receive the context are classified by an analyzer rule (no public API); envelope responses with a dynamic status stay rejected.
 - ADR 0009 documents the Gin subset only; does the maintainer want a Fiber section there?

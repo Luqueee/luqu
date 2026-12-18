@@ -26,6 +26,7 @@ func (a *analyzer) request(fn *ast.FuncDecl, path, method string) (*ast.FuncDecl
 		if !ok {
 			return true
 		}
+		a.helperArgs(call, ctx, allowed)
 		sel, ok := call.Fun.(*ast.SelectorExpr)
 		if !ok {
 			return true
@@ -121,6 +122,10 @@ func (a *analyzer) request(fn *ast.FuncDecl, path, method string) (*ast.FuncDecl
 					lastQuery = nil
 					continue
 				}
+			}
+		case *ast.ExprStmt:
+			if a.effectStmt(stmt, ctx) {
+				continue
 			}
 		case *ast.ReturnStmt:
 			if bodyless {

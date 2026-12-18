@@ -52,6 +52,9 @@ func (a *analyzer) typedJSONHandler(fn *ast.FuncDecl, at ast.Node) (gosource.Bod
 	}
 	contextUses := map[token.Pos]bool{}
 	for _, n := range nodes {
+		if call, ok := n.(*ast.CallExpr); ok {
+			a.helperArgs(call, ctx, contextUses)
+		}
 		if s, ok := n.(*ast.SelectorExpr); ok {
 			if id, ok := s.X.(*ast.Ident); ok && a.Object(id) == ctx {
 				contextUses[id.Pos()] = true

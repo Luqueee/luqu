@@ -16,6 +16,9 @@ func (a *analyzer) response(ret *ast.ReturnStmt, s *handlerState) gosource.Respo
 	if !ok {
 		a.Fail(ret, "RESPONSE", "expected status JSON response")
 	}
+	if inlined, ok := a.inlineWriter(call, s); ok {
+		return inlined
+	}
 	jsonSel, ok := a.method(call, "JSON")
 	if !ok || len(call.Args) != 1 {
 		a.Fail(ret, "RESPONSE", "expected Fiber JSON response")

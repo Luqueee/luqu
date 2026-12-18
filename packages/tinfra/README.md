@@ -201,4 +201,10 @@ body declares types and then returns a `func(c fiber.Ctx) error`; the factory ar
 ignored. Middleware before the handler must be a declared factory whose returned closure reads
 `Authorization` and ends with `c.Next()`. A registration may sit inside `if x != nil { ... }`
 without `else`; any other `if`, loop or `switch` around it is rejected as ambiguous, as are
-dynamic paths, groups and handlers that pass the Fiber context to other functions.
+dynamic paths and groups. A handler may pass the context to a same-module, non-generic helper
+only when the helper's body proves its role: effect-only (`Set`, `Append`, `Locals(key, value)`,
+no return value; ignored), request-body reader (`Body()` decoded by `json.Unmarshal` into its
+`any` destination; the request schema is the destination's static type) or response writer (a
+constant status and a Fiber Map literal; analyzed as the handler's own response). Helpers that
+read, store or capture the context, generic helpers, methods, other modules, and responses with a
+dynamic status or a body taken from a parameter are rejected.

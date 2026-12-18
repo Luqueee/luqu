@@ -1,7 +1,8 @@
 const summaries: Record<string, string> = {
   tinfra:
     'Define projects, provision resources, build clients, import contracts, generate artifacts and manage sessions.',
-  'tinfra/vitest': 'Pass vitest to project.test inside a Vitest test module.',
+  'tinfra/vitest':
+    'Pass vitest to project.test inside a Vitest test module, and run independent checks over one scenario with sweep.',
   'tinfra/node-test':
     'Pass nodeTest to project.test and select --runner=node:test when launching the project.',
   '@tinfra/kit':

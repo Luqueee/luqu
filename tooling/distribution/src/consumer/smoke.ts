@@ -28,6 +28,7 @@ const consumerTypes = [
   'consumer-gin.ts',
   'consumer-resources.ts',
   'consumer-databases.ts',
+  'project/consumer-sweep.ts',
   'project/consumer-sandbox.ts',
 ];
 const consumerScripts = [
@@ -38,6 +39,7 @@ const consumerScripts = [
   'project/consumer.mjs',
   'consumer-resources.mjs',
   'consumer-databases.mjs',
+  'project/consumer-sweep.mjs',
   'project/consumer-sandbox.mjs',
 ];
 const consumerSources = (names: readonly string[]) =>

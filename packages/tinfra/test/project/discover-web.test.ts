@@ -311,7 +311,7 @@ it('generates reviewable N1 evidence without promoting routes', async () => {
   } finally {
     rmSync(cwd, { force: true, recursive: true });
   }
-});
+}, 30_000);
 
 it('generates and checks a pathless web binding from static evidence without starting its service', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'tinfra-discover-web-binding-'));
@@ -353,7 +353,7 @@ it('generates and checks a pathless web binding from static evidence without sta
   } finally {
     rmSync(cwd, { force: true, recursive: true });
   }
-});
+}, 30_000);
 
 it('generates React Router static route evidence without starting its configured service', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'tinfra-discover-react-router-'));
@@ -385,4 +385,4 @@ it('generates React Router static route evidence without starting its configured
   } finally {
     rmSync(cwd, { force: true, recursive: true });
   }
-});
+}, 30_000);

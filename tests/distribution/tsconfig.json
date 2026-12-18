@@ -18,6 +18,7 @@
     "consumer-resources.ts",
     "consumer-databases.ts",
     "project/consumer-container-options.ts",
+    "project/consumer-pipe.ts",
     "project/consumer-sweep.ts",
     "project/consumer-sandbox.ts"
   ]

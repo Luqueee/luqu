@@ -78,7 +78,7 @@ export const facadeKeyValue: Same<FacadeKeyValueClient, KeyValueClient> = true;
 export type KeyValueInspection = [
   Same<
     Parameters<KeyValueClient['keys']>,
-    [pattern?: string, options?: { readonly limit?: number }]
+    [pattern?: string, options?: { readonly limit?: number; readonly partial?: boolean }]
   >,
   Same<ReturnType<KeyValueClient['keys']>, Promise<readonly string[]>>,
   Same<ReturnType<KeyValueClient['ttl']>, Promise<number | null | undefined>>,

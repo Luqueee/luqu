@@ -2247,14 +2247,19 @@ export interface KeyValueClient extends AsyncDisposable {
      */
     count(pattern?: string): Promise<number>;
     /**
-     * The keys that match a glob pattern, at most `limit` of them (in the store's own order).
+     * The keys that match a glob pattern (in the store's own order). A result that would be cut at
+     * `limit` is an error unless `partial` says a cut is fine.
      *
      * @param pattern - `*` and `?` wildcards; every key when omitted.
-     * @param options - `limit` caps how many keys are returned and read; a whole number of at least 1, 1000 by default.
-     * @returns At most `limit` keys; use a narrower pattern or a higher `limit` to see more.
+     * @param options - `limit` is how many keys may be returned; a whole number of at least 1, 1000
+     * by default. `partial: true` returns the first `limit` keys when more match, instead of failing.
+     * @returns Every matching key, or with `partial: true` at most `limit` of them.
+     * @throws An error with code `keys_truncated` when more than `limit` keys match and
+     * `partial` is not `true`; use a narrower pattern, a higher `limit` or `partial: true`.
      */
     keys(pattern?: string, options?: {
         readonly limit?: number;
+        readonly partial?: boolean;
     }): Promise<readonly string[]>;
     /**
      * The time left before a key expires.
@@ -2268,8 +2273,9 @@ export interface KeyValueClient extends AsyncDisposable {
      * The commands of the returned client act on that database; this client keeps its own.
      *
      * @param database - A whole number of at least 0; the store decides which ones exist.
-     * @returns A client with its own connection. Disposing it closes that connection; disposing this
-     * client closes it too, so one `await using` covers all of them.
+     * @returns A client with its own connection, the same one for every call with the same number
+     * while it is open. Disposing it closes that connection (the next call opens a new one);
+     * disposing this client closes it too, so one `await using` covers all of them.
      * @throws If the number is invalid, the store refuses it, or the store has no numbered databases.
      */
     database(database: number): Promise<KeyValueClient>;

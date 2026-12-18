@@ -109,6 +109,9 @@ const keyValueDriver = defineKeyValueDriver({
   await other.set('a:2', 'y');
   assert.deepEqual(await client.keys('a:*'), ['a:1']);
   assert.deepEqual(await other.keys('a:*', { limit: 1 }), ['a:2']);
+  await other.set('a:3', 'z');
+  await assert.rejects(other.keys('a:*', { limit: 1 }), { code: 'keys_truncated' });
+  assert.equal((await other.keys('a:*', { limit: 1, partial: true })).length, 1);
   assert.equal(await client.ttl('a:1'), 30);
   assert.equal(await other.ttl('a:2'), null);
   assert.equal(await client.ttl('missing'), undefined);

@@ -152,7 +152,9 @@ it('lists keys by pattern up to a limit, and reports the lifetime of a key', asy
   for (const name of ['a:1', 'a:2', 'a:3', 'b:1']) await client.set(name, 'x');
   await client.set('t', 'x', { ttlSeconds: 60 });
   expect((await client.keys('a:*')).toSorted()).toEqual(['a:1', 'a:2', 'a:3']);
-  expect(await client.keys('a:*', { limit: 2 })).toHaveLength(2);
+  expect(await client.keys('a:*', { limit: 3 })).toHaveLength(3);
+  expect(await client.keys('a:*', { limit: 2, partial: true })).toHaveLength(2);
+  await expect(client.keys('a:*', { limit: 2 })).rejects.toMatchObject({ code: 'keys_truncated' });
   expect(await client.keys('none*')).toEqual([]);
   expect(await client.keys()).toHaveLength(5);
   const left = await client.ttl('t');
@@ -173,6 +175,7 @@ it('rejects an invalid pattern, limit, ttl key or database before the driver is 
   await expect(client.keys(1)).rejects.toThrow('pattern');
   for (const limit of [0, -1, 1.5, Number.NaN, '5'])
     await expect(client.keys('*', { limit })).rejects.toThrow('limit');
+  await expect(client.keys('*', { partial: 'yes' })).rejects.toThrow('partial');
   await expect(client.ttl('')).rejects.toThrow('non-empty string');
   for (const database of [-1, 1.5, Number.NaN, '1', undefined])
     await expect(client.database(database)).rejects.toThrow('database must be a whole number');
@@ -200,6 +203,27 @@ it('reads several logical databases at once and closes them with the client', as
   await client[Symbol.asyncDispose]();
   await client[Symbol.asyncDispose]();
   expect(log.connects).toBe(4);
+  expect(log.closes).toBe(4);
+});
+
+it('opens one connection per database number and closes them all with the client', async () => {
+  const { driver, log } = memoryKeyValueDriver();
+  const client = await keyValueClient(driver, {});
+  const [a, b] = await Promise.all([client.database(1), client.database(1)]);
+  const c = await client.database(1);
+  const other = await client.database(2);
+  expect(a).toBe(b);
+  expect(a).toBe(c);
+  expect(other).not.toBe(a);
+  expect(log.connects).toBe(3);
+  // A client the caller disposed is replaced by a fresh connection on the next call.
+  await a[Symbol.asyncDispose]();
+  expect(log.closes).toBe(1);
+  const again = await client.database(1);
+  expect(again).not.toBe(a);
+  await again.set('k', 'v');
+  expect(log.connects).toBe(4);
+  await client[Symbol.asyncDispose]();
   expect(log.closes).toBe(4);
 });
 

@@ -24,6 +24,8 @@ const checkLimit = (limit: unknown) =>
   typeof limit === 'number' && Number.isInteger(limit) && limit >= 1
     ? Effect.void
     : refuse('limit must be a whole number of at least 1');
+const checkPartial = (partial: unknown) =>
+  typeof partial === 'boolean' ? Effect.void : refuse('partial must be a boolean');
 const checkDatabase = (database: unknown) =>
   typeof database === 'number' && Number.isInteger(database) && database >= 0
     ? Effect.void
@@ -34,15 +36,26 @@ type Connection = Awaited<ReturnType<KeyValueDriver['connect']>>;
 /** The commands that read keys without their values. */
 function lookups(connection: Connection): Pick<KeyValueClient, 'keys' | 'ttl'> {
   return {
-    keys: (pattern = '*', options = {}) =>
-      settle(
+    keys: async (pattern = '*', options = {}) => {
+      const { limit = defaultKeysLimit, partial = false } = options;
+      // One key more than `limit` is read, only to know whether the result was cut.
+      const found = await settle(
         Effect.gen(function* () {
-          const { limit = defaultKeysLimit } = options;
           yield* checkPattern(pattern);
           yield* checkLimit(limit);
-          return yield* attempt(() => connection.scan(pattern, limit));
+          yield* checkPartial(partial);
+          return yield* attempt(() => connection.scan(pattern, limit + 1));
         }),
-      ),
+      );
+      if (found.length <= limit) return found;
+      if (partial) return found.slice(0, limit);
+      throw Object.assign(
+        new Error(
+          `More than ${limit} keys match '${pattern}'; narrow the pattern, raise limit or pass partial: true`,
+        ),
+        { code: 'keys_truncated' },
+      );
+    },
     // The driver reports the server's -1 (no lifetime) and -2 (no key); the client owns the meaning.
     ttl: (key) =>
       settle(
@@ -120,11 +133,26 @@ export function keyValueClient(
   return connectClient(driver, outputs);
 }
 
+/** Makes the connection act on `database`; on failure it closes the scope so no connection stays open. */
+async function selectDatabase(connection: Connection, scope: Scope.Closeable, database: number) {
+  try {
+    await settle(
+      connection.select
+        ? attempt(() => connection.select?.(database) ?? Promise.resolve())
+        : refuse('This store has no numbered databases'),
+    );
+  } catch (error) {
+    await settle(Scope.close(scope, Exit.void));
+    throw error;
+  }
+}
+
 /** One client over its own connection; with `database`, that connection acts on that logical database. */
 async function connectClient(
   driver: KeyValueDriver,
   outputs: Readonly<Record<string, string>>,
   database?: number,
+  released?: () => void,
 ): Promise<KeyValueClient> {
   const scope = Effect.runSync(Scope.make());
   const failures: DatabaseFailure[] = [];
@@ -136,31 +164,30 @@ async function connectClient(
   );
   let disposed = false;
   const subscriptions = new Set<Subscription>();
-  const derived = new Set<KeyValueClient>();
-  if (database !== undefined) {
-    try {
-      await settle(
-        connection.select
-          ? attempt(() => connection.select?.(database) ?? Promise.resolve())
-          : refuse('This store has no numbered databases'),
-      );
-    } catch (error) {
-      await settle(Scope.close(scope, Exit.void));
-      throw error;
-    }
-  }
+  // One client per database number while it is open: repeated `database(n)` calls share a connection.
+  const derived = new Map<number, Promise<KeyValueClient>>();
+  if (database !== undefined) await selectDatabase(connection, scope, database);
   return {
     ...commands(connection, subscriptions),
     database: async (next) => {
       await settle(checkDatabase(next));
-      const client = await connectClient(driver, outputs, next);
-      derived.add(client);
+      let client = derived.get(next);
+      if (!client) {
+        client = connectClient(driver, outputs, next, () => derived.delete(next));
+        derived.set(next, client);
+        client.catch(() => derived.delete(next));
+      }
       return client;
     },
     async [Symbol.asyncDispose]() {
       if (disposed) return;
       disposed = true;
-      for (const client of derived) await client[Symbol.asyncDispose]();
+      released?.();
+      for (const client of derived.values())
+        await client.then(
+          (child) => child[Symbol.asyncDispose](),
+          () => undefined,
+        );
       for (const subscription of subscriptions) await subscription[Symbol.asyncDispose]();
       await settle(Scope.close(scope, Exit.void));
       const [failure] = failures;

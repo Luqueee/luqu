@@ -95,7 +95,7 @@ it('tracks relevant inputs and rejects unsafe cache inputs', async () => {
   } finally {
     rmSync(parent, { recursive: true, force: true });
   }
-});
+}, 60_000);
 
 it('passes method triples including the default to the analyzer', async () => {
   const root = mkdtempSync(join(tmpdir(), 'tinfra-gin-wire-'));

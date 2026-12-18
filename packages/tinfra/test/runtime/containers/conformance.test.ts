@@ -1,19 +1,86 @@
-import { createServer } from 'node:net';
+import { createServer, type Server } from 'node:net';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runContainerConformance } from '../../../src/runtime/containers';
-import type { ContainerRuntime } from '../../../src/runtime/containers';
+import type { ContainerRuntime, ContainerSpec } from '../../../src/runtime/containers';
+
+/** Which of the host options the fake runtime pretends not to know. */
+type Ignored = 'binds' | 'readOnly' | 'volumes' | 'capabilities' | 'network' | 'hostPorts';
+
+const defaultCapabilities = 'a80425fb';
+
+type Ignores = readonly Ignored[];
+const seedBind = (spec: ContainerSpec) =>
+  Object.entries(spec.binds ?? {}).find(([, to]) => to.startsWith('/mnt/seed'));
+const honours = (ignored: Ignores, option: Ignored) => !ignored.includes(option);
+
+async function capabilities(spec: ContainerSpec, ignored: Ignores) {
+  const onlyBinding = spec.capDrop?.includes('ALL') && spec.capAdd?.includes('NET_BIND_SERVICE');
+  const mask =
+    onlyBinding && honours(ignored, 'capabilities') ? '0000000000000400' : defaultCapabilities;
+  return { exitCode: 0, stdout: `CapEff:\t${mask}\n` };
+}
+
+/** Answers the commands of the host option checks the way a container with `spec` would. */
+async function execOf(spec: ContainerSpec, ignored: Ignores, command: readonly string[]) {
+  const bind = seedBind(spec);
+  const answers: Record<string, () => Promise<{ exitCode: number; stdout: string }>> = {
+    'cat /mnt/seed': async () => ({
+      exitCode: 0,
+      stdout: bind && honours(ignored, 'binds') ? await readFile(bind[0], 'utf8') : '',
+    }),
+    'write seed': async () => ({
+      exitCode: bind?.[1].endsWith(':ro') && honours(ignored, 'readOnly') ? 1 : 0,
+      stdout: '',
+    }),
+    'grep  /vol ': async () => ({
+      exitCode: spec.volumes?.includes('/vol') && honours(ignored, 'volumes') ? 0 : 1,
+      stdout: '',
+    }),
+    'grep CapEff': () => capabilities(spec, ignored),
+  };
+  const key = command[2]?.includes('/mnt/seed') ? 'write seed' : command.slice(0, 2).join(' ');
+  return (await answers[key]?.()) ?? null;
+}
+
+/** What a platform refuses before it creates a container. */
+function refuse(spec: ContainerSpec, ignored: Ignores): void {
+  if (spec.pull === 'never' && spec.image !== 'tinfra-build:fake')
+    throw new Error(`Image ${spec.image} is missing`);
+  if (spec.network === 'host' && spec.ports.length > 0 && honours(ignored, 'hostPorts'))
+    throw new Error('Ports cannot be published on the host network');
+}
+
+/** Nothing is published on the host network; otherwise the pinned port, or a stand-in. */
+function publishedPorts(spec: ContainerSpec, pinned: number | undefined, port: number) {
+  return spec.network === 'host' ? {} : { 8080: pinned ?? port };
+}
+
+/** On the host network the container listens on a port of the host itself. */
+async function listenOnHost(spec: ContainerSpec, ignored: Ignores, listeners: Set<Server>) {
+  const port = /-p (\d+)/.exec(spec.command?.join(' ') ?? '')?.[1];
+  if (spec.network !== 'host' || !port || !honours(ignored, 'network')) return;
+  const listener = createServer((socket) => socket.end());
+  listeners.add(listener);
+  await new Promise<void>((resolve) => listener.listen(Number(port), '127.0.0.1', resolve));
+}
 
 function fake(
   port: number,
-  options: { ignoreLabels?: boolean; leak?: boolean; ignorePinned?: boolean } = {},
+  options: {
+    ignoreLabels?: boolean;
+    leak?: boolean;
+    ignorePinned?: boolean;
+    ignored?: readonly Ignored[];
+  } = {},
 ): ContainerRuntime {
   const containers = new Map<string, string>();
+  const ignored = options.ignored ?? [];
+  const listeners = new Set<Server>();
   return {
     async run(spec, { signal }) {
-      if (spec.pull === 'never' && spec.image !== 'tinfra-build:fake')
-        throw new Error(`Image ${spec.image} is missing`);
+      refuse(spec, ignored);
       const id = 'container';
       const label = spec.labels['tinfra.conformance'] ?? '';
       containers.set(id, label);
@@ -22,11 +89,18 @@ function fake(
         if (!options.leak) containers.delete(id);
         throw signal.reason;
       }
+      await listenOnHost(spec, ignored, listeners);
       return {
         id,
         host: '127.0.0.1',
-        ports: { 8080: options.ignorePinned ? port : (spec.hostPorts?.[8080] ?? port) },
+        ports: publishedPorts(
+          spec,
+          options.ignorePinned ? undefined : spec.hostPorts?.[8080],
+          port,
+        ),
         async exec(command) {
+          const answered = await execOf(spec, ignored, command);
+          if (answered) return answered;
           if (command[0] === 'find')
             return { exitCode: 0, stdout: '/ctx/Dockerfile\n/ctx/keep.txt\n/ctx/sub/keep.txt\n' };
           return { exitCode: 7, stdout: 'conformance' };
@@ -36,6 +110,10 @@ function fake(
         },
         async remove() {
           containers.delete(id);
+          for (const listener of listeners) {
+            listeners.delete(listener);
+            await new Promise<void>((resolve) => listener.close(() => resolve()));
+          }
         },
       };
     },
@@ -92,4 +170,26 @@ describe('container conformance', () => {
     if (!check) throw new Error('Missing check');
     await expect(check.run()).rejects.toThrow('Expected pinned host port');
   });
+
+  it.each([
+    ['binds', 'did not show the host file'],
+    ['readOnly', ':ro was writable'],
+    ['volumes', 'volume was not mounted'],
+    ['capabilities', 'Expected only NET_BIND_SERVICE'],
+    ['network', 'not on the host network'],
+    ['hostPorts', 'Ports on the host network were accepted'],
+  ] as const)(
+    'catches a runtime that ignores %s',
+    async (ignoredOption, message) => {
+      const checks = runContainerConformance(fake(1, { ignored: [ignoredOption] }));
+      const check = checks.find(({ name }) =>
+        ignoredOption === 'network' || ignoredOption === 'hostPorts'
+          ? name === 'host network'
+          : name === 'binds, anonymous volumes and capabilities',
+      );
+      if (!check) throw new Error('Missing check');
+      await expect(check.run()).rejects.toThrow(message);
+    },
+    30_000,
+  );
 });

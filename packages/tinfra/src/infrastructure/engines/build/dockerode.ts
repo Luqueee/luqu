@@ -78,6 +78,8 @@ export async function buildWithClient(
       ...(dockerfile === undefined ? {} : { dockerfile }),
       ...(spec.target === undefined ? {} : { target: spec.target }),
       ...(spec.args === undefined ? {} : { buildargs: { ...spec.args } }),
+      // The classic builder keeps the container of a failed step unless told to remove it.
+      forcerm: true,
       abortSignal: signal,
     },
   );

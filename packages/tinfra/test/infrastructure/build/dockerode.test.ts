@@ -44,6 +44,7 @@ describe('buildWithClient', () => {
         dockerfile: 'Dockerfile',
         target: 'prod',
         buildargs: { A: '1' },
+        forcerm: true,
       },
     });
   });

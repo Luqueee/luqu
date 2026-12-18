@@ -7,6 +7,8 @@ import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { createApiRuntime } from '../../../../src/infrastructure/engines/docker/api';
 import { createCliRuntime } from '../../../../src/infrastructure/engines/docker/cli';
+import { testcontainers } from '../../../../src/infrastructure/engines/testcontainers';
+import { runContainerConformance } from '../../../../src/runtime/containers';
 import type { ContainerRuntime } from '../../../../src/runtime/containers';
 import { withSession } from '../../../../src/runtime/execution';
 import { container } from '../../../../src/runtime/providers';
@@ -56,6 +58,7 @@ function freePort(): Promise<number> {
 const engines = [
   ['Docker API', () => createApiRuntime()],
   ['Docker CLI', () => createCliRuntime()],
+  ['Testcontainers', () => testcontainers()],
 ] as const;
 
 describe.each(engines)('container host options on the %s engine', (_name, create) => {
@@ -146,4 +149,10 @@ describe.each(engines)('container host options on the %s engine', (_name, create
     },
     minute,
   );
+});
+
+describe.each(engines)('container conformance on the %s engine', (_name, create) => {
+  const runtime = create();
+  for (const check of runContainerConformance(runtime, { image }))
+    it(check.name, () => check.run(), minute);
 });

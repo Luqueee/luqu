@@ -1,6 +1,6 @@
 import * as Puppeteer from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
-import { wrapPage } from '../../../../src/protocols/clients/web-engines/puppeteer/page';
+import { wrapPage } from '../../../../../src/protocols/clients/web-engines/puppeteer/page';
 
 const launchOptions = {
   protocol: 'webDriverBiDi',

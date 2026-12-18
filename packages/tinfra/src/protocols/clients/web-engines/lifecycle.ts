@@ -1,5 +1,6 @@
 import { Cause, Effect, Exit, Scope } from 'effect';
 import { attempt } from '../web/driver';
+import type { RawWebEvent } from '../web/observation';
 
 /** Runs an internal Effect at the Promise boundary, preserving cancellation and failures. */
 export async function execute<A>(
@@ -37,3 +38,45 @@ export function own<A>(
 }
 
 export const closing = (close: () => Promise<void>) => attempt(close);
+
+/** The raw events of a browser context, consumed in order by the observation log. */
+export class Events implements AsyncIterable<RawWebEvent> {
+  private readonly queue: RawWebEvent[] = [];
+  private readonly waiting: {
+    resolve: (value: IteratorResult<RawWebEvent>) => void;
+    reject: (error: unknown) => void;
+  }[] = [];
+  private failure: { error: unknown } | undefined;
+  private ended = false;
+
+  push(event: RawWebEvent): void {
+    if (this.ended) return;
+    const next = this.waiting.shift();
+    if (next) next.resolve({ value: event, done: false });
+    else this.queue.push(event);
+  }
+
+  end(): void {
+    this.ended = true;
+    for (const next of this.waiting.splice(0)) next.resolve({ value: undefined, done: true });
+  }
+
+  fail(error: unknown): void {
+    if (this.ended) return;
+    this.ended = true;
+    this.failure = { error };
+    for (const next of this.waiting.splice(0)) next.reject(error);
+  }
+
+  [Symbol.asyncIterator](): AsyncIterator<RawWebEvent> {
+    return {
+      next: () => {
+        const event = this.queue.shift();
+        if (event) return Promise.resolve({ value: event, done: false });
+        if (this.failure) return Promise.reject(this.failure.error);
+        if (this.ended) return Promise.resolve({ value: undefined, done: true });
+        return new Promise((resolve, reject) => this.waiting.push({ resolve, reject }));
+      },
+    };
+  }
+}

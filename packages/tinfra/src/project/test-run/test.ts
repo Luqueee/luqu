@@ -1,5 +1,4 @@
 import { spawn } from 'node:child_process';
-import { resolve } from 'node:path';
 import type {
   Bindings,
   Tinfra,
@@ -9,17 +8,15 @@ import type {
 } from '../../runtime/environment';
 import { checkSources, context, generateSources } from '../generation';
 import type { CommandOptions } from '../config/options';
-import { keepLogs } from './logs';
+import { keepLogs, withLogs, type KeepSettings } from './logs';
 import { planNodeTests, planVitest, runVitest, withCleanup } from './test-plan';
 
-type KeepLogs = NonNullable<CommandOptions['logs']>;
-
 /** Releases the resources, after keeping their logs when asked to. */
-function closeHost(host: Host, options: { readonly cwd: string; readonly logs?: KeepLogs }) {
-  const { logs, cwd } = options;
+function closeHost(host: Host, options: { readonly cwd: string; readonly logs?: KeepSettings }) {
+  const { logs } = options;
   return withCleanup(
     async () => {
-      if (logs) await keepLogs(host.outputs, { ...logs, dir: resolve(cwd, logs.dir) });
+      if (logs) await keepLogs(host.outputs, logs);
     },
     () => host.close(),
   );
@@ -146,7 +143,7 @@ export async function runTinfra(
     readonly onReady?: (outputs: SessionOutputs) => void;
     readonly onWaitForKept?: (host: Pick<Host, 'kept'>, signal: AbortSignal) => Promise<void>;
     readonly onOutput?: CommandOptions['onOutput'];
-    readonly logs?: KeepLogs;
+    readonly logs?: KeepSettings;
   },
 ): Promise<void> {
   if (tinfra.testing().inferNeeds) return inferred(tinfra, options);
@@ -197,7 +194,7 @@ export async function testProjects(options: CommandOptions = {}): Promise<void> 
       );
   }
   return runTinfra(project.tinfra, {
-    ...options,
+    ...withLogs(options, project.cwd),
     cwd: project.cwd,
     outputRoot: project.output ?? `${project.cwd}/.tinfra`,
     runner: options.runner ?? 'vitest',

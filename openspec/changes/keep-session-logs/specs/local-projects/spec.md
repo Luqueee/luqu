@@ -21,7 +21,7 @@
 
 ### Requirement: Limit the kept test run logs
 
-After copying, only the newest `--keep-logs <n>` runs (default 10, a positive integer) SHALL remain in `<dir>`, and only directories named like a run id SHALL be removed. `--keep-logs` without `--logs` SHALL be refused. Logs are kept as the services printed them: they may contain secrets and SHALL NOT be redacted.
+After copying, only the newest `--keep-logs <n>` runs (default 10, a positive integer) SHALL remain in `<dir>`, and only directories named like a run id SHALL be removed. `--keep-logs` without `--logs` SHALL be refused. Unless redaction is requested, logs are kept as the services printed them and may contain secrets.
 
 #### Scenario: Older runs are pruned
 

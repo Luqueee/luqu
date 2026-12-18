@@ -30,8 +30,17 @@ export interface CommandOptions {
   readonly files?: readonly string[];
   readonly only?: readonly string[];
   readonly signal?: AbortSignal;
-  /** Keeps the service logs of the session in `dir/<run id>/` and the newest `keep` runs (default 10). */
-  readonly logs?: { readonly dir: string; readonly keep?: number };
+  /**
+   * Keeps the service logs and the test runner's output (`test.log`) of the session in
+   * `dir/<run id>/` and the newest `keep` runs (default 10). The values of the environment
+   * variables named in `redact` are replaced by `<NAME>` in every file written; values shorter
+   * than 8 characters are not redacted.
+   */
+  readonly logs?: {
+    readonly dir: string;
+    readonly keep?: number;
+    readonly redact?: readonly string[];
+  };
   readonly onWebConsent?: (
     name: string,
     metadata: WebBindingMetadata,

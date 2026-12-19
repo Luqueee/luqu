@@ -18,6 +18,20 @@ function changeset(changes: readonly (readonly [string, string])[]): string {
   }).trim();
 }
 
+/** `diff` is the body of `git diff --no-renames -U0` over API reports and changesets. */
+function breaking(diff: string, version: string): string {
+  const script = resolve(rules, 'breaking-bump.sh');
+  return execFileSync('bash', [script, version], { input: diff, encoding: 'utf8' }).trim();
+}
+
+const report = (lines: string) =>
+  `diff --git a/packages/tinfra/etc/index.api.md b/packages/tinfra/etc/index.api.md\n--- a/packages/tinfra/etc/index.api.md\n+++ b/packages/tinfra/etc/index.api.md\n@@ -10 +10 @@\n${lines}\n`;
+const changesetFile = (level: string) =>
+  `diff --git a/.changeset/x.md b/.changeset/x.md\nnew file mode 100644\n--- /dev/null\n+++ b/.changeset/x.md\n@@ -0,0 +1,5 @@\n+---\n+'tinfra': ${level}\n+---\n+\n+Change.\n`;
+const removedDeclaration = report(
+  '-    keys(pattern?: string): Promise<string[]>;\n+    keys(pattern?: string, options?: KeysOptions): Promise<string[]>;',
+);
+
 describe('ci-scope.sh', () => {
   it('selects the lightweight path only for explicitly allowed documentation', () => {
     expect(scope(['README.md', 'tooling/architecture/README.md'])).toBe('docs');
@@ -100,5 +114,34 @@ describe('changeset-required.sh', () => {
       ],
     ];
     for (const change of changes) expect(changeset(change)).toBe('ok');
+  });
+});
+
+describe('breaking-bump.sh', () => {
+  it('asks for a breaking bump when a report loses a declaration line', () => {
+    expect(breaking(removedDeclaration, '0.3.0')).toBe('missing');
+    expect(breaking(removedDeclaration + changesetFile('patch'), '0.3.0')).toBe('missing');
+  });
+
+  it('accepts a minor before 1.0 and only a major from 1.0', () => {
+    expect(breaking(removedDeclaration + changesetFile('minor'), '0.3.0')).toBe('ok');
+    expect(breaking(removedDeclaration + changesetFile('"minor"'), '0.3.0')).toBe('ok');
+    expect(breaking(removedDeclaration + changesetFile('minor'), '1.2.0')).toBe('missing');
+    expect(breaking(removedDeclaration + changesetFile('major'), '1.2.0')).toBe('ok');
+  });
+
+  it('ignores doc comments, additions and removals outside the reports', () => {
+    expect(breaking(report('-     * At most `limit` keys.\n+     * Every key.'), '0.3.0')).toBe(
+      'ok',
+    );
+    expect(breaking(report('+    ttl(key: string): Promise<number>;'), '0.3.0')).toBe('ok');
+    const deletedChangeset = `diff --git a/.changeset/x.md b/.changeset/x.md\ndeleted file mode 100644\n--- a/.changeset/x.md\n+++ /dev/null\n@@ -1,2 +0,0 @@\n----\n-'tinfra': minor\n`;
+    expect(breaking(deletedChangeset, '0.3.0')).toBe('ok');
+    expect(breaking('', '0.3.0')).toBe('ok');
+  });
+
+  it('does not count the changeset README as a changeset', () => {
+    const readme = changesetFile('minor').replaceAll('.changeset/x.md', '.changeset/README.md');
+    expect(breaking(removedDeclaration + readme, '0.3.0')).toBe('missing');
   });
 });

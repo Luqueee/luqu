@@ -1,7 +1,8 @@
 name: Changeset
 
 # A pull request that changes a package needs a changeset, so the release notes list it. Label it `no-changeset` when the
-# change has no user-visible effect.
+# change has no user-visible effect. A public API report that loses declarations needs a breaking bump; label it
+# `compatible-api` when the change keeps existing code working.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -38,5 +39,23 @@ jobs:
           echo "Changeset: $result (no-changeset label: $SKIP)"
           if [[ "$result" == missing && "$SKIP" != true ]]; then
             echo "::error::This pull request changes packages/ without a changeset. Add one with \`bun run changeset\`, or label it no-changeset when it has no user-visible effect."
+            exit 1
+          fi
+      - name: Require a breaking bump when a public API report loses declarations
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          SKIP: ${{ contains(github.event.pull_request.labels.*.name, 'compatible-api') }}
+        run: |
+          rule=tooling/architecture/src/validation/project-rules/breaking-bump.sh
+          git show "$BASE:$rule" > "$RUNNER_TEMP/breaking-bump.sh" 2>/dev/null ||
+            git show "$HEAD:$rule" > "$RUNNER_TEMP/breaking-bump.sh"
+          version=$(git show "$HEAD:packages/tinfra/package.json" | jq -r .version)
+          result=$(git diff --no-renames -U0 "$BASE...$HEAD" -- 'packages/*/etc/*.api.md' '.changeset/*.md' |
+            bash "$RUNNER_TEMP/breaking-bump.sh" "$version")
+          echo "Breaking bump: $result (version $version, compatible-api label: $SKIP)"
+          if [[ "$result" == missing && "$SKIP" != true ]]; then
+            echo "::error::A public API report (etc/*.api.md) loses declarations, but no changeset asks for a breaking bump (minor before 1.0, major after). Bump it, or label the pull request compatible-api when the change keeps existing code working."
             exit 1
           fi

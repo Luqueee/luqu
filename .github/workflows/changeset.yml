@@ -1,0 +1,42 @@
+name: Changeset
+
+# A pull request that changes a package needs a changeset, so the release notes list it. Label it `no-changeset` when the
+# change has no user-visible effect.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changeset-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changeset:
+    name: changeset
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a changeset for package changes
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          SKIP: ${{ contains(github.event.pull_request.labels.*.name, 'no-changeset') }}
+        run: |
+          # The base version of the rule decides, so a pull request cannot loosen it for itself.
+          rule=tooling/architecture/src/validation/project-rules/changeset-required.sh
+          git show "$BASE:$rule" > "$RUNNER_TEMP/changeset-required.sh" 2>/dev/null ||
+            git show "$HEAD:$rule" > "$RUNNER_TEMP/changeset-required.sh"
+          result=$(git diff --name-status -z --no-renames "$BASE...$HEAD" | bash "$RUNNER_TEMP/changeset-required.sh")
+          echo "Changeset: $result (no-changeset label: $SKIP)"
+          if [[ "$result" == missing && "$SKIP" != true ]]; then
+            echo "::error::This pull request changes packages/ without a changeset. Add one with \`bun run changeset\`, or label it no-changeset when it has no user-visible effect."
+            exit 1
+          fi

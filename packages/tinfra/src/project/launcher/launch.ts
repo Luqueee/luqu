@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, delimiter, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 function manifestVersion(): string | undefined {
   const manifest: unknown = JSON.parse(
@@ -17,6 +18,23 @@ function manifestVersion(): string | undefined {
     return undefined;
   }
   return manifest.version;
+}
+
+/**
+ * The CLI built next to this package when the launcher runs from a checkout of the Tinfra repository
+ * (`packages/cli` beside `packages/tinfra`). Its unreleased code matches this package; the published
+ * CLI of the same version may be older. Elsewhere, including an installed `tinfra`, there is none.
+ */
+export function workspaceCli(
+  cliRoot = new URL('../../../../cli/', import.meta.url),
+): string | undefined {
+  const manifest = new URL('package.json', cliRoot);
+  const bin = new URL('dist/commands/bin.js', cliRoot);
+  if (!existsSync(manifest) || !existsSync(bin)) return undefined;
+  const parsed: unknown = JSON.parse(readFileSync(manifest, 'utf8'));
+  const name =
+    typeof parsed === 'object' && parsed !== null && 'name' in parsed ? parsed.name : undefined;
+  return name === '@tinfra/cli' ? fileURLToPath(bin) : undefined;
 }
 
 function npmEntryFromEnvironment(): string | undefined {
@@ -114,6 +132,14 @@ export function launch(args: readonly string[]): void {
   };
   delete env.TINFRA_PACKAGE_MANAGER_ENTRY;
   if (npmPath) env.TINFRA_PACKAGE_MANAGER_ENTRY = npmPath;
+  const local = workspaceCli();
+  if (local) {
+    forwardChild(
+      spawn(process.execPath, [local, ...args], { stdio: 'inherit', env }),
+      'tinfra-cli',
+    );
+    return;
+  }
   forwardChild(
     spawn(executable, npmPath ? [npmPath, ...commandArgs] : commandArgs, {
       stdio: 'inherit',

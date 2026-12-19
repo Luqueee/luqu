@@ -47,7 +47,7 @@ npm install --save-dev tinfra
 # or: bun add --dev tinfra
 ```
 
-`tinfra` provides the public command. It fetches the matching `@tinfra/cli` on demand using the package manager that launched it; you do not need to install or invoke `@tinfra/cli` yourself. The first download needs registry access.
+`tinfra` provides the public command. It fetches the matching `@tinfra/cli` on demand using the package manager that launched it; you do not need to install or invoke `@tinfra/cli` yourself. The first download needs registry access. Linked from a checkout of this repository, it runs the CLI built beside it (`packages/cli/dist`) instead, so unreleased changes of both packages run together.
 
 From the directory where you want the configuration, inspect an existing project:
 

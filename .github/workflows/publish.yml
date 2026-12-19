@@ -97,3 +97,44 @@ jobs:
           while IFS= read -r archive; do
             npm publish "$archive" --access public --tag "$DIST_TAG" --provenance --ignore-scripts
           done < "$RUNNER_TEMP/publish-order"
+
+  record:
+    name: record the release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e # v4.2.1
+        with:
+          name: tinfra-${{ inputs.version }}
+          path: ${{ runner.temp }}/release
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Tag the source commit and create its GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          DIST_TAG: ${{ inputs.dist_tag }}
+          RELEASE: ${{ runner.temp }}/release
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$tag already has a GitHub release"
+            exit 0
+          fi
+          # The changelog section of this version, from the reviewed artifact; an alpha has none.
+          changes=$(awk -v heading="## $VERSION" '$0 == heading { found = 1; next } found && /^## / { exit } found' "$RELEASE/CHANGELOG.md")
+          if [[ -z "${changes//[[:space:]]/}" ]]; then changes=$'\n'"Prerelease built from the changesets pending at \`$SOURCE_SHA\`."; fi
+          packages=$(for archive in "$RELEASE"/*.tgz; do tar -xOf "$archive" package/package.json | jq -r .name; done |
+            sort | sed 's/.*/`&`/' | paste -sd, - | sed 's/,/, /g')
+          printf '## What is new\n%s\n\n## Packages\n\nPublished on npm with provenance from `%s` at `%s` with the `%s` tag: %s.\n\n```sh\nnpm install --save-dev tinfra@%s\n```\n\n## Artifact digests (SHA-256)\n\n```\n%s\n```\n' \
+            "$changes" "$GITHUB_REPOSITORY" "$SOURCE_SHA" "$DIST_TAG" "$packages" "$VERSION" "$(cat "$RELEASE/SHA256SUMS")" > "$RUNNER_TEMP/notes.md"
+          flags=()
+          if [[ "$DIST_TAG" != latest ]]; then flags=(--prerelease); fi
+          gh release create "$tag" "$RELEASE/SHA256SUMS" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
+            --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"

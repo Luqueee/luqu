@@ -12,6 +12,13 @@
   - **Behaviour change:** `keys(pattern, { limit })` throws an error coded `keys_truncated` when more than `limit` keys match instead of silently returning the first ones; `{ partial: true }` keeps the old result (#206).
   - `database(n)` shares one connection per database number; each call gets its own handle and the connection closes with the last one (#206, #207).
   - Fixes: Puppeteer reports redirect hops Chrome sends without `beforeRequestSent` (#203); a service whose working directory does not exist fails with that path instead of crashing the CLI (#207); the `tinfra` command run from a checkout uses the CLI built beside it.
+- Typed gRPC clients for streaming methods: `generateClients` emits server-, client- and bidirectional-streaming methods, not only unary ones (#186).
+- `tinfra test --logs <dir> [--keep-logs <n>]` keeps the log of every service and job of a run in `<dir>/<run-id>/`, and only the `n` most recent runs (10 by default) (#188).
+- `service({ requires: [{ bin, hint? }] })` declares the host executables a service needs: the session fails before starting anything when one is missing, and `tinfra doctor` reports them (#189).
+- The typed key-value client adds `keys(pattern, { limit })`, `ttl(key)` and `database(n)` to select a logical database (#190).
+- The CLI prints the cause chain of an error (`caused by:` lines) without `--verbose` (#191).
+- `sweep()` from `tinfra/vitest` runs independent named checks over one scenario and reports every failure at the end instead of stopping at the first one (#192).
+- The Go analyzer follows Fiber routes registered in other packages and through handler factories, and helpers that receive the Fiber context when their role is proven (#193, #194).
 - The Nestlet runtime runs each workspace as a Nestlet machine through the `nestlet` package (optional peer, 0.3.0) instead of `@nestlet/client` 0.1.1, whose lease API Nestlet removed. The host must serve machines (`system`, with NAT) and offer the `tcp_forward` capability; a host without them fails with `NestletCapabilityError`.
 
 ## 0.2.0
